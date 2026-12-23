@@ -51,6 +51,11 @@ for widget in kickoff appmenu panelspacer systemtray digitalclock icontasks tras
         compgen -G '/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.${widget}.so'"
 done
 
+# Le app fissate nel dock devono esistere davvero.
+while read -r app; do
+    avvisa "app nel dock: ${app}" test -f "/usr/share/applications/${app}"
+done < <(grep -oP '(?<="applications:)[^"]+' "${lnf}/contents/layouts/org.kde.plasma.desktop-layout.js")
+
 for comando in qemu-system-x86_64 virsh virt-manager swtpm neferos-game; do
     controlla "comando ${comando}" command -v "${comando}"
 done

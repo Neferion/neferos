@@ -8,6 +8,9 @@ neferos-aspetto:
     echo "I pannelli attuali verranno sostituiti con barra in alto e dock."
     read -rp "Continuo? [s/N] " risposta
     [[ "${risposta,,}" == "s" ]] || exit 0
+    # In un sistema bootc le date dei file non cambiano: KDE non si accorge delle app nuove
+    # e nel dock comparirebbe un'icona col punto interrogativo.
+    kbuildsycoca6 --noincremental &>/dev/null || true
     plasma-apply-lookandfeel --apply org.neferos.desktop --resetLayout
     echo "Fatto. Esci e rientra nella sessione per completare il cambio."
 
@@ -87,7 +90,7 @@ neferos-x3d AZIONE="stato":
 neferos-rapporto:
     #!/usr/bin/bash
     set -uo pipefail
-    export LC_ALL=C
+    export LC_ALL=C.UTF-8
     titolo() { printf '\n== %s\n' "$1"; }
     titolo "Sistema"
     grep -E '^(PRETTY_NAME|VERSION|VARIANT_ID)=' /usr/lib/os-release
