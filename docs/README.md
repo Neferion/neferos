@@ -17,7 +17,7 @@ Impostazioni per VMware Workstation Pro, versione 26H2 o successiva:
 | Installazione | *I will install the operating system later* |
 | Sistema | Linux, Fedora 64-bit |
 | CPU e RAM | 8 core, 16 GB (minimo 8 GB) |
-| Disco | 100 GB |
+| Disco | 100 GB, tipo **SCSI** e non NVMe (vedi sotto) |
 | Firmware | UEFI, Secure Boot disattivato (vedi sotto) |
 | Display | *Accelerate 3D graphics* attivo |
 
@@ -30,6 +30,12 @@ Impostazioni per VMware Workstation Pro, versione 26H2 o successiva:
    uefi.secureBoot.enabled = "FALSE"
    ```
 3. Se la macchina era già stata accesa, elimina anche il file `.nvram` nella stessa cartella.
+
+**Scegliere il disco.** VMware può proporre NVMe come tipo consigliato: scegli **SCSI**. Con il disco NVMe virtuale l'installazione può fermarsi per circa 30 secondi alla volta e sembrare bloccata. A macchina spenta, controlla poi che il file `.vmx` contenga questa riga, una volta sola:
+
+```
+scsi0.virtualDev = "pvscsi"
+```
 
 **Installare e passare a NeferOS:**
 
@@ -95,6 +101,7 @@ Un gioco che usa più di 8 core può andare peggio: conviene misurare con e senz
 ## Problemi noti
 
 - **In VMware compare solo l'avvio da rete:** la macchina è in modalità BIOS, oppure la ISO non è collegata. Controlla il firmware e *Connect at power on* nel lettore CD.
+- **In VMware l'installazione sembra ferma su *layers needed*:** apri un terminale ed esegui `journalctl -k -g polled`. Se compaiono righe con `timeout, completion polled`, la causa è il disco NVMe virtuale: usa un disco SCSI con `pvscsi`.
 - **L'installer di Bazzite resta nero:** riavvia e scegli *Basic Graphics Mode*.
 - **In VMware lo schermo diventa nero dopo aver bloccato Windows o dopo una richiesta UAC:** usa *Suspend* e poi *Resume*.
 - **In VMware la memoria cresce senza fermarsi:** spegni la macchina e disattiva *Accelerate 3D graphics*.
