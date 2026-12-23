@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Neferion & Claude AI"
+            }
+        ],
+        "Description": "L'anello e il diamante del simbolo NeferOS",
+        "Id": "NeferOS-Eclisse",
+        "License": "CC-BY-SA-4.0",
+        "Name": "NeferOS Eclisse",
+        "Website": "https://github.com/Neferion/neferos"
+    }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>NeferOS</title>
+  <defs>
+    <linearGradient id="oro" x1="60" y1="30" x2="196" y2="226" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe7b0"/><stop offset=".5" stop-color="#f0b455"/><stop offset="1" stop-color="#c27a22"/></linearGradient>
+    <linearGradient id="luce" x1="128" y1="67" x2="128" y2="189" gradientUnits="userSpaceOnUse"><stop stop-color="#fff6de"/><stop offset="1" stop-color="#f3b95c"/></linearGradient>
+  </defs>
+  <path fill="url(#oro)" fill-rule="evenodd" d="M128 16a112 112 0 1 0 0 224 112 112 0 0 0 0-224zm0 24a88 88 0 1 1 0 176 88 88 0 0 1 0-176z"/>
+  <path fill="url(#luce)" d="M128 67l61 61-61 61-61-61z"/>
+</svg>

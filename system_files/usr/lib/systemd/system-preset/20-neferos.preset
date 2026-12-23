@@ -1,0 +1,8 @@
+# Fedora accende i servizi di libvirt appena li installa. Qui restano spenti finche'
+# non li chiede l'utente con "ujust neferos-virt on".
+disable virt*.service
+disable virt*.socket
+disable libvirt*.service
+disable libvirt*.socket
+
+enable neferos-vcache.service

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>File</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#5b87ff"/><stop offset=".5" stop-color="#2f55cf"/><stop offset="1" stop-color="#15276f"/></linearGradient>
+    <linearGradient id="carta" x1="32" y1="25" x2="32" y2="49" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient>
+    <linearGradient id="oro" x1="32" y1="28.5" x2="32" y2="44.5" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M13 21.5a4 4 0 0 1 4-4h8.6c1.2 0 2.3.5 3.1 1.4l1.8 2.1H47a4 4 0 0 1 4 4V41H13z" fill="#9fb8fb"/>
+  <rect x="13" y="25" width="38" height="23.5" rx="4" fill="#0b174c" opacity=".20" transform="translate(0 1)"/>
+  <rect x="13" y="25" width="38" height="23.5" rx="4" fill="url(#carta)"/>
+  <path d="M32 28.7l8 8-8 8-8-8z" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".20"/>
+</svg>

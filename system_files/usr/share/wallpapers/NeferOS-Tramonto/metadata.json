@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Neferion & Claude AI"
+            }
+        ],
+        "Description": "Le stesse dune al tramonto",
+        "Id": "NeferOS-Tramonto",
+        "License": "CC-BY-SA-4.0",
+        "Name": "NeferOS Tramonto",
+        "Website": "https://github.com/Neferion/neferos"
+    }
+}

@@ -3,6 +3,11 @@ cursorTheme=WhiteSur-cursors
 
 [kdeglobals][General]
 ColorScheme=WhiteSurDark
+fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [kdeglobals][Icons]
 Theme=WhiteSur-dark
@@ -10,7 +15,11 @@ Theme=WhiteSur-dark
 [kdeglobals][KDE]
 widgetStyle=kvantum-dark
 
+[kdeglobals][WM]
+activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
+
 [kwinrc][org.kde.kdecoration2]
+BorderSize=None
 library=org.kde.kwin.aurorae
 theme=__aurorae__svg__WhiteSur-dark
 

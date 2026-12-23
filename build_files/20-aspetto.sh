@@ -14,8 +14,9 @@ scarica() {
     git -C "${dir}" checkout -q FETCH_HEAD
 }
 
-# Motore che disegna pulsanti, menu e finestre delle app Qt
-dnf5 install -y kvantum
+# Kvantum disegna pulsanti, menu e finestre delle app Qt.
+# Inter e' il carattere dell'interfaccia, JetBrains Mono quello del terminale (licenza OFL).
+dnf5 install -y --setopt=install_weak_deps=False kvantum rsms-inter-fonts jetbrains-mono-fonts
 
 scarica WhiteSur-kde "${KDE_COMMIT}"
 scarica WhiteSur-icon-theme "${ICONE_COMMIT}"
@@ -30,7 +31,7 @@ mkdir -p "${HOME}"
 
 # Le varianti "Liquid" puntano a cursori, icone e temi che non esistono: via dalla lista.
 rm -rf /usr/share/plasma/look-and-feel/com.github.vinceliuice.WhiteSurLiquid*
-# Sfondi del tema: usiamo quello di Bazzite, in attesa del nostro.
+# Sfondi del tema: usiamo i nostri.
 rm -rf /usr/share/wallpapers/WhiteSur*
 
 # L'opzione --kde-plasma lascia il logo Apple in diverse cartelle. Lo sostituiamo ovunque
@@ -38,6 +39,12 @@ rm -rf /usr/share/wallpapers/WhiteSur*
 simbolo=/ctx/system_files/usr/share/icons/hicolor/scalable/apps/neferos-symbolic.svg
 find /usr/share/icons/WhiteSur* -name 'start-here*' -type f -exec cp "${simbolo}" {} \;
 find /usr/share/icons/WhiteSur* \( -name 'folder-apple*' -o -name 'safari.svg' \) -delete
+# Il gestore file aveva il volto del Finder e le impostazioni gli ingranaggi di Apple:
+# al loro posto due icone originali. Bazaar torna alla sua.
+nostre=/ctx/system_files/usr/share/neferos/icone
+install -m 0644 "${nostre}/file.svg" /usr/share/icons/WhiteSur/apps/scalable/file-manager.svg
+install -m 0644 "${nostre}/impostazioni.svg" /usr/share/icons/WhiteSur/apps/scalable/preferences-system.svg
+rm -f /usr/share/icons/WhiteSur/apps/scalable/{Bazaar,io.github.kolunmi.Bazaar}.svg
 for tema in WhiteSur WhiteSur-light WhiteSur-dark; do
     find "/usr/share/icons/${tema}" -xtype l -delete
     gtk-update-icon-cache -f -t "/usr/share/icons/${tema}"
@@ -62,7 +69,23 @@ for file in "${globali[@]}"; do
     kwriteconfig6 --file "${file}" --group KDE --key LookAndFeelPackage org.neferos.desktop
 done
 
+# Caratteri: valgono anche per la schermata di accesso e per chi non usa il tema globale
+ln -sf /usr/share/fontconfig/conf.avail/50-neferos.conf /etc/fonts/conf.d/50-neferos.conf
+for chiave in font menuFont toolBarFont smallestReadableFont fixed; do
+    valore=$(sed -n "s/^${chiave}=//p" "${tema}" | head -n 1)
+    kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key "${chiave}" "${valore}"
+done
+# Bazzite indica qui il profilo del terminale
+kwriteconfig6 --file /etc/xdg/kdeglobals --group "Desktop Entry" --key DefaultProfile NeferOS.profile
+fc-cache -s
+
+# Chi cerca lo sfondo predefinito della distribuzione trova il nostro
+ln -sf /usr/share/wallpapers/NeferOS-Dune/contents/images/3840x2160.jxl /usr/share/backgrounds/default.jxl
+ln -sf /usr/share/wallpapers/NeferOS-Dune/contents/images_dark/3840x2160.jxl /usr/share/backgrounds/default-dark.jxl
+
 # Finestre che si riducono "a lampada" verso il dock
 kwriteconfig6 --file /etc/xdg/kwinrc --group Plugins --key magiclampEnabled true
 kwriteconfig6 --file /etc/xdg/kwinrc --group Plugins --key squashEnabled false
-chmod 0644 /etc/xdg/kdeglobals /etc/xdg/kwinrc
+# Barra di stato di Dolphin a tutta larghezza: quella ridotta taglia il testo con questo tema
+kwriteconfig6 --file /etc/xdg/dolphinrc --group General --key ShowStatusBar FullWidth
+chmod 0644 /etc/xdg/kdeglobals /etc/xdg/kwinrc /etc/xdg/dolphinrc

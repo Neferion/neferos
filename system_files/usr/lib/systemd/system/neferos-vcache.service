@@ -1,0 +1,13 @@
+[Unit]
+Description=Giochi di Steam sui core con la 3D V-Cache
+Documentation=https://github.com/Neferion/neferos/blob/main/docs/README.md
+Before=systemd-user-sessions.service
+ConditionPathExists=!/etc/neferos/vcache-spenta
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/neferos-vcache
+
+[Install]
+WantedBy=multi-user.target

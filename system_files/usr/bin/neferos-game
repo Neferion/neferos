@@ -4,9 +4,11 @@
 # Serve ai Ryzen X3D con due blocchi di core (7900X3D, 7950X3D, 9900X3D, 9950X3D):
 # solo uno dei due ha la 3D V-Cache. Su tutte le altre CPU avvia il gioco e basta.
 #
-# In Steam, Proprieta' > Opzioni di avvio:   neferos-game %command%
+# I giochi di Steam lo fanno gia' da soli (vedi neferos-vcache). Serve per gli altri:
+# Lutris, Heroic o un comando qualsiasi.     neferos-game comando
 # Per vedere cosa farebbe:                   neferos-game --info
-# Per disattivarlo senza togliere il comando: NEFEROS_PIN=0 neferos-game %command%
+# Per avere solo l'elenco dei core:          neferos-game --core
+# Per disattivarlo senza togliere il comando: NEFEROS_PIN=0 neferos-game comando
 set -euo pipefail
 
 cpu_dir="${NEFEROS_SYSFS:-/sys/devices/system/cpu}"
@@ -47,11 +49,16 @@ if ((gruppi > 1 && cache_max > cache_min)); then
     vincola=1
 fi
 
+if [[ "${1:-}" == "--core" ]]; then
+    ((vincola)) && echo "${core_migliori}"
+    exit 0
+fi
+
 if [[ "${1:-}" == "--info" ]]; then
     echo "Gruppi di core con L3 propria: ${gruppi}"
     if ((vincola)); then
         echo "Core con piu' cache: ${core_migliori} ($((cache_max / 1024)) MB contro $((cache_min / 1024)) MB)"
-        echo "I giochi avviati con neferos-game useranno quei core."
+        echo "I giochi useranno quei core."
     else
         echo "La cache e' uguale su tutti i core: nessun vincolo necessario."
     fi

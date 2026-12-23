@@ -6,7 +6,7 @@ var scrivanie = desktops();
 for (var i = 0; i < scrivanie.length; i++) {
     scrivanie[i].wallpaperPlugin = "org.kde.image";
     scrivanie[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    scrivanie[i].writeConfig("Image", "file:///usr/share/backgrounds/default.jxl");
+    scrivanie[i].writeConfig("Image", "file:///usr/share/wallpapers/NeferOS-Dune/");
 }
 
 // --- Barra in alto ---
@@ -24,7 +24,18 @@ menu.writeConfig("global", "Alt+F1");
 barra.addWidget("org.kde.plasma.appmenu");
 barra.addWidget("org.kde.plasma.panelspacer");
 barra.addWidget("org.kde.plasma.systemtray");
-barra.addWidget("org.kde.plasma.digitalclock");
+
+// Orologio su una riga sola: "gio 24 dic  00:47"
+var orologio = barra.addWidget("org.kde.plasma.digitalclock");
+orologio.currentConfigGroup = ["Appearance"];
+orologio.writeConfig("showDate", true);
+orologio.writeConfig("dateDisplayFormat", 1);
+orologio.writeConfig("dateFormat", "custom");
+orologio.writeConfig("customDateFormat", "ddd d MMM");
+orologio.writeConfig("autoFontAndSize", false);
+orologio.writeConfig("fontFamily", "Inter");
+orologio.writeConfig("fontWeight", 500);
+orologio.writeConfig("fontSize", 10);
 
 // --- Dock ---
 var dock = new Panel;

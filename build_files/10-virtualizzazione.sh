@@ -8,10 +8,31 @@ if rpm -q mesa-libOpenCL &>/dev/null; then
     dnf5 remove -y mesa-libOpenCL
 fi
 
+# Va messo prima dell'installazione: cosi' i servizi nascono spenti e si accendono
+# solo con "ujust neferos-virt on".
+install -D -m 0644 /ctx/system_files/usr/lib/systemd/system-preset/20-neferos.preset \
+    /usr/lib/systemd/system-preset/20-neferos.preset
+
+# Solo i pezzi che servono a QEMU/KVM. Il pacchetto "libvirt" aggiungerebbe anche Xen, LXC,
+# VirtualBox, iSCSI, Gluster e Ceph, ognuno con i propri servizi.
 # swtpm serve per il TPM virtuale richiesto da Windows 11.
 dnf5 install -y --setopt=install_weak_deps=False \
     qemu-kvm \
-    libvirt \
+    libvirt-client \
+    libvirt-daemon-common \
+    libvirt-daemon-config-network \
+    libvirt-daemon-config-nwfilter \
+    libvirt-daemon-driver-interface \
+    libvirt-daemon-driver-network \
+    libvirt-daemon-driver-nodedev \
+    libvirt-daemon-driver-nwfilter \
+    libvirt-daemon-driver-qemu \
+    libvirt-daemon-driver-secret \
+    libvirt-daemon-driver-storage-core \
+    libvirt-daemon-lock \
+    libvirt-daemon-log \
+    libvirt-daemon-plugin-lockd \
+    libvirt-daemon-proxy \
     virt-manager \
     virt-viewer \
     edk2-ovmf \

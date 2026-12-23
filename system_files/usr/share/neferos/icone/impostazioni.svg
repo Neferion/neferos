@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Impostazioni</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#46506f"/><stop offset="1" stop-color="#141a30"/></linearGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <g stroke="#c9d3f2" stroke-width="3.6" stroke-linecap="round"><path d="M15 20.5h34M15 32h34M15 43.5h34"/></g>
+  <g fill="url(#oro)" stroke="#141a30" stroke-width="2"><path d="M41 13.7l6.8 6.8-6.8 6.8-6.8-6.8z"/><path d="M25 25.2l6.8 6.8-6.8 6.8-6.8-6.8z"/><path d="M37 36.7l6.8 6.8-6.8 6.8-6.8-6.8z"/></g>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".16"/>
+</svg>

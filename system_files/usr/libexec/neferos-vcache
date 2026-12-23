@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Steam avvia ogni gioco in un gruppo tutto suo, chiamato app-steam-app<ID>-<pid>.scope.
+# Sui Ryzen X3D a due blocchi di core qui si scrive una regola che assegna quei gruppi
+# ai core con la 3D V-Cache. Sulle altre CPU non fa nulla.
+# La regola sta in /run: sparisce allo spegnimento e viene ricalcolata a ogni avvio.
+set -euo pipefail
+
+[[ "${1:-}" != "--prova" ]] || exec /usr/bin/neferos-game --info
+
+cartella=/run/systemd/user/app-steam-.scope.d
+core=$(/usr/bin/neferos-game --core)
+
+if [[ -z "${core}" ]]; then
+    rm -f "${cartella}/50-neferos-vcache.conf"
+    echo "La cache e' uguale su tutti i core: nessuna regola necessaria."
+    exit 0
+fi
+
+mkdir -p "${cartella}"
+printf '[Scope]\nAllowedCPUs=%s\n' "${core}" >"${cartella}/50-neferos-vcache.conf"
+echo "I giochi di Steam useranno i core ${core}."

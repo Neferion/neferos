@@ -20,7 +20,14 @@ neferos-virt AZIONE="stato":
     #!/usr/bin/bash
     set -euo pipefail
     # Messaggi in inglese: in italiano i controlli sul testo di virsh non troverebbero nulla
-    export LC_ALL=C
+    export LC_ALL=C.UTF-8
+    # libvirt e' diviso in tanti piccoli servizi: si accendono le "prese", e ogni servizio
+    # parte solo quando qualcuno lo usa
+    prese=()
+    for d in qemu network nodedev nwfilter secret storage interface proxy; do
+        prese+=("virt${d}d.socket" "virt${d}d-ro.socket" "virt${d}d-admin.socket")
+    done
+    prese+=(virtlogd.socket virtlogd-admin.socket virtlockd.socket virtlockd-admin.socket)
     case "{{ AZIONE }}" in
         on)
             # Nei sistemi bootc i gruppi di sistema stanno in /usr/lib/group: usermod vuole la riga in /etc/group
@@ -29,7 +36,9 @@ neferos-virt AZIONE="stato":
             fi
             sudo usermod -aG libvirt "$USER"
             sudo restorecon -R /var/lib/libvirt /var/log/libvirt
-            sudo systemctl enable --now libvirtd.service
+            sudo systemctl enable --now "${prese[@]}"
+            # Questo serve solo a riaccendere da sole le macchine con l'avvio automatico
+            sudo systemctl enable virtqemud.service
             if ! grep -qE '^Active: +yes' <<<"$(sudo virsh net-info default 2>/dev/null)"; then
                 sudo virsh net-start default
             fi
@@ -37,8 +46,8 @@ neferos-virt AZIONE="stato":
             echo "Fatto. Esci e rientra nella sessione, poi apri Virtual Machine Manager."
             ;;
         off)
-            sudo systemctl disable --now libvirtd.service libvirtd.socket libvirtd-ro.socket libvirtd-admin.socket
-            echo "Servizio spento. Le macchine virtuali restano sul disco."
+            sudo systemctl disable --now virtqemud.service "${prese[@]}"
+            echo "Servizi spenti. Le macchine virtuali restano sul disco."
             ;;
         stato)
             if [[ -e /dev/kvm ]]; then
@@ -48,7 +57,7 @@ neferos-virt AZIONE="stato":
             fi
             gruppi=$(find /sys/kernel/iommu_groups -mindepth 1 -maxdepth 1 2>/dev/null | wc -l)
             echo "IOMMU:     ${gruppi} gruppi (0 = spento: serve solo per dare una GPU a una VM)"
-            echo "libvirtd:  $(systemctl is-active libvirtd.service || true)"
+            echo "Servizi:   $(systemctl is-enabled virtqemud.socket 2>/dev/null || true)"
             if grep -qw libvirt <<<"$(id -nG)"; then
                 echo "Permessi:  a posto"
             else
@@ -61,29 +70,85 @@ neferos-virt AZIONE="stato":
             ;;
     esac
 
-# Ryzen X3D a due CCD: quali core preferire (cache, frequency o stato). Torna al valore iniziale al riavvio
+# Ryzen X3D a due blocchi: giochi di Steam sui core con la 3D V-Cache (auto, spento, escludi, includi, stato)
 [group("neferos")]
-neferos-x3d AZIONE="stato":
+neferos-x3d AZIONE="stato" APPID="":
     #!/usr/bin/bash
     set -euo pipefail
-    file=$(compgen -G '/sys/bus/platform/drivers/amd_x3d_vcache/*/amd_x3d_mode' | head -n 1 || true)
-    if [[ -z "$file" ]]; then
-        echo "Driver amd_x3d_vcache non attivo: CPU diversa, oppure nel BIOS 'CPPC Dynamic Preferred Cores' non e' su Driver."
-        exit 0
-    fi
+    regola=/run/systemd/user/app-steam-.scope.d/50-neferos-vcache.conf
+    eccezioni="$HOME/.config/systemd/user"
+    serve_id() {
+        [[ "{{ APPID }}" =~ ^[0-9]+$ ]] || { echo "Serve il numero del gioco: e' nell'indirizzo della sua pagina su Steam." >&2; exit 2; }
+    }
     case "{{ AZIONE }}" in
-        cache | frequency)
-            echo "{{ AZIONE }}" | sudo tee "$file" >/dev/null
-            echo "Preferenza attuale: $(cat "$file")"
+        auto)
+            sudo rm -f /etc/neferos/vcache-spenta
+            sudo systemctl restart neferos-vcache.service
+            systemctl --user daemon-reload
             ;;
-        stato)
-            echo "Preferenza attuale: $(cat "$file")"
+        spento)
+            sudo mkdir -p /etc/neferos && sudo touch /etc/neferos/vcache-spenta
+            sudo systemctl stop neferos-vcache.service
+            sudo rm -f "$regola"
+            systemctl --user daemon-reload
             ;;
+        escludi)
+            serve_id
+            mkdir -p "$eccezioni/app-steam-app{{ APPID }}-.scope.d"
+            printf '[Scope]\nAllowedCPUs=\n' >"$eccezioni/app-steam-app{{ APPID }}-.scope.d/60-neferos-tutti-i-core.conf"
+            systemctl --user daemon-reload
+            echo "Il gioco {{ APPID }} usera' tutti i core dal prossimo avvio."
+            ;;
+        includi)
+            serve_id
+            rm -f "$eccezioni/app-steam-app{{ APPID }}-.scope.d/60-neferos-tutti-i-core.conf"
+            systemctl --user daemon-reload
+            echo "Il gioco {{ APPID }} torna sui core con la V-Cache dal prossimo avvio."
+            ;;
+        stato) ;;
         *)
-            echo "Uso: ujust neferos-x3d cache|frequency|stato" >&2
+            echo "Uso: ujust neferos-x3d auto|spento|stato  oppure  ujust neferos-x3d escludi|includi NUMERO" >&2
             exit 2
             ;;
     esac
+    neferos-game --info
+    if [[ -f "$regola" ]]; then
+        echo "Giochi di Steam: automatico, core $(sed -n 's/^AllowedCPUs=//p' "$regola")"
+    else
+        echo "Giochi di Steam: nessun vincolo"
+    fi
+    while read -r f; do
+        id=${f#*app-steam-app}
+        echo "Eccezione: gioco ${id%%-*} su tutti i core"
+    done < <(compgen -G "$eccezioni/app-steam-app*-.scope.d/60-neferos-tutti-i-core.conf" || true)
+
+# Avvio della sessione: leggero (senza Steam e Portale di Bazzite) o completo
+[group("neferos")]
+neferos-avvio AZIONE="stato":
+    #!/usr/bin/bash
+    set -euo pipefail
+    cartella="$HOME/.config/autostart"
+    case "{{ AZIONE }}" in
+        leggero)
+            rm -f "$cartella/steam.desktop" "$cartella/bazzite-portal.desktop"
+            ;;
+        completo)
+            mkdir -p "$cartella"
+            cp /usr/share/neferos/autostart/*.desktop "$cartella/"
+            ;;
+        stato) ;;
+        *)
+            echo "Uso: ujust neferos-avvio leggero|completo|stato" >&2
+            exit 2
+            ;;
+    esac
+    for voce in steam bazzite-portal; do
+        if [[ -f "$cartella/$voce.desktop" ]]; then
+            echo "$voce: parte a ogni accesso"
+        else
+            echo "$voce: non parte da solo"
+        fi
+    done
 
 # Riassunto del sistema da copiare quando qualcosa non va
 [group("neferos")]
@@ -99,6 +164,7 @@ neferos-rapporto:
     titolo "Processore"
     lscpu | grep -E '^(Model name|CPU\(s\)|L3)'
     neferos-game --info
+    systemctl show -P ActiveState neferos-vcache.service | sed 's/^/Servizio V-Cache: /'
     titolo "Memoria"
     free -h | sed -n '1,2p'
     titolo "Schede video"

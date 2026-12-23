@@ -45,6 +45,23 @@ controlla "motore dei bordi" test -e "/usr/lib64/qt6/plugins/org.kde.kdecoration
 controlla "stile Kvantum" test -f /usr/share/Kvantum/WhiteSur/WhiteSurDark.kvconfig
 avvisa "plugin Kvantum per Qt 6" compgen -G '/usr/lib64/qt6/plugins/styles/*vantum*.so'
 
+# Caratteri: non basta che il pacchetto ci sia, il nome scritto nel tema deve essere quello
+# che il sistema trova davvero. Altrimenti KDE ripiega su un altro carattere senza dirlo.
+carattere() { [[ "$(fc-match -f '%{family[0]}' "$1")" == "$1" ]]; }
+for chiave in font menuFont toolBarFont smallestReadableFont fixed activeFont; do
+    nome=$(valore "${chiave}")
+    controlla "carattere ${chiave}: ${nome%%,*}" carattere "${nome%%,*}"
+done
+controlla "carattere predefinito del terminale" bash -c '[[ "$(fc-match -f "%{family[0]}" monospace)" == "JetBrains Mono" ]]'
+
+for sfondo in Dune/contents/images Dune/contents/images_dark Eclisse/contents/images Eclisse/contents/images_dark Tramonto/contents/images; do
+    controlla "sfondo ${sfondo%%/*} (${sfondo##*/})" test -s "/usr/share/wallpapers/NeferOS-${sfondo}/3840x2160.jxl"
+done
+controlla "profilo del terminale" test -f "/usr/share/konsole/$(sed -n 's/^DefaultProfile=//p' /etc/xdg/kdeglobals)"
+for icona in file-manager:file preferences-system:impostazioni; do
+    controlla "icona originale ${icona%%:*}" cmp "/usr/share/icons/WhiteSur/apps/scalable/${icona%%:*}.svg" "/usr/share/neferos/icone/${icona##*:}.svg"
+done
+
 for widget in kickoff appmenu panelspacer systemtray digitalclock icontasks trash; do
     avvisa "widget ${widget}" bash -c "
         test -d /usr/share/plasma/plasmoids/org.kde.plasma.${widget} ||
@@ -59,6 +76,11 @@ done < <(grep -oP '(?<="applications:)[^"]+' "${lnf}/contents/layouts/org.kde.pl
 for comando in qemu-system-x86_64 virsh virt-manager swtpm neferos-game; do
     controlla "comando ${comando}" command -v "${comando}"
 done
+# All'avvio non deve partire niente che riguardi le macchine virtuali
+niente_virt() { ! find /etc/systemd/system -name 'virt*' -o -name 'libvirt*' -o -name 'iscsi*' | grep -q .; }
+controlla "virtualizzazione spenta all'avvio" niente_virt
+controlla "servizio V-Cache acceso" systemctl is-enabled neferos-vcache.service
+controlla "programma V-Cache" /usr/libexec/neferos-vcache --prova
 controlla "utente qemu" getent passwd qemu
 controlla "gruppo libvirt" getent group libvirt
 controlla "comandi ujust" just --unstable --justfile /usr/share/ublue-os/justfile --show neferos-rapporto
