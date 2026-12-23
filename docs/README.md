@@ -18,8 +18,20 @@ Impostazioni per VMware Workstation Pro, versione 26H2 o successiva:
 | Sistema | Linux, Fedora 64-bit |
 | CPU e RAM | 8 core, 16 GB (minimo 8 GB) |
 | Disco | 100 GB |
-| Firmware | UEFI, Secure Boot disattivato |
+| Firmware | UEFI, Secure Boot disattivato (vedi sotto) |
 | Display | *Accelerate 3D graphics* attivo |
+
+**Impostare UEFI.** Con *Fedora 64-bit* VMware può non mostrare la scelta del firmware, o lasciarla grigia. In quel caso va scritta a mano, prima di installare:
+
+1. Crea la macchina senza accenderla e chiudi VMware.
+2. Apri con un editor di testo il file `.vmx` nella cartella della macchina e fai in modo che contenga queste righe, una volta sola:
+   ```
+   firmware = "efi"
+   uefi.secureBoot.enabled = "FALSE"
+   ```
+3. Se la macchina era già stata accesa, elimina anche il file `.nvram` nella stessa cartella.
+
+**Installare e passare a NeferOS:**
 
 1. Installa Bazzite: desktop, GPU AMD/Intel, KDE, senza Steam Gaming Mode.
 2. Se al riavvio appare una schermata blu, scegli **Enroll MOK → Continue → Yes**. La password è `universalblue`.
@@ -82,6 +94,7 @@ Un gioco che usa più di 8 core può andare peggio: conviene misurare con e senz
 
 ## Problemi noti
 
+- **In VMware compare solo l'avvio da rete:** la macchina è in modalità BIOS, oppure la ISO non è collegata. Controlla il firmware e *Connect at power on* nel lettore CD.
 - **L'installer di Bazzite resta nero:** riavvia e scegli *Basic Graphics Mode*.
 - **In VMware lo schermo diventa nero dopo aver bloccato Windows o dopo una richiesta UAC:** usa *Suspend* e poi *Resume*.
 - **In VMware la memoria cresce senza fermarsi:** spegni la macchina e disattiva *Accelerate 3D graphics*.
