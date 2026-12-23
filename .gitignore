@@ -1,0 +1,8 @@
+# Chiave privata di firma: non deve mai finire su GitHub
+cosign.key
+
+_build_*
+_build-*/**
+output
+*_chunkah_*
+*_rpm-ostree_*

@@ -1,2 +1,2 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Gli script girano su Linux: niente fine riga di Windows, nemmeno se modifichi i file da Windows.
+* text=auto eol=lf

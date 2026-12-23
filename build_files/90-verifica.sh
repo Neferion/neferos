@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Controlli finali. Meglio una build rossa su GitHub che un desktop rotto sul tuo PC.
+set -euo pipefail
+
+errori=0
+controlla() {
+    local descrizione="$1"
+    shift
+    if "$@" &>/dev/null; then
+        echo "[ok]     ${descrizione}"
+    else
+        echo "[ERRORE] ${descrizione}" >&2
+        errori=$((errori + 1))
+    fi
+}
+
+# Cose che si possono sistemare dopo: si segnalano, ma non bloccano la build.
+avvisa() {
+    local descrizione="$1"
+    shift
+    if "$@" &>/dev/null; then
+        echo "[ok]     ${descrizione}"
+    else
+        echo "::warning::non trovato: ${descrizione}"
+    fi
+}
+
+valore() { sed -n "s/^$1=//p" "${lnf}/contents/defaults" | head -n 1; }
+
+lnf=/usr/share/plasma/look-and-feel/org.neferos.desktop
+controlla "metadati del tema validi" jq -e '.KPlugin.Id == "org.neferos.desktop"' "${lnf}/metadata.json"
+controlla "disposizione dei pannelli" test -s "${lnf}/contents/layouts/org.kde.plasma.desktop-layout.js"
+controlla "tema predefinito" grep -q '^LookAndFeelPackage=org.neferos.desktop' /etc/xdg/kdeglobals
+
+# Ogni nome scritto in "defaults" deve corrispondere a un file installato.
+controlla "schema colori" test -f "/usr/share/color-schemes/$(valore ColorScheme).colors"
+controlla "icone" test -f "/usr/share/icons/$(valore Theme)/index.theme"
+controlla "cursori" test -d "/usr/share/icons/$(valore cursorTheme)/cursors"
+controlla "tema Plasma" test -d "/usr/share/plasma/desktoptheme/$(valore name)"
+bordo=$(valore theme)
+controlla "bordi finestre" test -d "/usr/share/aurorae/themes/${bordo#__aurorae__svg__}"
+controlla "motore dei bordi" test -e "/usr/lib64/qt6/plugins/org.kde.kdecoration3/$(valore library).so"
+controlla "stile Kvantum" test -f /usr/share/Kvantum/WhiteSur/WhiteSurDark.kvconfig
+avvisa "plugin Kvantum per Qt 6" compgen -G '/usr/lib64/qt6/plugins/styles/*vantum*.so'
+
+for widget in kickoff appmenu panelspacer systemtray digitalclock icontasks trash; do
+    avvisa "widget ${widget}" bash -c "
+        test -d /usr/share/plasma/plasmoids/org.kde.plasma.${widget} ||
+        compgen -G '/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.${widget}.so'"
+done
+
+for comando in qemu-system-x86_64 virsh virt-manager swtpm neferos-game; do
+    controlla "comando ${comando}" command -v "${comando}"
+done
+controlla "utente qemu" getent passwd qemu
+controlla "gruppo libvirt" getent group libvirt
+controlla "comandi ujust" just --unstable --justfile /usr/share/ublue-os/justfile --show neferos-rapporto
+
+if ((errori > 0)); then
+    echo "${errori} controlli falliti." >&2
+    exit 1
+fi
+echo "Tutti i controlli superati."

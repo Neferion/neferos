@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Avvia un gioco sui core con piu' cache L3.
+#
+# Serve ai Ryzen X3D con due blocchi di core (7900X3D, 7950X3D, 9900X3D, 9950X3D):
+# solo uno dei due ha la 3D V-Cache. Su tutte le altre CPU avvia il gioco e basta.
+#
+# In Steam, Proprieta' > Opzioni di avvio:   neferos-game %command%
+# Per vedere cosa farebbe:                   neferos-game --info
+# Per disattivarlo senza togliere il comando: NEFEROS_PIN=0 neferos-game %command%
+set -euo pipefail
+
+cpu_dir="${NEFEROS_SYSFS:-/sys/devices/system/cpu}"
+
+# Da "98304K" o "96M" a un numero di KiB
+in_kib() {
+    case "$1" in
+        *K) echo "${1%K}" ;;
+        *M) echo "$((${1%M} * 1024))" ;;
+        *) echo 0 ;;
+    esac
+}
+
+core_migliori=""
+cache_max=0
+cache_min=0
+gruppi=0
+declare -A visti=()
+
+for dir in "${cpu_dir}"/cpu[0-9]*/cache/index3; do
+    [[ -r "${dir}/size" && -r "${dir}/shared_cpu_list" ]] || continue
+    elenco=$(<"${dir}/shared_cpu_list")
+    [[ -n "${elenco}" && -z "${visti[${elenco}]:-}" ]] || continue
+    visti["${elenco}"]=1
+    kib=$(in_kib "$(<"${dir}/size")")
+    gruppi=$((gruppi + 1))
+    if ((kib > cache_max)); then
+        cache_max=${kib}
+        core_migliori="${elenco}"
+    fi
+    if ((cache_min == 0 || kib < cache_min)); then
+        cache_min=${kib}
+    fi
+done
+
+vincola=0
+if ((gruppi > 1 && cache_max > cache_min)); then
+    vincola=1
+fi
+
+if [[ "${1:-}" == "--info" ]]; then
+    echo "Gruppi di core con L3 propria: ${gruppi}"
+    if ((vincola)); then
+        echo "Core con piu' cache: ${core_migliori} ($((cache_max / 1024)) MB contro $((cache_min / 1024)) MB)"
+        echo "I giochi avviati con neferos-game useranno quei core."
+    else
+        echo "La cache e' uguale su tutti i core: nessun vincolo necessario."
+    fi
+    exit 0
+fi
+
+if (($# == 0)); then
+    echo "Uso: neferos-game comando [argomenti]" >&2
+    exit 2
+fi
+
+if ((vincola)) && [[ "${NEFEROS_PIN:-1}" != "0" ]] && command -v taskset >/dev/null; then
+    # Se il vincolo non e' ammesso (per esempio dentro un contenitore) il gioco parte comunque.
+    if taskset -c "${core_migliori}" true 2>/dev/null; then
+        exec taskset -c "${core_migliori}" "$@"
+    fi
+fi
+exec "$@"

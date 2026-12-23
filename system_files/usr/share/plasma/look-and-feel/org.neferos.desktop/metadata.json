@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Neferion & Claude AI"
+            }
+        ],
+        "Category": "",
+        "Description": "Dark desktop with a top menu bar and a dock, based on the WhiteSur theme by Vince Liuice",
+        "Description[it]": "Desktop scuro con barra dei menu in alto e dock, basato sul tema WhiteSur di Vince Liuice",
+        "Id": "org.neferos.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "NeferOS",
+        "Version": "0.1"
+    },
+    "X-KDE-fallbackPackage": "org.kde.breezedark.desktop",
+    "X-Plasma-APIVersion": "2"
+}
