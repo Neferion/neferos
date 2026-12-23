@@ -11,8 +11,6 @@ Theme=WhiteSur-dark
 widgetStyle=kvantum-dark
 
 [kwinrc][org.kde.kdecoration2]
-ButtonsOnLeft=XIA
-ButtonsOnRight=
 library=org.kde.kwin.aurorae
 theme=__aurorae__svg__WhiteSur-dark
 

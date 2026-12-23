@@ -30,6 +30,8 @@ valore() { sed -n "s/^$1=//p" "${lnf}/contents/defaults" | head -n 1; }
 lnf=/usr/share/plasma/look-and-feel/org.neferos.desktop
 controlla "metadati del tema validi" jq -e '.KPlugin.Id == "org.neferos.desktop"' "${lnf}/metadata.json"
 controlla "disposizione dei pannelli" test -s "${lnf}/contents/layouts/org.kde.plasma.desktop-layout.js"
+# Plasma legge la posizione dei pulsanti solo da questo file, non da "defaults".
+controlla "pulsanti delle finestre a sinistra" grep -q '^ButtonsOnLeft=XIA' "${lnf}/contents/layouts/defaults"
 controlla "tema predefinito" grep -q '^LookAndFeelPackage=org.neferos.desktop' /etc/xdg/kdeglobals
 
 # Ogni nome scritto in "defaults" deve corrispondere a un file installato.
