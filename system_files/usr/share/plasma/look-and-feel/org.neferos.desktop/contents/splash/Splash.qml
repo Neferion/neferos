@@ -1,30 +1,74 @@
 /*
-    Schermata di caricamento di NeferOS: l'anello del logo si chiude man mano che il desktop parte.
+    Schermata di caricamento di NeferOS: l'anello del logo si chiude, poi il diamante respira
+    finche' il desktop non e' pronto.
 
     SPDX-FileCopyrightText: 2026 Neferion & Claude AI
     SPDX-License-Identifier: Apache-2.0
 */
 
 import QtQuick
+import QtQuick.Window
 import org.kde.kirigami as Kirigami
 
 Rectangle {
     id: root
     color: "#03071a"
 
-    // Plasma aumenta questo numero a ogni passo dell'avvio: parte da 3, a 6 chiude la schermata
+    // Plasma scrive qui il passo dell'avvio. L'anello non lo segue: gli ultimi passi arrivano
+    // un attimo prima della chiusura e resterebbe sempre aperto.
     property int stage
-    readonly property int ultimoPasso: 5
 
     // Da 0 a 1: quanta parte dell'anello e' gia' disegnata
-    property real avanzamento: Math.min(stage, ultimoPasso) / ultimoPasso
-    Behavior on avanzamento {
-        NumberAnimation {
-            duration: Kirigami.Units.veryLongDuration * 2
-            easing.type: Easing.InOutSine
+    property real avanzamento: 0
+    onAvanzamentoChanged: anello.requestPaint()
+
+    property bool partita: false
+    function parti() {
+        if (partita) {
+            return;
+        }
+        partita = true;
+        entrata.start();
+    }
+
+    // Si parte dal primo fotogramma sullo schermo, non da quando il programma si carica
+    Connections {
+        target: root.Window.window
+        enabled: !root.partita
+        function onFrameSwapped() {
+            root.parti();
         }
     }
-    onAvanzamentoChanged: anello.requestPaint()
+    Timer {
+        interval: 500
+        running: !root.partita
+        onTriggered: root.parti()
+    }
+
+    SequentialAnimation {
+        id: entrata
+
+        ParallelAnimation {
+            NumberAnimation {
+                target: logo
+                property: "opacity"
+                to: 1
+                duration: Kirigami.Units.veryLongDuration
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "avanzamento"
+                to: 1
+                duration: Kirigami.Units.veryLongDuration * 2
+                easing.type: Easing.InOutSine
+            }
+        }
+        ScriptAction {
+            // Con le animazioni spente nelle impostazioni il diamante resta fermo
+            script: respiro.running = Kirigami.Units.longDuration > 1
+        }
+    }
 
     Item {
         id: logo
@@ -66,18 +110,30 @@ Rectangle {
         }
 
         Image {
+            id: diamante
             anchors.fill: parent
             source: "images/diamante.svg"
             sourceSize: Qt.size(width, height)
         }
     }
 
-    OpacityAnimator {
-        target: logo
-        running: true
-        from: 0
-        to: 1
-        duration: Kirigami.Units.veryLongDuration * 2
-        easing.type: Easing.InOutQuad
+    SequentialAnimation {
+        id: respiro
+        loops: Animation.Infinite
+
+        OpacityAnimator {
+            target: diamante
+            from: 1
+            to: 0.45
+            duration: Kirigami.Units.veryLongDuration * 2
+            easing.type: Easing.InOutSine
+        }
+        OpacityAnimator {
+            target: diamante
+            from: 0.45
+            to: 1
+            duration: Kirigami.Units.veryLongDuration * 2
+            easing.type: Easing.InOutSine
+        }
     }
 }

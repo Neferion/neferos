@@ -112,6 +112,9 @@ controlla "virtualizzazione spenta all'avvio" test -z "${accesi}"
 controlla "servizio V-Cache acceso" systemctl is-enabled neferos-vcache.service
 controlla "programma V-Cache" /usr/libexec/neferos-vcache --prova
 controlla "utente qemu" getent passwd qemu
+controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release
+controlla "avviso su Fcitx5 tolto" test ! -e /usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json
+controlla "gli altri avvisi di Bazzite ci sono" test -x /usr/libexec/bazzite-announcement
 controlla "gruppo libvirt" getent group libvirt
 controlla "comandi ujust" just --unstable --justfile /usr/share/ublue-os/justfile --show neferos-rapporto
 
