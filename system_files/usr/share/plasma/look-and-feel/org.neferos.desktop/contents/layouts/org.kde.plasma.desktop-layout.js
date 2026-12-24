@@ -9,12 +9,21 @@ for (var i = 0; i < scrivanie.length; i++) {
     scrivanie[i].writeConfig("Image", "file:///usr/share/wallpapers/NeferOS-Dune/");
 }
 
+// Margine fisso ai lati della barra, per non incollare logo e ora al bordo dello schermo
+function margine(pannello) {
+    var vuoto = pannello.addWidget("org.kde.plasma.panelspacer");
+    vuoto.currentConfigGroup = ["General"];
+    vuoto.writeConfig("expanding", false);
+    vuoto.writeConfig("length", 8);
+}
+
 // --- Barra in alto ---
 var barra = new Panel;
 barra.location = "top";
 barra.height = 2 * Math.round(gridUnit * 0.8);
 barra.floating = false;
 
+margine(barra);
 var menu = barra.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];
 menu.writeConfig("icon", "neferos-symbolic");
@@ -36,6 +45,7 @@ orologio.writeConfig("autoFontAndSize", false);
 orologio.writeConfig("fontFamily", "Inter");
 orologio.writeConfig("fontWeight", 500);
 orologio.writeConfig("fontSize", 10);
+margine(barra);
 
 // --- Dock ---
 var dock = new Panel;

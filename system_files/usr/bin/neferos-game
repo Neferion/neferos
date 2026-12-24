@@ -44,8 +44,11 @@ for dir in "${cpu_dir}"/cpu[0-9]*/cache/index3; do
     fi
 done
 
+# Solo la 3D V-Cache supera i 64 MB per blocco. Senza questa soglia verrebbero limitati anche
+# i portatili con core grandi e piccoli (Ryzen AI: 16 MB e 8 MB), che perderebbero meta' dei core.
+soglia=$((64 * 1024))
 vincola=0
-if ((gruppi > 1 && cache_max > cache_min)); then
+if ((gruppi > 1 && cache_max > cache_min && cache_max >= soglia)); then
     vincola=1
 fi
 
@@ -60,7 +63,7 @@ if [[ "${1:-}" == "--info" ]]; then
         echo "Core con piu' cache: ${core_migliori} ($((cache_max / 1024)) MB contro $((cache_min / 1024)) MB)"
         echo "I giochi useranno quei core."
     else
-        echo "La cache e' uguale su tutti i core: nessun vincolo necessario."
+        echo "Nessun blocco di core con la 3D V-Cache accanto a uno senza: nessun vincolo."
     fi
     exit 0
 fi

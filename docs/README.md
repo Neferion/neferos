@@ -2,7 +2,9 @@
 
 - [Prova in una macchina virtuale](#prova-in-una-macchina-virtuale)
 - [Prova su un PC](#prova-su-un-pc)
+- [Tornare a Bazzite](#tornare-a-bazzite)
 - [Comandi](#comandi)
+- [Giochi e prestazioni](#giochi-e-prestazioni)
 - [Cosa controllare](#cosa-controllare)
 - [Problemi noti](#problemi-noti)
 - [Come viene costruita](#come-viene-costruita)
@@ -42,8 +44,9 @@ scsi0.virtualDev = "pvscsi"
 1. Installa Bazzite: desktop, GPU AMD/Intel, KDE, senza Steam Gaming Mode.
 2. Se al riavvio appare una schermata blu, scegli **Enroll MOK → Continue → Yes**. La password è `universalblue`.
 3. Spegni la macchina e crea uno snapshot.
-4. Passa a NeferOS e riavvia:
+4. Blocca Bazzite, così resta nel menu di avvio, poi passa a NeferOS e riavvia:
    ```bash
+   sudo ostree admin pin booted
    sudo bootc switch ghcr.io/neferion/neferos:latest
    systemctl reboot
    ```
@@ -56,20 +59,34 @@ In una macchina virtuale non si possono valutare driver Nvidia, prestazioni nei 
 
 ## Prova su un PC
 
+**Prima di toccare il disco:** fai una copia dei dati. Se Windows usa BitLocker, salva anche la chiave di ripristino, perché cambiare Secure Boot o l'ordine di avvio può farla chiedere. Per saperlo, in un terminale di Windows avviato come amministratore: `manage-bde -status`.
+
 1. Installa Bazzite su un disco separato, nella versione KDE adatta alla scheda video.
 2. Per usare Secure Boot, registra la chiave di Bazzite **prima** di attivarlo nel BIOS, altrimenti il sistema non parte:
    ```bash
    ujust enroll-secure-boot-key
    ```
    La password richiesta al riavvio è `universalblue`.
-3. Passa all'immagine giusta e riavvia. Per esempio, con una Nvidia RTX:
+3. Blocca Bazzite, passa all'immagine giusta e riavvia. Per esempio, con una Nvidia RTX:
    ```bash
+   sudo ostree admin pin booted
    sudo bootc switch ghcr.io/neferion/neferos-nvidia:latest
    systemctl reboot
    ```
 4. Applica l'aspetto con `ujust neferos-aspetto`, poi esci dalla sessione e rientra.
 
-**Per tornare indietro:** scegli la voce precedente nel menu di avvio, oppure esegui `sudo bootc rollback` e riavvia.
+## Tornare a Bazzite
+
+- **Per una volta:** all'avvio scegli la voce di Bazzite nel menu.
+- **Per sempre:** passa alla sua immagine e riavvia.
+  ```bash
+  sudo bootc switch ghcr.io/ublue-os/bazzite:stable
+  systemctl reboot
+  ```
+
+Con una Nvidia, al posto di `bazzite` va scritto `bazzite-nvidia-open` (GTX 16xx e RTX) oppure `bazzite-nvidia` (GTX 900 e GTX 10xx). I file personali e le impostazioni restano al loro posto.
+
+Senza il blocco del punto 3, Bazzite sparisce dal menu dopo un paio di aggiornamenti.
 
 ## Comandi
 
@@ -77,25 +94,42 @@ In una macchina virtuale non si possono valutare driver Nvidia, prestazioni nei 
 |---|---|
 | `ujust neferos-aspetto` | Applica barra in alto e dock all'utente attuale |
 | `ujust neferos-virt on` | Accende le macchine virtuali (`off` per spegnerle, `stato` per controllare) |
-| `ujust neferos-x3d cache` | Preferisce i core con più cache fino al riavvio (`frequency` per l'opposto) |
+| `ujust neferos-x3d stato` | Mostra se i giochi di Steam usano i core con la V-Cache (`auto` e `spento` per cambiare) |
+| `ujust neferos-x3d escludi NUMERO` | Lascia tutti i core a un gioco (`includi` per tornare indietro) |
+| `ujust neferos-avvio leggero` | Non apre Steam e il Portale di Bazzite a ogni accesso (`completo` per riaverli) |
 | `ujust neferos-rapporto` | Mostra un riassunto del sistema, utile per segnalare un problema |
 | `ujust check-anticheat` | Controllo di Bazzite per i giochi con Easy Anti-Cheat v2 |
 
-Per avviare un gioco sui core con la V-Cache, nelle opzioni di avvio di Steam:
+## Giochi e prestazioni
 
-```
-neferos-game %command%
+Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge tre cose:
+
+- **V-Cache automatica.** Su 7900X3D, 7950X3D, 9900X3D e 9950X3D solo metà dei core ha la 3D V-Cache. I giochi di Steam vengono tenuti su quella metà, gli altri programmi restano liberi. Su tutte le altre CPU non succede nulla.
+- **Meno servizi accesi.** Le macchine virtuali partono solo dopo `ujust neferos-virt on`.
+- **Accesso leggero.** I nuovi utenti non trovano Steam e il Portale di Bazzite già aperti.
+
+**V-Cache: controllare che funzioni.** Con un gioco di Steam aperto:
+
+```bash
+systemctl --user show 'app-steam-app*.scope' -p Id -p EffectiveCPUs
 ```
 
-Un gioco che usa più di 8 core può andare peggio: conviene misurare con e senza.
+Un gioco che sfrutta molti core può andare peggio: misura con e senza, e se serve usa `ujust neferos-x3d escludi NUMERO`. Il numero è nell'indirizzo della pagina del gioco su Steam.
+
+Per i giochi fuori da Steam, metti `neferos-game` davanti al comando:
+
+```bash
+neferos-game comando
+```
 
 ## Cosa controllare
 
 - [ ] Barra in alto, dock e menu globale
 - [ ] Pulsanti delle finestre a sinistra: chiudi, riduci, ingrandisci
 - [ ] Un nuovo utente trova barra e dock già pronti
+- [ ] Il testo è nitido e senza bordi colorati
 - [ ] Sospensione e ripresa
-- [ ] Solo su PC: driver video, un gioco con e senza `neferos-game`, `ujust check-anticheat`
+- [ ] Solo su PC: driver video, `ujust check-anticheat`, un gioco con V-Cache automatica e poi con `ujust neferos-x3d spento`
 - [ ] Solo su PC: una macchina virtuale Windows 11 e una Linux
 
 ## Problemi noti
@@ -110,14 +144,25 @@ Un gioco che usa più di 8 core può andare peggio: conviene misurare con e senz
 
 ## Come viene costruita
 
-GitHub Actions costruisce le tre immagini a ogni modifica e due volte a settimana, per seguire gli aggiornamenti di Bazzite. La build si ferma se cambia il kernel o se manca un pezzo del tema.
+GitHub Actions costruisce le tre immagini a ogni modifica e due volte a settimana, per seguire gli aggiornamenti di Bazzite. La build si ferma se cambia il kernel, se manca un pezzo del tema o se un carattere non è quello previsto.
+
+Le immagini passano da due canali:
+
+| Canale | Chi lo aggiorna | A chi serve |
+|---|---|---|
+| `testing` | Ogni build, da sola | A chi prova |
+| `latest` | Solo a mano, dopo una prova | A tutti gli altri |
+
+Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il comando `sudo bootc switch` da copiare. Se va bene, avvia **Promuovi a latest** dalla stessa scheda con il digest mostrato da `sudo bootc status`. L'immagine viene copiata, non ricostruita, quindi arriva a tutti identica a quella provata.
 
 | Percorso | Contenuto |
 |---|---|
 | `Containerfile` | Punto di partenza della build |
 | `build_files/` | Script eseguiti durante la build |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
-| `.github/workflows/build.yml` | Elenco delle immagini e pubblicazione |
+| `sfondi/` | Codice che disegna gli sfondi |
+| `.github/workflows/build.yml` | Elenco delle immagini e pubblicazione in `testing` |
+| `.github/workflows/promuovi.yml` | Passaggio da `testing` a `latest` |
 | `neferos.env` | Impostazioni del progetto |
 
 Per farne una propria versione: copia il repository, scrivi il tuo nome utente GitHub in minuscolo in `neferos.env` e avvia **Costruisci NeferOS** dalla scheda Actions.

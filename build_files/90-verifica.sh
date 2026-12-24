@@ -42,6 +42,9 @@ controlla "tema Plasma" test -d "/usr/share/plasma/desktoptheme/$(valore name)"
 bordo=$(valore theme)
 controlla "bordi finestre" test -d "/usr/share/aurorae/themes/${bordo#__aurorae__svg__}"
 controlla "motore dei bordi" test -e "/usr/lib64/qt6/plugins/org.kde.kdecoration3/$(valore library).so"
+controlla "finestre senza cornice" bash -c '[[ "$(kreadconfig6 --file /etc/xdg/kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto)" == false ]]'
+bordo=$(valore theme); bordo=${bordo##*__}
+controlla "bordo ${bordo}: tre pulsanti insieme" grep -q '^ButtonGroupHover=true' "/usr/share/aurorae/themes/${bordo}/${bordo}rc"
 controlla "stile Kvantum" test -f /usr/share/Kvantum/WhiteSur/WhiteSurDark.kvconfig
 avvisa "plugin Kvantum per Qt 6" compgen -G '/usr/lib64/qt6/plugins/styles/*vantum*.so'
 
@@ -55,7 +58,7 @@ done
 # In fontconfig il trattino separa il nome dalla dimensione: "system-ui" si scrive system\-ui
 predefinito() { [[ "$(fc-match -f '%{family[0]}' "$1")" == "$2" ]]; }
 controlla "carattere predefinito delle app" predefinito 'system\-ui' Inter
-controlla "carattere predefinito del terminale" predefinito monospace "JetBrains Mono"
+controlla "carattere predefinito del terminale" predefinito monospace "JetBrains Mono NL"
 
 for sfondo in Dune/contents/images Dune/contents/images_dark Eclisse/contents/images Eclisse/contents/images_dark Tramonto/contents/images; do
     controlla "sfondo ${sfondo%%/*} (${sfondo##*/})" test -s "/usr/share/wallpapers/NeferOS-${sfondo}/3840x2160.jxl"

@@ -12,7 +12,7 @@ core=$(/usr/bin/neferos-game --core)
 
 if [[ -z "${core}" ]]; then
     rm -f "${cartella}/50-neferos-vcache.conf"
-    echo "La cache e' uguale su tutti i core: nessuna regola necessaria."
+    echo "Nessun blocco di core con la 3D V-Cache accanto a uno senza: nessuna regola."
     exit 0
 fi
 

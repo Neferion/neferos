@@ -4,14 +4,14 @@ Desktop Linux con l'aspetto di macOS, pensato per giocare, usare macchine virtua
 
 È basato su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamenti arrivano da lì, NeferOS aggiunge il resto.
 
-> **Versione 0.1, sperimentale.** Le immagini si costruiscono correttamente, ma non sono ancora state provate su un sistema reale e non sono firmate. Usala solo in una macchina virtuale o su un disco che puoi cancellare.
+> **Versione 0.2, sperimentale.** Funziona in una macchina virtuale, non è ancora stata provata su un PC vero e le immagini non sono firmate. Usala solo in una macchina virtuale o su un disco che puoi cancellare.
 
 ## Cosa c'è dentro
 
-- **Aspetto:** barra in alto con menu globale, dock e tema scuro, su KDE Plasma.
+- **Aspetto:** barra in alto con menu globale, dock, finestre senza cornice e tema scuro, su KDE Plasma. Caratteri Inter e JetBrains Mono, sfondi e icone principali originali.
 - **Gaming:** Steam, driver e kernel di Bazzite, senza modifiche al kernel.
-- **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11.
-- **Ryzen X3D con due blocchi di core:** `neferos-game` avvia i giochi sui core con la 3D V-Cache.
+- **Ryzen X3D con due blocchi di core:** i giochi di Steam usano da soli i core con la 3D V-Cache.
+- **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non le accendi.
 
 ## Quale immagine scegliere
 
@@ -40,21 +40,25 @@ Dopo il riavvio, per avere barra e dock:
 ujust neferos-aspetto
 ```
 
-Per tornare a Bazzite: `sudo bootc rollback` e riavvio.
+Prima di passare a NeferOS conviene bloccare il Bazzite attuale, così resta nel menu di avvio: `sudo ostree admin pin booted`.
 
 Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/README.md).
 
 ## Cosa manca
 
 - Una ISO installabile
+- La prova su un PC vero, con schede Nvidia e AMD
 - Il tema per le app GTK e Flatpak
+- Logo di avvio e benvenuto al posto di quelli di Bazzite
+- Il resto delle icone originali
 - La configurazione per dare una GPU intera a una macchina virtuale
-- Icone originali al posto di quelle attuali
 
 ## Crediti e licenze
 
 - [Bazzite](https://github.com/ublue-os/bazzite) e [image-template](https://github.com/ublue-os/image-template) di Universal Blue, Apache-2.0
 - Temi [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0
+- Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1
+- Sfondi di Neferion & Claude AI, CC BY-SA 4.0. Il codice che li disegna è in `sfondi/`
 
 I file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze.
 

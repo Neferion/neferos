@@ -16,7 +16,8 @@ scarica() {
 
 # Kvantum disegna pulsanti, menu e finestre delle app Qt.
 # Inter e' il carattere dell'interfaccia, JetBrains Mono quello del terminale (licenza OFL).
-dnf5 install -y --setopt=install_weak_deps=False kvantum rsms-inter-fonts jetbrains-mono-fonts
+# Del secondo si usa la versione NL, senza legature: nei comandi "--" deve restare "--".
+dnf5 install -y --setopt=install_weak_deps=False kvantum rsms-inter-fonts jetbrains-mono-nl-fonts
 
 scarica WhiteSur-kde "${KDE_COMMIT}"
 scarica WhiteSur-icon-theme "${ICONE_COMMIT}"
@@ -60,6 +61,19 @@ plugin=/usr/lib64/qt6/plugins/org.kde.kdecoration3
 if [[ -e "${plugin}/org.kde.kwin.aurorae.v2.so" ]]; then
     sed -i 's/^library=.*/library=org.kde.kwin.aurorae.v2/' "${tema}"
 fi
+# Finestre senza cornice: il contenuto arriva fino al bordo e l'angolo resta tondo.
+# "Auto" vale di suo e fa ignorare BorderSize, quindi va spento.
+kwriteconfig6 --file /etc/xdg/kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto false
+kwriteconfig6 --file /etc/xdg/kwinrc --group org.kde.kdecoration2 --key BorderSize None
+# Due ritocchi al bordo: passando su un pulsante si accendono tutti e tre, come su macOS;
+# la linea scura laterale esce di un pixel, altrimenti senza cornice il contenuto la copre.
+for rc in /usr/share/aurorae/themes/WhiteSur*/*rc; do
+    kwriteconfig6 --file "${rc}" --group General --key ButtonGroupHover true
+    for lato in PaddingLeft PaddingRight; do
+        largo=$(kreadconfig6 --file "${rc}" --group Layout --key "${lato}")
+        kwriteconfig6 --file "${rc}" --group Layout --key "${lato}" "$((largo + 1))"
+    done
+done
 
 # Tema predefinito per i nuovi utenti. Bazzite e Fedora lo impostano in file diversi:
 # aggiorniamo /etc/xdg e ogni altro file che contiene gia' la chiave.
