@@ -1,0 +1,25 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Neferion & Claude AI"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "Date and time on one line, with a calendar",
+        "Description[it]": "Data e ora su una riga, con il calendario",
+        "Icon": "preferences-system-time",
+        "Id": "org.neferos.orologio",
+        "License": "Apache-2.0",
+        "Name": "NeferOS Clock",
+        "Name[it]": "Orologio NeferOS",
+        "Version": "1.0",
+        "Website": "https://github.com/Neferion/neferos"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.time",
+        "org.kde.plasma.date"
+    ]
+}

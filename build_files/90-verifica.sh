@@ -81,7 +81,14 @@ for icona in web-browser softwarecenter shotwell gnome-music putty; do
 done
 controlla "nessun collegamento rotto fra le icone" bash -c '[[ -z "$(find /usr/share/icons/WhiteSur* -xtype l -print -quit)" ]]'
 
-for widget in kickoff appmenu panelspacer systemtray digitalclock icontasks trash; do
+orologio=/usr/share/plasma/plasmoids/org.neferos.orologio
+controlla "orologio NeferOS" jq -e '.KPlugin.Id == "org.neferos.orologio"' "${orologio}/metadata.json"
+# Le parti di Plasma che l'orologio usa: se spariscono, la barra resta senza ora
+for parte in clock/qmldir workspace/calendar/MonthView.qml; do
+    controlla "parte dell'orologio: ${parte%%/*}" test -f "/usr/lib64/qt6/qml/org/kde/plasma/${parte}"
+done
+
+for widget in kickoff appmenu panelspacer systemtray icontasks trash; do
     avvisa "widget ${widget}" bash -c "
         test -d /usr/share/plasma/plasmoids/org.kde.plasma.${widget} ||
         compgen -G '/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.${widget}.so'"

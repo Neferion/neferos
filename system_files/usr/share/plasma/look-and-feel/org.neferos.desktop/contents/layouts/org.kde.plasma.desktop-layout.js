@@ -9,21 +9,18 @@ for (var i = 0; i < scrivanie.length; i++) {
     scrivanie[i].writeConfig("Image", "file:///usr/share/wallpapers/NeferOS-Dune/");
 }
 
-// Margine fisso ai lati della barra, per non incollare logo e ora al bordo dello schermo
-function margine(pannello) {
-    var vuoto = pannello.addWidget("org.kde.plasma.panelspacer");
-    vuoto.currentConfigGroup = ["General"];
-    vuoto.writeConfig("expanding", false);
-    vuoto.writeConfig("length", 8);
-}
-
 // --- Barra in alto ---
 var barra = new Panel;
 barra.location = "top";
 barra.height = 2 * Math.round(gridUnit * 0.8);
 barra.floating = false;
 
-margine(barra);
+// Margine a sinistra del logo, per non incollarlo al bordo. A destra ci pensa l'orologio.
+var margine = barra.addWidget("org.kde.plasma.panelspacer");
+margine.currentConfigGroup = ["General"];
+margine.writeConfig("expanding", false);
+margine.writeConfig("length", 8);
+
 var menu = barra.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];
 menu.writeConfig("icon", "neferos-symbolic");
@@ -34,18 +31,8 @@ barra.addWidget("org.kde.plasma.appmenu");
 barra.addWidget("org.kde.plasma.panelspacer");
 barra.addWidget("org.kde.plasma.systemtray");
 
-// Orologio su una riga sola: "gio 24 dic  00:47"
-var orologio = barra.addWidget("org.kde.plasma.digitalclock");
-orologio.currentConfigGroup = ["Appearance"];
-orologio.writeConfig("showDate", true);
-orologio.writeConfig("dateDisplayFormat", 1);
-orologio.writeConfig("dateFormat", "custom");
-orologio.writeConfig("customDateFormat", "ddd d MMM");
-orologio.writeConfig("autoFontAndSize", false);
-orologio.writeConfig("fontFamily", "Inter");
-orologio.writeConfig("fontWeight", 500);
-orologio.writeConfig("fontSize", 10);
-margine(barra);
+// Data e ora su una riga: "gio 24 dic 00:47". L'orologio e' nostro, vedi il suo main.qml
+barra.addWidget("org.neferos.orologio");
 
 // --- Dock ---
 var dock = new Panel;
