@@ -1,0 +1,190 @@
+"""Quello che il Gaming Center sa installare e avviare.
+
+Ogni voce è una riga: per aggiungere un programma basta scriverla qui.
+Tipi:
+  sistema   già dentro NeferOS; rif = nome del file .desktop
+  flatpak   rif = identificativo; remoto = "flathub" o uno dei DEPOSITI qui sotto
+  lutris    client per Windows installato da Lutris; rif = "installazione|gioco" su lutris.net
+  web       servizio che gira nel browser, aperto in una finestra sua; rif = indirizzo
+  steam     strumento che si aggiunge a Steam; rif = nome della cartella
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Voce:
+    id: str
+    nome: str
+    testo: str
+    tipo: str
+    rif: str
+    icona: str = ""      # nome d'icona; vuoto = quella del programma
+    cerca: str = ""      # giochi e parole che portano qui
+    sito: str = ""
+    remoto: str = "flathub"
+    ramo: str = "stable"
+
+
+@dataclass(frozen=True)
+class Gruppo:
+    titolo: str
+    voci: tuple
+    testo: str = ""
+
+
+# Produttori che non pubblicano su Flathub ma hanno un deposito loro, con lo stesso nome che usano nelle istruzioni
+DEPOSITI = {"GeForceNOW": "https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo"}
+
+NEGOZI = (
+    Gruppo("Dove hai comprato i giochi", (
+        Voce("steam", "Steam", "Il negozio più grande. I giochi per Windows partono da soli con Proton.",
+             "sistema", "steam", cerca="valve counter strike dota star wars the old republic swtor", sito="https://store.steampowered.com"),
+        Voce("heroic", "Heroic", "Epic Games, GOG e Amazon in un programma solo.",
+             "flatpak", "com.heroicgameslauncher.hgl", cerca="epic games gog galaxy amazon prime gaming cyberpunk witcher", sito="https://heroicgameslauncher.com"),
+        Voce("battlenet", "Battle.net", "World of Warcraft, Diablo, Overwatch. Lo installa Lutris.",
+             "lutris", "battlenet-standard|battlenet", icona="battlenet",
+             cerca="blizzard wow world of warcraft classic midnight forever diablo overwatch starcraft hearthstone warcraft", sito="https://www.battle.net"),
+        Voce("ea", "EA app", "The Sims, Mass Effect, It Takes Two. Lo installa Lutris.",
+             "lutris", "ea-app-standard|ea-app", icona="gc-negozio-arancio", cerca="origin electronic arts sims mass effect dragon age need for speed it takes two", sito="https://www.ea.com/ea-app"),
+        Voce("ubisoft", "Ubisoft Connect", "Assassin's Creed, Far Cry, Anno. Lo installa Lutris.",
+             "lutris", "ubisoft-connect-latest|ubisoft-connect", icona="gc-negozio-blu", cerca="uplay assassin creed far cry anno the division", sito="https://www.ubisoft.com"),
+        Voce("rockstar", "Rockstar Games Launcher", "GTA e Red Dead Redemption. Lo installa Lutris.",
+             "lutris", "rockstar-games-launcher-latest|rockstar-games-launcher", icona="gc-negozio-acqua", cerca="gta grand theft auto red dead redemption rdr2", sito="https://www.rockstargames.com"),
+        Voce("epic", "Epic Games Launcher", "Il launcher di Epic per Linux, quello di Fortnite. Pacchetto non ufficiale.",
+             "flatpak", "com.epicgames.launcher", icona="gc-negozio-notte", cerca="fortnite epic games rocket league fall guys", sito="https://store.epicgames.com"),
+        Voce("itch", "itch", "Giochi indipendenti, tanti gratuiti.",
+             "flatpak", "io.itch.itch", cerca="indie indipendenti gratis", sito="https://itch.io"),
+    )),
+    Gruppo("Giochi con un launcher tutto loro", (
+        Voce("ffxiv", "Final Fantasy XIV", "Il launcher ufficiale, per chi non l'ha comprato su Steam. Lo installa Lutris.",
+             "lutris", "final-fantasy-xiv-online-official|final-fantasy-xiv-online", icona="gc-gioco", cerca="ffxiv ff14 square enix", sito="https://www.finalfantasyxiv.com"),
+        Voce("xivlauncher", "XIVLauncher", "Final Fantasy XIV con accesso rapido e plugin. Non è ufficiale e va contro le regole di Square Enix.",
+             "flatpak", "dev.goats.xivlauncher", cerca="final fantasy xiv ffxiv ff14 dalamud", sito="https://goatcorp.github.io"),
+        Voce("xlcore", "XIVLauncher per Steam", "La versione per chi ha comprato Final Fantasy XIV su Steam. Stesse avvertenze.",
+             "steam", "XLM", icona="gc-gioco", cerca="final fantasy xiv ffxiv ff14 xlcore xlm dalamud", sito="https://goatcorp.github.io/faq/steamdeck"),
+        Voce("prism", "Prism Launcher", "Minecraft Java, con mod e modpack.",
+             "flatpak", "org.prismlauncher.PrismLauncher", cerca="minecraft java forge fabric modpack curseforge", sito="https://prismlauncher.org"),
+        Voce("sober", "Sober", "Per giocare a Roblox.",
+             "flatpak", "org.vinegarhq.Sober", cerca="roblox", sito="https://sober.vinegarhq.org"),
+        Voce("bolt", "Bolt Launcher", "RuneScape e Old School RuneScape.",
+             "flatpak", "com.adamcake.Bolt", cerca="runescape osrs old school jagex runelite", sito="https://github.com/Adamcake/Bolt"),
+    )),
+    Gruppo("Tutti gli altri giochi per Windows", (
+        Voce("lutris", "Lutris", "Migliaia di installazioni guidate, anche per giochi di vent'anni fa.",
+             "sistema", "net.lutris.Lutris", cerca="windows exe wine vecchi giochi star citizen guild wars elder scrolls", sito="https://lutris.net"),
+        Voce("faugus", "Faugus Launcher", "Hai un file .exe? Lo apri e giochi, senza altro da impostare.",
+             "flatpak", "io.github.Faugus.faugus-launcher", cerca="windows exe umu proton", sito="https://github.com/Faugus/faugus-launcher"),
+        Voce("bottles", "Bottles", "Ogni programma per Windows nel suo spazio separato.",
+             "flatpak", "com.usebottles.bottles", cerca="windows exe wine programmi", sito="https://usebottles.com"),
+    )),
+)
+
+PROTON = (
+    Gruppo("Altri strumenti per Proton", (
+        Voce("protonplus", "ProtonPlus", "Tutte le altre versioni di Proton, anche per Heroic, Lutris e Bottles.",
+             "flatpak", "com.vysp3r.ProtonPlus", cerca="proton ge cachyos tkg wine versioni protonup", sito="https://github.com/Vysp3r/ProtonPlus"),
+        Voce("protontricks", "Protontricks", "Aggiunge a un gioco di Steam i componenti di Windows che gli mancano.",
+             "flatpak", "com.github.Matoking.protontricks", cerca="winetricks dll dotnet vcredist", sito="https://github.com/Matoking/protontricks"),
+    )),
+)
+
+STRUMENTI = (
+    Gruppo("Con gli amici", (
+        Voce("discord", "Discord", "Voce, chat e schermo condiviso.",
+             "flatpak", "com.discordapp.Discord", cerca="chat voce amici", sito="https://discord.com"),
+        Voce("teamspeak", "TeamSpeak", "Voce con pochissimo ritardo. È la nuova versione 6, ancora in prova.",
+             "flatpak", "com.teamspeak.TeamSpeak", cerca="chat voce ts3 ts6", sito="https://www.teamspeak.com"),
+    )),
+    Gruppo("Registrare e trasmettere", (
+        Voce("registratore", "GPU Screen Recorder", "Salva gli ultimi minuti di gioco, e quasi non pesa sugli FPS.",
+             "flatpak", "com.dec05eba.gpu_screen_recorder", cerca="shadowplay replay registra video clip", sito="https://git.dec05eba.com/gpu-screen-recorder/about"),
+        Voce("obs", "OBS Studio", "Dirette su Twitch e YouTube, e registrazioni.",
+             "flatpak", "com.obsproject.Studio", cerca="streaming twitch youtube diretta registra", sito="https://obsproject.com"),
+    )),
+    Gruppo("Prestazioni", (
+        Voce("mangojuice", "Mango Juice", "Decide cosa mostra il contatore degli FPS, e dove.",
+             "flatpak", "io.github.radiolamp.mangojuice", cerca="mangohud fps contatore overlay temperature", sito="https://github.com/radiolamp/mangojuice"),
+        Voce("lact", "LACT", "Ventole, consumi e frequenze della scheda video.",
+             "flatpak", "io.github.ilya_zlobintsev.LACT", cerca="overclock undervolt ventole gpu afterburner", sito="https://github.com/ilya-zlobintsev/LACT"),
+    )),
+    Gruppo("Controller, mouse, volanti e luci", (
+        Voce("rimappa", "Cambia tasti", "Riassegna i tasti di tastiera, mouse e controller.",
+             "sistema", "input-remapper-gtk", icona="gc-strumento", cerca="input remapper rimappa macro controller"),
+        Voce("piper", "Piper", "Tasti, DPI e luci dei mouse da gioco, Logitech soprattutto.",
+             "flatpak", "org.freedesktop.Piper", cerca="logitech mouse dpi g hub", sito="https://github.com/libratbag/piper"),
+        Voce("polychromatic", "Polychromatic", "Luci ed effetti dei dispositivi Razer.",
+             "flatpak", "app.polychromatic.controller", cerca="razer synapse rgb luci", sito="https://polychromatic.app"),
+        Voce("openrgb", "OpenRGB", "Le luci di scheda madre, RAM e ventole, di ogni marca.",
+             "flatpak", "org.openrgb.OpenRGB", cerca="rgb luci led asus aura msi corsair", sito="https://openrgb.org"),
+        Voce("oversteer", "Oversteer", "Volanti Logitech, Thrustmaster e Fanatec.",
+             "flatpak", "io.github.berarma.Oversteer", cerca="volante g29 g920 thrustmaster simulatore guida", sito="https://github.com/berarma/oversteer"),
+    )),
+)
+
+EMULATORI = (
+    Gruppo("Tutto in uno", (
+        Voce("retrodeck", "RetroDECK", "Tutti gli emulatori già configurati, in una schermata sola. Occupa 6,5 GB.",
+             "flatpak", "net.retrodeck.retrodeck", cerca="emudeck emulatore console retro es-de", sito="https://retrodeck.net"),
+        Voce("retroarch", "RetroArch", "Decine di console in un programma. Più libertà, più impostazioni.",
+             "flatpak", "org.libretro.RetroArch", cerca="emulatore nes snes megadrive gameboy retro", sito="https://www.retroarch.com"),
+    )),
+    Gruppo("Una console alla volta", (
+        Voce("duckstation", "DuckStation", "PlayStation.", "flatpak", "org.duckstation.DuckStation", icona="", cerca="ps1 psx emulatore", sito="https://www.duckstation.org"),
+        Voce("pcsx2", "PCSX2", "PlayStation 2.", "flatpak", "net.pcsx2.PCSX2", cerca="ps2 emulatore", sito="https://pcsx2.net"),
+        Voce("rpcs3", "RPCS3", "PlayStation 3.", "flatpak", "net.rpcs3.RPCS3", cerca="ps3 emulatore", sito="https://rpcs3.net"),
+        Voce("ppsspp", "PPSSPP", "PSP.", "flatpak", "org.ppsspp.PPSSPP", cerca="psp emulatore", sito="https://www.ppsspp.org"),
+        Voce("dolphin", "Dolphin", "GameCube e Wii.", "flatpak", "org.DolphinEmu.dolphin-emu", cerca="gamecube wii emulatore", sito="https://dolphin-emu.org"),
+        Voce("cemu", "Cemu", "Wii U.", "flatpak", "info.cemu.Cemu", cerca="wii u emulatore", sito="https://cemu.info"),
+        Voce("scummvm", "ScummVM", "Le avventure punta e clicca, come Monkey Island.", "flatpak", "org.scummvm.ScummVM", cerca="monkey island lucasarts avventure grafiche", sito="https://www.scummvm.org"),
+        Voce("dosbox", "DOSBox Staging", "I giochi per DOS.", "flatpak", "io.github.dosbox-staging", cerca="dos msdos emulatore", sito="https://www.dosbox-staging.org"),
+    ), "I giochi li metti tu, dai dischi e dalle cartucce che possiedi."),
+)
+
+CLOUD = (
+    Gruppo("Giochi dal cloud", (
+        Voce("geforcenow", "GeForce NOW", "I giochi che hai già su Steam, Epic e altri, su un PC NVIDIA a distanza. Client ufficiale.",
+             "flatpak", "com.nvidia.geforcenow", icona="gc-nube-acqua", cerca="nvidia gfn cloud streaming fortnite", sito="https://www.nvidia.com/it-it/geforce-now",
+             remoto="GeForceNOW", ramo="master"),
+        Voce("xbox", "Xbox Cloud Gaming", "Il catalogo di Game Pass, senza scaricare niente.",
+             "web", "https://www.xbox.com/play", icona="gc-nube-viola", cerca="game pass xcloud microsoft cloud", sito="https://www.xbox.com/it-IT/cloud-gaming"),
+        Voce("luna", "Amazon Luna", "Una scelta di giochi compresa in Prime.",
+             "web", "https://luna.amazon.it/", icona="gc-nube-arancio", cerca="amazon prime gaming cloud", sito="https://luna.amazon.it"),
+        Voce("boosteroid", "Boosteroid", "I giochi che hai già su Steam, Epic, Battle.net e altri, su un PC a distanza.",
+             "web", "https://cloud.boosteroid.com/", icona="gc-nube-blu", cerca="cloud streaming", sito="https://boosteroid.com"),
+    ), "Il gioco gira su un computer lontano e qui arriva il video. Servono un account e una connessione stabile, meglio se via cavo."),
+    Gruppo("Dal tuo PC o dalla tua console", (
+        Voce("moonlight", "Moonlight", "Gioca qui con un altro PC di casa che ha Sunshine.",
+             "flatpak", "com.moonlight_stream.Moonlight", cerca="sunshine gamestream streaming locale", sito="https://moonlight-stream.org"),
+        Voce("steamlink", "Steam Link", "I giochi di Steam di un altro PC, su questo schermo.",
+             "flatpak", "com.valvesoftware.SteamLink", cerca="remote play streaming locale", sito="https://store.steampowered.com/remoteplay"),
+        Voce("chiaki", "chiaki-ng", "La tua PlayStation 4 o 5 a distanza. Non è di Sony.",
+             "flatpak", "io.github.streetpea.Chiaki4deck", cerca="playstation remote play ps5 ps4", sito="https://streetpea.github.io/chiaki-ng"),
+        Voce("xstreaming", "XStreaming", "La tua Xbox a distanza, e Game Pass. Non è di Microsoft.",
+             "flatpak", "io.github.Geocld.XStreamingDesktop", cerca="xbox remote play game pass xcloud", sito="https://github.com/Geocld/XStreaming-desktop"),
+    ), "Il gioco gira a casa tua e qui arriva il video. Non si paga niente."),
+)
+
+# Nome, titolo, simbolo, riga sotto il titolo, gruppi
+SEZIONI = (
+    ("negozi", "Negozi e launcher", "gc-negozi-symbolic", "Installa quello dove hai i giochi. Poi lo apri da qui o dal menu.", NEGOZI),
+    ("proton", "Proton", "gc-proton-symbolic", "È il pezzo che fa girare i giochi per Windows su Linux.", PROTON),
+    ("strumenti", "Strumenti", "gc-strumenti-symbolic", "Amici, dirette, prestazioni e periferiche.", STRUMENTI),
+    ("emulatori", "Emulatori", "gc-emulatori-symbolic", "Le console di una volta.", EMULATORI),
+    ("ottimizza", "Ottimizzazioni", "gc-ottimizza-symbolic", "Cosa è già acceso e cosa puoi accendere tu.", ()),
+    ("cloud", "Cloud gaming", "gc-cloud-symbolic", "Giochi in streaming, dal cloud o da casa tua.", CLOUD),
+)
+
+# In un browser qualsiasi della famiglia di Chrome i servizi cloud funzionano; Firefox a Luna non basta
+BROWSER = ("com.google.Chrome", "com.microsoft.Edge", "com.brave.Browser", "org.chromium.Chromium")
+
+CONSIGLIATI = ("heroic", "battlenet", "discord", "geforcenow", "faugus", "registratore", "mangojuice")
+
+
+def tutte():
+    for _nome, _titolo, _simbolo, _testo, gruppi in SEZIONI:
+        for gruppo in gruppi:
+            yield from gruppo.voci
+
+
+VOCI = {voce.id: voce for voce in tutte()}

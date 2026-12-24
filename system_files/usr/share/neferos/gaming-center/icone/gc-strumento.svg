@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>strumento</title>
+  <defs><linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#515b7d"/><stop offset=".5" stop-color="#2c3352"/><stop offset="1" stop-color="#141828"/></linearGradient><linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient><linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient></defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <g transform="translate(32 32) rotate(45) translate(-32 -32)"><path d="M28.4 27.5h7.2v21a3.6 3.6 0 0 1-7.2 0z" fill="url(#carta)"/><path d="M22.5 13.6v8.2l5 5.2h9l5-5.2v-8.2l-5.6 3v4.6l-3.9 2.4-3.9-2.4v-4.6z" fill="url(#carta)"/></g><path d="M43.8 37.8L49.8 43.8L43.8 49.8L37.8 43.8Z" fill="url(#oro)" stroke="#0b1030" stroke-opacity=".35"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+</svg>

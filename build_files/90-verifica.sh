@@ -223,6 +223,20 @@ tasti_ai_giochi() {
     return "${esito}"
 }
 controlla "tasti: Ctrl+F1-F12 arrivano ai giochi" tasti_ai_giochi
+controlla "Gaming Center: catalogo" python3 /ctx/gaming-center.py catalogo
+controlla "Gaming Center: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.GamingCenter.desktop
+controlla "Gaming Center: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.GamingCenter.svg
+# Si apre davvero, su uno schermo finto: un aggiornamento di GTK potrebbe romperlo senza avvisare
+finestra_di_prova() (
+    casa=$(mktemp -d)
+    export HOME="${casa}" XDG_RUNTIME_DIR="${casa}" BROADWAY_DISPLAY=:9 GDK_BACKEND=broadway GTK_A11Y=none ADW_DISABLE_PORTAL=1
+    gtk4-broadwayd :9 &
+    trap 'kill "$!"; rm -r "${casa}"' EXIT
+    sleep 1
+    timeout 60 dbus-run-session -- python3 /ctx/gaming-center.py finestra
+)
+controlla "Gaming Center: la finestra si apre" finestra_di_prova
+avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /ctx/gaming-center.py rete
 controlla "gamemoderun avvia il gioco" bash -c '[[ "$(gamemoderun echo "due parole")" == "due parole" ]]'
 controlla "utente qemu" getent passwd qemu
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release

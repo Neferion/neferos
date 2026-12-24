@@ -2,9 +2,13 @@
 # Comandi nostri, avvio piu' leggero e nome del sistema.
 set -euo pipefail
 
-chmod 0755 /usr/bin/{neferos-game,gamemoderun} \
+chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,gamemoderun} \
     /usr/libexec/neferos-{vcache,info,saluto,virt,macchine,aggiorna-utente,aggiorna-ora}
 systemctl enable neferos-vcache.service
+
+# Gaming Center: si compila adesso, perche' nel sistema acceso /usr non si puo' scrivere. Python di
+# solito controlla la data dei file, e qui e' sempre la stessa: gli si dice di non guardarla.
+python3 -m compileall -q --invalidation-mode unchecked-hash /usr/share/neferos/gaming-center
 
 echo 'import "/usr/share/ublue-os/just/95-neferos.just"' >>/usr/share/ublue-os/justfile
 

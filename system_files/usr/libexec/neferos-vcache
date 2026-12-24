@@ -6,7 +6,21 @@
 # Le regole stanno in /run: spariscono allo spegnimento e vengono ricalcolate a ogni avvio.
 set -euo pipefail
 
-[[ "${1:-}" != "--prova" ]] || exec /usr/bin/neferos-game --info
+case "${1:-}" in
+    --prova) exec /usr/bin/neferos-game --info ;;
+    # Le due voci del Gaming Center e di "ujust neferos-x3d": la scelta resta dopo il riavvio
+    --accendi)
+        rm -f /etc/neferos/vcache-spenta
+        exec systemctl restart neferos-vcache.service
+        ;;
+    --spegni)
+        mkdir -p /etc/neferos
+        touch /etc/neferos/vcache-spenta
+        systemctl stop neferos-vcache.service
+        find /run/systemd/user -name 50-neferos-vcache.conf -delete
+        exit 0
+        ;;
+esac
 
 # systemd applica una regola a tutti i gruppi il cui nome comincia cosi'. "\x2d" e' un trattino.
 gruppi=(

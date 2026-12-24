@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 64 64">
+  <title>Gaming Center</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse"><stop stop-color="#a57dff"/><stop offset=".55" stop-color="#6338d8"/><stop offset="1" stop-color="#320f78"/></linearGradient>
+    <linearGradient id="corpo" x1="32" y1="16" x2="32" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#fff3d2"/><stop offset=".5" stop-color="#f7c878"/><stop offset="1" stop-color="#d88c2c"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#fondo)"/>
+  <g transform="translate(32 34.2) scale(1.14) translate(-32 -35)">
+    <path d="M20.4 20.9C22.6 20 25.1 21 26.8 22.2H37.2C38.9 21 41.4 20 43.6 20.9C49.6 23.4 54 33 55.1 41.2C55.9 47.6 52.4 51.2 48.4 50C45 49 43.4 45.2 40.5 42.3C39.7 41.5 38.7 41.1 37.5 41.1H26.5C25.3 41.1 24.3 41.5 23.5 42.3C20.6 45.2 19 49 15.6 50C11.6 51.2 8.1 47.6 8.9 41.2C10 33 14.4 23.4 20.4 20.9Z" fill="url(#corpo)"/>
+    <path d="M20.8 26.2V35.8M16 31H25.6" stroke="#1d1147" stroke-width="4.4" stroke-linecap="round" fill="none"/>
+    <path d="M43.2 25.6L48.6 31L43.2 36.4L37.800000000000004 31Z" fill="#1d1147"/>
+  </g>
+</svg>

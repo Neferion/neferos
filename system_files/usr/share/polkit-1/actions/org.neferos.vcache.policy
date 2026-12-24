@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>NeferOS</vendor>
+  <vendor_url>https://github.com/Neferion/neferos</vendor_url>
+  <action id="org.neferos.vcache">
+    <description>Choose which cores games use</description>
+    <description xml:lang="it">Scegliere i core su cui girano i giochi</description>
+    <message>Authentication is required to change the cores used by games</message>
+    <message xml:lang="it">Per cambiare i core dei giochi serve la password di amministratore</message>
+    <icon_name>org.neferos.GamingCenter</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/neferos-vcache</annotate>
+  </action>
+</policyconfig>

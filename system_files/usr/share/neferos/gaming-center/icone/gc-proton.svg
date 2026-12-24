@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>proton</title>
+  <defs><linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#7f8cff"/><stop offset=".5" stop-color="#3f46cc"/><stop offset="1" stop-color="#1a1c66"/></linearGradient><linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient><linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient></defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M32 38.5 50 47 32 55.5 14 47z" transform="translate(0 -5.6)" fill="#fff" opacity=".45"/><path d="M32 29.5 50 38 32 46.5 14 38z" transform="translate(0 -3.6)" fill="#fff" opacity=".7"/><path d="M32 12.6 50.4 21.8 32 31 13.6 21.8z" transform="translate(0 2.6)" fill="url(#carta)"/><path d="M32 19.2 40.4 23.6 32 28 23.6 23.6z" transform="translate(0 .8)" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+</svg>

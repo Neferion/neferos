@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Gaming Center</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#a57dff"/><stop offset=".52" stop-color="#6338d8"/><stop offset="1" stop-color="#280f64"/></linearGradient>
+    <radialGradient id="alone" cx="32" cy="33" r="27" gradientUnits="userSpaceOnUse"><stop stop-color="#ff9de2" stop-opacity=".62"/><stop offset=".55" stop-color="#ff9de2" stop-opacity=".2"/><stop offset="1" stop-color="#ff9de2" stop-opacity="0"/></radialGradient>
+    <linearGradient id="corpo" x1="32" y1="20" x2="32" y2="51" gradientUnits="userSpaceOnUse"><stop stop-color="#fff3d2"/><stop offset=".45" stop-color="#f3bd62"/><stop offset="1" stop-color="#c47b22"/></linearGradient>
+    <linearGradient id="anello" x1="14" y1="10" x2="50" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#ffe2a3" stop-opacity=".75"/><stop offset="1" stop-color="#f0b455" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="lucido" x1="32" y1="20.5" x2="32" y2="31" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="taglio"><rect x="4" y="4" width="56" height="56" rx="13"/></clipPath>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".24"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <g clip-path="url(#taglio)">
+    <path d="M4 45C14 39 23 40 32 44S52 50 60 43V60H4Z" fill="#2a1263" opacity=".75"/><path d="M4 53C15 47 26 49 37 53S54 56 60 52V60H4Z" fill="#170a3d" opacity=".9"/>
+    <rect x="4" y="4" width="56" height="56" fill="url(#alone)"/>
+    <circle cx="12" cy="12" r="0.7" fill="#fff" opacity="0.8"/><circle cx="19.5" cy="9.4" r="0.45" fill="#fff" opacity="0.6"/><circle cx="50.5" cy="11.2" r="0.75" fill="#fff" opacity="0.85"/><circle cx="55" cy="18.6" r="0.45" fill="#fff" opacity="0.6"/><circle cx="9.6" cy="21" r="0.45" fill="#fff" opacity="0.5"/><circle cx="43.4" cy="8.4" r="0.4" fill="#fff" opacity="0.5"/>
+  </g>
+  <circle cx="32" cy="32.4" r="20.6" fill="none" stroke="url(#anello)" stroke-width="2.5"/>
+  <path d="M20.4 20.9C22.6 20 25.1 21 26.8 22.2H37.2C38.9 21 41.4 20 43.6 20.9C49.6 23.4 54 33 55.1 41.2C55.9 47.6 52.4 51.2 48.4 50C45 49 43.4 45.2 40.5 42.3C39.7 41.5 38.7 41.1 37.5 41.1H26.5C25.3 41.1 24.3 41.5 23.5 42.3C20.6 45.2 19 49 15.6 50C11.6 51.2 8.1 47.6 8.9 41.2C10 33 14.4 23.4 20.4 20.9Z" fill="#0a0424" opacity=".42" transform="translate(0 1.7)"/>
+  <path d="M20.4 20.9C22.6 20 25.1 21 26.8 22.2H37.2C38.9 21 41.4 20 43.6 20.9C49.6 23.4 54 33 55.1 41.2C55.9 47.6 52.4 51.2 48.4 50C45 49 43.4 45.2 40.5 42.3C39.7 41.5 38.7 41.1 37.5 41.1H26.5C25.3 41.1 24.3 41.5 23.5 42.3C20.6 45.2 19 49 15.6 50C11.6 51.2 8.1 47.6 8.9 41.2C10 33 14.4 23.4 20.4 20.9Z" fill="url(#corpo)"/>
+  <path d="M20.7 21.9C22.6 21.2 24.8 22 26.4 23.2H37.6C39.2 22 41.4 21.2 43.3 21.9C46.4 23.2 49 26.7 50.9 31C45 33.6 38.8 34.6 32 34.6S19 33.6 13.1 31C15 26.7 17.6 23.2 20.7 21.9Z" fill="url(#lucido)" opacity=".7"/>
+  <path d="M20.6 27.4V35M16.8 31.2H24.4" stroke="#1d1147" stroke-width="3.1" stroke-linecap="round" fill="none"/>
+  <path d="M43.4 25.2L45.65 27.45L43.4 29.7L41.15 27.45Z" fill="#1d1147"/><path d="M47.15 28.95L49.4 31.2L47.15 33.45L44.9 31.2Z" fill="#1d1147"/><path d="M43.4 32.7L45.65 34.95L43.4 37.2L41.15 34.95Z" fill="#1d1147"/><path d="M39.65 28.95L41.9 31.2L39.65 33.45L37.4 31.2Z" fill="#1d1147"/>
+  <circle cx="32" cy="29.9" r="2.75" fill="none" stroke="#1d1147" stroke-width="1.25"/>
+  <path d="M32 28.549999999999997L33.35 29.9L32 31.25L30.65 29.9Z" fill="#1d1147"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".2"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>gioco</title>
+  <defs><linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#ff9a6b"/><stop offset=".5" stop-color="#dd5533"/><stop offset="1" stop-color="#8a2418"/></linearGradient><linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient><linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient></defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M20.4 20.9C22.6 20 25.1 21 26.8 22.2H37.2C38.9 21 41.4 20 43.6 20.9C49.6 23.4 54 33 55.1 41.2C55.9 47.6 52.4 51.2 48.4 50C45 49 43.4 45.2 40.5 42.3C39.7 41.5 38.7 41.1 37.5 41.1H26.5C25.3 41.1 24.3 41.5 23.5 42.3C20.6 45.2 19 49 15.6 50C11.6 51.2 8.1 47.6 8.9 41.2C10 33 14.4 23.4 20.4 20.9Z" fill="#020616" opacity=".28" transform="translate(0 1.4)"/><path d="M20.4 20.9C22.6 20 25.1 21 26.8 22.2H37.2C38.9 21 41.4 20 43.6 20.9C49.6 23.4 54 33 55.1 41.2C55.9 47.6 52.4 51.2 48.4 50C45 49 43.4 45.2 40.5 42.3C39.7 41.5 38.7 41.1 37.5 41.1H26.5C25.3 41.1 24.3 41.5 23.5 42.3C20.6 45.2 19 49 15.6 50C11.6 51.2 8.1 47.6 8.9 41.2C10 33 14.4 23.4 20.4 20.9Z" fill="url(#carta)"/><path d="M20.6 27.4V35M16.8 31.2H24.4" stroke="#2c3551" stroke-width="3.1" stroke-linecap="round" fill="none"/><path d="M43.4 26.4L48.199999999999996 31.2L43.4 36.0L38.6 31.2Z" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+</svg>

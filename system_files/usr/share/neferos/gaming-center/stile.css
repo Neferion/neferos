@@ -1,0 +1,44 @@
+/* Colori e misure vengono da libadwaita e dai temi NeferOS: qui c'è solo quello che manca. */
+
+.testata { border-radius: 16px; min-height: 196px; }
+.testata .velo {
+    padding: 28px 32px;
+    background-image: linear-gradient(to right, alpha(#0b0f26, .82), alpha(#0b0f26, .45) 55%, alpha(#0b0f26, .1));
+}
+.testata .titolo { font-size: 28px; font-weight: 800; color: #fff; }
+.testata .riga { color: #dfe4fb; }
+.testata .riga image { color: #f0b455; }
+
+.titolo-sezione { font-size: 24px; font-weight: 800; }
+.titolo-gruppo { font-size: 15px; font-weight: 700; }
+
+.scheda {
+    padding: 14px;
+    border-radius: 14px;
+    background-color: var(--card-bg-color);
+    color: var(--card-fg-color);
+    box-shadow: inset 0 0 0 1px alpha(currentColor, .06);
+}
+.scheda .nome { font-weight: 700; }
+.scheda .testo { font-size: 13px; color: alpha(currentColor, .74); }
+.scheda progressbar > trough, .scheda progressbar > trough > progress { min-height: 6px; border-radius: 3px; }
+.scheda button.azione { min-height: 32px; padding: 2px 16px; }
+
+flowbox > flowboxchild { padding: 0; border-radius: 14px; }
+
+/* I menu hanno lo stesso colore delle schede: un filo intorno li stacca */
+popover > contents { box-shadow: 0 0 0 1px alpha(currentColor, .16), 0 6px 18px alpha(black, .35); }
+
+.tessera { padding: 14px 10px 12px; border-radius: 14px; }
+.tessera label { font-size: 13px; font-weight: 600; }
+
+.lato row { min-height: 40px; }
+.lato row.stacco { min-height: 15px; }
+.lato row image { opacity: .9; }
+.lavori { padding: 12px 14px 14px; }
+.lavori .testo { font-size: 13px; }
+
+.riquadro { padding: 6px 0; }
+.opzioni { font-family: monospace; font-size: 13px; padding: 12px 14px; border-radius: 10px; background-color: var(--view-bg-color); }
+.acceso { color: var(--success-color); }
+.spento { opacity: .55; }

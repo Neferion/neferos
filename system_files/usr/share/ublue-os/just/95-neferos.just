@@ -70,14 +70,11 @@ neferos-x3d AZIONE="stato" APPID="":
     }
     case "{{ AZIONE }}" in
         auto)
-            sudo rm -f /etc/neferos/vcache-spenta
-            sudo systemctl restart neferos-vcache.service
+            sudo /usr/libexec/neferos-vcache --accendi
             systemctl --user daemon-reload
             ;;
         spento)
-            sudo mkdir -p /etc/neferos && sudo touch /etc/neferos/vcache-spenta
-            sudo systemctl stop neferos-vcache.service
-            sudo find /run/systemd/user -name 50-neferos-vcache.conf -delete
+            sudo /usr/libexec/neferos-vcache --spegni
             systemctl --user daemon-reload
             ;;
         escludi)

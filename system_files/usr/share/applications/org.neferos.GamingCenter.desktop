@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Gaming Center
+GenericName=Everything you need to play
+GenericName[it]=Tutto quello che serve per giocare
+Comment=Install and launch stores, Proton, tools and cloud gaming
+Comment[it]=Installa e avvia negozi, Proton, strumenti e cloud gaming
+Exec=neferos-gaming-center
+Icon=org.neferos.GamingCenter
+Categories=Game;
+Keywords=games;launcher;proton;steam;epic;battle.net;emulator;cloud;geforce now;fps;
+Keywords[it]=giochi;giocare;launcher;negozi;proton;steam;epic;battle.net;emulatori;cloud;geforce now;fps;ottimizzazioni;
+StartupNotify=true
+StartupWMClass=org.neferos.GamingCenter
+Actions=cloud;proton;
+
+[Desktop Action cloud]
+Name=Cloud gaming
+Exec=neferos-gaming-center --sezione cloud
+
+[Desktop Action proton]
+Name=Proton
+Exec=neferos-gaming-center --sezione proton

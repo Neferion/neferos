@@ -50,6 +50,7 @@ app.writeConfig("launchers", [
     "preferred://browser",
     "applications:steam.desktop",
     "applications:net.lutris.Lutris.desktop",
+    "applications:org.neferos.GamingCenter.desktop",
     "applications:virt-manager.desktop",
     "applications:io.github.kolunmi.Bazaar.desktop",
     "applications:org.kde.konsole.desktop",

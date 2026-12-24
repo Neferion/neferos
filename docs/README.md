@@ -5,6 +5,7 @@
 - [Tornare a Bazzite](#tornare-a-bazzite)
 - [Aspetto](#aspetto)
 - [Comandi](#comandi)
+- [Gaming Center](#gaming-center)
 - [Giochi e prestazioni](#giochi-e-prestazioni)
 - [Schermi 4K e HDR](#schermi-4k-e-hdr)
 - [Cosa controllare](#cosa-controllare)
@@ -115,6 +116,31 @@ Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una ve
 | `ujust neferos-rapporto` | Mostra un riassunto del sistema, utile per segnalare un problema |
 | `ujust check-anticheat` | Controllo di Bazzite per i giochi con Easy Anti-Cheat v2 |
 
+## Gaming Center
+
+È l'icona viola nel dock, accanto a Lutris. Installa quello che serve per giocare e poi lo avvia. Si può cercare anche il nome di un gioco: "wow" porta a Battle.net, "fortnite" a Epic e a GeForce NOW.
+
+![Il desktop con il Gaming Center aperto: a sinistra le sezioni, al centro i programmi pronti da avviare](gaming-center.jpg)
+
+| Sezione | Cosa c'è |
+|---|---|
+| **Negozi e launcher** | Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic, itch, i launcher di Final Fantasy XIV, Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
+| **Proton** | GE-Proton da installare, aggiornare ed eliminare, e una riga di opzioni di avvio per Steam già pronta da copiare |
+| **Strumenti** | Discord, registrazione e dirette, contatore degli FPS, scheda video, mouse, volanti e luci |
+| **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
+| **Ottimizzazioni** | Quelle già attive, controllate sul momento, e quelle da accendere: profilo di energia, DLSS o FSR, V-Cache, scheduler, anti-cheat |
+| **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna e Boosteroid. Per giocare da un altro PC o da una console di casa: Moonlight, Steam Link, chiaki-ng e XStreaming |
+
+Da dove arrivano i programmi:
+
+- **Quasi tutti da Flathub**, installati per tutto il PC e aggiornati insieme al sistema.
+- **GeForce NOW dal deposito di NVIDIA**, che lo pubblica per conto suo. NVIDIA lo supporta ufficialmente solo su Ubuntu. Se la finestra non si apre: `flatpak override --user --nosocket=wayland com.nvidia.geforcenow`.
+- **Battle.net, EA, Ubisoft, Rockstar e il launcher ufficiale di Final Fantasy XIV** sono programmi per Windows: li installa Lutris, e il Gaming Center li mostra quando ha finito.
+- **Xbox, Luna e Boosteroid** girano nel browser, in una finestra tutta loro. Se manca un browser adatto viene installato Chrome, con il permesso di vedere i controller.
+- **GE-Proton** dalla sua pagina ufficiale su GitHub, controllato con l'impronta SHA-512 prima di essere installato.
+
+I programmi disponibili sono elencati in `system_files/usr/share/neferos/gaming-center/catalogo.py`, uno per riga. A ogni build un controllo avvisa se qualcuno è sparito dal suo negozio.
+
 ## Giochi e prestazioni
 
 Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge:
@@ -154,11 +180,13 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 - [ ] Temi Notte, Giorno e Automatico, anche in Dischi, Bazaar e in un'app Flatpak
 - [ ] Pulsanti delle finestre a sinistra: chiudi, riduci, ingrandisci
 - [ ] Un nuovo utente trova barra e dock già pronti
+- [ ] Gaming Center: installa, avvia e disinstalla un programma
 - [ ] Il testo è nitido e senza bordi colorati
 - [ ] Sospensione e ripresa
 - [ ] Con un gioco aperto, `systemctl status uupd.service` non mostra un aggiornamento in corso
 - [ ] HDR acceso e spento: il desktop si legge bene in tutti e due i casi
 - [ ] Solo su PC: driver video, `ujust check-anticheat`, un gioco con V-Cache automatica e poi con `ujust neferos-x3d spento`
+- [ ] Solo su PC: GeForce NOW si apre, Battle.net si installa da Lutris, il controller funziona in Xbox Cloud Gaming
 - [ ] Solo su PC: una macchina virtuale Windows 11 e una Linux
 
 ## Problemi noti
@@ -197,6 +225,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `Containerfile` | Punto di partenza della build |
 | `build_files/` | Script eseguiti durante la build |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
+| `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
 | `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
 | `sfondi/` | Codice che disegna gli sfondi |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
