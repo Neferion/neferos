@@ -146,15 +146,22 @@ rechunk $target_image=image_name $tag=default_tag:
     trap 'rm -f "${CHUNKAH_CONFIG_FILE}"; rm -rf "${CHUNKAH_OUTPUT_DIR}"' EXIT
     podman inspect "${target_image}:${tag}" > "${CHUNKAH_CONFIG_FILE}"
 
+    # I blocchi che non abbiamo toccato devono restare identici a quelli di Bazzite: chi
+    # arriva da Bazzite, o aggiorna, scarica solo il resto. Per questo sono 256 come i
+    # suoi, e per questo le date delle cartelle che podman ritocca a fine build tornano
+    # a zero. La modifica vale solo qui dentro, l'immagine di partenza non cambia.
     podman run --rm \
-      --mount=type=image,src="${target_image}:${tag}",target=/chunkah \
+      --mount=type=image,src="${target_image}:${tag}",target=/chunkah,rw=true \
       -v "${CHUNKAH_CONFIG_FILE}:/chunkah-config.json:ro,Z" \
       -v "${CHUNKAH_OUTPUT_DIR}:/run/out:Z" \
+      --entrypoint /bin/sh \
       quay.io/coreos/chunkah:latest \
+      -c 'touch --date=@0 /chunkah/boot /chunkah/etc /chunkah/run /chunkah/var && exec chunkah "$@"' chunkah \
       build \
       --verbose \
       --compressed \
-      --max-layers 128 \
+      --max-layers 256 \
+      --prune /run/ \
       --prune /sysroot/ \
       --label ostree.commit- --label ostree.final-diffid- \
       --config /chunkah-config.json \
