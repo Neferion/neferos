@@ -1,6 +1,6 @@
 # NeferOS
 
-Desktop Linux ispirato a macOS, in blu notte e oro, pensato per giocare, usare macchine virtuali e lavorare tutti i giorni.
+Desktop Linux ispirato a macOS, in blu notte e oro, pensato in primis per giocare, ovvero che per loro da geek, nerd e chi non sa usare bene un PC, possa sedersi davanti al PC e giocare senza pensieri, usare macchine virtuali e lavorare tutti i giorni.
 
 ![Il desktop di NeferOS Notte: gestore file, terminale con il logo, barra in alto e dock sullo sfondo Dune](docs/desktop.jpg)
 
