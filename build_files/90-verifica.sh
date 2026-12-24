@@ -70,9 +70,16 @@ done
 controlla "schermata di caricamento" test -f "${lnf}/contents/splash/Splash.qml"
 controlla "immagine della schermata di caricamento" test -f "${lnf}/contents/splash/images/diamante.svg"
 controlla "profilo del terminale" test -f "/usr/share/konsole/$(sed -n 's/^DefaultProfile=//p' /etc/xdg/kdeglobals)"
-for icona in file-manager:file preferences-system:impostazioni; do
-    controlla "icona originale ${icona%%:*}" cmp "/usr/share/icons/WhiteSur/apps/scalable/${icona%%:*}.svg" "/usr/share/neferos/icone/${icona##*:}.svg"
+# Le icone vanno guardate come le vede il desktop: stesso nome che usa il programma
+for icona in org.kde.dolphin:file systemsettings:impostazioni org.kde.konsole:terminale utilities-system-monitor:monitor \
+    org.gnome.DiskUtility:dischi filelight:spazio kwrite:testo kdeconnect:telefono hwinfo:processore \
+    kmenuedit:menu webapp-manager:web krdc:schermo-remoto spectacle:cattura; do
+    controlla "icona ${icona%%:*}" cmp "/usr/share/icons/WhiteSur-dark/apps/scalable/${icona%%:*}.svg" "/usr/share/neferos/icone/${icona##*:}.svg"
 done
+for icona in web-browser softwarecenter shotwell gnome-music putty; do
+    controlla "icona ${icona} tolta" test ! -e "/usr/share/icons/WhiteSur/apps/scalable/${icona}.svg"
+done
+controlla "nessun collegamento rotto fra le icone" bash -c '[[ -z "$(find /usr/share/icons/WhiteSur* -xtype l -print -quit)" ]]'
 
 for widget in kickoff appmenu panelspacer systemtray digitalclock icontasks trash; do
     avvisa "widget ${widget}" bash -c "

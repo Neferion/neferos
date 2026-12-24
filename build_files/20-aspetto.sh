@@ -40,12 +40,59 @@ rm -rf /usr/share/wallpapers/WhiteSur*
 simbolo=/ctx/system_files/usr/share/icons/hicolor/scalable/apps/neferos-symbolic.svg
 find /usr/share/icons/WhiteSur* -name 'start-here*' -type f -exec cp "${simbolo}" {} \;
 find /usr/share/icons/WhiteSur* \( -name 'folder-apple*' -o -name 'safari.svg' \) -delete
-# Il gestore file aveva il volto del Finder e le impostazioni gli ingranaggi di Apple:
-# al loro posto due icone originali. Bazaar torna alla sua.
-nostre=/ctx/system_files/usr/share/neferos/icone
-install -m 0644 "${nostre}/file.svg" /usr/share/icons/WhiteSur/apps/scalable/file-manager.svg
-install -m 0644 "${nostre}/impostazioni.svg" /usr/share/icons/WhiteSur/apps/scalable/preferences-system.svg
-rm -f /usr/share/icons/WhiteSur/apps/scalable/{Bazaar,io.github.kolunmi.Bazaar}.svg
+
+# Icone nostre al posto di quelle che ricalcano le app di Apple. A sinistra il nome nel tema,
+# a destra il nostro file; gli altri nomi (konsole, org.kde.dolphin...) sono collegamenti e seguono.
+app=/usr/share/icons/WhiteSur/apps/scalable
+declare -A nostre=(
+    [file-manager]=file
+    [preferences-system]=impostazioni
+    [terminal]=terminale
+    [utilities-system-monitor]=monitor
+    [gnome-disks]=dischi
+    [baobab]=spazio
+    [text-editor]=testo
+    [preferences-kde-connect]=telefono
+    [hwinfo]=processore
+    [menu-editor]=menu
+    [webapp-manager]=web
+    [remote-desktop]=schermo-remoto
+    [accessories-screenshot]=cattura
+)
+for nome in "${!nostre[@]}"; do
+    # Se il tema cambia nome a un file, meglio fermarsi qui che ritrovarsi l'icona vecchia
+    if [[ ! -f "${app}/${nome}.svg" || -L "${app}/${nome}.svg" ]]; then
+        echo "Nel tema di icone manca ${nome}.svg" >&2
+        exit 1
+    fi
+    install -m 0644 "/ctx/system_files/usr/share/neferos/icone/${nostre[${nome}]}.svg" "${app}/${nome}.svg"
+done
+ln -sf text-editor.svg "${app}/accessories-text-editor.svg"
+ln -sf hwinfo.svg "${app}/preferences-devices-cpu.svg"
+
+# Icone con il logo Apple dentro o copiate dalle sue app (Safari, Foto, Musica, App Store...):
+# via dal tema, cosi' ogni programma mostra la propria. Prima di cambiare ICONE_COMMIT va
+# rilanciato strumenti/cerca-mela.py, che cerca la mela in tutte le icone.
+for nome in accessories-system-cleaner input-mouse preferences-desktop-icons preferences-desktop-peripherals \
+    preferences-system-windows putty variety variety-slideshow xwaylandvideobridge \
+    accessories-camera accessories-dictionary accessories-podcast addressbook applications-system basket \
+    calendar cheese cs-user deja-dup eog fonts gnome-maps gnome-music gnome-sound-recorder icloud \
+    indicator-weather jockey org.gnome.Totem polari preferences-system-time shotwell software-properties \
+    softwarecenter softwarecenter-debian softwarecenter-ubuntu system-software-install \
+    system-software-update timeshift web-browser Bazaar io.github.kolunmi.Bazaar; do
+    rm -f "${app}/${nome}.svg"
+done
+rm -f /usr/share/icons/WhiteSur/devices/scalable/{computer,input-mouse,video-television}.svg
+find /usr/share/icons/WhiteSur* \( -name 'multimedia-player-ipod*' -o -name 'preferences-desktop-mouse.svg' \) -delete
+
+# Cartelle: dall'azzurro di macOS al blu lapislazzuli. "Modelli" aveva il simbolo dell'App Store.
+find /usr/share/icons/WhiteSur*/places/scalable -type f -name '*.svg' -exec \
+    sed -i 's/#60c0f0/#5f8af5/g; s/#83d4fb/#86a9ff/g; s/#46a2d7/#3a5fd0/g; s/#008ea2/#1b3aa0/g' {} +
+for cartelle in /usr/share/icons/WhiteSur*/places/scalable; do
+    rm -f "${cartelle}"/folder-*-templates.svg
+    cp --remove-destination "$(readlink -f "${cartelle}/folder-design.svg")" "${cartelle}/folder-templates.svg"
+done
+
 for tema in WhiteSur WhiteSur-light WhiteSur-dark; do
     find "/usr/share/icons/${tema}" -xtype l -delete
     gtk-update-icon-cache -f -t "/usr/share/icons/${tema}"

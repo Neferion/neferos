@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Schermo remoto</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#5fe0d0"/><stop offset=".5" stop-color="#1fa3a6"/><stop offset="1" stop-color="#0b5662"/></linearGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient>
+    <linearGradient id="scuro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#24336b"/><stop offset="1" stop-color="#070d24"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M27 44h10l1.6 6H25.4z" fill="#d9fbf6" opacity=".85"/>
+  <rect x="22" y="48.4" width="20" height="3.2" rx="1.6" fill="#fff"/>
+  <rect x="12" y="14" width="40" height="30" rx="5" fill="#fff"/>
+  <rect x="15" y="17" width="34" height="24" rx="2.6" fill="url(#scuro)"/>
+  <path d="M23.6 22.4a13.4 13.4 0 0 0 0 13.2M40.4 22.4a13.4 13.4 0 0 1 0 13.2" stroke="#8fb0ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M32 23.8l5.2 5.2-5.2 5.2-5.2-5.2z" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+</svg>

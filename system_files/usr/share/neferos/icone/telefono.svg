@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Telefono</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#5fe0d0"/><stop offset=".5" stop-color="#1fa3a6"/><stop offset="1" stop-color="#0b5662"/></linearGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient>
+    <linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient>
+    <linearGradient id="scuro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#24336b"/><stop offset="1" stop-color="#070d24"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <rect x="21" y="13" width="22" height="39" rx="5.5" fill="#04343c" opacity=".30"/>
+  <rect x="21" y="12" width="22" height="39" rx="5.5" fill="url(#carta)"/>
+  <rect x="23.6" y="14.8" width="16.8" height="33.4" rx="3.2" fill="url(#scuro)"/>
+  <path d="M32 25.3l6.2 6.2-6.2 6.2-6.2-6.2z" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+</svg>

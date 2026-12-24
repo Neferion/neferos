@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Informazioni sull'hardware</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe6ad"/><stop offset=".5" stop-color="#eeb04c"/><stop offset="1" stop-color="#b56d1c"/></linearGradient>
+    <linearGradient id="scuro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#24336b"/><stop offset="1" stop-color="#070d24"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <g stroke="#1b2855" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M24 13v6M32 13v6M40 13v6M24 45v6M32 45v6M40 45v6M13 24h6M13 32h6M13 40h6M45 24h6M45 32h6M45 40h6"/></g>
+  <rect x="17.5" y="17.5" width="29" height="29" rx="5.5" fill="url(#scuro)"/>
+  <path d="M32 23.6l8.4 8.4-8.4 8.4-8.4-8.4z" fill="#ffe6ad"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#0b174c" stroke-opacity="0.14"/>
+</svg>

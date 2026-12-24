@@ -5,6 +5,7 @@
 - [Tornare a Bazzite](#tornare-a-bazzite)
 - [Comandi](#comandi)
 - [Giochi e prestazioni](#giochi-e-prestazioni)
+- [Schermi 4K e HDR](#schermi-4k-e-hdr)
 - [Cosa controllare](#cosa-controllare)
 - [Problemi noti](#problemi-noti)
 - [Come viene costruita](#come-viene-costruita)
@@ -122,6 +123,14 @@ Per i giochi fuori da Steam, metti `neferos-game` davanti al comando:
 neferos-game comando
 ```
 
+## Schermi 4K e HDR
+
+NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plasma li adatta allo schermo.
+
+- **Ingrandimento:** Plasma lo sceglie in base al monitor. Per cambiarlo: *Impostazioni di sistema → Schermo e video → Configurazione dello schermo → Scala*. Su un 4K da 27 o 32 pollici di solito va bene 150%.
+- **Accendere l'HDR:** nella stessa pagina, *Abilita HDR*. Compare solo se il monitor lo supporta. Subito dopo usa *Calibra la luminosità HDR*, così il desktop non resta troppo scuro.
+- **Giochi in HDR:** con una versione recente di GE-Proton, nelle opzioni di avvio di Steam scrivi `PROTON_ENABLE_WAYLAND=1 %command%`, poi attiva l'HDR nelle impostazioni del gioco. Non ancora provato su NeferOS.
+
 ## Cosa controllare
 
 - [ ] Barra in alto, dock e menu globale
@@ -129,6 +138,7 @@ neferos-game comando
 - [ ] Un nuovo utente trova barra e dock già pronti
 - [ ] Il testo è nitido e senza bordi colorati
 - [ ] Sospensione e ripresa
+- [ ] HDR acceso e spento: il desktop si legge bene in tutti e due i casi
 - [ ] Solo su PC: driver video, `ujust check-anticheat`, un gioco con V-Cache automatica e poi con `ujust neferos-x3d spento`
 - [ ] Solo su PC: una macchina virtuale Windows 11 e una Linux
 
@@ -161,6 +171,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `build_files/` | Script eseguiti durante la build |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
 | `sfondi/` | Codice che disegna gli sfondi |
+| `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
 | `.github/workflows/build.yml` | Elenco delle immagini e pubblicazione in `testing` |
 | `.github/workflows/promuovi.yml` | Passaggio da `testing` a `latest` |
 | `neferos.env` | Impostazioni del progetto |
@@ -182,5 +193,5 @@ Serve a chi installa l'immagine per verificarne la provenienza.
 - [ ] Verificare che il nome non sia già usato
 - [ ] Sostituire i pacchetti con nome e loghi Fedora, come chiedono le [regole sui Remix](https://www.fedoraproject.org/wiki/Remix)
 - [ ] Sostituire il logo e il nome Bazzite rimasti nel sistema
-- [ ] Sostituire le icone che imitano quelle di Apple
+- [ ] Finire le icone: il tema ridisegna i loghi di molti programmi, che dovrebbero mostrare la loro icona originale
 - [ ] Indicare dove trovare i sorgenti dei componenti GPL

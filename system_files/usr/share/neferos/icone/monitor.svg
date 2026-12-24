@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Monitor di sistema</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#ff9a6b"/><stop offset=".5" stop-color="#dd5533"/><stop offset="1" stop-color="#8a2418"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <g fill="#fff"><rect x="14" y="35" width="7" height="13" rx="2.4" opacity=".80"/><rect x="24" y="26" width="7" height="22" rx="2.4" opacity=".90"/><rect x="34" y="31" width="7" height="17" rx="2.4" opacity=".80"/></g>
+  <rect x="44" y="17" width="7" height="31" rx="2.4" fill="#ffe9bd"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+</svg>

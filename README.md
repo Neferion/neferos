@@ -10,7 +10,7 @@ Desktop Linux con l'aspetto di macOS, pensato per giocare, usare macchine virtua
 
 ## Cosa c'è dentro
 
-- **Aspetto:** barra in alto con menu globale, dock, finestre senza cornice e tema scuro, su KDE Plasma. Caratteri Inter e JetBrains Mono, sfondi e icone principali originali.
+- **Aspetto:** barra in alto con menu globale, dock, finestre senza cornice e tema scuro, su KDE Plasma. Caratteri Inter e JetBrains Mono, sfondi e icone di sistema originali.
 - **Gaming:** Steam, driver e kernel di Bazzite, senza modifiche al kernel.
 - **Ryzen X3D con due blocchi di core:** i giochi di Steam usano da soli i core con la 3D V-Cache.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non le accendi.
@@ -52,7 +52,7 @@ Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/REA
 - La prova su un PC vero, con schede Nvidia e AMD
 - Il tema per le app GTK e Flatpak
 - Logo di avvio e benvenuto al posto di quelli di Bazzite
-- Il resto delle icone originali
+- Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur
 - La configurazione per dare una GPU intera a una macchina virtuale
 
 ## Crediti e licenze
@@ -60,7 +60,7 @@ Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/REA
 - [Bazzite](https://github.com/ublue-os/bazzite) e [image-template](https://github.com/ublue-os/image-template) di Universal Blue, Apache-2.0
 - Temi [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0
 - Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1
-- Sfondi di Neferion & Claude AI, CC BY-SA 4.0. Il codice che li disegna è in `sfondi/`
+- Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi è in `sfondi/`
 
 I file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze.
 
