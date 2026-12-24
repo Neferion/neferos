@@ -11,6 +11,7 @@ impronta_kernel() {
         sha256sum
 }
 
+inizio=$(date +%s)
 prima=$(impronta_kernel)
 
 for passo in 10-virtualizzazione 20-aspetto 30-sistema 90-verifica; do
@@ -25,3 +26,16 @@ if [[ "${prima}" != "${dopo}" ]]; then
     exit 1
 fi
 echo "Kernel e moduli identici a quelli di Bazzite."
+
+# Avanzi di dnf: servono solo durante la build.
+rm -rf /run/dnf /run/selinux-policy /var/lib/dnf/repos /var/lib/rpm-state
+
+# Quando l'immagine viene divisa in blocchi contano anche le date. Installare un
+# pacchetto cambia la data di cartelle che ne contengono decine di altri, e chi aggiorna
+# riscarica gigabyte di file identici. Le date toccate dalla build tornano a zero, come
+# quasi tutte le altre. Sul PC non cambia niente: li' ostree le azzera comunque.
+find /usr /etc /var /opt -xdev \( -newermt "@${inizio}" -o -type d -newermt @0 \) \
+    -exec touch --no-dereference --date=@0 {} +
+# L'indice dei font contiene quelle date: si rifa' adesso che sono a zero.
+fc-cache --system-only --force
+find /usr/lib/fontconfig -newermt @0 -exec touch --no-dereference --date=@0 {} +
