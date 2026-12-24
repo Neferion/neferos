@@ -1,5 +1,7 @@
 // "Eclisse": l'anello con il diamante del logo NeferOS visto come un'eclissi totale.
 // Uso: eclisse <uscita.ppm> <L> <A> <campioni> <notte|perla> [cx cy raggio]
+// Centro e raggio sono scelti per la schermata di accesso: data e ora stanno sopra il disco,
+// foto, nome e password dentro.
 #include "nefer.h"
 #include <omp.h>
 
@@ -15,7 +17,7 @@ static float filamenti(float th, float d, float seme) {
 
 int main(int n, char **a) {
     const char *out = a[1]; int W = atoi(a[2]), H = atoi(a[3]), N = atoi(a[4]); int perla = !strcmp(a[5], "perla");
-    float cx = n > 6 ? atof(a[6]) : .5f, cy = n > 7 ? atof(a[7]) : .468f, R = n > 8 ? atof(a[8]) : .212f;
+    float cx = n > 6 ? atof(a[6]) : .5f, cy = n > 7 ? atof(a[7]) : .512f, R = n > 8 ? atof(a[8]) : .197f;
     float *img = malloc(sizeof(float) * W * H * 3);
     const float PH = -50.f * M_PI / 180.f; // dove brilla il diamante
 #pragma omp parallel for schedule(dynamic, 8)
@@ -65,7 +67,7 @@ int main(int n, char **a) {
                     // il diamante: isofote a rombo (norma L1), come il simbolo
                     float l1 = fabsf(dx) + fabsf(dy);
                     float g = 60.f * expf(-powf(l1 / .0098f, 1.7f)) + 2.4f * expf(-l1 / .0165f) + .15f * expf(-l1 / .050f) + .022f * expf(-dd / .20f);
-                    float rx = expf(-fabsf(dy) / .00125f) * expf(-fabsf(dx) / .058f), ry = expf(-fabsf(dx) / .00125f) * expf(-fabsf(dy) / .058f);
+                    float rx = expf(-fabsf(dy) / .00125f) * expf(-fabsf(dx) / .044f), ry = expf(-fabsf(dx) / .00125f) * expf(-fabsf(dy) / .040f);
                     c = add(c, mul(hex(0xFFEFD2), g + 2.4f * (rx + ry)));
                 } else {
                     // versione chiara: porcellana, oro e un'ombra leggera

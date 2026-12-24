@@ -1,6 +1,7 @@
+# Sfondo dello schermo bloccato. E' sempre la versione scura: data, ora e nome sono bianchi
 [Greeter]
 WallpaperPlugin=org.kde.image
 
 [Greeter][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/NeferOS-Eclisse/
-PreviewImage=file:///usr/share/wallpapers/NeferOS-Eclisse/
+Image=file:///usr/share/wallpapers/NeferOS-Eclisse/contents/images_dark/3840x2160.jxl
+PreviewImage=file:///usr/share/wallpapers/NeferOS-Eclisse/contents/images_dark/3840x2160.jxl

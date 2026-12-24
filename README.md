@@ -2,6 +2,8 @@
 
 Desktop Linux con l'aspetto di macOS, pensato per giocare, usare macchine virtuali e lavorare tutti i giorni.
 
+![Il desktop di NeferOS: barra in alto con il menu dell'app, gestore file, dock e sfondo Dune](docs/desktop.jpg)
+
 È basato su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamenti arrivano da lì, NeferOS aggiunge il resto.
 
 > **Versione 0.2, sperimentale.** Funziona in una macchina virtuale, non è ancora stata provata su un PC vero e le immagini non sono firmate. Usala solo in una macchina virtuale o su un disco che puoi cancellare.

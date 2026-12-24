@@ -63,6 +63,12 @@ controlla "carattere predefinito del terminale" predefinito monospace "JetBrains
 for sfondo in Dune/contents/images Dune/contents/images_dark Eclisse/contents/images Eclisse/contents/images_dark Tramonto/contents/images; do
     controlla "sfondo ${sfondo%%/*} (${sfondo##*/})" test -s "/usr/share/wallpapers/NeferOS-${sfondo}/3840x2160.jxl"
 done
+for file in /etc/xdg/kscreenlockerrc /usr/lib/plasmalogin/plasmalogin.conf.d/50-neferos.conf; do
+    immagine=$(sed -n 's|^Image=file://||p' "${file}")
+    controlla "sfondo indicato in ${file##*/}" test -s "${immagine}"
+done
+controlla "schermata di caricamento" test -f "${lnf}/contents/splash/Splash.qml"
+controlla "immagine della schermata di caricamento" test -f "${lnf}/contents/splash/images/diamante.svg"
 controlla "profilo del terminale" test -f "/usr/share/konsole/$(sed -n 's/^DefaultProfile=//p' /etc/xdg/kdeglobals)"
 for icona in file-manager:file preferences-system:impostazioni; do
     controlla "icona originale ${icona%%:*}" cmp "/usr/share/icons/WhiteSur/apps/scalable/${icona%%:*}.svg" "/usr/share/neferos/icone/${icona##*:}.svg"

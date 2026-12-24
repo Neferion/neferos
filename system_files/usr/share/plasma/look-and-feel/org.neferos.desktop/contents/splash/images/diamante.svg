@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="luce" x1="128" y1="67" x2="128" y2="189" gradientUnits="userSpaceOnUse"><stop stop-color="#fff6de"/><stop offset="1" stop-color="#f3b95c"/></linearGradient>
+  </defs>
+  <path fill="url(#luce)" d="M128 67l61 61-61 61-61-61z"/>
+</svg>
