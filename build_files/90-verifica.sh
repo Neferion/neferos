@@ -202,6 +202,27 @@ aspetta_il_gioco() {
 }
 controlla "aggiornamenti: aspettano chi gioca" aspetta_il_gioco
 controlla "aggiornamenti: regole al loro posto" systemd-analyze verify --recursive-errors=no uupd.service uupd.timer neferos-pausa-aggiornamento.service
+# Tre utenti finti: uno nuovo, uno con i tasti di KDE e uno che ha scelto i suoi
+tasti_ai_giochi() {
+    local prova utente file esito=0 di_kde='Ctrl+F1\tMeta+F1'
+    prova=$(mktemp -d)
+    mkdir -p "${prova}"/{nuovo,kde,suoi}/.config
+    printf '[kwin]\nSwitch to Desktop 1=%s,%s,Vai al desktop 1\n' "${di_kde}" "${di_kde}" >"${prova}/kde/.config/kglobalshortcutsrc"
+    printf '[kwin]\nSwitch to Desktop 1=Meta+K,%s,Vai al desktop 1\n' "${di_kde}" >"${prova}/suoi/.config/kglobalshortcutsrc"
+    for utente in nuovo kde suoi; do
+        env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME HOME="${prova}/${utente}" \
+            /usr/libexec/neferos-aggiorna-utente || esito=1
+        file="${prova}/${utente}/.config/kglobalshortcutsrc"
+        # Nel primo campo, quello dei tasti in uso, non deve restare nessun Ctrl+F
+        [[ $(grep -c '^[^=]*=' "${file}") -ge 8 ]] && ! grep -q '^[^=,]*=[^,]*Ctrl+F' "${file}" || esito=2
+    done
+    grep -qF "=Meta+F1,${di_kde},Switch to Desktop 1" "${prova}/nuovo/.config/kglobalshortcutsrc" || esito=3
+    grep -qF "=Meta+F1,${di_kde},Vai al desktop 1" "${prova}/kde/.config/kglobalshortcutsrc" || esito=4
+    grep -qF "=Meta+K,${di_kde},Vai al desktop 1" "${prova}/suoi/.config/kglobalshortcutsrc" || esito=5
+    rm -r "${prova}"
+    return "${esito}"
+}
+controlla "tasti: Ctrl+F1-F12 arrivano ai giochi" tasti_ai_giochi
 controlla "gamemoderun avvia il gioco" bash -c '[[ "$(gamemoderun echo "due parole")" == "due parole" ]]'
 controlla "utente qemu" getent passwd qemu
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release

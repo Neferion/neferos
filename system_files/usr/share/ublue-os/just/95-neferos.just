@@ -101,7 +101,7 @@ neferos-x3d AZIONE="stato" APPID="":
     esac
     neferos-game --info
     if [[ -f "$regola" ]]; then
-        echo "Giochi di Steam, Heroic, Epic, Faugus e Lutris: automatico, core $(sed -n 's/^AllowedCPUs=//p' "$regola")"
+        echo "Giochi di Steam, Heroic, Epic, Faugus, Lutris e XIVLauncher: automatico, core $(sed -n 's/^AllowedCPUs=//p' "$regola")"
     else
         echo "Giochi: nessun vincolo"
     fi

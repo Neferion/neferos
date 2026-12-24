@@ -119,9 +119,10 @@ Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una ve
 
 Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge:
 
-- **V-Cache automatica.** Su 7900X3D, 7950X3D, 9900X3D e 9950X3D solo metà dei core ha la 3D V-Cache. I giochi di Steam, Heroic, Epic, Faugus e Lutris vengono tenuti su quella metà, gli altri programmi restano liberi. Su tutte le altre CPU non succede nulla.
+- **V-Cache automatica.** Su 7900X3D, 7950X3D, 9900X3D e 9950X3D solo metà dei core ha la 3D V-Cache. I giochi di Steam, Heroic, Epic, Faugus, Lutris e XIVLauncher vengono tenuti su quella metà, gli altri programmi restano liberi. Su tutte le altre CPU non succede nulla.
 - **Aggiornamenti che aspettano.** Quelli automatici partono solo se non stai giocando. Se apri un gioco si fermano, e riprendono dopo da dove erano arrivati. Se giochi sempre, dopo una settimana partono lo stesso, in secondo piano. Per farli subito: *Aggiornamento del sistema* nel menu, oppure `ujust update`.
 - **I consigli di ProtonDB funzionano.** Molti suggeriscono `gamemoderun %command%`: Bazzite non ha GameMode, e lì il gioco non partirebbe. Qui parte.
+- **I tasti da Ctrl+F1 a Ctrl+F12 arrivano al gioco.** In World of Warcraft cambiano forma e posizione, ma KDE ne teneva una parte per sé. Le stesse funzioni restano sul tasto Windows: `Meta+F9` mostra le finestre aperte, `Meta+D` il desktop.
 - **Meno servizi accesi.** Le macchine virtuali restano spente finché non le accendi.
 - **Accesso leggero.** I nuovi utenti non trovano Steam e il Portale di Bazzite già aperti.
 

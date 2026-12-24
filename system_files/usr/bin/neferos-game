@@ -4,7 +4,7 @@
 # Serve ai Ryzen X3D con due blocchi di core (7900X3D, 7950X3D, 9900X3D, 9950X3D):
 # solo uno dei due ha la 3D V-Cache. Su tutte le altre CPU avvia il gioco e basta.
 #
-# I giochi di Steam, Heroic, Epic, Faugus e Lutris lo fanno gia' da soli (vedi neferos-vcache).
+# I giochi di Steam, Heroic, Epic, Faugus, Lutris e XIVLauncher lo fanno gia' da soli (vedi neferos-vcache).
 # Serve per tutti gli altri:                 neferos-game comando
 # Per vedere cosa farebbe:                   neferos-game --info
 # Per avere solo l'elenco dei core:          neferos-game --core

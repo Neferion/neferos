@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Steam avvia ogni gioco in un gruppo tutto suo, chiamato app-steam-app<ID>-<pid>.scope.
-# Negli altri negozi (Heroic, Epic, Faugus, Lutris) il gioco resta nel gruppo del negozio.
+# Negli altri programmi (Heroic, Epic, Faugus, Lutris, XIVLauncher) il gioco resta nel loro gruppo.
 # Sui Ryzen X3D a due blocchi di core qui si scrive una regola che assegna quei gruppi
 # ai core con la 3D V-Cache. Sulle altre CPU non fa nulla.
 # Le regole stanno in /run: spariscono allo spegnimento e vengono ricalcolate a ogni avvio.
@@ -14,6 +14,7 @@ gruppi=(
     'app-flatpak-com.heroicgameslauncher.hgl-.scope'
     'app-flatpak-com.epicgames.launcher-.scope'
     'app-flatpak-io.github.Faugus.faugus\x2dlauncher-.scope'
+    'app-flatpak-dev.goats.xivlauncher-.scope'
     'app-net.lutris.Lutris@.service'
 )
 regola=50-neferos-vcache.conf

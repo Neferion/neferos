@@ -56,4 +56,33 @@ for versione in 3.0 4.0; do
 done
 
 mkdir -p "${ricordo%/*}"
+
+# In World of Warcraft i tasti da Ctrl+F1 a Ctrl+F10 cambiano forma e posizione, ma KDE ne tiene
+# sette per se': al gioco non arrivano. Ctrl+F12 invece mostra il desktop al posto del gioco.
+# Qui si lasciano ai giochi. Le stesse funzioni restano sul tasto Windows (Meta+F1, Meta+F9, Meta+D).
+# Si fa una volta sola, e chi ha scelto altri tasti se li tiene. A desktop acceso non servirebbe:
+# KDE ha gia' letto il file e lo riscriverebbe.
+libera() {
+    local gruppo=$1 azione=$2 nuovi=$3 di_kde=$4 ora
+    ora=$(kreadconfig6 --file kglobalshortcutsrc --group "${gruppo}" --key "${azione}")
+    # Il file ha tre campi: tasti in uso, tasti di KDE, nome (che KDE poi traduce da sola)
+    [[ -n "${ora}" ]] || ora="${di_kde},${di_kde},${azione}"
+    [[ "${ora}" != "${di_kde},"* ]] ||
+        kwriteconfig6 --file kglobalshortcutsrc --group "${gruppo}" --key "${azione}" "${nuovi},${ora#"${di_kde},"}"
+}
+if [[ "${1:-}" != --forza && ! -e "${ricordo%/*}/tasti-ai-giochi" ]]; then
+    if [[ ! -e "${config}/kglobalshortcutsrc" ]]; then
+        kwriteconfig6 --file kglobalshortcutsrc --group kwin --key _k_friendly_name KWin
+        kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key _k_friendly_name plasmashell
+    fi
+    for n in 1 2 3 4; do
+        libera kwin "Switch to Desktop ${n}" "Meta+F${n}" "Ctrl+F${n}"$'\t'"Meta+F${n}"
+    done
+    libera kwin ExposeClass Meta+F7 $'Ctrl+F7\tMeta+F7'
+    libera kwin Expose Meta+F9 $'Ctrl+F9\tMeta+F9'
+    libera kwin ExposeAll $'Launch (C)\tMeta+F10' $'Launch (C)\tCtrl+F10\tMeta+F10'
+    libera plasmashell "show dashboard" none Ctrl+F12
+    touch "${ricordo%/*}/tasti-ai-giochi"
+fi
+
 printf '%s\n' "${segno}" >"${ricordo}"
