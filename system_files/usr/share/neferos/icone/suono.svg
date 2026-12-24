@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Suono</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#ff9a6b"/><stop offset=".5" stop-color="#dd5533"/><stop offset="1" stop-color="#8a2418"/></linearGradient>
+    <linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M15.5 26.5h6.2l8.6-7.6c1.1-1 2.9-.2 2.9 1.3v23.6c0 1.5-1.8 2.3-2.9 1.3l-8.6-7.6h-6.2a2.5 2.5 0 0 1-2.5-2.5v-6a2.5 2.5 0 0 1 2.5-2.5z" fill="url(#carta)"/>
+  <path d="M39 25.6a9.4 9.4 0 0 1 0 12.8" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M45 19.8a17.6 17.6 0 0 1 0 24.4" stroke="#ffe6ad" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+</svg>

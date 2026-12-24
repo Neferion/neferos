@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Telefono</title>
+  <defs>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient>
+    <linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient>
+    <linearGradient id="scuro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#24336b"/><stop offset="1" stop-color="#070d24"/></linearGradient>
+  </defs>
+  <rect x="17" y="5" width="30" height="55" rx="7.5" fill="#020616" opacity=".25"/>
+  <rect x="17" y="4" width="30" height="55" rx="7.5" fill="url(#carta)"/>
+  <rect x="17.5" y="4.5" width="29" height="54" rx="7" fill="none" stroke="#0b174c" stroke-opacity=".18"/>
+  <rect x="20" y="7" width="24" height="49" rx="4.8" fill="url(#scuro)"/>
+  <path d="M32 23.5l8 8-8 8-8-8z" fill="url(#oro)"/>
+</svg>

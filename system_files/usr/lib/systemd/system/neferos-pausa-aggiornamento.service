@@ -1,0 +1,8 @@
+[Unit]
+Description=Ferma l'aggiornamento automatico se parte un gioco
+# Vive quanto l'aggiornamento
+BindsTo=uupd.service
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/neferos-aggiorna-ora --sorveglia

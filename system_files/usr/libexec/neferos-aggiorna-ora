@@ -1,0 +1,40 @@
+#!/usr/bin/bash
+# Decide quando il sistema puo' aggiornarsi da solo senza disturbare chi gioca.
+#   neferos-aggiorna-ora              esce con 0 se adesso va bene: lo chiede uupd.service prima di partire
+#   neferos-aggiorna-ora --sorveglia  ferma l'aggiornamento se nel frattempo parte un gioco
+# Bazzite aggiorna alle 4 di notte e, se il PC era spento, poco dopo l'accensione: cioe' proprio
+# quando si torna a casa e ci si mette a giocare.
+set -u
+fatto=${NEFEROS_FATTO:-/var/lib/neferos/ultimo-aggiornamento}
+
+# Steam mette ogni gioco in un gruppo app-steam-app<ID>-<pid>.scope. Gli altri giochi per Windows
+# (Heroic, Lutris, Epic, Battle.net) tengono sempre acceso un "wineserver".
+si_gioca() {
+    pgrep -x 'wineserver(64)?' >/dev/null ||
+        [[ -n "$(find /sys/fs/cgroup/user.slice -maxdepth 4 -type d -name 'app-steam-app*.scope' -print -quit 2>/dev/null)" ]]
+}
+
+[[ -e "${fatto}" ]] || touch -d '1 day ago' "${fatto}"
+ore=$((($(date +%s) - $(stat -c %Y "${fatto}")) / 3600))
+# Chi gioca sempre, o lascia aperto un negozio di giochi, si aggiorna comunque una volta a settimana
+urgente=0
+((ore >= 168)) && urgente=1
+
+if [[ "${1:-}" == --sorveglia ]]; then
+    while ((!urgente)) && sleep 10; do
+        if si_gioca; then
+            echo "E' partito un gioco: l'aggiornamento si ferma e riprende dopo da dove era arrivato."
+            exec systemctl stop --no-block uupd.service
+        fi
+    done
+    exit 0
+fi
+
+# Sotto zero vuol dire che l'orologio era sbagliato: succede con Windows sullo stesso PC
+if ((ore >= 0 && ore < 20)); then
+    exit 1
+fi
+if ((!urgente)) && si_gioca; then
+    echo "Si sta giocando: riprovo piu' tardi."
+    exit 1
+fi

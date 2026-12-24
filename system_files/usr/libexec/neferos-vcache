@@ -1,21 +1,36 @@
 #!/usr/bin/env bash
 # Steam avvia ogni gioco in un gruppo tutto suo, chiamato app-steam-app<ID>-<pid>.scope.
+# Negli altri negozi (Heroic, Epic, Faugus, Lutris) il gioco resta nel gruppo del negozio.
 # Sui Ryzen X3D a due blocchi di core qui si scrive una regola che assegna quei gruppi
 # ai core con la 3D V-Cache. Sulle altre CPU non fa nulla.
-# La regola sta in /run: sparisce allo spegnimento e viene ricalcolata a ogni avvio.
+# Le regole stanno in /run: spariscono allo spegnimento e vengono ricalcolate a ogni avvio.
 set -euo pipefail
 
 [[ "${1:-}" != "--prova" ]] || exec /usr/bin/neferos-game --info
 
-cartella=/run/systemd/user/app-steam-.scope.d
-core=$(/usr/bin/neferos-game --core)
+# systemd applica una regola a tutti i gruppi il cui nome comincia cosi'. "\x2d" e' un trattino.
+gruppi=(
+    'app-steam-.scope'
+    'app-flatpak-com.heroicgameslauncher.hgl-.scope'
+    'app-flatpak-com.epicgames.launcher-.scope'
+    'app-flatpak-io.github.Faugus.faugus\x2dlauncher-.scope'
+    'app-net.lutris.Lutris@.service'
+)
+regola=50-neferos-vcache.conf
+for gruppo in "${gruppi[@]}"; do
+    rm -f "/run/systemd/user/${gruppo}.d/${regola}"
+done
 
+core=$(/usr/bin/neferos-game --core)
 if [[ -z "${core}" ]]; then
-    rm -f "${cartella}/50-neferos-vcache.conf"
     echo "Nessun blocco di core con la 3D V-Cache accanto a uno senza: nessuna regola."
     exit 0
 fi
 
-mkdir -p "${cartella}"
-printf '[Scope]\nAllowedCPUs=%s\n' "${core}" >"${cartella}/50-neferos-vcache.conf"
-echo "I giochi di Steam useranno i core ${core}."
+for gruppo in "${gruppi[@]}"; do
+    sezione=Scope
+    [[ "${gruppo}" == *.service ]] && sezione=Service
+    mkdir -p "/run/systemd/user/${gruppo}.d"
+    printf '[%s]\nAllowedCPUs=%s\n' "${sezione}" "${core}" >"/run/systemd/user/${gruppo}.d/${regola}"
+done
+echo "I giochi useranno i core ${core}."

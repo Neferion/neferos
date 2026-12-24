@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Password e blocco</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#5b87ff"/><stop offset=".5" stop-color="#2f55cf"/><stop offset="1" stop-color="#15276f"/></linearGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient>
+    <linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M23.5 30v-6.5a8.5 8.5 0 0 1 17 0V30" stroke="#dfe7ff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="16.5" y="29.4" width="31" height="22" rx="5.5" fill="#0b174c" opacity=".35"/>
+  <rect x="16.5" y="28.2" width="31" height="22" rx="5.5" fill="url(#carta)"/>
+  <path d="M32 33.2l6 6-6 6-6-6z" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+</svg>

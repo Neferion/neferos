@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Tastiera</title>
+  <defs>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#525d80"/><stop offset="1" stop-color="#1c2442"/></linearGradient>
+  </defs>
+  <rect x="3" y="19.6" width="58" height="27.5" rx="6" fill="#020616" opacity=".25"/>
+  <rect x="3" y="18.5" width="58" height="27.5" rx="6" fill="url(#fondo)"/>
+  <rect x="3.5" y="19" width="57" height="26.5" rx="5.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+  <g fill="#dbe4ff"><rect x="8.00" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="13.35" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="18.70" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="24.05" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="29.40" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="34.75" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="40.10" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="45.45" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="50.80" y="24.5" width="4.2" height="4.6" rx="1.1"/><rect x="8.00" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="13.35" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="18.70" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="24.05" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="29.40" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="34.75" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="40.10" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="45.45" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="50.80" y="31" width="4.2" height="4.6" rx="1.1"/><rect x="8" y="37.5" width="7" height="4.6" rx="1.1"/><rect x="17" y="37.5" width="30" height="4.6" rx="1.1"/><rect x="49" y="37.5" width="7" height="4.6" rx="1.1"/></g>
+  <rect x="50.8" y="24.5" width="5.2" height="11.1" rx="1.1" fill="url(#oro)"/>
+</svg>

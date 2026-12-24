@@ -58,7 +58,7 @@ neferos-virt AZIONE="stato":
             ;;
     esac
 
-# Ryzen X3D a due blocchi: giochi di Steam sui core con la 3D V-Cache (auto, spento, escludi, includi, stato)
+# Ryzen X3D a due blocchi: giochi sui core con la 3D V-Cache (auto, spento, escludi, includi, stato)
 [group("neferos")]
 neferos-x3d AZIONE="stato" APPID="":
     #!/usr/bin/bash
@@ -77,7 +77,7 @@ neferos-x3d AZIONE="stato" APPID="":
         spento)
             sudo mkdir -p /etc/neferos && sudo touch /etc/neferos/vcache-spenta
             sudo systemctl stop neferos-vcache.service
-            sudo rm -f "$regola"
+            sudo find /run/systemd/user -name 50-neferos-vcache.conf -delete
             systemctl --user daemon-reload
             ;;
         escludi)
@@ -101,9 +101,9 @@ neferos-x3d AZIONE="stato" APPID="":
     esac
     neferos-game --info
     if [[ -f "$regola" ]]; then
-        echo "Giochi di Steam: automatico, core $(sed -n 's/^AllowedCPUs=//p' "$regola")"
+        echo "Giochi di Steam, Heroic, Epic, Faugus e Lutris: automatico, core $(sed -n 's/^AllowedCPUs=//p' "$regola")"
     else
-        echo "Giochi di Steam: nessun vincolo"
+        echo "Giochi: nessun vincolo"
     fi
     while read -r f; do
         id=${f#*app-steam-app}

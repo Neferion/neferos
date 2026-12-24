@@ -109,17 +109,19 @@ Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una ve
 |---|---|
 | `ujust neferos-aspetto` | Riapplica il tema e ricrea barra e dock (`giorno` per la versione chiara) |
 | `ujust neferos-virt on` | Accende le macchine virtuali, come fa anche il Gestore macchine virtuali (`off` per spegnerle, `stato` per controllare) |
-| `ujust neferos-x3d stato` | Mostra se i giochi di Steam usano i core con la V-Cache (`auto` e `spento` per cambiare) |
-| `ujust neferos-x3d escludi NUMERO` | Lascia tutti i core a un gioco (`includi` per tornare indietro) |
+| `ujust neferos-x3d stato` | Mostra se i giochi usano i core con la V-Cache (`auto` e `spento` per cambiare) |
+| `ujust neferos-x3d escludi NUMERO` | Lascia tutti i core a un gioco di Steam (`includi` per tornare indietro) |
 | `ujust neferos-avvio leggero` | Non apre Steam e il Portale di Bazzite a ogni accesso (`completo` per riaverli) |
 | `ujust neferos-rapporto` | Mostra un riassunto del sistema, utile per segnalare un problema |
 | `ujust check-anticheat` | Controllo di Bazzite per i giochi con Easy Anti-Cheat v2 |
 
 ## Giochi e prestazioni
 
-Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge tre cose:
+Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge:
 
-- **V-Cache automatica.** Su 7900X3D, 7950X3D, 9900X3D e 9950X3D solo metà dei core ha la 3D V-Cache. I giochi di Steam vengono tenuti su quella metà, gli altri programmi restano liberi. Su tutte le altre CPU non succede nulla.
+- **V-Cache automatica.** Su 7900X3D, 7950X3D, 9900X3D e 9950X3D solo metà dei core ha la 3D V-Cache. I giochi di Steam, Heroic, Epic, Faugus e Lutris vengono tenuti su quella metà, gli altri programmi restano liberi. Su tutte le altre CPU non succede nulla.
+- **Aggiornamenti che aspettano.** Quelli automatici partono solo se non stai giocando. Se apri un gioco si fermano, e riprendono dopo da dove erano arrivati. Se giochi sempre, dopo una settimana partono lo stesso, in secondo piano. Per farli subito: *Aggiornamento del sistema* nel menu, oppure `ujust update`.
+- **I consigli di ProtonDB funzionano.** Molti suggeriscono `gamemoderun %command%`: Bazzite non ha GameMode, e lì il gioco non partirebbe. Qui parte.
 - **Meno servizi accesi.** Le macchine virtuali restano spente finché non le accendi.
 - **Accesso leggero.** I nuovi utenti non trovano Steam e il Portale di Bazzite già aperti.
 
@@ -131,7 +133,7 @@ systemctl --user show 'app-steam-app*.scope' -p Id -p EffectiveCPUs
 
 Un gioco che sfrutta molti core può andare peggio: misura con e senza, e se serve usa `ujust neferos-x3d escludi NUMERO`. Il numero è nell'indirizzo della pagina del gioco su Steam.
 
-Per i giochi fuori da Steam, metti `neferos-game` davanti al comando:
+Per un gioco che non passa da quei negozi, metti `neferos-game` davanti al comando:
 
 ```bash
 neferos-game comando
@@ -153,6 +155,7 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 - [ ] Un nuovo utente trova barra e dock già pronti
 - [ ] Il testo è nitido e senza bordi colorati
 - [ ] Sospensione e ripresa
+- [ ] Con un gioco aperto, `systemctl status uupd.service` non mostra un aggiornamento in corso
 - [ ] HDR acceso e spento: il desktop si legge bene in tutti e due i casi
 - [ ] Solo su PC: driver video, `ujust check-anticheat`, un gioco con V-Cache automatica e poi con `ujust neferos-x3d spento`
 - [ ] Solo su PC: una macchina virtuale Windows 11 e una Linux

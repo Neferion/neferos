@@ -2,7 +2,8 @@
 # Comandi nostri, avvio piu' leggero e nome del sistema.
 set -euo pipefail
 
-chmod 0755 /usr/bin/neferos-game /usr/libexec/neferos-{vcache,info,saluto,virt,macchine,aggiorna-utente}
+chmod 0755 /usr/bin/{neferos-game,gamemoderun} \
+    /usr/libexec/neferos-{vcache,info,saluto,virt,macchine,aggiorna-utente,aggiorna-ora}
 systemctl enable neferos-vcache.service
 
 echo 'import "/usr/share/ublue-os/just/95-neferos.just"' >>/usr/share/ublue-os/justfile

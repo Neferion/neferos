@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# Su ProtonDB molti consigliano di avviare i giochi con "gamemoderun %command%". Bazzite non ha
+# GameMode, perche' le stesse cose le fa gia' il sistema, e senza questo file il gioco si chiuderebbe
+# subito. Cosi' invece parte normalmente.
+exec "$@"

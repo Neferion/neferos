@@ -12,7 +12,7 @@ Desktop Linux ispirato a macOS, in blu notte e oro, pensato in primis per giocar
 
 - **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, **Notte** e **Giorno**, che possono alternarsi da soli. Pulsanti delle finestre, sfondi e icone di sistema originali. Le app GTK hanno gli stessi colori.
 - **Gaming:** Steam, driver e kernel di Bazzite, senza modifiche al kernel.
-- **Ryzen X3D con due blocchi di core:** i giochi di Steam usano da soli i core con la 3D V-Cache.
+- **Ryzen X3D con due blocchi di core:** i giochi usano da soli i core con la 3D V-Cache.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non le accendi: basta aprire il Gestore macchine virtuali e rispondere di sì.
 
 ## Quale immagine scegliere

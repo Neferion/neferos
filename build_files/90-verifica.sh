@@ -120,12 +120,33 @@ done
 # Le icone vanno guardate come le vede il desktop: stesso nome che usa il programma
 for icona in org.kde.dolphin:file systemsettings:impostazioni org.kde.konsole:terminale utilities-system-monitor:monitor \
     org.gnome.DiskUtility:dischi filelight:spazio kwrite:testo kdeconnect:telefono hwinfo:processore \
-    kmenuedit:menu webapp-manager:web krdc:schermo-remoto spectacle:cattura; do
+    kmenuedit:menu webapp-manager:web krdc:schermo-remoto spectacle:cattura preferences-desktop-mouse:mouse \
+    dialog-password:lucchetto preferences-desktop-sound:suono preferences-desktop-notification-bell:notifiche \
+    preferences-desktop-keyboard-shortcut:tastiera; do
     controlla "icona ${icona%%:*}" cmp "/usr/share/icons/WhiteSur-dark/apps/scalable/${icona%%:*}.svg" "/usr/share/neferos/icone/${icona##*:}.svg"
 done
-for icona in web-browser softwarecenter shotwell gnome-music putty; do
+for icona in web-browser softwarecenter shotwell gnome-music putty 1password keepassxc; do
     controlla "icona ${icona} tolta" test ! -e "/usr/share/icons/WhiteSur/apps/scalable/${icona}.svg"
 done
+# Se nel tema manca un'icona KDE accorcia il nome e ne prende in prestito un'altra: due voci delle
+# Impostazioni finiscono con lo stesso disegno. Ogni voce deve avere la sua.
+icone_proprie() {
+    python3 - <<'PY'
+import glob, os, re, sys
+nomi = {os.path.splitext(f)[0] for _, _, file in os.walk("/usr/share/icons/WhiteSur-dark", followlinks=True) for f in file}
+prestiti = set()
+for voce in glob.glob("/usr/share/systemsettings/categories/*.desktop") + glob.glob("/usr/share/applications/kcm_*.desktop"):
+    with open(voce, encoding="utf-8") as f:
+        icona = re.search(r"(?m)^Icon=(\S+)", f.read())
+    corto = icona[1] if icona else ""
+    while corto not in nomi and "-" in corto[2:]:
+        corto = corto.rpartition("-")[0]
+    if icona and corto in nomi and corto != icona[1]:
+        prestiti.add(icona[1])
+sys.exit(", ".join(sorted(prestiti)) or 0)
+PY
+}
+controlla "icone delle Impostazioni: ognuna la sua" icone_proprie
 controlla "nessun collegamento rotto fra le icone" bash -c '[[ -z "$(find /usr/share/icons/WhiteSur* -xtype l -print -quit)" ]]'
 for licenza in WhiteSur-kde/LICENSE WhiteSur-icon-theme/COPYING WhiteSur-cursors/LICENSE; do
     controlla "licenza di ${licenza%%/*}" grep -q 'GNU GENERAL PUBLIC LICENSE' "/usr/share/licenses/${licenza}"
@@ -161,6 +182,27 @@ accesi=$(find /etc/systemd/system \( -path '*.wants/*' -o -path '*.requires/*' \
 controlla "virtualizzazione spenta all'avvio" test -z "${accesi}"
 controlla "servizio V-Cache acceso" systemctl is-enabled neferos-vcache.service
 controlla "programma V-Cache" /usr/libexec/neferos-vcache --prova
+# Un finto gioco per Windows: con lui acceso l'aggiornamento deve aspettare, dopo una settimana no
+aspetta_il_gioco() {
+    local prova esito=0
+    prova=$(mktemp -d)
+    export NEFEROS_FATTO="${prova}/fatto"
+    cp /usr/bin/sleep "${prova}/wineserver"
+    /usr/libexec/neferos-aggiorna-ora || esito=1
+    "${prova}/wineserver" 60 &
+    sleep 0.2
+    ! /usr/libexec/neferos-aggiorna-ora || esito=2
+    touch -d '8 days ago' "${NEFEROS_FATTO}"
+    /usr/libexec/neferos-aggiorna-ora || esito=3
+    kill "$!"
+    touch "${NEFEROS_FATTO}"
+    ! /usr/libexec/neferos-aggiorna-ora || esito=4
+    rm -r "${prova}"
+    return "${esito}"
+}
+controlla "aggiornamenti: aspettano chi gioca" aspetta_il_gioco
+controlla "aggiornamenti: regole al loro posto" systemd-analyze verify --recursive-errors=no uupd.service uupd.timer neferos-pausa-aggiornamento.service
+controlla "gamemoderun avvia il gioco" bash -c '[[ "$(gamemoderun echo "due parole")" == "due parole" ]]'
 controlla "utente qemu" getent passwd qemu
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release
 controlla "saluto del terminale" test /usr/libexec/ublue-motd -ef /usr/libexec/neferos-saluto

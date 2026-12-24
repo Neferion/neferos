@@ -1,5 +1,5 @@
 [Unit]
-Description=Giochi di Steam sui core con la 3D V-Cache
+Description=Giochi sui core con la 3D V-Cache
 Documentation=https://github.com/Neferion/neferos/blob/main/docs/README.md
 Before=systemd-user-sessions.service
 ConditionPathExists=!/etc/neferos/vcache-spenta
