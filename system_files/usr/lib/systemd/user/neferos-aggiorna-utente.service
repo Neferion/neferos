@@ -1,0 +1,15 @@
+[Unit]
+Description=Allinea la cartella personale dopo un aggiornamento di NeferOS
+DefaultDependencies=no
+Conflicts=shutdown.target
+# Prima del desktop: la sessione parte quando basic.target e' pronto
+Before=basic.target shutdown.target
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/neferos-aggiorna-utente
+TimeoutStartSec=20s
+
+[Install]
+WantedBy=basic.target

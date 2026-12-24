@@ -1,19 +1,19 @@
 # NeferOS
 
-Desktop Linux con l'aspetto di macOS, pensato per giocare, usare macchine virtuali e lavorare tutti i giorni.
+Desktop Linux ispirato a macOS, in blu notte e oro, pensato per giocare, usare macchine virtuali e lavorare tutti i giorni.
 
-![Il desktop di NeferOS: barra in alto con il menu dell'app, gestore file, dock e sfondo Dune](docs/desktop.jpg)
+![Il desktop di NeferOS Notte: gestore file, terminale con il logo, barra in alto e dock sullo sfondo Dune](docs/desktop.jpg)
 
 È basato su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamenti arrivano da lì, NeferOS aggiunge il resto.
 
-> **Versione 0.2, sperimentale.** Funziona in una macchina virtuale, non è ancora stata provata su un PC vero e le immagini non sono firmate. Usala solo in una macchina virtuale o su un disco che puoi cancellare.
+> **Versione 0.3, sperimentale.** Funziona in una macchina virtuale, non è ancora stata provata su un PC vero e le immagini non sono firmate. Usala solo in una macchina virtuale o su un disco che puoi cancellare.
 
 ## Cosa c'è dentro
 
-- **Aspetto:** barra in alto con menu globale, dock, finestre senza cornice e tema scuro, su KDE Plasma. Caratteri Inter e JetBrains Mono, sfondi e icone di sistema originali.
+- **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, **Notte** e **Giorno**, che possono alternarsi da soli. Pulsanti delle finestre, sfondi e icone di sistema originali. Le app GTK hanno gli stessi colori.
 - **Gaming:** Steam, driver e kernel di Bazzite, senza modifiche al kernel.
 - **Ryzen X3D con due blocchi di core:** i giochi di Steam usano da soli i core con la 3D V-Cache.
-- **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non le accendi.
+- **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non le accendi: basta aprire il Gestore macchine virtuali e rispondere di sì.
 
 ## Quale immagine scegliere
 
@@ -50,7 +50,7 @@ Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/REA
 
 - Una ISO installabile
 - La prova su un PC vero, con schede Nvidia e AMD
-- Il tema per le app GTK e Flatpak
+- La prova delle app Flatpak con i nuovi colori
 - Logo di avvio e benvenuto al posto di quelli di Bazzite
 - Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur
 - La configurazione per dare una GPU intera a una macchina virtuale
@@ -58,11 +58,11 @@ Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/REA
 ## Crediti e licenze
 
 - [Bazzite](https://github.com/ublue-os/bazzite) e [image-template](https://github.com/ublue-os/image-template) di Universal Blue, Apache-2.0
-- Temi [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0
+- Forme di finestre, menu e pannelli, icone e cursori: [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0. I temi Notte e Giorno ne sono una versione modificata, con la [stessa licenza](build_files/aspetto/LICENSE): li crea `build_files/aspetto/tema.py`
 - Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1
 - Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi è in `sfondi/`
 
-I file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze.
+Dove non è indicato altro, i file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze.
 
 NeferOS è un progetto indipendente. Non è affiliato né approvato da Bazzite, Universal Blue, Fedora o Apple. I marchi citati appartengono ai rispettivi proprietari.
 

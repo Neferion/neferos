@@ -1,0 +1,3 @@
+# Ricerca (Alt + Spazio) al centro dello schermo invece che attaccata al bordo in alto
+[General]
+FreeFloating=true

@@ -2,7 +2,7 @@
 # Comandi nostri, avvio piu' leggero e nome del sistema.
 set -euo pipefail
 
-chmod 0755 /usr/bin/neferos-game /usr/libexec/neferos-vcache
+chmod 0755 /usr/bin/neferos-game /usr/libexec/neferos-{vcache,info,saluto,virt,macchine,aggiorna-utente}
 systemctl enable neferos-vcache.service
 
 echo 'import "/usr/share/ublue-os/just/95-neferos.just"' >>/usr/share/ublue-os/justfile
@@ -35,5 +35,57 @@ if [[ -f /etc/xdg/kcm-about-distrorc ]]; then
         /etc/xdg/kcm-about-distrorc
 fi
 
-# Saluto del terminale: nome giusto e comandi nostri
-install -m 0644 /usr/share/neferos/motd.md /usr/share/ublue-os/motd/template.md
+# Saluto del terminale: logo e dati del sistema al posto di quello di Bazzite. Prende il nome
+# del suo programma, cosi' funziona in bash e in fish e si nasconde ancora con
+# "ujust toggle-user-motd".
+ln -sfn neferos-saluto /usr/libexec/ublue-motd
+# A ogni terminale Bazzite controlla anche se l'immagine e' una delle sue ufficiali: qui la
+# risposta sarebbe sempre no, e il controllo farebbe solo aspettare.
+rm -f /etc/profile.d/verify_motd.sh /usr/share/fish/vendor_conf.d/bazzite-verify-image.fish
+
+# La versione di Plasma si scrive qui: chiederla a ogni apertura rallenterebbe il terminale.
+plasma=$(rpm -q --qf '%{VERSION}' plasma-workspace)
+sed -i "s/@PLASMA@/${plasma}/" /usr/share/neferos/fastfetch-notte.jsonc
+# Di giorno lo sfondo e' chiaro: stesse voci, con gli ori piu' scuri
+sed -e 's/logo-notte/logo-giorno/' -e 's/38;2;240;180;85/38;2;150;88;16/' -e 's/38;2;255;231;176/38;2;104;60;8/' \
+    -e 's/38;2;194;122;34/38;2;170;104;22/' /usr/share/neferos/fastfetch-notte.jsonc >/usr/share/neferos/fastfetch-giorno.jsonc
+
+# "fastfetch" e "neofetch" mostrano la stessa schermata
+for file in /etc/profile.d/bazzite-neofetch.sh /usr/share/fish/vendor_conf.d/bazzite-neofetch.fish; do
+    printf "alias %s='/usr/libexec/neferos-info'\n" neofetch fastfetch >"${file}"
+done
+
+# Menu: nomi e descrizioni in italiano per le voci che li hanno solo in inglese
+voce() {
+    local file="/usr/share/applications/$1.desktop" chiave="$2" testo="$3"
+    # Se Bazzite toglie o rinomina una voce, il menu resta buono lo stesso: si avvisa e basta
+    if ! grep -q "^${chiave}=" "${file}" 2>/dev/null; then
+        echo "::warning::menu: in ${file##*/} manca ${chiave}"
+        return
+    fi
+    sed -i -e "/^${chiave}\[it\]=/d" -e "0,/^${chiave}=/s|^${chiave}=.*|&\n${chiave}[it]=${testo}|" "${file}"
+}
+voce bazzite-documentation Name "Guida di Bazzite"
+voce bazzite-documentation Comment "Apre la documentazione di Bazzite, in inglese"
+voce bazzite-steam-bpm Name "Steam a tutto schermo"
+voce io.github.rfrench3.bazzite-updater Name "Aggiornamento del sistema"
+voce io.github.rfrench3.bazzite-updater Comment "Aggiorna il sistema e le applicazioni"
+voce waydroid-container-restart Name "Riavvia Waydroid"
+voce Waydroid Comment "Esegue app Android in un ambiente separato"
+voce input-remapper-gtk Comment "Cambia i tasti di tastiera, mouse e controller"
+voce btrfs-assistant Comment "Gestisce istantanee e spazio dei dischi Btrfs"
+voce cardwire-gui Comment "Blocca la scheda video che non serve, per risparmiare energia"
+voce discourse Name "Forum di Universal Blue"
+voce discourse Comment "Il forum di chi usa Bazzite, in inglese"
+
+# Il Gestore macchine virtuali passa da un nostro programma, che se serve chiede di accenderle
+sed -i 's|^Exec=virt-manager\b|Exec=/usr/libexec/neferos-macchine|' /usr/share/applications/virt-manager.desktop
+
+# Chi ha gia' un utente trova temi e programmi nuovi al primo accesso dopo l'aggiornamento: un
+# piccolo servizio confronta questa impronta con l'ultima che ha visto (neferos-aggiorna-utente).
+# Va calcolata per ultima, e dipende solo dai file: due build uguali danno la stessa.
+find /usr/share/{applications,plasma,aurorae,color-schemes,Kvantum,konsole,neferos} \
+    /usr/share/icons/{hicolor,WhiteSur*} /usr/libexec/neferos-aggiorna-utente -type f -print0 |
+    sort -z | xargs -0 sha256sum | sha256sum | cut -c 1-16 >/tmp/impronta
+install -m 0644 /tmp/impronta /usr/share/neferos/impronta
+systemctl --global enable neferos-aggiorna-utente.service

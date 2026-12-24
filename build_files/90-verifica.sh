@@ -25,27 +25,69 @@ avvisa() {
     fi
 }
 
+temi=/usr/share/plasma/look-and-feel
 valore() { sed -n "s/^$1=//p" "${lnf}/contents/defaults" | head -n 1; }
+configurato() { [[ "$(kreadconfig6 --file "/etc/xdg/$1" --group "$2" --key "$3")" == "$4" ]]; }
 
-lnf=/usr/share/plasma/look-and-feel/org.neferos.desktop
-controlla "metadati del tema validi" jq -e '.KPlugin.Id == "org.neferos.desktop"' "${lnf}/metadata.json"
-controlla "disposizione dei pannelli" test -s "${lnf}/contents/layouts/org.kde.plasma.desktop-layout.js"
-# Plasma legge la posizione dei pulsanti solo da questo file, non da "defaults".
-controlla "pulsanti delle finestre a sinistra" grep -q '^ButtonsOnLeft=XIA' "${lnf}/contents/layouts/defaults"
 controlla "tema predefinito" grep -q '^LookAndFeelPackage=org.neferos.desktop' /etc/xdg/kdeglobals
+controlla "coppia automatica: notte" configurato kdeglobals KDE DefaultDarkLookAndFeel org.neferos.desktop
+controlla "coppia automatica: giorno" configurato kdeglobals KDE DefaultLightLookAndFeel org.neferos.giorno.desktop
+for id in org.neferos.desktop org.neferos.giorno.desktop; do
+    lnf="${temi}/${id}"
+    t="$(jq -r .KPlugin.Name "${lnf}/metadata.json")"
+    controlla "${t}: metadati validi" jq -e --arg id "${id}" '.KPlugin.Id == $id' "${lnf}/metadata.json"
+    controlla "${t}: disposizione dei pannelli" test -s "${lnf}/contents/layouts/org.kde.plasma.desktop-layout.js"
+    # Plasma legge la posizione dei pulsanti solo da questo file, non da "defaults".
+    controlla "${t}: pulsanti delle finestre a sinistra" grep -q '^ButtonsOnLeft=XIA' "${lnf}/contents/layouts/defaults"
+    controlla "${t}: anteprima" test -s "${lnf}/contents/previews/preview.png"
+    # Ogni nome scritto in "defaults" deve corrispondere a un file installato.
+    controlla "${t}: schema colori" test -f "/usr/share/color-schemes/$(valore ColorScheme).colors"
+    controlla "${t}: icone" test -f "/usr/share/icons/$(valore Theme)/index.theme"
+    controlla "${t}: cursori" test -d "/usr/share/icons/$(valore cursorTheme)/cursors"
+    controlla "${t}: tema di barra e dock" test -s "/usr/share/plasma/desktoptheme/$(valore name)/widgets/panel-background.svgz"
+    controlla "${t}: sfondo" test -d "/usr/share/wallpapers/$(valore Image)/contents/images"
+    controlla "${t}: motore dei bordi" test -e "/usr/lib64/qt6/plugins/org.kde.kdecoration3/$(valore library).so"
+    bordo=$(valore theme); bordo=${bordo##*__}
+    controlla "${t}: tre pulsanti insieme" grep -q '^ButtonGroupHover=true' "/usr/share/aurorae/themes/${bordo}/${bordo}rc"
+    for pulsante in close minimize maximize restore; do
+        controlla "${t}: pulsante ${pulsante}" grep -q 'id="active-center"' "/usr/share/aurorae/themes/${bordo}/${pulsante}.svg"
+    done
+done
+lnf=${temi}/org.neferos.desktop
+controlla "finestre senza cornice" configurato kwinrc org.kde.kdecoration2 BorderSizeAuto false
+stile=$(kreadconfig6 --file /etc/xdg/Kvantum/kvantum.kvconfig --group General --key theme)
+controlla "stile Kvantum notte" test -s "/usr/share/Kvantum/${stile}/${stile}Dark.kvconfig"
+controlla "stile Kvantum giorno" test -s "/usr/share/Kvantum/${stile}/${stile}.kvconfig"
+# I temi originali sono stati tolti: nessuna impostazione deve ancora nominarli
+controlla "nessun rimando ai temi tolti" bash -c "! grep -rqE '__svg__WhiteSur|ColorScheme=WhiteSur|^theme=WhiteSur|^name=WhiteSur' /etc/xdg ${temi}/org.neferos*"
+controlla "ricerca al centro" configurato krunnerrc General FreeFloating true
 
-# Ogni nome scritto in "defaults" deve corrispondere a un file installato.
-controlla "schema colori" test -f "/usr/share/color-schemes/$(valore ColorScheme).colors"
-controlla "icone" test -f "/usr/share/icons/$(valore Theme)/index.theme"
-controlla "cursori" test -d "/usr/share/icons/$(valore cursorTheme)/cursors"
-controlla "tema Plasma" test -d "/usr/share/plasma/desktoptheme/$(valore name)"
-bordo=$(valore theme)
-controlla "bordi finestre" test -d "/usr/share/aurorae/themes/${bordo#__aurorae__svg__}"
-controlla "motore dei bordi" test -e "/usr/lib64/qt6/plugins/org.kde.kdecoration3/$(valore library).so"
-controlla "finestre senza cornice" bash -c '[[ "$(kreadconfig6 --file /etc/xdg/kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto)" == false ]]'
-bordo=$(valore theme); bordo=${bordo##*__}
-controlla "bordo ${bordo}: tre pulsanti insieme" grep -q '^ButtonGroupHover=true' "/usr/share/aurorae/themes/${bordo}/${bordo}rc"
-controlla "stile Kvantum" test -f /usr/share/Kvantum/WhiteSur/WhiteSurDark.kvconfig
+# App GTK: il tema deve esistere, e i colori che usa il nostro file devono essere fra quelli
+# che scrive il modulo di KDE
+controlla "app GTK: tema" bash -c '[[ "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface gtk-theme)" == "'"'"'Breeze'"'"'" ]]'
+colori_gtk() {
+    local nome
+    while read -r nome; do
+        grep -qaF "${nome}" /usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so || return 1
+    done < <(grep -oE '@[a-z_]+_breeze' /usr/share/neferos/gtk/neferos-4.0.css | tr -d @ | sort -u)
+}
+controlla "app GTK: file del tema" test -s /usr/share/themes/Breeze/gtk-3.0/gtk.css
+controlla "app GTK: colori" colori_gtk
+controlla "allineamento degli utenti: impronta" grep -qE '^[0-9a-f]{16}$' /usr/share/neferos/impronta
+controlla "allineamento degli utenti: servizio" systemctl --global is-enabled neferos-aggiorna-utente.service
+# Prova vera su una cartella vuota, due volte: la seconda deve uscire senza toccare niente
+allinea() {
+    local casa
+    casa=$(mktemp -d)
+    HOME="${casa}" /usr/libexec/neferos-aggiorna-utente || return 1
+    grep -q "neferos-colori.css" "${casa}/.config/gtk-4.0/gtk.css" || return 1
+    grep -q '^gtk-theme-name=Breeze' "${casa}/.config/gtk-3.0/settings.ini" || return 1
+    test -s "${casa}/.local/share/aurorae/themes/NeferOS-notte/close.svg" || return 1
+    echo "/* mio */" >"${casa}/.config/gtk-4.0/gtk.css"
+    HOME="${casa}" /usr/libexec/neferos-aggiorna-utente --forza || return 1
+    [[ "$(<"${casa}/.config/gtk-4.0/gtk.css")" == "/* mio */" ]]
+}
+controlla "allineamento degli utenti: prova" allinea
 avvisa "plugin Kvantum per Qt 6" compgen -G '/usr/lib64/qt6/plugins/styles/*vantum*.so'
 
 # Caratteri: non basta che il pacchetto ci sia, il nome scritto nel tema deve essere quello
@@ -70,6 +112,11 @@ done
 controlla "schermata di caricamento" test -f "${lnf}/contents/splash/Splash.qml"
 controlla "immagine della schermata di caricamento" test -f "${lnf}/contents/splash/images/diamante.svg"
 controlla "profilo del terminale" test -f "/usr/share/konsole/$(sed -n 's/^DefaultProfile=//p' /etc/xdg/kdeglobals)"
+# Konsole cerca i due profili per nome: se non lo trova usa il suo, grigio, senza dirlo
+for ora in Dark Light; do
+    nome=$(kreadconfig6 --file /etc/xdg/konsolerc --group LightDarkTheme --key "${ora}ThemeProfile")
+    controlla "profilo del terminale: ${nome}" grep -qxF "Name=${nome}" /usr/share/konsole/NeferOS.profile /usr/share/konsole/NeferOSGiorno.profile
+done
 # Le icone vanno guardate come le vede il desktop: stesso nome che usa il programma
 for icona in org.kde.dolphin:file systemsettings:impostazioni org.kde.konsole:terminale utilities-system-monitor:monitor \
     org.gnome.DiskUtility:dischi filelight:spazio kwrite:testo kdeconnect:telefono hwinfo:processore \
@@ -80,6 +127,9 @@ for icona in web-browser softwarecenter shotwell gnome-music putty; do
     controlla "icona ${icona} tolta" test ! -e "/usr/share/icons/WhiteSur/apps/scalable/${icona}.svg"
 done
 controlla "nessun collegamento rotto fra le icone" bash -c '[[ -z "$(find /usr/share/icons/WhiteSur* -xtype l -print -quit)" ]]'
+for licenza in WhiteSur-kde/LICENSE WhiteSur-icon-theme/COPYING WhiteSur-cursors/LICENSE; do
+    controlla "licenza di ${licenza%%/*}" grep -q 'GNU GENERAL PUBLIC LICENSE' "/usr/share/licenses/${licenza}"
+done
 
 orologio=/usr/share/plasma/plasmoids/org.neferos.orologio
 controlla "orologio NeferOS" jq -e '.KPlugin.Id == "org.neferos.orologio"' "${orologio}/metadata.json"
@@ -113,6 +163,19 @@ controlla "servizio V-Cache acceso" systemctl is-enabled neferos-vcache.service
 controlla "programma V-Cache" /usr/libexec/neferos-vcache --prova
 controlla "utente qemu" getent passwd qemu
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release
+controlla "saluto del terminale" test /usr/libexec/ublue-motd -ef /usr/libexec/neferos-saluto
+# Un errore nel file di configurazione, o un logo che non c'e', finisce nel testo
+saluto() {
+    local testo
+    testo=$(COLORFGBG="$1" /usr/libexec/neferos-info --pipe false 2>&1) || return 1
+    grep -q 'NeferOS, base Bazzite' <<<"${testo}" && grep -q 'm@' <<<"${testo}" && grep -qF "$2" <<<"${testo}" &&
+        grep -q 'KDE Plasma [0-9]' <<<"${testo}" && ! grep -qi 'error' <<<"${testo}"
+}
+controlla "logo e dati nel terminale, notte" saluto '15;0' '38;2;240;180;85'
+controlla "logo e dati nel terminale, giorno" saluto '0;15' '38;2;150;88;16'
+controlla "controllo inutile a ogni terminale tolto" test ! -e /etc/profile.d/verify_motd.sh
+controlla "macchine virtuali: domanda all'apertura" grep -q '^Exec=/usr/libexec/neferos-macchine' /usr/share/applications/virt-manager.desktop
+controlla "macchine virtuali: permesso" python3 -c "import xml.dom.minidom as x; assert 'neferos-virt' in x.parse('/usr/share/polkit-1/actions/org.neferos.virt.policy').toxml()"
 controlla "avviso su Fcitx5 tolto" test ! -e /usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json
 controlla "gli altri avvisi di Bazzite ci sono" test -x /usr/libexec/bazzite-announcement
 controlla "gruppo libvirt" getent group libvirt

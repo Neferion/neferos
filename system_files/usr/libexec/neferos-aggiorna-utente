@@ -1,0 +1,59 @@
+#!/usr/bin/bash
+# Allinea la cartella personale quando un aggiornamento ha cambiato temi, icone o programmi.
+# Parte a ogni accesso, prima del desktop: se non e' cambiato niente esce subito.
+# Con --forza rifa' tutto (lo usa "ujust neferos-aspetto").
+set -u
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+dati=${XDG_DATA_HOME:-$HOME/.local/share}
+cache=${XDG_CACHE_HOME:-$HOME/.cache}
+ricordo=${XDG_STATE_HOME:-$HOME/.local/state}/neferos/impronta
+
+# Chi non ha mai scelto un tema globale usa quello di NeferOS
+tema=$(sed -n 's/^LookAndFeelPackage=//p' "${config}/kdeglobals" 2>/dev/null)
+[[ "${1:-}" == --forza ]] && tema=
+[[ "${tema:-org.neferos}" == org.neferos* ]] && nostro=si || nostro=no
+segno="$(</usr/share/neferos/impronta) tema=${nostro}"
+if [[ "${1:-}" != --forza && -f "${ricordo}" && "$(<"${ricordo}")" == "${segno}" ]]; then
+    exit 0
+fi
+
+# KDE tiene da parte l'elenco dei programmi, le icone e i disegni del tema, e li rifa' quando
+# cambia la data dei file. In un sistema bootc la data e' sempre la stessa: senza questa riga
+# dopo un aggiornamento restano quelli vecchi.
+rm -f "${cache}"/ksycoca6* "${cache}"/icon-cache.kcache "${cache}"/plasma_theme_*.kcache \
+    "${cache}"/ksvg-elements* "${cache}"/plasma-svgelements*
+
+# Quando si applica un tema globale, Plasma ne copia i valori in kdedefaults e non li rilegge
+# piu'. Senza questo file li ricopia da sola all'accesso, cioe' subito dopo questo programma.
+# Le scelte fatte a mano nelle Impostazioni stanno altrove e non si toccano.
+rm -f "${config}/kdedefaults/package"
+
+# Plasma disegna i pulsanti delle finestre anche per le app GTK, ma cerca il tema dei bordi
+# solo nella cartella personale.
+mkdir -p "${dati}/aurorae/themes"
+for bordo in NeferOS-notte NeferOS-giorno; do
+    ln -sfn "/usr/share/aurorae/themes/${bordo}" "${dati}/aurorae/themes/${bordo}"
+done
+
+# App GTK. I file vanno copiati e non collegati: le app Flatpak vedono questa cartella, non /usr.
+for versione in 3.0 4.0; do
+    cartella="${config}/gtk-${versione}"
+    fogli=(colors window_decorations neferos)
+    mkdir -p "${cartella}"
+    install -m 0644 "/usr/share/neferos/gtk/neferos-${versione}.css" "${cartella}/neferos.css"
+    if [[ "${versione}" == 4.0 && "${nostro}" == si ]]; then
+        install -m 0644 /usr/share/neferos/gtk/neferos-colori.css "${cartella}/"
+        fogli+=(neferos-colori)
+    fi
+    # Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import"
+    if [[ ! -e "${cartella}/gtk.css" ]] || ! grep -qvE "^(@import '[a-z_-]+\.css';)*$" "${cartella}/gtk.css"; then
+        printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css"
+    fi
+    if [[ -z "$(kreadconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name)" ]]; then
+        kwriteconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name Breeze
+    fi
+done
+
+mkdir -p "${ricordo%/*}"
+printf '%s\n' "${segno}" >"${ricordo}"

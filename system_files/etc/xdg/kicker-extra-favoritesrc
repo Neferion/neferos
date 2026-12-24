@@ -1,0 +1,4 @@
+# Preferiti del menu per i nuovi utenti. Il Portale di Bazzite resta fra le applicazioni.
+[General]
+Prepend=org.kde.dolphin.desktop;preferred://browser;steam.desktop;net.lutris.Lutris.desktop;virt-manager.desktop;io.github.kolunmi.Bazaar.desktop;org.kde.konsole.desktop;systemsettings.desktop;
+IgnoreDefaults=true

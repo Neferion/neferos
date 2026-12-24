@@ -1,0 +1,6 @@
+#!/usr/bin/bash
+# Logo e dati del sistema nel terminale, con gli ori adatti allo sfondo.
+# Konsole dice in COLORFGBG i colori della finestra: "0;15" vuol dire sfondo chiaro.
+tema=notte
+[[ "${COLORFGBG:-}" == *";15" ]] && tema=giorno
+exec /usr/bin/fastfetch --config "/usr/share/neferos/fastfetch-${tema}.jsonc" "$@"

@@ -1,0 +1,3 @@
+# Con questo tema le app GTK prendono i colori di KDE, quindi quelli di NeferOS
+[org.gnome.desktop.interface]
+gtk-theme='Breeze'

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Aspetto in stile macOS per KDE Plasma 6. Temi WhiteSur di Vince Liuice (GPL-3.0).
+# Aspetto di NeferOS per KDE Plasma 6: temi Notte e Giorno, icone, caratteri, barra e dock.
+# Le forme vengono dai temi WhiteSur di Vince Liuice (GPL-3.0).
 set -euo pipefail
 
 # Commit fissati: la build di domani usa gli stessi file di quella di oggi.
@@ -30,10 +31,23 @@ mkdir -p "${HOME}"
 (cd /tmp/WhiteSur-icon-theme && bash ./install.sh --kde-plasma --dest /usr/share/icons)
 (cd /tmp/WhiteSur-cursors && bash ./install.sh)
 
-# Le varianti "Liquid" puntano a cursori, icone e temi che non esistono: via dalla lista.
-rm -rf /usr/share/plasma/look-and-feel/com.github.vinceliuice.WhiteSurLiquid*
-# Sfondi del tema: usiamo i nostri.
-rm -rf /usr/share/wallpapers/WhiteSur*
+# La licenza e i nomi degli autori viaggiano con l'immagine, come chiede la GPL
+for opera in WhiteSur-kde WhiteSur-icon-theme WhiteSur-cursors; do
+    mkdir -p "/usr/share/licenses/${opera}"
+    find "/tmp/${opera}" -maxdepth 1 -type f \( -name LICENSE -o -name COPYING -o -name AUTHORS \) \
+        -exec install -m 0644 -t "/usr/share/licenses/${opera}" {} +
+done
+
+# I nostri temi: stesse forme di WhiteSur, con i colori e i pulsanti di NeferOS
+python3 /ctx/aspetto/tema.py /usr/share
+# Gli originali hanno finito il loro lavoro. Con loro se ne vanno i temi d'esempio di Kvantum:
+# fra tutti riempivano le Impostazioni di quaranta schemi di colore. Sfondi: usiamo i nostri.
+rm -rf /usr/share/plasma/look-and-feel/com.github.vinceliuice.WhiteSur* \
+    /usr/share/plasma/desktoptheme/WhiteSur* \
+    /usr/share/aurorae/themes/WhiteSur* \
+    /usr/share/color-schemes/{WhiteSur,Kv}*.colors \
+    /usr/share/Kvantum/{WhiteSur,Kv}* \
+    /usr/share/wallpapers/WhiteSur*
 
 # L'opzione --kde-plasma lascia il logo Apple in diverse cartelle. Lo sostituiamo ovunque
 # con il nostro simbolo.
@@ -96,7 +110,12 @@ for cartelle in /usr/share/icons/WhiteSur*/places/scalable; do
     sed "s|</svg>|<path transform=\"scale(.26458)\"${compasso} opacity=\".18\"/></svg>|" "${cartelle}/folder.svg" >"${cartelle}/folder-templates.svg"
 done
 
-for tema in WhiteSur WhiteSur-light WhiteSur-dark; do
+# Le icone sono una versione modificata di WhiteSur: il nome mostrato lo dice (GPL-3.0, punto 5)
+declare -A nomi=([WhiteSur]="NeferOS Giorno" [WhiteSur-light]="NeferOS Giorno, chiara" [WhiteSur-dark]="NeferOS Notte")
+for tema in "${!nomi[@]}"; do
+    sed -i -e "s/^Name=.*/Name=${nomi[${tema}]}/" \
+        -e 's/^Comment=.*/Comment=Icone di Neferion \& Claude AI, da WhiteSur di Vince Liuice/' \
+        "/usr/share/icons/${tema}/index.theme"
     find "/usr/share/icons/${tema}" -xtype l -delete
     gtk-update-icon-cache -f -t "/usr/share/icons/${tema}"
 done
@@ -105,25 +124,21 @@ done
 cp -R /ctx/system_files/. /
 gtk-update-icon-cache -f -t /usr/share/icons/hicolor
 
+# Giorno usa la stessa disposizione di barra e dock di Notte
+temi=/usr/share/plasma/look-and-feel
+notte=${temi}/org.neferos.desktop/contents
+giorno=${temi}/org.neferos.giorno.desktop/contents
+cp -R "${notte}/layouts" "${giorno}/"
+
 # Le decorazioni SVG hanno due motori. Il v2 e' nativo; il primo passa da QML.
-tema=/usr/share/plasma/look-and-feel/org.neferos.desktop/contents/defaults
 plugin=/usr/lib64/qt6/plugins/org.kde.kdecoration3
 if [[ -e "${plugin}/org.kde.kwin.aurorae.v2.so" ]]; then
-    sed -i 's/^library=.*/library=org.kde.kwin.aurorae.v2/' "${tema}"
+    sed -i 's/^library=.*/library=org.kde.kwin.aurorae.v2/' "${notte}/defaults" "${giorno}/defaults"
 fi
 # Finestre senza cornice: il contenuto arriva fino al bordo e l'angolo resta tondo.
 # "Auto" vale di suo e fa ignorare BorderSize, quindi va spento.
 kwriteconfig6 --file /etc/xdg/kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto false
 kwriteconfig6 --file /etc/xdg/kwinrc --group org.kde.kdecoration2 --key BorderSize None
-# Due ritocchi al bordo: passando su un pulsante si accendono tutti e tre, come su macOS;
-# la linea scura laterale esce di un pixel, altrimenti senza cornice il contenuto la copre.
-for rc in /usr/share/aurorae/themes/WhiteSur*/*rc; do
-    kwriteconfig6 --file "${rc}" --group General --key ButtonGroupHover true
-    for lato in PaddingLeft PaddingRight; do
-        largo=$(kreadconfig6 --file "${rc}" --group Layout --key "${lato}")
-        kwriteconfig6 --file "${rc}" --group Layout --key "${lato}" "$((largo + 1))"
-    done
-done
 
 # Tema predefinito per i nuovi utenti. Bazzite e Fedora lo impostano in file diversi:
 # aggiorniamo /etc/xdg e ogni altro file che contiene gia' la chiave.
@@ -133,15 +148,27 @@ for file in "${globali[@]}"; do
     kwriteconfig6 --file "${file}" --group KDE --key LookAndFeelPackage org.neferos.desktop
 done
 
+# La coppia che appare in "Impostazioni rapide" e che KDE alterna da sola in modalita' automatica.
+# Senza queste righe li' ci sono solo i temi Brezza, e un clic basta a perdere quello di NeferOS.
+kwriteconfig6 --file /etc/xdg/kdeglobals --group KDE --key DefaultDarkLookAndFeel org.neferos.desktop
+kwriteconfig6 --file /etc/xdg/kdeglobals --group KDE --key DefaultLightLookAndFeel org.neferos.giorno.desktop
+
 # Caratteri: valgono anche per la schermata di accesso e per chi non usa il tema globale
 ln -sf /usr/share/fontconfig/conf.avail/30-neferos.conf /etc/fonts/conf.d/30-neferos.conf
 for chiave in font menuFont toolBarFont smallestReadableFont fixed; do
-    valore=$(sed -n "s/^${chiave}=//p" "${tema}" | head -n 1)
+    valore=$(sed -n "s/^${chiave}=//p" "${notte}/defaults" | head -n 1)
     kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key "${chiave}" "${valore}"
 done
 # Bazzite indica qui il profilo del terminale
 kwriteconfig6 --file /etc/xdg/kdeglobals --group "Desktop Entry" --key DefaultProfile NeferOS.profile
+# Con i colori chiari il terminale passa da solo al profilo chiaro. Qui va il nome, non il file.
+kwriteconfig6 --file /etc/xdg/konsolerc --group LightDarkTheme --key SyncProfileWithSystemTheme true
+kwriteconfig6 --file /etc/xdg/konsolerc --group LightDarkTheme --key DarkThemeProfile "NeferOS"
+kwriteconfig6 --file /etc/xdg/konsolerc --group LightDarkTheme --key LightThemeProfile "NeferOS Giorno"
 fc-cache -s
+
+# App GTK: di serie usano il tema Breeze, che prende i colori di KDE
+glib-compile-schemas /usr/share/glib-2.0/schemas
 
 # Chi cerca lo sfondo predefinito della distribuzione trova il nostro
 ln -sf /usr/share/wallpapers/NeferOS-Dune/contents/images/3840x2160.jxl /usr/share/backgrounds/default.jxl
@@ -152,4 +179,4 @@ kwriteconfig6 --file /etc/xdg/kwinrc --group Plugins --key magiclampEnabled true
 kwriteconfig6 --file /etc/xdg/kwinrc --group Plugins --key squashEnabled false
 # Barra di stato di Dolphin a tutta larghezza: quella ridotta taglia il testo con questo tema
 kwriteconfig6 --file /etc/xdg/dolphinrc --group General --key ShowStatusBar FullWidth
-chmod 0644 /etc/xdg/kdeglobals /etc/xdg/kwinrc /etc/xdg/dolphinrc
+chmod 0644 /etc/xdg/kdeglobals /etc/xdg/kwinrc /etc/xdg/dolphinrc /etc/xdg/konsolerc

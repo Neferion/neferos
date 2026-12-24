@@ -3,6 +3,7 @@
 - [Prova in una macchina virtuale](#prova-in-una-macchina-virtuale)
 - [Prova su un PC](#prova-su-un-pc)
 - [Tornare a Bazzite](#tornare-a-bazzite)
+- [Aspetto](#aspetto)
 - [Comandi](#comandi)
 - [Giochi e prestazioni](#giochi-e-prestazioni)
 - [Schermi 4K e HDR](#schermi-4k-e-hdr)
@@ -89,12 +90,25 @@ Con una Nvidia, al posto di `bazzite` va scritto `bazzite-nvidia-open` (GTX 16xx
 
 Senza il blocco del punto 3, Bazzite sparisce dal menu dopo un paio di aggiornamenti.
 
+## Aspetto
+
+NeferOS ha due temi: **Notte**, blu notte e oro, e **Giorno**, sabbia e oro. Si cambiano in *Impostazioni di sistema → Impostazioni rapide*. Con **Automatico** KDE passa dall'uno all'altro all'alba e al tramonto.
+
+![NeferOS Giorno: gestore file e terminale chiari sullo sfondo Dune di giorno](desktop-giorno.jpg)
+
+- **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire.
+- **Ricerca:** `Alt + Spazio` trova programmi, impostazioni e file.
+- **Terminale:** segue il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
+- **Dopo un aggiornamento** le novità dell'aspetto arrivano da sole al primo accesso, senza toccare quello che hai scelto tu nelle Impostazioni.
+
+Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una versione precedente, `ujust neferos-aspetto` rimette tutto a posto.
+
 ## Comandi
 
 | Comando | Cosa fa |
 |---|---|
-| `ujust neferos-aspetto` | Applica barra in alto e dock all'utente attuale |
-| `ujust neferos-virt on` | Accende le macchine virtuali (`off` per spegnerle, `stato` per controllare) |
+| `ujust neferos-aspetto` | Riapplica il tema e ricrea barra e dock (`giorno` per la versione chiara) |
+| `ujust neferos-virt on` | Accende le macchine virtuali, come fa anche il Gestore macchine virtuali (`off` per spegnerle, `stato` per controllare) |
 | `ujust neferos-x3d stato` | Mostra se i giochi di Steam usano i core con la V-Cache (`auto` e `spento` per cambiare) |
 | `ujust neferos-x3d escludi NUMERO` | Lascia tutti i core a un gioco (`includi` per tornare indietro) |
 | `ujust neferos-avvio leggero` | Non apre Steam e il Portale di Bazzite a ogni accesso (`completo` per riaverli) |
@@ -106,7 +120,7 @@ Senza il blocco del punto 3, Bazzite sparisce dal menu dopo un paio di aggiornam
 Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge tre cose:
 
 - **V-Cache automatica.** Su 7900X3D, 7950X3D, 9900X3D e 9950X3D solo metà dei core ha la 3D V-Cache. I giochi di Steam vengono tenuti su quella metà, gli altri programmi restano liberi. Su tutte le altre CPU non succede nulla.
-- **Meno servizi accesi.** Le macchine virtuali partono solo dopo `ujust neferos-virt on`.
+- **Meno servizi accesi.** Le macchine virtuali restano spente finché non le accendi.
 - **Accesso leggero.** I nuovi utenti non trovano Steam e il Portale di Bazzite già aperti.
 
 **V-Cache: controllare che funzioni.** Con un gioco di Steam aperto:
@@ -129,11 +143,12 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 
 - **Ingrandimento:** Plasma lo sceglie in base al monitor. Per cambiarlo: *Impostazioni di sistema → Schermo e video → Configurazione dello schermo → Scala*. Su un 4K da 27 o 32 pollici di solito va bene 150%.
 - **Accendere l'HDR:** nella stessa pagina, *Abilita HDR*. Compare solo se il monitor lo supporta. Subito dopo usa *Calibra la luminosità HDR*, così il desktop non resta troppo scuro.
-- **Giochi in HDR:** con una versione recente di GE-Proton, nelle opzioni di avvio di Steam scrivi `PROTON_ENABLE_WAYLAND=1 %command%`, poi attiva l'HDR nelle impostazioni del gioco. Non ancora provato su NeferOS.
+- **Giochi in HDR:** con una versione recente di GE-Proton, nelle opzioni di avvio di Steam scrivi `PROTON_ENABLE_WAYLAND=1 %command%`, poi attiva l'HDR nelle impostazioni del gioco. Se il gioco si chiude da solo, togli l'opzione e usa gamescope. Non ancora provato su NeferOS.
 
 ## Cosa controllare
 
 - [ ] Barra in alto, dock e menu globale
+- [ ] Temi Notte, Giorno e Automatico, anche in Dischi, Bazaar e in un'app Flatpak
 - [ ] Pulsanti delle finestre a sinistra: chiudi, riduci, ingrandisci
 - [ ] Un nuovo utente trova barra e dock già pronti
 - [ ] Il testo è nitido e senza bordi colorati
@@ -150,7 +165,15 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 - **In VMware lo schermo diventa nero dopo aver bloccato Windows o dopo una richiesta UAC:** usa *Suspend* e poi *Resume*.
 - **In VMware la memoria cresce senza fermarsi:** spegni la macchina e disattiva *Accelerate 3D graphics*.
 - **Il menu globale non compare in alcune app:** funziona con le app KDE e Qt, mentre molte app GTK ed Electron non lo supportano.
-- **App GTK e Flatpak con aspetto diverso:** il tema non le copre ancora.
+- **App Flatpak con aspetto diverso:** quelle GTK dovrebbero prendere i colori di NeferOS, ma non sono ancora state provate. Quelle KDE prendono i colori e non la forma dei pulsanti.
+
+Con il driver Nvidia 620, presente nell'immagine `neferos-nvidia` a dicembre 2026:
+
+- **Schermo nero per circa 3 secondi al risveglio del monitor o del PC:** difetto del driver. La [correzione](https://github.com/NVIDIA/open-gpu-kernel-modules/pull/1572) è stata proposta a Nvidia e non è ancora inclusa.
+- **Desktop bloccato durante un gioco pesante:** può succedere quando la memoria video si riempie ([segnalazione](https://github.com/ublue-os/bazzite/issues/6398)). Abbassa la qualità delle texture.
+- **Un secondo di ritardo con due monitor identici:** aggiungi l'opzione di avvio `nvidia_drm.fbdev=0`.
+
+Se questi difetti danno fastidio, `neferos-nvidia-legacy` ha il driver 580, che supporta anche le RTX fino alla serie 50 e non ha il blocco nei giochi.
 
 ## Come viene costruita
 
@@ -170,7 +193,9 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `Containerfile` | Punto di partenza della build |
 | `build_files/` | Script eseguiti durante la build |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
+| `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
 | `sfondi/` | Codice che disegna gli sfondi |
+| `strumenti/logo-terminale.py` | Disegna il logo del terminale |
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
 | `.github/workflows/build.yml` | Elenco delle immagini e pubblicazione in `testing` |
 | `.github/workflows/promuovi.yml` | Passaggio da `testing` a `latest` |

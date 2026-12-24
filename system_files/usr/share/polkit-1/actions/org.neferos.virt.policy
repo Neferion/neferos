@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>NeferOS</vendor>
+  <vendor_url>https://github.com/Neferion/neferos</vendor_url>
+  <action id="org.neferos.virt">
+    <description>Turn virtual machines on or off</description>
+    <description xml:lang="it">Accendere o spegnere le macchine virtuali</description>
+    <message>Authentication is required to turn on virtual machines</message>
+    <message xml:lang="it">Per accendere le macchine virtuali serve la password di amministratore</message>
+    <icon_name>virt-manager</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/neferos-virt</annotate>
+  </action>
+</policyconfig>

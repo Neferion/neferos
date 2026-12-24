@@ -1,17 +1,26 @@
 # vim: set ft=make :
 
-# Applica l'aspetto NeferOS a un utente che esisteva gia' (ricrea i pannelli)
+# Applica l'aspetto NeferOS e ricrea barra e dock (notte o giorno)
 [group("neferos")]
-neferos-aspetto:
+neferos-aspetto TEMA="notte":
     #!/usr/bin/bash
     set -euo pipefail
+    case "{{ TEMA }}" in
+        notte) tema=org.neferos.desktop ;;
+        giorno) tema=org.neferos.giorno.desktop ;;
+        *)
+            echo "Uso: ujust neferos-aspetto notte|giorno" >&2
+            exit 2
+            ;;
+    esac
     echo "I pannelli attuali verranno sostituiti con barra in alto e dock."
     read -rp "Continuo? [s/N] " risposta
     [[ "${risposta,,}" == "s" ]] || exit 0
     # In un sistema bootc le date dei file non cambiano: KDE non si accorge delle app nuove
     # e nel dock comparirebbe un'icona col punto interrogativo.
     kbuildsycoca6 --noincremental &>/dev/null || true
-    plasma-apply-lookandfeel --apply org.neferos.desktop --resetLayout
+    /usr/libexec/neferos-aggiorna-utente --forza
+    plasma-apply-lookandfeel --apply "$tema" --resetLayout
     echo "Fatto. Esci e rientra nella sessione per completare il cambio."
 
 # Macchine virtuali: on, off o stato
@@ -19,34 +28,13 @@ neferos-aspetto:
 neferos-virt AZIONE="stato":
     #!/usr/bin/bash
     set -euo pipefail
-    # Messaggi in inglese: in italiano i controlli sul testo di virsh non troverebbero nulla
-    export LC_ALL=C.UTF-8
-    # libvirt e' diviso in tanti piccoli servizi: si accendono le "prese", e ogni servizio
-    # parte solo quando qualcuno lo usa
-    prese=()
-    for d in qemu network nodedev nwfilter secret storage interface proxy; do
-        prese+=("virt${d}d.socket" "virt${d}d-ro.socket" "virt${d}d-admin.socket")
-    done
-    prese+=(virtlogd.socket virtlogd-admin.socket virtlockd.socket virtlockd-admin.socket)
     case "{{ AZIONE }}" in
         on)
-            # Nei sistemi bootc i gruppi di sistema stanno in /usr/lib/group: usermod vuole la riga in /etc/group
-            if ! grep -q '^libvirt:' /etc/group; then
-                getent group libvirt | sudo tee -a /etc/group >/dev/null
-            fi
-            sudo usermod -aG libvirt "$USER"
-            sudo restorecon -R /var/lib/libvirt /var/log/libvirt
-            sudo systemctl enable --now "${prese[@]}"
-            # Questo serve solo a riaccendere da sole le macchine con l'avvio automatico
-            sudo systemctl enable virtqemud.service
-            if ! grep -qE '^Active: +yes' <<<"$(sudo virsh net-info default 2>/dev/null)"; then
-                sudo virsh net-start default
-            fi
-            sudo virsh net-autostart default
-            echo "Fatto. Esci e rientra nella sessione, poi apri Virtual Machine Manager."
+            sudo /usr/libexec/neferos-virt on "$USER"
+            echo "Fatto. Le macchine virtuali si aprono dal Gestore macchine virtuali."
             ;;
         off)
-            sudo systemctl disable --now virtqemud.service "${prese[@]}"
+            sudo /usr/libexec/neferos-virt off
             echo "Servizi spenti. Le macchine virtuali restano sul disco."
             ;;
         stato)
@@ -58,7 +46,7 @@ neferos-virt AZIONE="stato":
             gruppi=$(find /sys/kernel/iommu_groups -mindepth 1 -maxdepth 1 2>/dev/null | wc -l)
             echo "IOMMU:     ${gruppi} gruppi (0 = spento: serve solo per dare una GPU a una VM)"
             echo "Servizi:   $(systemctl is-enabled virtqemud.socket 2>/dev/null || true)"
-            if grep -qw libvirt <<<"$(id -nG)"; then
+            if grep -qw libvirt <<<"$(id -nG "$USER")"; then
                 echo "Permessi:  a posto"
             else
                 echo "Permessi:  manca il gruppo libvirt (ujust neferos-virt on)"
@@ -171,10 +159,11 @@ neferos-rapporto:
     lspci -nnk | grep -A 3 -E 'VGA|3D controller|Display controller'
     titolo "Desktop"
     echo "Sessione: ${XDG_SESSION_TYPE:-sconosciuta}"
-    plasmashell --version 2>/dev/null
+    rpm -q --qf 'KDE Plasma %{VERSION}\n' plasma-workspace
     echo "Tema globale: $(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage)"
+    echo "Automatico giorno/notte: $(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel --default false)"
     echo "Bordi: $(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library)"
-    rpm -q kvantum plasma-workspace kwin
+    rpm -q kvantum kwin
     titolo "Avvio sicuro"
     mokutil --sb-state 2>&1
     titolo "Servizi falliti"

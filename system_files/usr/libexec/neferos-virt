@@ -1,0 +1,49 @@
+#!/usr/bin/bash
+# Accende o spegne le macchine virtuali. Va eseguito da amministratore:
+#   neferos-virt on UTENTE | neferos-virt off
+# Lo usano "ujust neferos-virt" e la domanda che appare aprendo il Gestore macchine virtuali.
+set -euo pipefail
+# Messaggi in inglese: in italiano i controlli sul testo di virsh non troverebbero nulla
+export LC_ALL=C.UTF-8 PATH=/usr/bin:/usr/sbin
+
+((EUID == 0)) || { echo "neferos-virt: serve l'amministratore" >&2; exit 1; }
+
+# libvirt e' diviso in tanti piccoli servizi: si accendono le "prese", e ogni servizio
+# parte solo quando qualcuno lo usa
+prese=()
+for d in qemu network nodedev nwfilter secret storage interface proxy; do
+    prese+=("virt${d}d.socket" "virt${d}d-ro.socket" "virt${d}d-admin.socket")
+done
+prese+=(virtlogd.socket virtlogd-admin.socket virtlockd.socket virtlockd-admin.socket)
+
+case "${1:-}" in
+    on)
+        utente=${2:-}
+        # pkexec dice chi ha fatto la richiesta
+        [[ -n "${utente}" || -z "${PKEXEC_UID:-}" ]] || utente=$(id -un "${PKEXEC_UID}")
+        id -u "${utente:?manca il nome utente}" >/dev/null
+        # Nei sistemi bootc i gruppi di sistema stanno in /usr/lib/group: usermod vuole la riga in /etc/group
+        if ! grep -q '^libvirt:' /etc/group; then
+            getent group libvirt >>/etc/group
+        fi
+        usermod -aG libvirt "${utente}"
+        restorecon -R /var/lib/libvirt /var/log/libvirt
+        systemctl enable --now "${prese[@]}"
+        # Questo serve solo a riaccendere da sole le macchine con l'avvio automatico
+        systemctl enable virtqemud.service
+        # Se la rete delle macchine virtuali non parte adesso, tutto il resto funziona lo stesso:
+        # si avvisa, e al prossimo avvio parte da sola
+        virsh -c qemu:///system net-autostart default || true
+        if ! grep -qE '^Active: +yes' <<<"$(virsh -c qemu:///system net-info default 2>/dev/null)"; then
+            virsh -c qemu:///system net-start default ||
+                echo "La rete delle macchine virtuali non e' partita. Riavvia il PC e riprova." >&2
+        fi
+        ;;
+    off)
+        systemctl disable --now virtqemud.service "${prese[@]}"
+        ;;
+    *)
+        echo "Uso: neferos-virt on UTENTE | off" >&2
+        exit 2
+        ;;
+esac

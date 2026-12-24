@@ -1,0 +1,20 @@
+/* App GTK 3 (Dischi, Gestore macchine virtuali). Colori e pulsanti li scrive Plasma in
+   colors.css e window_decorations.css: qui solo angoli e misure uguali alle altre finestre. */
+decoration,
+window.csd,
+window.csd > .titlebar,
+window.csd > headerbar { border-radius: 12px; }
+window.csd > .titlebar,
+window.csd > headerbar { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.maximized decoration, .fullscreen decoration, .tiled decoration,
+window.csd.maximized, window.csd.fullscreen, window.csd.tiled,
+.maximized > .titlebar, .maximized > headerbar { border-radius: 0; }
+
+headerbar button.titlebutton,
+.titlebar button.titlebutton {
+    min-width: 17px;
+    min-height: 16px;
+    margin: 0;
+    padding: 4px 0;
+    background-size: 16px 16px;
+}

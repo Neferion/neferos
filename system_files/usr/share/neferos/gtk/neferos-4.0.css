@@ -1,0 +1,72 @@
+/* App GTK 4 e libadwaita (Bazaar e molte app Flatpak) con i colori di KDE, qualunque sia il tema.
+   I nomi che finiscono in "_breeze" li scrive Plasma in colors.css. Con i temi NeferOS si aggiunge
+   neferos-colori.css, che cambia colori anche alle app gia' aperte. */
+:root {
+    --window-bg-color: @theme_bg_color_breeze;
+    --window-fg-color: @theme_fg_color_breeze;
+    --view-bg-color: @theme_base_color_breeze;
+    --view-fg-color: @theme_text_color_breeze;
+    --headerbar-bg-color: @theme_header_background_breeze;
+    --headerbar-fg-color: @theme_header_foreground_breeze;
+    --headerbar-backdrop-color: @theme_header_background_backdrop_breeze;
+    --sidebar-bg-color: @theme_base_color_breeze;
+    --sidebar-fg-color: @theme_text_color_breeze;
+    --sidebar-backdrop-color: @theme_base_color_breeze;
+    --secondary-sidebar-bg-color: @theme_base_color_breeze;
+    --secondary-sidebar-fg-color: @theme_text_color_breeze;
+    --secondary-sidebar-backdrop-color: @theme_base_color_breeze;
+    --dialog-bg-color: @theme_bg_color_breeze;
+    --dialog-fg-color: @theme_fg_color_breeze;
+    --popover-bg-color: mix(@theme_bg_color_breeze, @theme_fg_color_breeze, 0.04);
+    --popover-fg-color: @theme_fg_color_breeze;
+    --card-bg-color: alpha(@theme_fg_color_breeze, 0.06);
+    --card-fg-color: @theme_fg_color_breeze;
+    --thumbnail-bg-color: @theme_bg_color_breeze;
+    --thumbnail-fg-color: @theme_fg_color_breeze;
+    /* Oro pieno con scritte scure, leggibili sia di giorno sia di notte */
+    --accent-bg-color: @theme_hovering_selected_bg_color_breeze;
+    --accent-fg-color: #1a1206;
+    --accent-color: mix(@theme_hovering_selected_bg_color_breeze, @theme_fg_color_breeze, 0.3);
+    --window-radius: 12px;
+}
+
+/* Pulsanti delle finestre: Plasma li disegna solo nella cartella di GTK 3, quindi si prendono da li' */
+windowcontrols > button {
+    min-width: 16px;
+    min-height: 16px;
+    margin: 0;
+    padding: 4px 3px;
+    border: none;
+    box-shadow: none;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 16px 16px;
+}
+windowcontrols > button > image {
+    min-width: 16px;
+    min-height: 16px;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+    color: transparent;
+}
+windowcontrols > button.close { background-image: url("../gtk-3.0/assets/close-normal.svg"); }
+windowcontrols > button.minimize { background-image: url("../gtk-3.0/assets/minimize-normal.svg"); }
+windowcontrols > button.maximize { background-image: url("../gtk-3.0/assets/maximize-normal.svg"); }
+window.maximized windowcontrols > button.maximize { background-image: url("../gtk-3.0/assets/maximized-normal.svg"); }
+
+windowcontrols > button.close:backdrop { background-image: url("../gtk-3.0/assets/close-backdrop-normal.svg"); }
+windowcontrols > button.minimize:backdrop { background-image: url("../gtk-3.0/assets/minimize-backdrop-normal.svg"); }
+windowcontrols > button.maximize:backdrop { background-image: url("../gtk-3.0/assets/maximize-backdrop-normal.svg"); }
+window.maximized windowcontrols > button.maximize:backdrop { background-image: url("../gtk-3.0/assets/maximized-backdrop-normal.svg"); }
+
+windowcontrols > button.close:hover { background-image: url("../gtk-3.0/assets/close-hover.svg"); }
+windowcontrols > button.minimize:hover { background-image: url("../gtk-3.0/assets/minimize-hover.svg"); }
+windowcontrols > button.maximize:hover { background-image: url("../gtk-3.0/assets/maximize-hover.svg"); }
+window.maximized windowcontrols > button.maximize:hover { background-image: url("../gtk-3.0/assets/maximized-hover.svg"); }
+
+windowcontrols > button.close:active { background-image: url("../gtk-3.0/assets/close-active.svg"); }
+windowcontrols > button.minimize:active { background-image: url("../gtk-3.0/assets/minimize-active.svg"); }
+windowcontrols > button.maximize:active { background-image: url("../gtk-3.0/assets/maximize-active.svg"); }
+window.maximized windowcontrols > button.maximize:active { background-image: url("../gtk-3.0/assets/maximized-active.svg"); }

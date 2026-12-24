@@ -7,12 +7,12 @@
             }
         ],
         "Category": "",
-        "Description": "Dark desktop with a top menu bar and a dock, based on the WhiteSur theme by Vince Liuice",
-        "Description[it]": "Desktop scuro con barra dei menu in alto e dock, basato sul tema WhiteSur di Vince Liuice",
+        "Description": "Dark desktop in midnight blue and gold with a top menu bar and a dock, based on the WhiteSur theme by Vince Liuice",
+        "Description[it]": "Desktop scuro, blu notte e oro, con barra dei menu in alto e dock. Basato sul tema WhiteSur di Vince Liuice",
         "Id": "org.neferos.desktop",
         "License": "GPL-3.0-or-later",
-        "Name": "NeferOS",
-        "Version": "0.1"
+        "Name": "NeferOS Notte",
+        "Version": "0.3"
     },
     "X-KDE-fallbackPackage": "org.kde.breezedark.desktop",
     "X-Plasma-APIVersion": "2"

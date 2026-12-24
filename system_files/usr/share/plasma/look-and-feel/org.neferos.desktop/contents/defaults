@@ -2,7 +2,7 @@
 cursorTheme=WhiteSur-cursors
 
 [kdeglobals][General]
-ColorScheme=WhiteSurDark
+ColorScheme=NeferOSNotte
 fixed=JetBrains Mono NL,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
@@ -21,7 +21,13 @@ activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
 [kwinrc][org.kde.kdecoration2]
 BorderSize=None
 library=org.kde.kwin.aurorae
-theme=__aurorae__svg__WhiteSur-dark
+theme=__aurorae__svg__NeferOS-notte
 
 [plasmarc][Theme]
-name=WhiteSur-dark
+name=NeferOSNotte
+
+[ksplashrc][KSplash]
+Theme=org.neferos.desktop
+
+[Wallpaper]
+Image=NeferOS-Dune
