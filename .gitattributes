@@ -1,2 +1,4 @@
 # Gli script girano su Linux: niente fine riga di Windows, nemmeno se modifichi i file da Windows.
 * text=auto eol=lf
+# Le chiavi di chi firma i programmi non sono testo
+*.gpg binary

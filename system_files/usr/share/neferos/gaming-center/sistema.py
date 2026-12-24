@@ -5,8 +5,14 @@ ricevono un Compito, con cui dicono a che punto sono e controllano se la persona
 """
 
 import base64
+import contextlib
+import fcntl
+import gzip
 import hashlib
+import html
+import io
 import json
+import lzma
 import os
 import queue
 import re
@@ -19,6 +25,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+from compression import zstd
 from pathlib import Path
 
 import gi
@@ -34,6 +42,7 @@ DATI = Path(GLib.get_user_data_dir())
 CACHE = Path(GLib.get_user_cache_dir()) / "neferos-gaming-center"
 CARTELLA = Path(__file__).resolve().parent
 PROTON_DI_STEAM = DATI / "Steam/compatibilitytools.d"
+PNG = b"\x89PNG"
 ICONE_FLATHUB = "https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/"
 GE = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest"
 XLM = "https://github.com/Blooym/xlm/releases/latest/download/xlm-x86_64-unknown-linux-gnu"
@@ -265,6 +274,10 @@ def _voce_web(voce):
     return DATI / f"applications/neferos-cloud-{voce.id}.desktop"
 
 
+def _logo_nel_menu(voce):
+    return DATI / f"neferos/loghi/{voce.id}.png"
+
+
 def browser_adatto(installati=None):
     installati = flatpak_installati() if installati is None else installati
     return next((b for b in BROWSER if b in installati), None)
@@ -287,15 +300,25 @@ def installa_web(compito, voce):
     # È il nome che il browser dà alla finestra: serve a mostrare nel dock l'icona del servizio e non la sua
     marca = {"com.microsoft.Edge": "msedge", "com.brave.Browser": "brave"}.get(browser, "chrome")
     classe = f"{marca}-{indirizzo.netloc}_{indirizzo.path.replace('/', '_')}-Default"
+    icona = CARTELLA / f"icone/{voce.icona}.svg"
+    if voce.logo and (logo := logo_ufficiale(voce)):
+        icona = _logo_nel_menu(voce)
+        icona.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(logo, icona)
     file = _voce_web(voce)
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(
         "[Desktop Entry]\nType=Application\n"
         f"Name={voce.nome}{' nel browser' if voce.browser else ''}\nComment={voce.testo}\n"
         f"Exec=neferos-gaming-center --browser {voce.id}\n"
-        f"Icon={CARTELLA}/icone/{voce.icona}.svg\n"
-        f"Categories=Game;\nStartupWMClass={classe}\n"
+        f"Icon={icona}\n"
+        f"Categories={voce.menu};\nStartupWMClass={classe}\n"
     )
+
+
+def togli_web(voce):
+    _voce_web(voce).unlink(missing_ok=True)
+    _logo_nel_menu(voce).unlink(missing_ok=True)
 
 
 def avvia_web(voce):
@@ -315,9 +338,9 @@ def _scarica(indirizzo, tempo=30):
         return risposta.read()
 
 
-def _scarica_file(compito, indirizzo, file, verbo="Scarico"):
+def _scarica_file(compito, indirizzo, file, verbo="Scarico", impronta="sha512"):
     richiesta = urllib.request.Request(indirizzo, headers={"User-Agent": "NeferOS-Gaming-Center"})
-    impronta = hashlib.sha512()
+    impronta = hashlib.new(impronta)
     with urllib.request.urlopen(richiesta, timeout=30) as risposta, open(file, "wb") as uscita:
         totale, fatti, ultimo = int(risposta.headers.get("Content-Length") or 0), 0, -1
         while pezzo := risposta.read(1 << 18):
@@ -396,10 +419,10 @@ def installa_ge(compito):
             estratta.rename(PROTON_DI_STEAM / estratta.name)
 
 
-def _comando(compito, *comando, cartella=None):
+def _comando(compito, *comando, cartella=None, ingresso=subprocess.DEVNULL):
     """Esegue un comando e aspetta quanto serve, anche che la persona scriva la password. Si può annullare."""
     with tempfile.TemporaryFile() as uscita:
-        processo = subprocess.Popen(comando, cwd=cartella, stdin=subprocess.DEVNULL, stdout=uscita, stderr=subprocess.STDOUT)
+        processo = subprocess.Popen(comando, cwd=cartella, stdin=ingresso, stdout=uscita, stderr=subprocess.STDOUT)
         while processo.poll() is None:
             if compito.annulla.is_cancelled():
                 processo.terminate()
@@ -498,6 +521,209 @@ def togli_appimage(voce):
         file.unlink(missing_ok=True)
 
 
+# --- Programmi ufficiali in un pacchetto .deb o .rpm -------------------------------------------
+# Nascono per essere installati nel sistema, che in NeferOS non si tocca. Lo stesso pacchetto, preso dal
+# deposito firmato di chi lo fa, si apre nella cartella della persona: senza password, e si toglie senza tracce.
+# Ogni versione ha la sua cartella, e "attuale" è un collegamento a quella in uso.
+
+ROVINATO = "Il file scaricato è rovinato. Riprova."
+
+
+def _con_firma(voce, indice, firma):
+    """L'indice di un deposito, solo se l'ha firmato il produttore."""
+    testo = _scarica(indice)
+    with tempfile.TemporaryDirectory(prefix="neferos-firma-") as prov:
+        scritto, firmato = Path(prov) / "indice", Path(prov) / "firma"
+        scritto.write_bytes(testo)
+        firmato.write_bytes(_scarica(firma))
+        esito = subprocess.run(["gpgv", "--homedir", prov, "--keyring", CARTELLA / f"chiavi/{voce.id}.gpg", firmato, scritto],
+                               capture_output=True, timeout=30)
+    if esito.returncode:
+        raise Problema(f"La firma di {voce.nome} non torna, quindi non ho installato niente. Riprova fra un'ora.")
+    return testo
+
+
+def _con_impronta(indirizzo, sha256):
+    dati = _scarica(indirizzo)
+    if hashlib.sha256(dati).hexdigest() != sha256:
+        raise Problema(ROVINATO)
+    return dati
+
+
+def _numeri(versione):
+    return [int(n) for n in re.findall(r"\d+", versione)]
+
+
+def ultimo_pacchetto(voce):
+    """(versione, indirizzo, SHA-256, byte da scaricare, byte una volta aperto) dell'ultima versione.
+
+    Come fanno apt e dnf: la firma garantisce l'indice, l'indice garantisce l'elenco e l'elenco il pacchetto."""
+    dove, nome, _menu = voce.rif.split("|")
+    tipo, deposito = dove.split()
+    versioni = []
+    if tipo == "deb":
+        base = f"{deposito}/dists/stable"
+        indice = _con_firma(voce, f"{base}/Release", f"{base}/Release.gpg").decode()
+        impronta = re.search(r"^ ([0-9a-f]{64}) +\d+ main/binary-amd64/Packages$", indice, re.M)[1]
+        elenco = _con_impronta(f"{base}/main/binary-amd64/by-hash/SHA256/{impronta}", impronta).decode()
+        for blocco in elenco.split("\n\n"):
+            campi = dict(re.findall(r"^([\w-]+): (.+)$", blocco, re.M))
+            if campi.get("Package") == nome:
+                versioni.append((campi["Version"], campi["Filename"], campi["SHA256"], int(campi["Size"]), int(campi["Installed-Size"]) << 10))
+    else:
+        indice = ET.fromstring(_con_firma(voce, f"{deposito}/repodata/repomd.xml", f"{deposito}/repodata/repomd.xml.asc"))
+        primo = indice.find("{*}data[@type='primary']")
+        file = primo.find("{*}location").get("href")
+        elenco = _con_impronta(f"{deposito}/{file}", primo.findtext("{*}checksum"))
+        elenco = {".gz": gzip, ".xz": lzma, ".zst": zstd}[Path(file).suffix].decompress(elenco)
+        for pacchetto in ET.fromstring(elenco).findall("{*}package"):
+            if pacchetto.findtext("{*}name") == nome and pacchetto.findtext("{*}arch") == "x86_64":
+                numero, peso = pacchetto.find("{*}version"), pacchetto.find("{*}size")
+                versioni.append((f"{numero.get('ver')}-{numero.get('rel')}", pacchetto.find("{*}location").get("href"),
+                                 pacchetto.findtext("{*}checksum"), int(peso.get("package")), int(peso.get("installed"))))
+    if not versioni:
+        raise Problema(f"{voce.nome} non è più nel deposito di chi lo fa.")
+    versione, file, *resto = max(versioni, key=lambda v: _numeri(v[0]))
+    if not re.fullmatch(r"[\w.+~-]+", versione):
+        raise Problema(f"Non riconosco l'ultima versione di {voce.nome}. Riprova domani.")
+    return versione, f"{deposito}/{file}", *resto
+
+
+def _apri_pacchetto(compito, file, dove):
+    with open(file, "rb") as pacchetto:
+        if pacchetto.read(8) != b"!<arch>\n":
+            # .rpm: rpm2cpio lo trasforma in un archivio che cpio sa aprire
+            prima, poi = ["rpm2cpio", file], ["cpio", "-idm", "--quiet", "--no-absolute-filenames"]
+        else:
+            # .deb: tanti pezzi in fila, ognuno con 60 byte di intestazione. I file del programma sono in data.tar.
+            # Si prende quel pezzo e basta: un byte di troppo in fondo, che nei .deb è normale, fa fallire zstd e gzip
+            while (testa := pacchetto.read(60)) and not testa.startswith(b"data.tar"):
+                peso = int(testa[48:58])
+                pacchetto.seek(peso + peso % 2, 1)
+            compresso = {b".xz": "--xz", b".zst": "--zstd", b".gz": "--gzip"}.get(testa[8:16].strip(b" /"))
+            if not compresso:
+                raise OSError("Nel .deb manca data.tar, o è compresso in un modo che non conosco")
+            os.lseek(pacchetto.fileno(), pacchetto.tell(), os.SEEK_SET)
+            prima, poi = ["head", "-c", str(int(testa[48:58]))], ["tar", "-x", compresso, "--no-same-owner"]
+        with subprocess.Popen(prima, stdin=pacchetto, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as fonte:
+            try:
+                codice, testo = _comando(compito, *poi, cartella=dove, ingresso=fonte.stdout)
+            finally:
+                fonte.terminate()
+    if codice:
+        raise OSError(testo or "Il pacchetto non si apre")
+
+
+@contextlib.contextmanager
+def _da_solo(voce):
+    """Un lavoro alla volta sullo stesso programma: l'aggiornamento di ogni giorno può partire mentre c'è la finestra aperta."""
+    radice = PROGRAMMI / voce.id
+    radice.mkdir(parents=True, exist_ok=True)
+    with open(PROGRAMMI / f".{voce.id}.blocco", "w") as blocco:
+        try:
+            fcntl.flock(blocco, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Problema(f"{voce.nome} si sta già aggiornando. Riprova fra qualche minuto.") from None
+        yield radice
+
+
+def installa_pacchetto(compito, voce):
+    """Installa l'ultima versione, o aggiorna quella che c'è. Chi ha il programma aperto continua a usare la sua."""
+    compito.avanti(None, "Cerco l'ultima versione")
+    versione, indirizzo, impronta, peso, aperto = ultimo_pacchetto(voce)
+    with _da_solo(voce) as radice:
+        attuale, arrivo = radice / "attuale", radice / versione
+        if attuale.exists() and _numeri(attuale.resolve().name) >= _numeri(versione):
+            return
+        serve = peso + aperto + 5e8
+        if shutil.disk_usage(radice).free < serve:
+            raise Problema(f"Per {voce.nome} servono {serve / 1e9:.1f} GB liberi. Libera un po' di spazio e riprova.".replace(".", ",", 1))
+        with tempfile.TemporaryDirectory(prefix=".neferos-", dir=radice, ignore_cleanup_errors=True) as prov:
+            file, dentro = Path(prov) / "pacchetto", Path(prov) / "dentro"
+            dentro.mkdir()
+            if _scarica_file(compito, indirizzo, file, impronta="sha256") != impronta:
+                raise Problema(ROVINATO)
+            compito.avanti(None, "Estraggo")
+            _apri_pacchetto(compito, file, dentro)
+            if not _menu_del_pacchetto(voce, dentro).exists():
+                raise Problema(f"Il pacchetto di {voce.nome} non è fatto come mi aspettavo. Non ho installato niente.")
+            shutil.rmtree(arrivo, ignore_errors=True)
+            dentro.rename(arrivo)
+        _metti_nel_menu(voce, radice, arrivo)
+        # Il collegamento cambia in un colpo solo: o c'è la versione vecchia o c'è la nuova
+        nuovo = radice / ".attuale"
+        nuovo.unlink(missing_ok=True)
+        nuovo.symlink_to(versione)
+        nuovo.replace(attuale)
+        _togli_versioni_vecchie(radice, arrivo)
+
+
+def _menu_del_pacchetto(voce, dove):
+    return dove / f"usr/share/applications/{voce.rif.split('|')[2]}.desktop"
+
+
+def _metti_nel_menu(voce, radice, versione):
+    """La voce di menu è quella del produttore, con il percorso di questo PC e la sua icona."""
+    testo = _menu_del_pacchetto(voce, versione).read_text()
+    testo = re.sub(r"^Exec=(\S+)", lambda m: f'Exec="{radice}/attuale/usr/bin/{m[1]}"', testo, flags=re.M)
+    testo = re.sub(r"^Icon=.*$", f"Icon=neferos-{voce.id}", testo, flags=re.M)
+    # Restano solo gli indirizzi suoi, con cui il browser lo richiama dopo l'accesso. ChatGPT si propone
+    # anche per aprire i siti e i documenti: quello lo sceglie la persona
+    tipi = re.search(r"^MimeType=(.*)$", testo, re.M)
+    suoi = [t for t in (tipi[1] if tipi else "").split(";") if re.fullmatch(r"x-scheme-handler/(?!https?$).+", t)]
+    testo = re.sub(r"^MimeType=.*$", f"MimeType={';'.join(suoi)};", testo, flags=re.M)
+    for icona in (*versione.glob("usr/share/icons/hicolor/*/apps/*.png"), *versione.glob("usr/share/pixmaps/*.png")):
+        misura = icona.parent.parent.name if icona.parent.name == "apps" else "512x512"
+        copia = DATI / f"icons/hicolor/{misura}/apps/neferos-{voce.id}.png"
+        copia.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(icona, copia)
+    menu = DATI / f"applications/{voce.rif.split('|')[2]}.desktop"
+    menu.parent.mkdir(parents=True, exist_ok=True)
+    menu.write_text(testo)
+    _aggiorna_il_menu()
+
+
+def _aggiorna_il_menu():
+    # Senza questo elenco i browser non sanno quale programma apre gli indirizzi claude:// e codex://
+    subprocess.run(["update-desktop-database", "-q", DATI / "applications"], check=False, capture_output=True)
+
+
+def _togli_versioni_vecchie(radice, buona):
+    """Via tutto tranne la versione buona e quelle ancora aperte, che se ne vanno la prossima volta."""
+    aperti = set()
+    for processo in Path("/proc").glob("[0-9]*/exe"):
+        with contextlib.suppress(OSError):
+            aperti.add(os.readlink(processo))
+    for cartella in radice.iterdir():
+        dove = cartella.resolve()
+        if cartella.is_symlink() or dove == buona.resolve() or any(a.startswith(f"{dove}/") for a in aperti):
+            continue
+        shutil.rmtree(cartella, ignore_errors=True)
+
+
+def togli_pacchetto(voce):
+    with _da_solo(voce) as radice:
+        shutil.rmtree(radice)
+    for file in (DATI / f"applications/{voce.rif.split('|')[2]}.desktop", *(DATI / "icons/hicolor").glob(f"*/apps/neferos-{voce.id}.png")):
+        file.unlink(missing_ok=True)
+    _aggiorna_il_menu()
+
+
+def aggiorna_pacchetti():
+    """Il giro di ogni giorno, chiamato da neferos-programmi.timer: questi programmi su Linux non si aggiornano da soli."""
+    for voce in VOCI.values():
+        attuale = PROGRAMMI / voce.id / "attuale"
+        if voce.tipo != "pacchetto" or not attuale.exists():
+            continue
+        prima = attuale.resolve().name
+        try:
+            installa_pacchetto(Compito(voce.id, "", None, lambda _compito: None), voce)
+            dopo = attuale.resolve().name
+            print(f"{voce.nome}: {dopo}" + (f", prima era {prima}" if dopo != prima else ", è già l'ultima"))
+        except Exception as errore:  # un programma che non si aggiorna non deve fermare gli altri
+            print(f"{voce.nome}: resta {prima}.", *in_parole_semplici(errore))
+
+
 # --- Stato, installazione e avvio di una voce --------------------------------------------------
 
 
@@ -516,6 +742,8 @@ def presenti():
             c_e = _voce_web(voce).exists()
         elif voce.tipo == "appimage":
             c_e = _pezzi_appimage(voce)[0].exists()
+        elif voce.tipo == "pacchetto":
+            c_e = (PROGRAMMI / voce.id / "attuale").exists()
         else:
             c_e = (PROTON_DI_STEAM / voce.rif).is_dir()
         if c_e:
@@ -540,19 +768,24 @@ def installa(compito, voce):
         installa_xlcore(compito)
     elif voce.tipo == "appimage":
         installa_appimage(compito, voce)
+    elif voce.tipo == "pacchetto":
+        installa_pacchetto(compito, voce)
 
 
 def togli(compito, voce):
     if voce.browser:
-        _voce_web(voce).unlink(missing_ok=True)
+        togli_web(voce)
     if voce.tipo == "flatpak":
         togli_flatpak(compito, voce.rif)
     elif voce.tipo == "web":
-        _voce_web(voce).unlink(missing_ok=True)
+        togli_web(voce)
     elif voce.tipo == "steam":
         togli_proton(compito, voce.rif)
     elif voce.tipo == "appimage":
         togli_appimage(voce)
+    elif voce.tipo == "pacchetto":
+        compito.avanti(None, "Tolgo")
+        togli_pacchetto(voce)
 
 
 def _apri(nome, indirizzo=None, gettone=None):
@@ -579,6 +812,8 @@ def avvia(voce, gettone=None):
         _apri("steam", "steam://nav/games/details/39210", gettone)
     elif voce.tipo == "appimage":
         _apri(voce.rif.split("|")[1], None, gettone)
+    elif voce.tipo == "pacchetto":
+        _apri(voce.rif.split("|")[2], None, gettone)
     else:
         _apri(voce.rif, None, gettone)
 
@@ -592,11 +827,66 @@ def icona_da_flathub(app):
         dati = _scarica(f"{ICONE_FLATHUB}{app}.png", 10)
     except (OSError, ValueError):
         return None
-    if not dati.startswith(b"\x89PNG"):
+    if not dati.startswith(PNG):
         return None
     CACHE.mkdir(parents=True, exist_ok=True)
     (CACHE / f"{app}.png").write_bytes(dati)
     return CACHE / f"{app}.png"
+
+
+def logo_pronto(voce):
+    file = CACHE / f"logo-{voce.id}.png"
+    return file if file.exists() and time.time() - file.stat().st_mtime < 30 * 86400 else None
+
+
+def logo_ufficiale(voce):
+    """Il logo vero, dal sito di chi fa il programma. NeferOS non ne porta una copia: lo prende questo PC, una volta al mese."""
+    if pronto := logo_pronto(voce):
+        return pronto
+    file = CACHE / f"logo-{voce.id}.png"
+    for indirizzo in voce.logo.split():
+        with contextlib.suppress(OSError, ValueError, LookupError):
+            dati = _scarica(indirizzo, 15)
+            if not dati.startswith(PNG):
+                dati = _scarica(urllib.parse.urljoin(indirizzo, _logo_della_pagina(dati.decode(errors="replace"))), 15)
+            if dati.startswith(PNG):
+                CACHE.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(_angoli_tondi(dati))
+                return file
+    return file if file.exists() else None
+
+
+def _logo_della_pagina(testo):
+    """La più grande fra le icone in PNG che una pagina dichiara per i telefoni e per le schede del browser."""
+    icone = []
+    for tag in re.findall(r"<link\b[^>]*>", testo, re.I):
+        campi = {nome.lower(): html.unescape(valore) for nome, valore in re.findall(r"""([\w-]+)\s*=\s*["']([^"']*)""", tag)}
+        if "icon" in campi.get("rel", "") and ".png" in campi.get("href", ""):
+            misura = re.match(r"\d+", campi.get("sizes", ""))
+            icone.append((int(misura[0]) if misura else 0, campi["href"]))
+    return max(icone)[1]
+
+
+def _angoli_tondi(dati):
+    """Le icone per i telefoni sono quadrati pieni: angoli e margine li mette chi le mostra. Le altre restano come sono."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return dati
+    with Image.open(io.BytesIO(dati)) as aperta:
+        logo = aperta.convert("RGBA")
+    if logo.getpixel((0, 0))[3] < 255:
+        return dati
+    larga, alta = logo.width * 4, logo.height * 4  # disegnata grande e poi rimpicciolita, per avere i bordi lisci
+    maschera = Image.new("L", (larga, alta))
+    ImageDraw.Draw(maschera).rounded_rectangle((0, 0, larga - 1, alta - 1), radius=larga * 0.225, fill=255)
+    logo.putalpha(maschera.resize(logo.size, Image.Resampling.LANCZOS))
+    margine = logo.width // 14  # quanto ne hanno le icone del tema, così fra le altre non sembra più grande
+    foglio = Image.new("RGBA", (logo.width + 2 * margine, logo.height + 2 * margine))
+    foglio.paste(logo, (margine, margine))
+    uscita = io.BytesIO()
+    foglio.save(uscita, "PNG")
+    return uscita.getvalue()
 
 
 # --- Com'è messo il PC -------------------------------------------------------------------------

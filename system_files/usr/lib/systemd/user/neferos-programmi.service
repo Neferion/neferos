@@ -1,0 +1,13 @@
+[Unit]
+Description=Aggiorna i programmi che il Gaming Center ha preso dal sito di chi li fa
+# Claude e ChatGPT su Linux non si aggiornano da soli. Chi non li ha installati non scarica niente.
+ConditionPathExistsGlob=%h/.local/share/neferos/programmi/*/attuale
+
+[Service]
+Type=oneshot
+# Mentre si gioca si aspetta il giro dopo
+ExecCondition=/usr/bin/bash -c '! /usr/libexec/neferos-aggiorna-ora --si-gioca'
+ExecStart=/usr/bin/neferos-gaming-center --aggiorna
+Nice=19
+CPUWeight=idle
+IOSchedulingClass=idle

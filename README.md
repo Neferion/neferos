@@ -11,7 +11,7 @@ Desktop Linux ispirato a macOS, in blu notte e oro, pensato in primis per giocar
 ## Cosa c'è dentro
 
 - **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, **Notte** e **Giorno**, che possono alternarsi da soli. Pulsanti delle finestre, sfondi e icone di sistema originali. Le app GTK hanno gli stessi colori.
-- **Gaming Center:** installa e avvia negozi, launcher, Proton, strumenti, emulatori e cloud gaming, da una finestra sola.
+- **Gaming Center:** installa e avvia negozi, launcher, Proton, strumenti, emulatori, cloud gaming e assistenti AI, da una finestra sola.
 - **Gaming:** Steam, driver e kernel di Bazzite, senza modifiche al kernel.
 - **Ryzen X3D con due blocchi di core:** i giochi usano da soli i core con la 3D V-Cache.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non le accendi: basta aprire il Gestore macchine virtuali e rispondere di sì.

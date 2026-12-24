@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>ai</title>
+  <defs><linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#7f8cff"/><stop offset=".5" stop-color="#3f46cc"/><stop offset="1" stop-color="#1a1c66"/></linearGradient><linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient><linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient></defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M20.5 16.5h23a7 7 0 0 1 7 7v13a7 7 0 0 1-7 7H33.4l-8.7 7.1a1.1 1.1 0 0 1-1.8-.85V43.5h-2.4a7 7 0 0 1-7-7v-13a7 7 0 0 1 7-7z" fill="#020616" opacity=".28" transform="translate(0 1.4)"/><path d="M20.5 16.5h23a7 7 0 0 1 7 7v13a7 7 0 0 1-7 7H33.4l-8.7 7.1a1.1 1.1 0 0 1-1.8-.85V43.5h-2.4a7 7 0 0 1-7-7v-13a7 7 0 0 1 7-7z" fill="url(#carta)"/><path d="M32 23L39 30L32 37L25 30Z" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+</svg>

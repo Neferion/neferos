@@ -8,6 +8,9 @@ Tipi:
   web       servizio che gira nel browser, aperto in una finestra sua; rif = indirizzo
   steam     strumento che si aggiunge a Steam; rif = nome della cartella
   appimage  il produttore pubblica un file solo; rif = "foglio dell'ultima versione|nome del file .desktop che ha dentro"
+  pacchetto programma ufficiale in un .deb o .rpm, aperto nella cartella della persona e aggiornato ogni giorno;
+            rif = "deb o rpm, e il suo deposito firmato|nome del pacchetto|nome del file .desktop che ha dentro".
+            La chiave del produttore sta in chiavi/ID.gpg, e la sua impronta in CHIAVI qui sotto
 """
 
 from dataclasses import dataclass
@@ -26,6 +29,8 @@ class Voce:
     remoto: str = "flathub"
     ramo: str = "stable"
     browser: str = ""    # lo stesso servizio nel browser, per i PC su cui il programma non va
+    logo: str = ""       # dove il produttore pubblica il suo logo: un PNG o una pagina, e di riserva altri dopo uno spazio
+    menu: str = "Game"   # categoria nel menu, per i servizi nel browser
 
 
 @dataclass(frozen=True)
@@ -37,6 +42,13 @@ class Gruppo:
 
 # Produttori che non pubblicano su Flathub ma hanno un deposito loro, con lo stesso nome che usano nelle istruzioni
 DEPOSITI = {"GeForceNOW": "https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo"}
+
+# Chi firma i pacchetti. Anthropic pubblica la sua impronta su code.claude.com/docs/en/desktop-linux,
+# OpenAI mette la chiave dentro il pacchetto ufficiale per Fedora
+CHIAVI = {
+    "claude": "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE",
+    "chatgpt": "3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4",
+}
 
 NEGOZI = (
     Gruppo("Dove hai comprato i giochi", (
@@ -170,6 +182,23 @@ CLOUD = (
     ), "Il gioco gira a casa tua e qui arriva il video. Non si paga niente."),
 )
 
+AI = (
+    Gruppo("Per chiedere, scrivere e programmare", (
+        Voce("claude", "Claude", "L'assistente di Anthropic, con Claude Code. Client ufficiale, in beta su Linux.",
+             "pacchetto", "deb https://downloads.claude.ai/claude-desktop/apt/stable|claude-desktop|com.anthropic.Claude", icona="gc-ai",
+             cerca="anthropic ai intelligenza artificiale assistente chat code cowork", sito="https://claude.com",
+             browser="https://claude.ai/new", logo="https://claude.ai/apple-touch-icon.png https://claude.com/apple-touch-icon.png", menu="Network"),
+        Voce("chatgpt", "ChatGPT", "L'assistente di OpenAI, con Codex. Client ufficiale, in anteprima su Linux. Occupa circa 3 GB.",
+             "pacchetto", "rpm https://persistent.oaistatic.com/codex-app-prod/linux/rpm/x86_64|chatgpt|chatgpt", icona="gc-ai",
+             cerca="openai gpt codex ai intelligenza artificiale assistente chat", sito="https://chatgpt.com",
+             browser="https://chatgpt.com/", logo="https://openai.com/apple-icon.png https://chatgpt.com/", menu="Network"),
+        Voce("gemini", "Gemini", "L'assistente di Google. Per Linux non c'è un client: si apre nel browser, in una finestra sua.",
+             "web", "https://gemini.google.com/app", icona="gc-ai",
+             cerca="google bard ai intelligenza artificiale assistente chat", sito="https://gemini.google.com",
+             logo="https://gemini.google.com/app", menu="Network"),
+    ), "Serve un account. Quello che scrivi va sui server di chi li fa."),
+)
+
 # Nome, titolo, simbolo, riga sotto il titolo, gruppi
 SEZIONI = (
     ("negozi", "Negozi e launcher", "gc-negozi-symbolic", "Installa quello dove hai i giochi. Poi lo apri da qui o dal menu.", NEGOZI),
@@ -178,6 +207,7 @@ SEZIONI = (
     ("emulatori", "Emulatori", "gc-emulatori-symbolic", "Le console di una volta.", EMULATORI),
     ("ottimizza", "Ottimizzazioni", "gc-ottimizza-symbolic", "Cosa è già acceso e cosa puoi accendere tu.", ()),
     ("cloud", "Cloud gaming", "gc-cloud-symbolic", "Giochi in streaming, dal cloud o da casa tua.", CLOUD),
+    ("ai", "Assistenti AI", "gc-ai-symbolic", "Claude, ChatGPT e Gemini, ognuno nella sua finestra.", AI),
 )
 
 # In un browser qualsiasi della famiglia di Chrome i servizi cloud funzionano; Firefox a Luna non basta

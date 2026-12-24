@@ -224,6 +224,9 @@ tasti_ai_giochi() {
 }
 controlla "tasti: Ctrl+F1-F12 arrivano ai giochi" tasti_ai_giochi
 controlla "Gaming Center: catalogo" python3 /ctx/gaming-center.py catalogo
+controlla "Gaming Center: Claude e ChatGPT si aggiornano ogni giorno" bash -c '
+    systemctl --global is-enabled neferos-programmi.timer &&
+    XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-programmi.service neferos-programmi.timer'
 controlla "Gaming Center: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.GamingCenter.desktop
 controlla "Gaming Center: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.GamingCenter.svg
 # Si apre davvero, su uno schermo finto: un aggiornamento di GTK potrebbe romperlo senza avvisare

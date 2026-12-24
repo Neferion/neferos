@@ -93,4 +93,4 @@ find /usr/share/{applications,plasma,aurorae,color-schemes,Kvantum,konsole,nefer
     /usr/share/icons/{hicolor,WhiteSur*} /usr/libexec/neferos-aggiorna-utente -type f -print0 |
     sort -z | xargs -0 sha256sum | sha256sum | cut -c 1-16 >/tmp/impronta
 install -m 0644 /tmp/impronta /usr/share/neferos/impronta
-systemctl --global enable neferos-aggiorna-utente.service
+systemctl --global enable neferos-aggiorna-utente.service neferos-programmi.timer

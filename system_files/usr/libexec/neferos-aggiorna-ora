@@ -2,6 +2,7 @@
 # Decide quando il sistema puo' aggiornarsi da solo senza disturbare chi gioca.
 #   neferos-aggiorna-ora              esce con 0 se adesso va bene: lo chiede uupd.service prima di partire
 #   neferos-aggiorna-ora --sorveglia  ferma l'aggiornamento se nel frattempo parte un gioco
+#   neferos-aggiorna-ora --si-gioca   esce con 0 se c'e' un gioco aperto, e non fa altro
 # Bazzite aggiorna alle 4 di notte e, se il PC era spento, poco dopo l'accensione: cioe' proprio
 # quando si torna a casa e ci si mette a giocare.
 set -u
@@ -13,6 +14,11 @@ si_gioca() {
     pgrep -x 'wineserver(64)?' >/dev/null ||
         [[ -n "$(find /sys/fs/cgroup/user.slice -maxdepth 4 -type d -name 'app-steam-app*.scope' -print -quit 2>/dev/null)" ]]
 }
+
+if [[ "${1:-}" == --si-gioca ]]; then
+    si_gioca
+    exit
+fi
 
 [[ -e "${fatto}" ]] || touch -d '1 day ago' "${fatto}"
 ore=$((($(date +%s) - $(stat -c %Y "${fatto}")) / 3600))

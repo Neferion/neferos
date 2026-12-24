@@ -1,0 +1,11 @@
+[Unit]
+Description=Ogni giorno cerca versioni nuove dei programmi presi dal sito di chi li fa
+ConditionUser=!@system
+
+[Timer]
+OnStartupSec=10min
+OnUnitActiveSec=1d
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

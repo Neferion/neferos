@@ -2,11 +2,15 @@
 
   catalogo   ogni voce è completa e la sua icona esiste
   finestra   la finestra si apre, si gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto)
-  rete       i programmi del catalogo si trovano ancora nei loro negozi, GE-Proton e XLM compresi
+  rete       i programmi del catalogo si trovano ancora dove li cerca, GE-Proton, XLM, Claude e ChatGPT compresi
 """
 
 import concurrent.futures
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -24,7 +28,7 @@ def controlla_catalogo():
         problemi.append("due voci hanno lo stesso id")
     problemi += [f"consigliata ma non in catalogo: {i}" for i in catalogo.CONSIGLIATI if i not in catalogo.VOCI]
     for voce in voci:
-        if voce.tipo not in ("sistema", "flatpak", "lutris", "web", "steam", "appimage"):
+        if voce.tipo not in ("sistema", "flatpak", "lutris", "web", "steam", "appimage", "pacchetto"):
             problemi.append(f"{voce.id}: tipo sconosciuto {voce.tipo}")
         if not (voce.nome and voce.testo and voce.rif):
             problemi.append(f"{voce.id}: manca il nome, la descrizione o il riferimento")
@@ -40,6 +44,17 @@ def controlla_catalogo():
             trovata = not voce.icona or any(Path("/usr/share/icons").glob(f"*/apps/*/{voce.icona}.*"))
         if not trovata:
             problemi.append(f"{voce.id}: manca l'icona {voce.icona}")
+        if voce.tipo == "pacchetto":
+            if voce.rif.count("|") != 2 or voce.rif.split()[0] not in ("deb", "rpm"):
+                problemi.append(f"{voce.id}: rif non è fatto come dice l'inizio del catalogo")
+            with tempfile.TemporaryDirectory() as prov:
+                chiave = subprocess.run(["gpg", "--homedir", prov, "--show-keys", "--with-colons", CARTELLA / f"chiavi/{voce.id}.gpg"],
+                                        capture_output=True, text=True)
+            impronte = [riga.split(":")[9] for riga in chiave.stdout.splitlines() if riga.startswith("fpr")]
+            if impronte != [catalogo.CHIAVI.get(voce.id)]:
+                problemi.append(f"{voce.id}: la chiave non è quella attesa {impronte}")
+    # Quello che serve per aprire i pacchetti: un giorno Bazzite potrebbe togliere qualcosa
+    problemi += [f"manca {c}" for c in ("gpgv", "rpm2cpio", "cpio", "tar", "xz", "zstd", "head", "update-desktop-database") if not shutil.which(c)]
     for _nome, _titolo, simbolo, _testo, _gruppi in catalogo.SEZIONI:
         if not (CARTELLA / f"icone/{simbolo}.svg").exists():
             problemi.append(f"manca il simbolo {simbolo}")
@@ -76,6 +91,13 @@ def controlla_finestra():
 
 
 def controlla_rete():
+    # I loghi scaricati per prova non devono restare nell'immagine
+    with tempfile.TemporaryDirectory() as prov:
+        os.environ["XDG_CACHE_HOME"] = prov
+        return controlla_negozi() + controlla_proton() + controlla_assistenti()
+
+
+def controlla_negozi():
     indirizzi = {}
     for voce in catalogo.tutte():
         if voce.tipo == "flatpak" and voce.remoto == "flathub":
@@ -103,7 +125,30 @@ def controlla_rete():
         return None
 
     with concurrent.futures.ThreadPoolExecutor(8) as squadra:
-        return [p for p in squadra.map(guarda, indirizzi.items()) if p] + controlla_proton()
+        return [p for p in squadra.map(guarda, indirizzi.items()) if p]
+
+
+def controlla_assistenti():
+    """I pacchetti si cercano come fa il programma, con firme e impronte, senza scaricarli. Dei loghi basta che ce ne sia uno."""
+    import sistema
+
+    problemi = []
+    for voce in catalogo.tutte():
+        try:
+            if voce.tipo == "pacchetto":
+                versione, indirizzo, _impronta, peso, _aperto = sistema.ultimo_pacchetto(voce)
+                richiesta = urllib.request.Request(indirizzo, method="HEAD", headers={"User-Agent": "NeferOS"})
+                with urllib.request.urlopen(richiesta, timeout=30) as risposta:
+                    if int(risposta.headers["Content-Length"]) != peso:
+                        problemi.append(f"{voce.nome}: il pacchetto non pesa quanto dice l'elenco")
+                print(f"{voce.nome} {versione}")
+        except sistema.Problema as errore:
+            problemi.append(f"{voce.nome}: {errore}")
+        except OSError as errore:
+            print(f"{voce.nome}: non controllato, {errore}")
+        if voce.logo and not sistema.logo_ufficiale(voce):
+            print(f"{voce.nome}: logo non trovato")
+    return problemi
 
 
 def controlla_proton():

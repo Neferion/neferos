@@ -18,7 +18,7 @@ from catalogo import CONSIGLIATI, SEZIONI, VOCI  # noqa: E402
 ID = "org.neferos.GamingCenter"
 COMANDO_LSFG = "ujust get-lsfg"
 CARTELLA = Path(__file__).resolve().parent
-RISERVA = {"emulatori": "gc-emulatore", "strumenti": "gc-strumento", "proton": "gc-proton", "cloud": "gc-nube-blu"}
+RISERVA = {"emulatori": "gc-emulatore", "strumenti": "gc-strumento", "proton": "gc-proton", "cloud": "gc-nube-blu", "ai": "gc-ai"}
 SEZIONE_DI = {v.id: nome for nome, _t, _s, _d, gruppi in SEZIONI for g in gruppi for v in g.voci}
 
 
@@ -56,6 +56,16 @@ class Icona(Gtk.Image):
             self.set_from_icon_name(RISERVA.get(SEZIONE_DI.get(voce.id), "gc-gioco"))
             if voce.tipo == "flatpak":
                 in_disparte(lambda: sistema.icona_da_flathub(voce.rif), self._arrivata)
+        if voce.logo:
+            if pronto := sistema.logo_pronto(voce):
+                self._arrivata(pronto, None)
+            else:
+                # Il sito del produttore si contatta solo quando l'icona si vede davvero
+                self.attesa = self.connect("map", self._chiedi_il_logo, voce)
+
+    def _chiedi_il_logo(self, _icona, voce):
+        self.disconnect(self.attesa)
+        in_disparte(lambda: sistema.logo_ufficiale(voce), self._arrivata)
 
     def _arrivata(self, file, _errore):
         if file:
@@ -121,7 +131,7 @@ class Scheda(Gtk.Box):
 
     def _scrivi_menu(self, presente):
         self.menu.remove_all()
-        if presente and self.voce.tipo in ("flatpak", "web", "steam", "appimage"):
+        if presente and self.voce.tipo in ("flatpak", "web", "steam", "appimage", "pacchetto"):
             self.menu.append("Disinstalla", f"win.disinstalla::{self.voce.id}")
         if self.voce.browser:
             self.menu.append("Apri nel browser", f"win.browser::{self.voce.id}")
@@ -213,7 +223,7 @@ class Finestra(Adw.ApplicationWindow):
             riga.append(Gtk.Image(icon_name=simbolo))
             riga.append(Gtk.Label(label=titolo, xalign=0))
             if nome == "cloud":
-                # Il cloud gaming sta per conto suo, staccato da quello che si installa qui
+                # Da qui in giù non si gioca su questo PC: cloud gaming e assistenti stanno per conto loro
                 self.elenco.append(Gtk.ListBoxRow(child=Gtk.Separator(valign=Gtk.Align.CENTER), selectable=False, activatable=False, css_classes=["stacco"]))
                 self.nomi.append(None)
             self.elenco.append(riga)
@@ -442,8 +452,10 @@ class Finestra(Adw.ApplicationWindow):
                     f"{voce.nome} è pronto", f"{voce.nome} non è stato installato", voce=voce)
 
     def _disinstalla(self, voce):
-        finestra = Adw.AlertDialog(heading=f"Disinstallare {voce.nome}?",
-                                   body="I tuoi salvataggi e le impostazioni restano, così se lo reinstalli li ritrovi.")
+        resta = "I tuoi salvataggi e le impostazioni restano, così se lo reinstalli li ritrovi."
+        if SEZIONE_DI.get(voce.id) == "ai":
+            resta = "Le conversazioni e le impostazioni restano, così se lo reinstalli le ritrovi."
+        finestra = Adw.AlertDialog(heading=f"Disinstallare {voce.nome}?", body=resta)
         finestra.add_response("no", "Annulla")
         finestra.add_response("si", "Disinstalla")
         finestra.set_response_appearance("si", Adw.ResponseAppearance.DESTRUCTIVE)
@@ -843,6 +855,9 @@ def main(argomenti):
         except sistema.Problema as problema:
             sistema.subprocess.run(["notify-send", "-a", "Gaming Center", "-i", ID, VOCI[argomenti[2]].nome, str(problema)], check=False)
             return 1
+    if argomenti[1:] == ["--aggiorna"]:
+        sistema.aggiorna_pacchetti()
+        return 0
     GLib.set_prgname(ID)
     GLib.set_application_name("Gaming Center")
     return App().run(argomenti)
