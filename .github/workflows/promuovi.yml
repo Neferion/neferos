@@ -1,0 +1,68 @@
+---
+name: Promuovi a latest
+
+# Copia un'immagine gia' provata da "testing" a "latest", senza ricostruirla: il digest resta
+# lo stesso, quindi i PC ricevono esattamente cio' che e' stato provato.
+on:
+  workflow_dispatch:
+    inputs:
+      immagine:
+        description: Immagine
+        type: choice
+        options:
+          - neferos
+          - neferos-nvidia
+          - neferos-nvidia-legacy
+      digest:
+        description: Digest provato (sha256:...), lo mostra "sudo bootc status"
+        type: string
+        required: true
+      provata:
+        description: L'ho avviata e funziona. Per le immagini Nvidia, su un PC con scheda Nvidia
+        type: boolean
+        required: true
+
+jobs:
+  promuovi:
+    runs-on: ubuntu-26.04
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      packages: write
+
+    env:
+      IMMAGINE: ${{ inputs.immagine }}
+      DIGEST: ${{ inputs.digest }}
+      PROVATA: ${{ inputs.provata }}
+      PROPRIETARIO: ${{ github.repository_owner }}
+
+    steps:
+      - name: Controlla i dati
+        run: |
+          set -euo pipefail
+          if [[ "${PROVATA}" != "true" ]]; then
+            echo "::error::Prima va provata, poi si promuove."
+            exit 1
+          fi
+          if [[ ! "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Il digest deve essere sha256: seguito da 64 caratteri."
+            exit 1
+          fi
+
+      - name: Accedi al registro di GitHub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Copia su latest
+        run: |
+          set -euo pipefail
+          base="ghcr.io/${PROPRIETARIO,,}/${IMMAGINE}"
+          skopeo copy --all --preserve-digests "docker://${base}@${DIGEST}" "docker://${base}:latest"
+          ora=$(skopeo inspect --format '{{.Digest}}' "docker://${base}:latest")
+          if [[ "${ora}" != "${DIGEST}" ]]; then
+            echo "::error::latest punta a ${ora}, non a ${DIGEST}."
+            exit 1
+          fi
+          echo "**${IMMAGINE}:latest** ora e' \`${DIGEST}\`" >> "${GITHUB_STEP_SUMMARY}"

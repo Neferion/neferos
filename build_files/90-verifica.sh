@@ -52,7 +52,10 @@ for chiave in font menuFont toolBarFont smallestReadableFont fixed activeFont; d
     nome=$(valore "${chiave}")
     controlla "carattere ${chiave}: ${nome%%,*}" carattere "${nome%%,*}"
 done
-controlla "carattere predefinito del terminale" bash -c '[[ "$(fc-match -f "%{family[0]}" monospace)" == "JetBrains Mono" ]]'
+# In fontconfig il trattino separa il nome dalla dimensione: "system-ui" si scrive system\-ui
+predefinito() { [[ "$(fc-match -f '%{family[0]}' "$1")" == "$2" ]]; }
+controlla "carattere predefinito delle app" predefinito 'system\-ui' Inter
+controlla "carattere predefinito del terminale" predefinito monospace "JetBrains Mono"
 
 for sfondo in Dune/contents/images Dune/contents/images_dark Eclisse/contents/images Eclisse/contents/images_dark Tramonto/contents/images; do
     controlla "sfondo ${sfondo%%/*} (${sfondo##*/})" test -s "/usr/share/wallpapers/NeferOS-${sfondo}/3840x2160.jxl"
@@ -77,7 +80,7 @@ for comando in qemu-system-x86_64 virsh virt-manager swtpm neferos-game; do
     controlla "comando ${comando}" command -v "${comando}"
 done
 # All'avvio non deve partire niente che riguardi le macchine virtuali
-niente_virt() { ! find /etc/systemd/system -name 'virt*' -o -name 'libvirt*' -o -name 'iscsi*' | grep -q .; }
+niente_virt() { [[ -z "$(find /etc/systemd/system -name 'virt*' -o -name 'libvirt*' -o -name 'iscsi*')" ]]; }
 controlla "virtualizzazione spenta all'avvio" niente_virt
 controlla "servizio V-Cache acceso" systemctl is-enabled neferos-vcache.service
 controlla "programma V-Cache" /usr/libexec/neferos-vcache --prova

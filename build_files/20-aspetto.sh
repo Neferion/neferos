@@ -70,7 +70,7 @@ for file in "${globali[@]}"; do
 done
 
 # Caratteri: valgono anche per la schermata di accesso e per chi non usa il tema globale
-ln -sf /usr/share/fontconfig/conf.avail/50-neferos.conf /etc/fonts/conf.d/50-neferos.conf
+ln -sf /usr/share/fontconfig/conf.avail/30-neferos.conf /etc/fonts/conf.d/30-neferos.conf
 for chiave in font menuFont toolBarFont smallestReadableFont fixed; do
     valore=$(sed -n "s/^${chiave}=//p" "${tema}" | head -n 1)
     kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key "${chiave}" "${valore}"
