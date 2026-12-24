@@ -103,8 +103,12 @@ for comando in qemu-system-x86_64 virsh virt-manager swtpm neferos-game; do
     controlla "comando ${comando}" command -v "${comando}"
 done
 # All'avvio non deve partire niente che riguardi le macchine virtuali
-niente_virt() { [[ -z "$(find /etc/systemd/system -name 'virt*' -o -name 'libvirt*' -o -name 'iscsi*')" ]]; }
-controlla "virtualizzazione spenta all'avvio" niente_virt
+# Un servizio parte da solo se ha un collegamento in una cartella ".wants" o ".requires".
+# Fuori di li' c'e' iscsi.service, che Bazzite blocca apposta: non conta.
+accesi=$(find /etc/systemd/system \( -path '*.wants/*' -o -path '*.requires/*' \) \
+    \( -name 'virt*' -o -name 'libvirt*' -o -name 'iscsi*' \) -printf '%P\n')
+[[ -z "${accesi}" ]] || echo "Accesi all'avvio: ${accesi//$'\n'/, }"
+controlla "virtualizzazione spenta all'avvio" test -z "${accesi}"
 controlla "servizio V-Cache acceso" systemctl is-enabled neferos-vcache.service
 controlla "programma V-Cache" /usr/libexec/neferos-vcache --prova
 controlla "utente qemu" getent passwd qemu
