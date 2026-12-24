@@ -88,9 +88,12 @@ find /usr/share/icons/WhiteSur* \( -name 'multimedia-player-ipod*' -o -name 'pre
 # Cartelle: dall'azzurro di macOS al blu lapislazzuli. "Modelli" aveva il simbolo dell'App Store.
 find /usr/share/icons/WhiteSur*/places/scalable -type f -name '*.svg' -exec \
     sed -i 's/#60c0f0/#5f8af5/g; s/#83d4fb/#86a9ff/g; s/#46a2d7/#3a5fd0/g; s/#008ea2/#1b3aa0/g' {} +
+# Il compasso viene da folder-design.svg, che pero' KDE colora a modo suo: qui va sulla cartella normale.
 for cartelle in /usr/share/icons/WhiteSur*/places/scalable; do
     rm -f "${cartelle}"/folder-*-templates.svg
-    cp --remove-destination "$(readlink -f "${cartelle}/folder-design.svg")" "${cartelle}/folder-templates.svg"
+    compasso=$(grep -o ' d="m31\.887 21\.971[^"]*"' "${cartelle}/folder-design.svg")
+    rm -f "${cartelle}/folder-templates.svg"
+    sed "s|</svg>|<path transform=\"scale(.26458)\"${compasso} opacity=\".18\"/></svg>|" "${cartelle}/folder.svg" >"${cartelle}/folder-templates.svg"
 done
 
 for tema in WhiteSur WhiteSur-light WhiteSur-dark; do
