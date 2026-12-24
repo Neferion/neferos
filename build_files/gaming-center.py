@@ -84,6 +84,7 @@ def controlla_rete():
             indirizzi[voce.id] = f"https://lutris.net/api/installers/{voce.rif.split('|')[0]}"
         elif voce.tipo == "appimage":
             indirizzi[voce.id] = voce.rif.split("|")[0]
+    indirizzi |= {f"{v.id} nel browser": v.browser for v in catalogo.tutte() if v.browser}
     indirizzi |= {nome: indirizzo for nome, indirizzo in catalogo.DEPOSITI.items()}
     indirizzi[catalogo.BROWSER[0]] = f"https://flathub.org/api/v2/appstream/{catalogo.BROWSER[0]}"
 

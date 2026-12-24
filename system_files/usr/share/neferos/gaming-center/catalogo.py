@@ -25,6 +25,7 @@ class Voce:
     sito: str = ""
     remoto: str = "flathub"
     ramo: str = "stable"
+    browser: str = ""    # lo stesso servizio nel browser, per i PC su cui il programma non va
 
 
 @dataclass(frozen=True)
@@ -146,7 +147,7 @@ CLOUD = (
     Gruppo("Giochi dal cloud", (
         Voce("geforcenow", "GeForce NOW", "I giochi che hai già su Steam, Epic e altri, su un PC NVIDIA a distanza. Client ufficiale.",
              "flatpak", "com.nvidia.geforcenow", icona="gc-nube-acqua", cerca="nvidia gfn cloud streaming fortnite", sito="https://www.nvidia.com/it-it/geforce-now",
-             remoto="GeForceNOW", ramo="master"),
+             remoto="GeForceNOW", ramo="master", browser="https://play.geforcenow.com/"),
         Voce("xbox", "Xbox Cloud Gaming", "Il catalogo di Game Pass, senza scaricare niente.",
              "web", "https://www.xbox.com/play", icona="gc-nube-viola", cerca="game pass xcloud microsoft cloud", sito="https://www.xbox.com/it-IT/cloud-gaming"),
         Voce("luna", "Amazon Luna", "Una scelta di giochi compresa in Prime.",
@@ -155,7 +156,7 @@ CLOUD = (
              "web", "https://cloud.boosteroid.com/", icona="gc-nube-blu", cerca="cloud streaming", sito="https://boosteroid.com"),
         Voce("shadow", "Shadow PC", "Un PC Windows intero a distanza, con i giochi che ci metti tu. Client ufficiale.",
              "appimage", "https://update.shadow.tech/launcher/prod/linux/ubuntu_18.04/latest-linux.yml|shadow-launcher", icona="gc-nube-notte",
-             cerca="shadowpc shadow tech cloud pc windows", sito="https://shadow.tech"),
+             cerca="shadowpc shadow tech cloud pc windows", sito="https://shadow.tech", browser="https://pc.shadow.tech/"),
     ), "Il gioco gira su un computer lontano e qui arriva il video. Servono un account e una connessione stabile, meglio se via cavo."),
     Gruppo("Dal tuo PC o dalla tua console", (
         Voce("moonlight", "Moonlight", "Gioca qui con un altro PC di casa che ha Sunshine.",

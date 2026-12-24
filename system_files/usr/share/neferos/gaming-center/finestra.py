@@ -123,6 +123,8 @@ class Scheda(Gtk.Box):
         self.menu.remove_all()
         if presente and self.voce.tipo in ("flatpak", "web", "steam", "appimage"):
             self.menu.append("Disinstalla", f"win.disinstalla::{self.voce.id}")
+        if self.voce.browser:
+            self.menu.append("Apri nel browser", f"win.browser::{self.voce.id}")
         if self.voce.sito:
             self.menu.append("Sito", f"win.sito::{self.voce.id}")
         self.altro.set_sensitive(self.menu.get_n_items() > 0)
@@ -181,7 +183,7 @@ class Finestra(Adw.ApplicationWindow):
         self.schede = []
         self.scheda_video = None
 
-        for nome, fai in (("disinstalla", self._disinstalla), ("sito", self._sito)):
+        for nome, fai in (("disinstalla", self._disinstalla), ("sito", self._sito), ("browser", self.nel_browser)):
             azione = Gio.SimpleAction.new(nome, GLib.VariantType.new("s"))
             azione.connect("activate", lambda _a, p, f=fai: f(VOCI[p.get_string()]))
             self.add_action(azione)
@@ -401,8 +403,27 @@ class Finestra(Adw.ApplicationWindow):
             return None
 
     def avvia(self, voce):
+        gettone = self.gettone()
+        if voce.id != "geforcenow":
+            self._avvia(voce, gettone)
+            return
+        # Senza decodifica video nella scheda il programma di NVIDIA si chiude con un codice: meglio saperlo prima
+        in_disparte(sistema.decodifica_video, lambda c_e, _errore: self._avvia(voce, gettone) if c_e is not False else self.nel_browser(
+            voce, "La scheda video non basta al programma: apro GeForce NOW nel browser"))
+
+    def nel_browser(self, voce, avviso=""):
+        """Apre lo stesso servizio nel browser. Se manca un browser adatto, prima lo installa."""
+        if not sistema.browser_adatto():
+            self.lavora("browser", f"Installo Chrome per {voce.nome}", lambda c: sistema.installa_web(c, voce), "Chrome è pronto", "Chrome non è stato installato",
+                        poi=lambda c: c.stato == "fatto" and self.nel_browser(voce))
+            return
+        in_disparte(lambda: (sistema.installa_web(None, voce), sistema.avvia_web(voce)),
+                    lambda _e, errore: self.dimmi_errore(f"{voce.nome} non si apre", *errore) if errore else None)
+        self.avvisa(avviso or f"Apro {voce.nome} nel browser")
+
+    def _avvia(self, voce, gettone):
         try:
-            sistema.avvia(voce, self.gettone())
+            sistema.avvia(voce, gettone)
         except (OSError, sistema.Problema) as errore:
             self.dimmi_errore(f"{voce.nome} non si apre", *sistema.in_parole_semplici(errore))
             return
@@ -814,10 +835,10 @@ class App(Adw.Application):
 
 
 def main(argomenti):
-    if len(argomenti) == 3 and argomenti[1] == "--avvia" and argomenti[2] in VOCI:
+    if len(argomenti) == 3 and argomenti[1] in ("--avvia", "--browser") and argomenti[2] in VOCI:
         # È quello che fa una voce del menu: si avvia il servizio senza aprire il Gaming Center
         try:
-            sistema.avvia(VOCI[argomenti[2]])
+            (sistema.avvia_web if argomenti[1] == "--browser" else sistema.avvia)(VOCI[argomenti[2]])
             return 0
         except sistema.Problema as problema:
             sistema.subprocess.run(["notify-send", "-a", "Gaming Center", "-i", ID, VOCI[argomenti[2]].nome, str(problema)], check=False)

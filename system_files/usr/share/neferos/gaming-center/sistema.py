@@ -270,14 +270,20 @@ def browser_adatto(installati=None):
     return next((b for b in BROWSER if b in installati), None)
 
 
-def installa_web(compito, voce):
+def prepara_browser(compito):
     browser = browser_adatto()
     if not browser:
         browser = BROWSER[0]
         installa_flatpak(compito, browser)
     # Senza questo permesso il browser non vede i controller
     subprocess.run(["flatpak", "override", "--user", "--filesystem=/run/udev:ro", browser], check=True, capture_output=True)
-    indirizzo = urllib.parse.urlsplit(voce.rif)
+    return browser
+
+
+def installa_web(compito, voce):
+    """Prepara il browser e mette il servizio nel menu, con la sua icona. Vale anche per i programmi che hanno un servizio gemello."""
+    browser = prepara_browser(compito)
+    indirizzo = urllib.parse.urlsplit(voce.browser or voce.rif)
     # È il nome che il browser dà alla finestra: serve a mostrare nel dock l'icona del servizio e non la sua
     marca = {"com.microsoft.Edge": "msedge", "com.brave.Browser": "brave"}.get(browser, "chrome")
     classe = f"{marca}-{indirizzo.netloc}_{indirizzo.path.replace('/', '_')}-Default"
@@ -285,8 +291,8 @@ def installa_web(compito, voce):
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(
         "[Desktop Entry]\nType=Application\n"
-        f"Name={voce.nome}\nComment={voce.testo}\n"
-        f"Exec=neferos-gaming-center --avvia {voce.id}\n"
+        f"Name={voce.nome}{' nel browser' if voce.browser else ''}\nComment={voce.testo}\n"
+        f"Exec=neferos-gaming-center --browser {voce.id}\n"
         f"Icon={CARTELLA}/icone/{voce.icona}.svg\n"
         f"Categories=Game;\nStartupWMClass={classe}\n"
     )
@@ -296,7 +302,7 @@ def avvia_web(voce):
     browser = browser_adatto()
     if not browser:
         raise Problema(f"Per {voce.nome} serve un browser come Chrome, e non c'è più. Installa di nuovo {voce.nome} da qui.")
-    subprocess.Popen(["flatpak", "run", browser, "--no-first-run", f"--app={voce.rif}"], start_new_session=True,
+    subprocess.Popen(["flatpak", "run", browser, "--no-first-run", f"--app={voce.browser or voce.rif}"], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -537,6 +543,8 @@ def installa(compito, voce):
 
 
 def togli(compito, voce):
+    if voce.browser:
+        _voce_web(voce).unlink(missing_ok=True)
     if voce.tipo == "flatpak":
         togli_flatpak(compito, voce.rif)
     elif voce.tipo == "web":
@@ -610,6 +618,19 @@ def scheda_video(testo=None):
         driver = campi.get("driverInfo", "").split(" (")[0]
         schede.append((ordine, {"nome": nome, "driver": driver, "marca": marca, "vera": ordine < 2}))
     return min(schede, key=lambda s: s[0])[1] if schede else None
+
+
+def decodifica_video(testo=None):
+    """Se una scheda video decodifica H.264 o H.265 con Vulkan, come vuole il programma di GeForce NOW. None = non si sa."""
+    if testo is None:
+        try:
+            esito = subprocess.run(["vulkaninfo"], capture_output=True, text=True, errors="replace", timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        testo = esito.stdout
+        if esito.returncode and "GPU0" not in testo:
+            return None
+    return bool(re.search(r"\bVK_KHR_video_decode_h26[45]\b", testo))
 
 
 def macchina_virtuale():
