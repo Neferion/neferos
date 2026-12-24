@@ -121,7 +121,7 @@ class Scheda(Gtk.Box):
 
     def _scrivi_menu(self, presente):
         self.menu.remove_all()
-        if presente and self.voce.tipo in ("flatpak", "web", "steam"):
+        if presente and self.voce.tipo in ("flatpak", "web", "steam", "appimage"):
             self.menu.append("Disinstalla", f"win.disinstalla::{self.voce.id}")
         if self.voce.sito:
             self.menu.append("Sito", f"win.sito::{self.voce.id}")

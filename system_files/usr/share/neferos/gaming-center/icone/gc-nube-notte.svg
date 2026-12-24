@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>nube-notte</title>
+  <defs><linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#515b7d"/><stop offset=".5" stop-color="#2c3352"/><stop offset="1" stop-color="#141828"/></linearGradient><linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient><linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient></defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M21.5 45.5a10 10 0 0 1-1.6-19.9 13.4 13.4 0 0 1 25.6-2.5 11.3 11.3 0 0 1-1.4 22.4z" fill="#020616" opacity=".28" transform="translate(0 1.4)"/><path d="M21.5 45.5a10 10 0 0 1-1.6-19.9 13.4 13.4 0 0 1 25.6-2.5 11.3 11.3 0 0 1-1.4 22.4z" fill="url(#carta)"/><path d="M32 28.0L38.4 34.4L32 40.8L25.6 34.4Z" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
+</svg>

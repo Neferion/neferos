@@ -2,7 +2,7 @@
 
   catalogo   ogni voce è completa e la sua icona esiste
   finestra   la finestra si apre, si gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto)
-  rete       i programmi del catalogo si trovano ancora nei loro negozi
+  rete       i programmi del catalogo si trovano ancora nei loro negozi, GE-Proton e XLM compresi
 """
 
 import concurrent.futures
@@ -24,12 +24,12 @@ def controlla_catalogo():
         problemi.append("due voci hanno lo stesso id")
     problemi += [f"consigliata ma non in catalogo: {i}" for i in catalogo.CONSIGLIATI if i not in catalogo.VOCI]
     for voce in voci:
-        if voce.tipo not in ("sistema", "flatpak", "lutris", "web", "steam"):
+        if voce.tipo not in ("sistema", "flatpak", "lutris", "web", "steam", "appimage"):
             problemi.append(f"{voce.id}: tipo sconosciuto {voce.tipo}")
         if not (voce.nome and voce.testo and voce.rif):
             problemi.append(f"{voce.id}: manca il nome, la descrizione o il riferimento")
-        if voce.tipo == "lutris" and voce.rif.count("|") != 1:
-            problemi.append(f"{voce.id}: per Lutris servono installazione e gioco")
+        if voce.tipo in ("lutris", "appimage") and voce.rif.count("|") != 1:
+            problemi.append(f"{voce.id}: in rif servono due parti, vedi l'inizio del catalogo")
         if voce.tipo == "sistema" and not Path(f"/usr/share/applications/{voce.rif}.desktop").exists():
             problemi.append(f"{voce.id}: {voce.rif}.desktop non è nell'immagine")
         if voce.remoto != "flathub" and voce.remoto not in catalogo.DEPOSITI:
@@ -82,6 +82,8 @@ def controlla_rete():
             indirizzi[voce.id] = f"https://flathub.org/api/v2/appstream/{voce.rif}"
         elif voce.tipo == "lutris":
             indirizzi[voce.id] = f"https://lutris.net/api/installers/{voce.rif.split('|')[0]}"
+        elif voce.tipo == "appimage":
+            indirizzi[voce.id] = voce.rif.split("|")[0]
     indirizzi |= {nome: indirizzo for nome, indirizzo in catalogo.DEPOSITI.items()}
     indirizzi[catalogo.BROWSER[0]] = f"https://flathub.org/api/v2/appstream/{catalogo.BROWSER[0]}"
 
@@ -100,7 +102,38 @@ def controlla_rete():
         return None
 
     with concurrent.futures.ThreadPoolExecutor(8) as squadra:
-        return [p for p in squadra.map(guarda, indirizzi.items()) if p]
+        return [p for p in squadra.map(guarda, indirizzi.items()) if p] + controlla_proton()
+
+
+def controlla_proton():
+    """Cerca l'ultimo GE-Proton come fa il programma, senza scaricarlo: i nomi dei file sono già cambiati una volta."""
+    import sistema
+
+    def esiste(indirizzo):
+        richiesta = urllib.request.Request(indirizzo, method="HEAD", headers={"User-Agent": "NeferOS"})
+        urllib.request.urlopen(richiesta, timeout=30).close()
+
+    problemi = []
+    for nome in ("GE-Proton", "XLM"):
+        try:
+            if nome == "XLM":
+                esiste(sistema.XLM)
+                continue
+            versione, archivio, impronta = sistema.ultimo_ge()
+            esiste(archivio)
+            if len(sistema._scarica(impronta).split()[0]) != 128:
+                problemi.append(f"GE-Proton: l'impronta di {versione} non è SHA-512")
+            print(f"ultimo Proton: {versione}")
+        except sistema.Problema as errore:
+            problemi.append(f"GE-Proton: {errore}")
+        except urllib.error.HTTPError as errore:
+            if errore.code == 404:
+                problemi.append(f"{nome}: non c'è più {errore.url}")
+            else:
+                print(f"{nome}: non controllato, GitHub ha risposto {errore.code}")
+        except OSError as errore:
+            print(f"{nome}: non controllato, {errore}")
+    return problemi
 
 
 problemi = {"catalogo": controlla_catalogo, "finestra": controlla_finestra, "rete": controlla_rete}[sys.argv[1]]()

@@ -7,6 +7,7 @@ Tipi:
   lutris    client per Windows installato da Lutris; rif = "installazione|gioco" su lutris.net
   web       servizio che gira nel browser, aperto in una finestra sua; rif = indirizzo
   steam     strumento che si aggiunge a Steam; rif = nome della cartella
+  appimage  il produttore pubblica un file solo; rif = "foglio dell'ultima versione|nome del file .desktop che ha dentro"
 """
 
 from dataclasses import dataclass
@@ -152,6 +153,9 @@ CLOUD = (
              "web", "https://luna.amazon.it/", icona="gc-nube-arancio", cerca="amazon prime gaming cloud", sito="https://luna.amazon.it"),
         Voce("boosteroid", "Boosteroid", "I giochi che hai già su Steam, Epic, Battle.net e altri, su un PC a distanza.",
              "web", "https://cloud.boosteroid.com/", icona="gc-nube-blu", cerca="cloud streaming", sito="https://boosteroid.com"),
+        Voce("shadow", "Shadow PC", "Un PC Windows intero a distanza, con i giochi che ci metti tu. Client ufficiale.",
+             "appimage", "https://update.shadow.tech/launcher/prod/linux/ubuntu_18.04/latest-linux.yml|shadow-launcher", icona="gc-nube-notte",
+             cerca="shadowpc shadow tech cloud pc windows", sito="https://shadow.tech"),
     ), "Il gioco gira su un computer lontano e qui arriva il video. Servono un account e una connessione stabile, meglio se via cavo."),
     Gruppo("Dal tuo PC o dalla tua console", (
         Voce("moonlight", "Moonlight", "Gioca qui con un altro PC di casa che ha Sunshine.",

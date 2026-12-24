@@ -4,6 +4,7 @@ Qui non c'è interfaccia. Le funzioni che durano girano in un thread a parte (ve
 ricevono un Compito, con cui dicono a che punto sono e controllano se la persona ha annullato.
 """
 
+import base64
 import hashlib
 import json
 import os
@@ -277,7 +278,9 @@ def installa_web(compito, voce):
     # Senza questo permesso il browser non vede i controller
     subprocess.run(["flatpak", "override", "--user", "--filesystem=/run/udev:ro", browser], check=True, capture_output=True)
     indirizzo = urllib.parse.urlsplit(voce.rif)
-    classe = f"chrome-{indirizzo.netloc}_{indirizzo.path.replace('/', '_')}-Default"
+    # È il nome che il browser dà alla finestra: serve a mostrare nel dock l'icona del servizio e non la sua
+    marca = {"com.microsoft.Edge": "msedge", "com.brave.Browser": "brave"}.get(browser, "chrome")
+    classe = f"{marca}-{indirizzo.netloc}_{indirizzo.path.replace('/', '_')}-Default"
     file = _voce_web(voce)
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(
@@ -387,10 +390,10 @@ def installa_ge(compito):
             estratta.rename(PROTON_DI_STEAM / estratta.name)
 
 
-def _comando(compito, *comando):
+def _comando(compito, *comando, cartella=None):
     """Esegue un comando e aspetta quanto serve, anche che la persona scriva la password. Si può annullare."""
     with tempfile.TemporaryFile() as uscita:
-        processo = subprocess.Popen(comando, stdin=subprocess.DEVNULL, stdout=uscita, stderr=subprocess.STDOUT)
+        processo = subprocess.Popen(comando, cwd=cartella, stdin=subprocess.DEVNULL, stdout=uscita, stderr=subprocess.STDOUT)
         while processo.poll() is None:
             if compito.annulla.is_cancelled():
                 processo.terminate()
@@ -437,6 +440,58 @@ def installa_xlcore(compito):
         raise OSError((esito.stderr or esito.stdout).strip()[-400:])
 
 
+# --- Programmi in un file solo (AppImage) ------------------------------------------------------
+
+PROGRAMMI = DATI / "neferos/programmi"
+
+
+def _pezzi_appimage(voce):
+    """Il programma, la sua voce di menu e la sua icona, che può avere più misure."""
+    nome = voce.rif.split("|")[1]
+    return PROGRAMMI / f"{voce.id}.AppImage", DATI / f"applications/{nome}.desktop", [*(DATI / "icons/hicolor").glob(f"*/apps/{nome}.*")]
+
+
+def installa_appimage(compito, voce):
+    """Lo scarica dal produttore, lo controlla e lo mette nel menu con il nome e l'icona che ha dentro."""
+    compito.avanti(None, "Cerco l'ultima versione")
+    foglio, nome = voce.rif.split("|")
+    # È il foglio che il programma stesso legge per aggiornarsi
+    ultima = dict(re.findall(r"^(path|sha512): *['\"]?([^'\"\s]+)", _scarica(foglio).decode(), re.M))
+    if len(ultima) != 2:
+        raise Problema(f"Non riconosco l'ultima versione di {voce.nome}. Riprova domani.")
+    programma, menu, _icone = _pezzi_appimage(voce)
+    PROGRAMMI.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(PROGRAMMI).free < 2e9:
+        raise Problema(f"Per {voce.nome} servono 2 GB liberi. Libera un po' di spazio e riprova.")
+    with tempfile.TemporaryDirectory(prefix=".neferos-", dir=PROGRAMMI) as prov:
+        file, dentro = Path(prov) / "programma", Path(prov) / "squashfs-root"
+        trovata = _scarica_file(compito, urllib.parse.urljoin(foglio, ultima["path"]), file)
+        compito.avanti(None, "Controllo il file")
+        if bytes.fromhex(trovata) != base64.b64decode(ultima["sha512"]):
+            raise Problema("Il file scaricato è rovinato. Riprova.")
+        file.chmod(0o755)
+        compito.avanti(None, "Lo aggiungo al menu")
+        for parte in ("*.desktop", "usr/share/icons/hicolor/*"):
+            codice, testo = _comando(compito, file, "--appimage-extract", parte, cartella=prov)
+            if codice:
+                raise OSError(testo or "Il file non si apre")
+        voce_sua = (dentro / f"{nome}.desktop").read_text()
+        for icona in (dentro / "usr/share/icons/hicolor").glob(f"*/apps/{nome}.*"):
+            arrivo = DATI / "icons" / icona.relative_to(dentro / "usr/share/icons")
+            arrivo.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(icona, arrivo)
+        # Il nome non contiene la versione: così, quando si aggiorna da solo, il programma resta allo stesso posto
+        file.rename(programma)
+        menu.parent.mkdir(parents=True, exist_ok=True)
+        menu.write_text(re.sub(r"^Exec=.*$", lambda _: f'Exec="{programma}" %U\nTryExec={programma}', voce_sua, flags=re.M))
+
+
+def togli_appimage(voce):
+    programma, menu, icone = _pezzi_appimage(voce)
+    for file in (programma, menu, *icone):
+        file.unlink(missing_ok=True)
+
+
 # --- Stato, installazione e avvio di una voce --------------------------------------------------
 
 
@@ -453,6 +508,8 @@ def presenti():
             c_e = voce.rif.split("|")[1] in lutris
         elif voce.tipo == "web":
             c_e = _voce_web(voce).exists()
+        elif voce.tipo == "appimage":
+            c_e = _pezzi_appimage(voce)[0].exists()
         else:
             c_e = (PROTON_DI_STEAM / voce.rif).is_dir()
         if c_e:
@@ -475,6 +532,8 @@ def installa(compito, voce):
         installa_web(compito, voce)
     elif voce.tipo == "steam":
         installa_xlcore(compito)
+    elif voce.tipo == "appimage":
+        installa_appimage(compito, voce)
 
 
 def togli(compito, voce):
@@ -484,6 +543,8 @@ def togli(compito, voce):
         _voce_web(voce).unlink(missing_ok=True)
     elif voce.tipo == "steam":
         togli_proton(compito, voce.rif)
+    elif voce.tipo == "appimage":
+        togli_appimage(voce)
 
 
 def _apri(nome, indirizzo=None, gettone=None):
@@ -508,6 +569,8 @@ def avvia(voce, gettone=None):
         _apri("net.lutris.Lutris", f"lutris:rungame/{voce.rif.split('|')[1]}", gettone)
     elif voce.tipo == "steam":
         _apri("steam", "steam://nav/games/details/39210", gettone)
+    elif voce.tipo == "appimage":
+        _apri(voce.rif.split("|")[1], None, gettone)
     else:
         _apri(voce.rif, None, gettone)
 

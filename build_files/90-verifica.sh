@@ -16,12 +16,12 @@ controlla() {
 
 # Cose che si possono sistemare dopo: si segnalano, ma non bloccano la build.
 avvisa() {
-    local descrizione="$1"
+    local descrizione="$1" testo
     shift
-    if "$@" &>/dev/null; then
-        echo "[ok]     ${descrizione}"
+    if testo=$("$@" 2>&1); then
+        echo "[ok]     ${descrizione}${testo:+ (${testo//$'\n'/, })}"
     else
-        echo "::warning::non trovato: ${descrizione}"
+        echo "::warning::non trovato: ${descrizione}${testo:+ (${testo//$'\n'/, })}"
     fi
 }
 

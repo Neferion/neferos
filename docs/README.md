@@ -129,13 +129,14 @@ Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una ve
 | **Strumenti** | Discord, registrazione e dirette, contatore degli FPS, scheda video, mouse, volanti e luci |
 | **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
 | **Ottimizzazioni** | Quelle già attive, controllate sul momento, e quelle da accendere: profilo di energia, DLSS o FSR, V-Cache, scheduler, anti-cheat |
-| **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna e Boosteroid. Per giocare da un altro PC o da una console di casa: Moonlight, Steam Link, chiaki-ng e XStreaming |
+| **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna, Boosteroid e Shadow PC. Per giocare da un altro PC o da una console di casa: Moonlight, Steam Link, chiaki-ng e XStreaming |
 
 Da dove arrivano i programmi:
 
 - **Quasi tutti da Flathub**, installati per tutto il PC e aggiornati insieme al sistema.
-- **GeForce NOW dal deposito di NVIDIA**, che lo pubblica per conto suo. NVIDIA lo supporta ufficialmente solo su Ubuntu. Se la finestra non si apre: `flatpak override --user --nosocket=wayland com.nvidia.geforcenow`.
+- **GeForce NOW dal deposito di NVIDIA**, che lo pubblica per conto suo. NVIDIA lo supporta ufficialmente solo su Ubuntu. Se la finestra non si apre: `flatpak override --user --nosocket=wayland com.nvidia.geforcenow`. Se non trova una scheda video adatta, per esempio in una macchina virtuale, si chiude con l'errore 0x70010001.
 - **Battle.net, EA, Ubisoft, Rockstar e il launcher ufficiale di Final Fantasy XIV** sono programmi per Windows: li installa Lutris, e il Gaming Center li mostra quando ha finito.
+- **Shadow PC dal sito di Shadow**, che lo pubblica come AppImage. Il Gaming Center controlla l'impronta SHA-512 e lo mette nel menu; poi si aggiorna da solo. Se il video non parte c'è la versione nel browser, [pc.shadow.tech](https://pc.shadow.tech), che si ferma a 1440p e 60 Hz.
 - **Xbox, Luna e Boosteroid** girano nel browser, in una finestra tutta loro. Se manca un browser adatto viene installato Chrome, con il permesso di vedere i controller.
 - **GE-Proton** dalla sua pagina ufficiale su GitHub, controllato con l'impronta SHA-512 prima di essere installato.
 
@@ -186,7 +187,7 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 - [ ] Con un gioco aperto, `systemctl status uupd.service` non mostra un aggiornamento in corso
 - [ ] HDR acceso e spento: il desktop si legge bene in tutti e due i casi
 - [ ] Solo su PC: driver video, `ujust check-anticheat`, un gioco con V-Cache automatica e poi con `ujust neferos-x3d spento`
-- [ ] Solo su PC: GeForce NOW si apre, Battle.net si installa da Lutris, il controller funziona in Xbox Cloud Gaming
+- [ ] Solo su PC: GeForce NOW si apre, Shadow PC mostra il video, Battle.net si installa da Lutris, il controller funziona in Xbox Cloud Gaming
 - [ ] Solo su PC: una macchina virtuale Windows 11 e una Linux
 
 ## Problemi noti
