@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+"""Apre il Gaming Center. Il programma sta in /usr/share/neferos/gaming-center."""
+import sys
+
+sys.path.insert(0, "/usr/share/neferos/gaming-center")
+import gnome  # noqa: E402,F401
+from finestra import main  # noqa: E402
+
+sys.exit(main(sys.argv))

@@ -1,0 +1,21 @@
+# NeferOS con GNOME. Immagini, costruzione e impostazioni separate dalla versione KDE: in comune ci sono solo i
+# pezzi che non parlano di un desktop (giochi, macchine virtuali, icone, sfondi), elencati in condivisi.txt.
+# La base cambia a seconda della GPU: vedi .github/workflows/build-gnome.yml
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite-gnome-nvidia-open:stable
+
+FROM scratch AS ctx
+COPY build_files /
+COPY system_files /system_files
+COPY gnome/build_files /gnome
+COPY gnome/condivisi.txt /gnome/condivisi.txt
+COPY gnome/system_files /gnome/system_files
+
+FROM ${BASE_IMAGE}
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    bash /ctx/build.sh 10-virtualizzazione gnome/20-aspetto 30-sistema gnome/90-verifica
+
+RUN bootc container lint

@@ -1,0 +1,46 @@
+"""Le due cose che il Gaming Center fa in modo diverso su GNOME: aprire i programmi e il terminale.
+
+Il resto è identico alla versione KDE. Lo carica neferos-gaming-center prima di aprire la finestra."""
+import gi
+
+import finestra
+import sistema
+
+gi.require_version("GioUnix", "2.0")
+from gi.repository import Gio, GioUnix, GLib  # noqa: E402
+
+
+class Contesto(Gio.AppLaunchContext):
+    """Consegna al programma il permesso di venire davanti, che la finestra ha chiesto a GNOME al momento del clic."""
+
+    def __init__(self, gettone):
+        super().__init__()
+        self.gettone = gettone
+        if gettone:
+            # Vale anche per chi nella voce di menu non dice di aspettarselo
+            self.setenv("XDG_ACTIVATION_TOKEN", gettone)
+
+    def do_get_startup_notify_id(self, _programma, _file):
+        return self.gettone
+
+
+def _apri(nome, indirizzo=None, gettone=None):
+    """Come un clic nella griglia di GNOME: il programma resta aperto anche se si chiude il Gaming Center."""
+    file = sistema.trova_desktop(nome)
+    if not file:
+        raise sistema.Problema("Non trovo più il programma. Prova a installarlo di nuovo.")
+    try:
+        GioUnix.DesktopAppInfo.new_from_filename(str(file)).launch_uris([indirizzo] if indirizzo else [], Contesto(gettone))
+    except (GLib.Error, TypeError) as errore:
+        raise sistema.Problema(f"Non parte: {errore}") from errore
+
+
+def _terminale(_pagina, comando):
+    comando += "; echo; read -rp 'Finito. Premi Invio per chiudere.'"
+    sistema.subprocess.Popen(["ptyxis", "--new-window", "--", "bash", "-lc", comando], start_new_session=True)
+
+
+# Se un giorno la versione KDE cambia questi nomi, la build si ferma qui invece di pubblicare pulsanti che non fanno niente
+assert callable(sistema._apri) and callable(finestra.Ottimizzazioni._terminale)
+sistema._apri = _apri
+finestra.Ottimizzazioni._terminale = _terminale

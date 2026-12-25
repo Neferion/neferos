@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Dune</name>
+    <filename>/usr/share/wallpapers/NeferOS-Dune/contents/images/3840x2160.jxl</filename>
+    <filename-dark>/usr/share/wallpapers/NeferOS-Dune/contents/images_dark/3840x2160.jxl</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121730</pcolor>
+    <scolor>#121730</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Eclisse</name>
+    <filename>/usr/share/wallpapers/NeferOS-Eclisse/contents/images/3840x2160.jxl</filename>
+    <filename-dark>/usr/share/wallpapers/NeferOS-Eclisse/contents/images_dark/3840x2160.jxl</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121730</pcolor>
+    <scolor>#121730</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Tramonto</name>
+    <filename>/usr/share/wallpapers/NeferOS-Tramonto/contents/images/3840x2160.jxl</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#121730</pcolor>
+    <scolor>#121730</scolor>
+  </wallpaper>
+</wallpapers>

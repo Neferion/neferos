@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Accende GNOME Shell su uno schermo finto, come al primo accesso di un utente nuovo, e guarda se barra, dock, colori
+# ed estensioni sono al loro posto, di notte e di giorno. Dura una decina di secondi.
+# Con un nome di file come argomento ci scrive anche la foto della scrivania.
+set -euo pipefail
+
+prova=$(mktemp -d)
+trap 'rm -rf "${prova}"' EXIT
+export HOME="${prova}" XDG_RUNTIME_DIR="${prova}/run" XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME LANG=C.UTF-8
+export PROVA="${prova}" FOTO="${1:-}"
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME DBUS_SESSION_BUS_ADDRESS
+mkdir -p -m 0700 "${XDG_RUNTIME_DIR}"
+
+cat >"${prova}/sessione.sh" <<'FINE'
+# Nella build non c'e' il bus di sistema: GNOME Shell si accontenta di questo
+export DBUS_SYSTEM_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS}"
+gnome-shell --headless --virtual-monitor 1920x1080 --unsafe-mode >"${PROVA}/registro" 2>&1 &
+shell=$!
+chiedi() {
+    gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "$1" 2>/dev/null
+}
+pronta=no
+for _ in $(seq 90); do
+    sleep 1
+    kill -0 "${shell}" 2>/dev/null || break
+    [[ "$(chiedi 'Main.layoutManager._startingUp ? "si" : "no"')" == *no* ]] && pronta=si && break
+done
+if [[ "${pronta}" == no ]]; then
+    echo "GNOME Shell non si e' accesa. Le ultime righe del registro:"
+    tail -n 40 "${PROVA}/registro"
+    exit 1
+fi
+sleep 3
+chiedi "$(</ctx/gnome/prova-scrivania.js)" | tee "${PROVA}/notte"
+[[ -z "${FOTO}" ]] || gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+    --method org.gnome.Shell.Screenshot.Screenshot false false "${FOTO}"
+# Come chi spegne "Stile scuro" nelle impostazioni rapide
+gsettings set org.gnome.desktop.interface color-scheme default
+sleep 3
+chiedi "$(</ctx/gnome/prova-scrivania.js)" | tee "${PROVA}/giorno"
+kill "${shell}"
+wait "${shell}" || true
+FINE
+
+timeout 150 dbus-run-session -- bash "${prova}/sessione.sh" 2>"${prova}/altro" || { tail -n 20 "${prova}/altro"; exit 1; }
+esito=0
+for ora in notte giorno; do
+    if [[ "$(<"${prova}/${ora}")" == *"tutto a posto, ${ora}"* ]]; then
+        echo "[ok]     scrivania accesa: ${ora}"
+    else
+        echo "[ERRORE] scrivania accesa: ${ora}" >&2
+        esito=1
+    fi
+done
+if grep -n -A 6 'JS ERROR' "${prova}/registro" | grep 'neferos@neferion'; then
+    echo "[ERRORE] l'estensione di NeferOS ha dato errori" >&2
+    esito=1
+fi
+exit "${esito}"

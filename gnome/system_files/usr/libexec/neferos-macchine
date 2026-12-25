@@ -1,0 +1,37 @@
+#!/usr/bin/bash
+# Apre il Gestore macchine virtuali. Se le macchine virtuali sono spente chiede se accenderle,
+# invece di lasciare la persona davanti a "Impossibile connettersi a libvirt".
+titolo="Macchine virtuali"
+
+# Un clic di troppo sul dock non deve aprire due volte le stesse domande
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/neferos-macchine.lock"
+flock -n 9 || exit 0
+
+if [[ ! -e /dev/kvm ]]; then
+    if systemd-detect-virt --quiet --vm; then
+        dove="NeferOS è a sua volta dentro una macchina virtuale: va permesso dal programma che la ospita. In VMware, nelle impostazioni del processore, la voce è <b>Virtualize Intel VT-x/EPT or AMD-V/RVI</b>."
+    else
+        dove="Di solito è spenta nel BIOS. Con un processore AMD la voce si chiama <b>SVM Mode</b>, con Intel <b>VT-x</b> o <b>Virtualization Technology</b>."
+    fi
+    zenity --warning --title "${titolo}" --width 460 --text \
+        "Il processore non mette a disposizione la virtualizzazione: le macchine virtuali non partirebbero, o sarebbero lentissime."$'\n\n'"${dove}"
+fi
+
+if ! systemctl is-active --quiet virtqemud.socket; then
+    zenity --question --title "${titolo}" --icon virt-manager --width 460 --ok-label "Accendi" --cancel-label "Non ora" --text \
+        "Le macchine virtuali sono spente, per lasciare il PC più leggero."$'\n\n'"Vuoi accenderle? Resteranno accese anche ai prossimi avvii. Per spegnerle: <b>ujust neferos-virt off</b>" || exit 0
+    errore=$(pkexec /usr/libexec/neferos-virt on 2>&1)
+    esito=$?
+    # 126 e 127 con questi messaggi: la persona ha chiuso la richiesta della password
+    if ((esito == 126 || esito == 127)) && grep -qiE 'not authorized|dismissed' <<<"${errore}"; then
+        exit 0
+    fi
+    if ((esito != 0)); then
+        zenity --error --title "${titolo}" --width 460 --no-markup --text \
+            "Non è stato possibile accendere le macchine virtuali."$'\n\n'"${errore}"
+        exit 1
+    fi
+fi
+
+exec 9>&-
+exec /usr/bin/virt-manager "$@"

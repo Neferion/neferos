@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Cestino pieno</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#7f93c4"/><stop offset=".5" stop-color="#4b5d92"/><stop offset="1" stop-color="#232f5a"/></linearGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#dd9430"/></linearGradient>
+    <linearGradient id="carta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cdd9fb"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <path d="M25.5 15.500l7 7-7 7-7-7z" fill="url(#oro)"/><path d="M37.5 12.500l8 8-8 8-8-8z" fill="url(#oro)"/><path d="M32.5 18.500l6 6-6 6-6-6z" fill="#ffe9bd"/>
+  <path d="M18.5 25.500h27l-2.3 22.300a4 4 0 0 1-4 3.600H24.800a4 4 0 0 1-4-3.600z" fill="#0b174c" opacity=".28" transform="translate(0 1.4)"/>
+  <path d="M18.5 25.500h27l-2.3 22.300a4 4 0 0 1-4 3.600H24.800a4 4 0 0 1-4-3.600z" fill="url(#carta)"/>
+  <path d="M26.6 31.500l1 14M32 31.500v14M37.4 31.500l-1 14" stroke="#7f8fc4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  <rect x="15.5" y="22.5" width="33" height="4.6" rx="2.3" fill="#f7f9ff"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+</svg>

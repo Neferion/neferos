@@ -1,0 +1,38 @@
+# Impostazioni di partenza di NeferOS per quello che non si puo' scrivere in un gschema.override: estensioni
+# senza schema nel sistema e profili del terminale. Il numero viene dopo quelli di Bazzite.
+
+[org/gnome/shell/extensions/Logo-menu]
+use-custom-icon=true
+symbolic-icon=true
+custom-icon-path='/usr/share/icons/hicolor/scalable/apps/neferos-symbolic.svg'
+menu-button-icon-size=17
+# La pillola "Attivita'" diventa la prima voce del menu
+show-activities-button=false
+hide-forcequit=false
+
+# Terminale: un profilo solo, con i colori di NeferOS e lo sfondo che si intravede
+[org/gnome/Ptyxis]
+default-profile-uuid='6e656665726f73000000000000000001'
+profile-uuids=['6e656665726f73000000000000000001']
+interface-style='system'
+default-columns=uint32 112
+default-rows=uint32 32
+cursor-shape='ibeam'
+
+[org/gnome/Ptyxis/Profiles/6e656665726f73000000000000000001]
+label='NeferOS'
+palette='NeferOS'
+opacity=0.92
+
+# Cartelle della griglia: gli stessi gruppi di Bazzite, con un nome che si traduce (usr/share/desktop-directories)
+[org/gnome/desktop/app-folders/folders/Games]
+name='neferos-giochi.directory'
+translate=true
+
+[org/gnome/desktop/app-folders/folders/GamingUtilities]
+name='neferos-strumenti.directory'
+translate=true
+
+[org/gnome/desktop/app-folders/folders/Containers]
+name='neferos-contenitori.directory'
+translate=true

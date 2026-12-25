@@ -1,0 +1,56 @@
+
+/* ---- Da qui in poi le forme di NeferOS: gnome/build_files/scrivania.css ----
+   "#uiGroup" e' il contenitore di tutta la scrivania: scritto davanti, fa valere la regola piu' delle altre. */
+
+/* Barra: sottile, con lo sfondo che si intravede */
+#uiGroup #panel {
+  height: 28px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#uiGroup #panel.dark-panel, #uiGroup #panel.light-panel, #uiGroup #panel.transparent-panel, #uiGroup #panel.contrasted-panel {
+  background-color: $barra !important;
+}
+#uiGroup #panel .panel-button, #uiGroup #panel .panel-button.clock-display, #uiGroup #panel .panel-button .clock {
+  font-weight: 500;
+  color: $testo;
+  border-width: 2px;
+}
+/* L'ora e' un pulsante dentro un altro: la pillola la fa solo quello interno, come in GNOME */
+#uiGroup #panel .panel-button.clock-display:hover, #uiGroup #panel .panel-button.clock-display:active,
+#uiGroup #panel .panel-button.clock-display:checked, #uiGroup #panel .panel-button.clock-display:focus {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+#uiGroup #panel .panel-button.neferos-app { font-weight: 700; }
+#uiGroup #panel .panel-button.neferos-app StLabel { max-width: 24em; }
+#uiGroup #panel:overview, #uiGroup #panel.unlock-screen, #uiGroup #panel.login-screen { background-color: transparent !important; }
+#uiGroup #panel:overview .panel-button, #uiGroup #panel.unlock-screen .panel-button, #uiGroup #panel.login-screen .panel-button,
+#uiGroup #panel:overview .panel-button .clock, #uiGroup #panel.login-screen .panel-button .clock { color: #eef1fa; }
+
+/* Dock: staccato dal bordo, angoli tondi come le finestre */
+#uiGroup #dashtodockContainer.bottom #dash .dash-background,
+#uiGroup #dashtodockContainer.bottom.shrink #dash .dash-background {
+  background-color: $dock !important;
+  border: 1px solid $bordo !important;
+  border-radius: 18px;
+}
+/* Sotto le app aperte un piccolo diamante d'oro */
+#uiGroup #dashtodockContainer #dash .dash-item-container .app-grid-running-dot,
+#uiGroup #dash .dash-item-container .app-grid-running-dot {
+  width: 7px;
+  height: 7px;
+  background-color: transparent !important;
+  background-image: url("diamante.svg");
+  background-size: 7px 7px;
+}
+
+/* Menu: la riga che divide le voci non ha un suo riquadro */
+#uiGroup .popup-separator-menu-item { background-color: transparent !important; }
+
+/* Schermata di accesso: lo sfondo e' sempre quello scuro. La classe la mette extension.js solo li'. */
+#uiGroup.neferos-accesso #lockDialogGroup {
+  background-color: #121730;
+  background-image: url("file:///usr/share/wallpapers/NeferOS-Eclisse/contents/images_dark/3840x2160.jxl");
+  background-size: cover;
+}

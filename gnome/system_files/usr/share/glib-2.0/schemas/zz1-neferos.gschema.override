@@ -1,0 +1,46 @@
+# Impostazioni di partenza di NeferOS. Vengono lette dopo quelle di Bazzite (zz0-*), che restano per tutto il
+# resto. Ognuno puo' cambiarle dalle Impostazioni: qui c'e' solo quello che trova chi accende per la prima volta.
+
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+accent-color='yellow'
+icon-theme='WhiteSur-dark'
+cursor-theme='WhiteSur-cursors'
+gtk-theme='NeferOS-Notte'
+font-name='Inter 11'
+document-font-name='Inter 11'
+monospace-font-name='JetBrains Mono NL 11'
+clock-show-weekday=true
+
+[org.gnome.desktop.wm.preferences]
+# Diamanti a sinistra: pieno chiude, mezzo riduce, vuoto ingrandisce
+button-layout='close,minimize,maximize:'
+titlebar-font='Inter Semi-Bold 11'
+
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/wallpapers/NeferOS-Dune/contents/images/3840x2160.jxl'
+picture-uri-dark='file:///usr/share/wallpapers/NeferOS-Dune/contents/images_dark/3840x2160.jxl'
+primary-color='#121730'
+secondary-color='#121730'
+
+[org.gnome.desktop.screensaver]
+picture-uri='file:///usr/share/wallpapers/NeferOS-Eclisse/contents/images_dark/3840x2160.jxl'
+primary-color='#121730'
+secondary-color='#121730'
+
+[org.gnome.shell]
+favorite-apps=['org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'steam.desktop', 'org.neferos.GamingCenter.desktop', 'net.lutris.Lutris.desktop', 'virt-manager.desktop', 'io.github.kolunmi.Bazaar.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.Settings.desktop']
+
+[org.gnome.shell.extensions.dash-to-dock]
+dash-max-icon-size=44
+show-mounts=false
+scroll-switch-workspace=false
+click-action='minimize-or-previews'
+running-indicator-style='DEFAULT'
+custom-theme-shrink=true
+apply-glossy-effect=false
+# Super+1, Super+2... restano quelli di GNOME
+hot-keys=false
+
+[org.gnome.login-screen]
+logo='/usr/share/neferos/accesso.svg'

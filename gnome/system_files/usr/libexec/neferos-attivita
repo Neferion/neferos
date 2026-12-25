@@ -1,0 +1,38 @@
+#!/usr/bin/bash
+# Gestione attività: apre Mission Center, lo stesso programma che Bazzite apre con Ctrl+Maiusc+Esc.
+# Se non c'è lo installa: la scorciatoia di Bazzite da sola non lo farebbe.
+app=io.missioncenter.MissionCenter
+
+installato() {
+    [[ -e "${XDG_DATA_HOME:-${HOME}/.local/share}/flatpak/app/${app}/current" || -e "/var/lib/flatpak/app/${app}/current" ]]
+}
+avvisa() { notify-send --app-name "Gestione attività" --icon org.neferos.Attivita "$1" "$2"; }
+
+if ! installato; then
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/neferos-attivita.lock"
+    flock -n 9 || exit 0
+    avvisa "Installo Mission Center" "Ci vuole un minuto o due. Si apre da sola appena è pronta."
+    if ! errore=$(flatpak install --system --noninteractive --assumeyes flathub "${app}" 2>&1); then
+        avvisa "Mission Center non si è installata" "$(tail -n 1 <<<"${errore}")"
+        exit 1
+    fi
+    exec 9>&-
+fi
+
+# La prima volta si apre sulle applicazioni, con le finestre dello stesso programma sommate come fa Windows.
+# Di suo comincerebbe da un avviso in inglese che propone di allargare i permessi del sistema.
+# Chi ha già le sue preferenze le ritrova.
+preferenze="${HOME}/.var/app/${app}/config/glib-2.0/settings/keyfile"
+if [[ ! -e "${preferenze}" ]]; then
+    mkdir -p "${preferenze%/*}"
+    cat >"${preferenze}" <<'FINE'
+[io/missioncenter/MissionCenter]
+first-time-running=false
+window-width=1100
+window-height=720
+window-selected-page='apps-page'
+apps-page-merged-process-stats=true
+apps-page-remember-sorting=true
+FINE
+fi
+exec flatpak run "${app}"

@@ -1,0 +1,23 @@
+/* App GTK 4 e libadwaita: angoli e misura dei pulsanti. I colori e i diamanti stanno in neferos-colori.css */
+:root { --window-radius: 12px; }
+
+windowcontrols > button {
+    min-width: 16px;
+    min-height: 16px;
+    margin: 0;
+    padding: 4px 3px;
+    border: none;
+    box-shadow: none;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 16px 16px;
+}
+windowcontrols > button > image {
+    min-width: 16px;
+    min-height: 16px;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+    color: transparent;
+}

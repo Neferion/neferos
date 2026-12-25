@@ -1,0 +1,36 @@
+#!/usr/bin/bash
+# Allinea la cartella personale quando un aggiornamento ha cambiato i colori, o quando si sceglie un altro
+# colore in risalto. Parte a ogni accesso, prima del desktop: se non e' cambiato niente esce subito.
+# Con --forza rifa' tutto (lo usa "ujust neferos-aspetto").
+set -u
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+dati=${XDG_DATA_HOME:-$HOME/.local/share}
+ricordo=${XDG_STATE_HOME:-$HOME/.local/state}/neferos/impronta
+
+# A quest'ora il bus della sessione non risponde ancora, e gsettings lo aspetterebbe fino a far scadere il tempo.
+# Per leggere non serve: "disabled:" gli dice di non cercarlo.
+risalto=$(DBUS_SESSION_BUS_ADDRESS=disabled: gsettings get org.gnome.desktop.interface accent-color 2>/dev/null)
+segno="$(</usr/share/neferos/impronta) risalto=${risalto//\'/}"
+if [[ "${1:-}" != --forza && -f "${ricordo}" && "$(<"${ricordo}")" == "${segno}" ]]; then
+    exit 0
+fi
+
+# App GTK 4. I file vanno copiati e non collegati: le app Flatpak vedono questa cartella, non /usr.
+# Con il giallo, che e' il colore di partenza, si usa l'oro di NeferOS; con gli altri quello di GNOME.
+cartella="${config}/gtk-4.0"
+fogli=(neferos neferos-colori)
+[[ "${segno}" != *=yellow ]] || fogli+=(neferos-oro)
+mkdir -p "${cartella}"
+install -m 0644 /usr/share/neferos/gtk/neferos-4.0.css "${cartella}/neferos.css"
+install -m 0644 /usr/share/neferos/gtk/neferos-{colori,oro}.css "${cartella}/"
+# Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import"
+if [[ ! -e "${cartella}/gtk.css" ]] || ! grep -qvE "^(@import '[a-z_-]+\.css';)*$" "${cartella}/gtk.css"; then
+    printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css"
+fi
+
+# Colori del terminale: Ptyxis li cerca solo nella cartella personale
+install -D -m 0644 /usr/share/neferos/terminale/NeferOS.palette "${dati}/org.gnome.Ptyxis/palettes/NeferOS.palette"
+
+mkdir -p "${ricordo%/*}"
+printf '%s\n' "${segno}" >"${ricordo}"

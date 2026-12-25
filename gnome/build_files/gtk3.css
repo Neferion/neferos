@@ -1,0 +1,35 @@
+
+/* Pulsanti a diamante. La classe ripetuta fa valere la regola piu' di quelle di adw-gtk3, che ne usano fino a quattro. */
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton, button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton:hover, button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton:active,
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton:backdrop {
+    min-width: 16px;
+    min-height: 16px;
+    margin: 0;
+    padding: 4px 3px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: none center / 16px 16px no-repeat;
+    color: transparent;
+    -gtk-icon-shadow: none;
+}
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.close { background-image: url("diamanti/close-active.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.close:backdrop { background-image: url("diamanti/close-inactive.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.close:hover { background-image: url("diamanti/close-hover.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.close:hover:backdrop { background-image: url("diamanti/close-hover.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.close:active { background-image: url("diamanti/close-pressed.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.minimize { background-image: url("diamanti/minimize-active.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.minimize:backdrop { background-image: url("diamanti/minimize-inactive.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.minimize:hover { background-image: url("diamanti/minimize-hover.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.minimize:hover:backdrop { background-image: url("diamanti/minimize-hover.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.minimize:active { background-image: url("diamanti/minimize-pressed.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize { background-image: url("diamanti/maximize-active.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize:backdrop { background-image: url("diamanti/maximize-inactive.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize:hover { background-image: url("diamanti/maximize-hover.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize:hover:backdrop { background-image: url("diamanti/maximize-hover.svg"); }
+button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize:active { background-image: url("diamanti/maximize-pressed.svg"); }
+.maximized button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize { background-image: url("diamanti/restore-active.svg"); }
+.maximized button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize:backdrop { background-image: url("diamanti/restore-inactive.svg"); }
+.maximized button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize:hover { background-image: url("diamanti/restore-hover.svg"); }
+.maximized button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize:hover:backdrop { background-image: url("diamanti/restore-hover.svg"); }
+.maximized button.titlebutton.titlebutton.titlebutton.titlebutton.titlebutton.maximize:active { background-image: url("diamanti/restore-pressed.svg"); }

@@ -1,0 +1,9 @@
+{
+  "uuid": "neferos@neferion",
+  "name": "NeferOS",
+  "description": "NeferOS look: midnight blue and gold, clock on the right, name of the app in use next to the logo, day and night.\n\nL'aspetto di NeferOS: blu notte e oro, ora a destra, nome dell'app in uso accanto al logo, giorno e notte.",
+  "url": "https://github.com/Neferion/neferos",
+  "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog", "gdm"],
+  "version-name": "1"
+}

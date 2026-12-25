@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# Logo e dati del sistema nel terminale, con gli ori adatti allo sfondo: il terminale segue Notte e Giorno
+tema=giorno
+[[ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" != *dark* ]] || tema=notte
+exec /usr/bin/fastfetch --config "/usr/share/neferos/fastfetch-${tema}.jsonc" "$@"
