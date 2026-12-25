@@ -6,6 +6,10 @@
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
 passo. IMMAGINE è quella che il sistema installato deve seguire per gli aggiornamenti.
+
+Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavetta USB, dischi NVMe e, accanto a quello
+vuoto, uno con Windows che l'installazione non deve toccare. Le altre trovano quello che c'è in una macchina VMware:
+lettore CD e un disco SCSI solo.
 """
 import csv
 import json
@@ -37,11 +41,28 @@ def dice(testo):
     print(time.strftime("%H:%M:%S"), testo, flush=True)
 
 
+def impronta(file):
+    return subprocess.run(["sha256sum", file], capture_output=True, text=True, check=True).stdout.split()[0]
+
+
 class PC:
     def __init__(self):
         self.disco, self.variabili, self.passo = CARTELLA / "disco.qcow2", CARTELLA / "variabili.fd", 0
+        self.vero, self.windows = "nvidia" in ISO.name, CARTELLA / "windows.raw"
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, "80G"], check=True)
         shutil.copyfile(OVMF / "OVMF_VARS_4M.ms.fd", self.variabili)
+        if self.vero:
+            script = r"""
+set -eu
+truncate -s 4G "$1"
+sgdisk -n 1:0:+200M -t 1:ef00 -n 2:0:+16M -t 2:0c01 -n 3:0:0 -t 3:0700 "$1" >/dev/null
+giro=$(losetup --find --show --partscan "$1"); udevadm settle; mkdir -p /tmp/windows
+mkfs.vfat -F 32 "${giro}p1" >/dev/null; mkfs.ntfs -Q -L Windows "${giro}p3" >/dev/null
+mount "${giro}p1" /tmp/windows; mkdir -p /tmp/windows/EFI/Microsoft/Boot; echo prova >/tmp/windows/EFI/Microsoft/Boot/bootmgfw.efi
+umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
+"""
+            subprocess.run(["sudo", "bash", "-c", script, "_", self.windows], check=True)
+            self.intatto = impronta(self.windows)
 
     def accendi(self, iso=None):
         spina = CARTELLA / "qmp"
@@ -52,14 +73,18 @@ class PC:
             "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={OVMF}/OVMF_CODE_4M.ms.fd",
             "-drive", f"if=pflash,format=raw,unit=1,file={self.variabili}",
             "-device", f"virtio-vga,xres={LARGO},yres={ALTO}", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
-            "-drive", f"if=none,id=d,file={self.disco},cache=unsafe,discard=unmap", "-device", "virtio-blk-pci,drive=d,bootindex=1",
+            "-drive", f"if=none,id=d,file={self.disco},cache=unsafe,discard=unmap",
             "-nic", "user,model=virtio-net-pci", "-device", "virtio-rng-pci", "-rtc", "base=utc",
             "-qmp", f"unix:{spina},server=on,wait=off", "-serial", f"file:{CARTELLA}/seriale.txt",
         ]
+        if self.vero:
+            comando += ["-device", "nvme,drive=d,serial=VUOTO,bootindex=1",
+                        "-drive", f"if=none,id=w,format=raw,file={self.windows}", "-device", "nvme,drive=w,serial=WINDOWS"]
+        else:
+            comando += ["-device", "pvscsi,id=scsi", "-device", "scsi-hd,drive=d,bus=scsi.0,bootindex=1"]
         if iso:
-            # Quelle Nvidia servono a un PC vero: partono da una chiavetta. Le altre dal lettore, come in una macchina virtuale
             comando += ["-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
-                        "-device", ("usb-storage,removable=on" if "nvidia" in iso.name else "ide-cd") + ",drive=c,bootindex=2"]
+                        "-device", ("usb-storage,removable=on" if self.vero else "ide-cd") + ",drive=c,bootindex=2"]
         self.qemu = subprocess.Popen(comando)
         for _ in range(100):
             time.sleep(0.2)
@@ -218,9 +243,16 @@ def installa(pc):
         pc.premi(r"\bAvanti\b")
         time.sleep(6)
         pc.schermo("pagina")
-        if pc.cerca("intero disco"):
+        if pc.cerca("Destinazione"):
             break
-    pc.aspetta("intero disco", 60)
+    pc.aspetta("Destinazione", 60)
+    # Con piu' dischi l'installatore non ne sceglie nessuno: bisogna indicare quello vuoto
+    if pc.vero:
+        pc.premi("Seleziona la destinazione")
+        pc.schermo("dischi")
+        pc.premi("85,9 GB")
+        pc.schermo("disco-scelto")
+        pc.premi(r"^Seleziona(?! la)\b", ultima=True)
     pc.premi("intero disco")
     pc.schermo("intero-disco")
     pc.premi(r"\bAvanti\b")
@@ -312,6 +344,10 @@ grep -h ':1000:' ./*.0/etc/passwd; cat ./*.0/etc/locale.conf ./*.0/etc/vconsole.
     print(esito.stdout, esito.stderr, flush=True)
     if IMMAGINE not in esito.stdout:
         raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
+    if pc.vero:
+        if impronta(pc.windows) != pc.intatto:
+            raise SystemExit("l'installazione ha toccato il disco di Windows")
+        dice("Il disco di Windows è identico a prima")
 
 
 pc = PC()
@@ -323,6 +359,6 @@ finally:
     if pc.qemu.poll() is None:
         pc.schermo("fine")
         pc.qmp("quit")
-    for avanzo in ("disco.qcow2", "schermo.png", "lettura.png", "variabili.fd"):
+    for avanzo in ("disco.qcow2", "windows.raw", "schermo.png", "lettura.png", "variabili.fd"):
         (CARTELLA / avanzo).unlink(missing_ok=True)
 dice("Tutto a posto: installata, riavviata, dentro")

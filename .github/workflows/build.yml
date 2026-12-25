@@ -15,6 +15,9 @@ on:
       # La versione GNOME ha la sua costruzione: vedi build-gnome.yml
       - 'gnome/**'
       - '.github/workflows/build-gnome.yml'
+      # Le ISO si fanno dalle immagini gia' pubblicate: vedi iso.yml
+      - 'iso/**'
+      - '.github/workflows/iso.yml'
   pull_request:
     branches:
       - main

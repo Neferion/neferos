@@ -7,7 +7,7 @@ on:
   push:
     branches:
       - iso
-      - iso-prova
+      - 'iso-prova*'
   workflow_dispatch:
     inputs:
       quali:
@@ -174,7 +174,7 @@ jobs:
       - name: Prepara il PC virtuale
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g
           sudo chmod 666 /dev/kvm
           sudo mkdir -p /mnt/prova
           sudo chown "$(id -u)" /mnt/prova

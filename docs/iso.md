@@ -51,7 +51,7 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 3. Nella finestra di benvenuto premi **Installa NeferOS**.
 4. **Benvenuto:** lingua e tastiera sono già in italiano.
 5. **Data e ora:** con la rete collegata il fuso orario giusto si trova da solo. Se no, si sceglie *Europe* e *Rome*.
-6. **Metodo di installazione:** sotto *Destinazione* controlla nome e dimensione del disco. Se non è quello giusto, premi *Cambia destinazione*.
+6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Seleziona la destinazione* e spunta **solo** quello che vuoi cancellare: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto.
 7. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione. È facoltativo, e se la dimentichi i dati sono persi.
 8. **Creare account:** nome utente e password.
 9. **Verifica e installa:** ricontrolla il disco, poi premi **Cancella i dati e installa**.
