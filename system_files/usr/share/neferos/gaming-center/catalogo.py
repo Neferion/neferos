@@ -31,6 +31,7 @@ class Voce:
     browser: str = ""    # lo stesso servizio nel browser, per i PC su cui il programma non va
     logo: str = ""       # dove il produttore pubblica il suo logo: un PNG o una pagina, e di riserva altri dopo uno spazio
     menu: str = "Game"   # categoria nel menu, per i servizi nel browser
+    avvio: str = ""      # nome del file .desktop da aprire, se non è quello del programma
 
 
 @dataclass(frozen=True)
@@ -117,6 +118,9 @@ STRUMENTI = (
              "flatpak", "com.obsproject.Studio", cerca="streaming twitch youtube diretta registra", sito="https://obsproject.com"),
     )),
     Gruppo("Prestazioni", (
+        Voce("missioncenter", "Mission Center", "Somiglia alla Gestione attività di Windows. Si apre con Ctrl+Maiusc+Esc.",
+             "flatpak", "io.missioncenter.MissionCenter", cerca="gestione attività task manager processi termina bloccato cpu gpu ram memoria", sito="https://missioncenter.io",
+             avvio="org.neferos.Attivita"),
         Voce("mangojuice", "Mango Juice", "Decide cosa mostra il contatore degli FPS, e dove.",
              "flatpak", "io.github.radiolamp.mangojuice", cerca="mangohud fps contatore overlay temperature", sito="https://github.com/radiolamp/mangojuice"),
         Voce("lact", "LACT", "Ventole, consumi e frequenze della scheda video.",
@@ -213,7 +217,7 @@ SEZIONI = (
 # In un browser qualsiasi della famiglia di Chrome i servizi cloud funzionano; Firefox a Luna non basta
 BROWSER = ("com.google.Chrome", "com.microsoft.Edge", "com.brave.Browser", "org.chromium.Chromium")
 
-CONSIGLIATI = ("heroic", "battlenet", "discord", "geforcenow", "faugus", "registratore", "mangojuice")
+CONSIGLIATI = ("heroic", "battlenet", "discord", "missioncenter", "geforcenow", "faugus", "registratore", "mangojuice")
 
 
 def tutte():

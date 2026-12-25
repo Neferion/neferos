@@ -240,6 +240,46 @@ finestra_di_prova() (
 )
 controlla "Gaming Center: la finestra si apre" finestra_di_prova
 avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /ctx/gaming-center.py rete
+# Gestione attività: una voce nostra accanto al Monitor di sistema di KDE, che resta com'e'
+controlla "Gestione attività: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Attivita.desktop
+controlla "Gestione attività: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.Attivita.svg
+controlla "Gestione attività: Ctrl+Maiusc+Esc è solo sua" bash -c \
+    '[[ "$(grep -rlE "^X-KDE-Shortcuts=.*Ctrl\+Shift\+Esc" /usr/share/applications /usr/share/kglobalaccel)" == /usr/share/applications/org.neferos.Attivita.desktop ]]'
+controlla "Gestione attività: pagina del Monitor di sistema" test -s /usr/share/plasma-systemmonitor/applications.page
+# Due programmi finti scrivono che cosa e' stato aperto: senza Mission Center, con, con le preferenze
+# di chi lo usa gia', con Mission Center che si rompe (134) e che viene chiuso a forza (143)
+attivita() {
+    local prova esito=0 preferenze app=io.missioncenter.MissionCenter kde="plasma-systemmonitor --page-id applications.page"
+    prova=$(mktemp -d)
+    preferenze="${prova}/.var/app/${app}/config/glib-2.0/settings/keyfile"
+    mkdir "${prova}/bin"
+    cat >"${prova}/bin/flatpak" <<'FINE'
+#!/usr/bin/bash
+echo "${0##*/} $*" >>"${HOME}/aperto"
+[[ "${0##*/}" != flatpak || ! -e "${HOME}/esito" ]] || exit "$(<"${HOME}/esito")"
+FINE
+    chmod 0755 "${prova}/bin/flatpak"
+    cp "${prova}/bin/flatpak" "${prova}/bin/plasma-systemmonitor"
+    apre() {
+        rm -f "${prova}/aperto"
+        env -u XDG_DATA_HOME HOME="${prova}" PATH="${prova}/bin:${PATH}" /usr/libexec/neferos-attivita
+        [[ "$(<"${prova}/aperto")" == "$1" ]]
+    }
+    apre "${kde}" || esito=1
+    mkdir -p "${prova}/.local/share/flatpak/app/${app}/current"
+    apre "flatpak run ${app}" || esito=2
+    grep -qx "window-selected-page='apps-page'" "${preferenze}" || esito=3
+    echo "le mie" >"${preferenze}"
+    apre "flatpak run ${app}" || esito=4
+    [[ "$(<"${preferenze}")" == "le mie" ]] || esito=5
+    echo 134 >"${prova}/esito"
+    apre "flatpak run ${app}"$'\n'"${kde}" || esito=6
+    echo 143 >"${prova}/esito"
+    apre "flatpak run ${app}" || esito=7
+    rm -r "${prova}"
+    return "${esito}"
+}
+controlla "Gestione attività: apre la finestra giusta" attivita
 controlla "gamemoderun avvia il gioco" bash -c '[[ "$(gamemoderun echo "due parole")" == "due parole" ]]'
 controlla "utente qemu" getent passwd qemu
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release

@@ -4,7 +4,7 @@ Desktop Linux ispirato a macOS, in blu notte e oro, pensato in primis per giocar
 
 ![Il desktop di NeferOS Notte: gestore file, terminale con il logo, barra in alto e dock sullo sfondo Dune](docs/desktop.jpg)
 
-È basato su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamenti arrivano da lì, NeferOS aggiunge il resto.
+È basato su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamenti arrivano da lì. NeferOS aggiunge il resto accanto, senza togliere o cambiare le app di Bazzite.
 
 > **Versione 0.3, sperimentale.** Funziona in una macchina virtuale, non è ancora stata provata su un PC vero e le immagini non sono firmate. Usala solo in una macchina virtuale o su un disco che puoi cancellare.
 
@@ -13,6 +13,7 @@ Desktop Linux ispirato a macOS, in blu notte e oro, pensato in primis per giocar
 - **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, **Notte** e **Giorno**, che possono alternarsi da soli. Pulsanti delle finestre, sfondi e icone di sistema originali. Le app GTK hanno gli stessi colori.
 - **Gaming Center:** installa e avvia negozi, launcher, Proton, strumenti, emulatori, cloud gaming e assistenti AI, da una finestra sola.
 - **Gaming:** Steam, driver e kernel di Bazzite, senza modifiche al kernel.
+- **Gestione attività:** si apre con `Ctrl + Maiusc + Esc`, come in Windows, anche sopra un gioco a tutto schermo.
 - **Ryzen X3D con due blocchi di core:** i giochi usano da soli i core con la 3D V-Cache.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non le accendi: basta aprire il Gestore macchine virtuali e rispondere di sì.
 
@@ -51,7 +52,6 @@ Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/REA
 
 - Una ISO installabile
 - La prova su un PC vero, con schede Nvidia e AMD
-- La prova delle app Flatpak con i nuovi colori
 - Logo di avvio e benvenuto al posto di quelli di Bazzite
 - Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur
 - La configurazione per dare una GPU intera a una macchina virtuale

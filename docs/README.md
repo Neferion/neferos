@@ -126,7 +126,7 @@ Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una ve
 |---|---|
 | **Negozi e launcher** | Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic, itch, i launcher di Final Fantasy XIV, Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
 | **Proton** | GE-Proton da installare, aggiornare ed eliminare, e una riga di opzioni di avvio per Steam già pronta da copiare |
-| **Strumenti** | Discord, registrazione e dirette, contatore degli FPS, scheda video, mouse, volanti e luci |
+| **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, mouse, volanti e luci |
 | **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
 | **Ottimizzazioni** | Quelle già attive, controllate sul momento, e quelle da accendere: profilo di energia, DLSS o FSR, V-Cache, scheduler, anti-cheat |
 | **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna, Boosteroid e Shadow PC. Per giocare da un altro PC o da una console di casa: Moonlight, Steam Link, chiaki-ng e XStreaming |
@@ -155,8 +155,11 @@ Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già bu
 - **Aggiornamenti che aspettano.** Quelli automatici partono solo se non stai giocando. Se apri un gioco si fermano, e riprendono dopo da dove erano arrivati. Se giochi sempre, dopo una settimana partono lo stesso, in secondo piano. Per farli subito: *Aggiornamento del sistema* nel menu, oppure `ujust update`.
 - **I consigli di ProtonDB funzionano.** Molti suggeriscono `gamemoderun %command%`: Bazzite non ha GameMode, e lì il gioco non partirebbe. Qui parte.
 - **I tasti da Ctrl+F1 a Ctrl+F12 arrivano al gioco.** In World of Warcraft cambiano forma e posizione, ma KDE ne teneva una parte per sé. Le stesse funzioni restano sul tasto Windows: `Meta+F9` mostra le finestre aperte, `Meta+D` il desktop.
+- **Gestione attività con `Ctrl + Maiusc + Esc`.** Come in Windows, e funziona anche sopra un gioco a tutto schermo. Apre Mission Center, se l'hai installato dal Gaming Center: per ogni programma mostra processore, memoria, disco e scheda video, e chiude quelli bloccati. Se non c'è, apre il Monitor di sistema di KDE, che resta comunque al suo posto con la sua scorciatoia, `Meta + Esc`.
 - **Meno servizi accesi.** Le macchine virtuali restano spente finché non le accendi.
 - **Accesso leggero.** I nuovi utenti non trovano Steam e il Portale di Bazzite già aperti.
+
+**Se un gioco si blocca:** premi `Meta + Ctrl + Esc`, dove Meta è il tasto Windows, e fai clic sul gioco. Si chiude subito.
 
 **V-Cache: controllare che funzioni.** Con un gioco di Steam aperto:
 
@@ -187,6 +190,7 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 - [ ] Pulsanti delle finestre a sinistra: chiudi, riduci, ingrandisci
 - [ ] Un nuovo utente trova barra e dock già pronti
 - [ ] Gaming Center: installa, avvia e disinstalla un programma
+- [ ] `Ctrl + Maiusc + Esc` apre la gestione attività, anche sopra un gioco a tutto schermo
 - [ ] Il testo è nitido e senza bordi colorati
 - [ ] Sospensione e ripresa
 - [ ] Con un gioco aperto, `systemctl status uupd.service` non mostra un aggiornamento in corso
@@ -204,7 +208,7 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 - **In VMware lo schermo diventa nero dopo aver bloccato Windows o dopo una richiesta UAC:** usa *Suspend* e poi *Resume*.
 - **In VMware la memoria cresce senza fermarsi:** spegni la macchina e disattiva *Accelerate 3D graphics*.
 - **Il menu globale non compare in alcune app:** funziona con le app KDE e Qt, mentre molte app GTK ed Electron non lo supportano.
-- **App Flatpak con aspetto diverso:** quelle GTK dovrebbero prendere i colori di NeferOS, ma non sono ancora state provate. Quelle KDE prendono i colori e non la forma dei pulsanti.
+- **App Flatpak con aspetto diverso:** quelle fatte con le librerie recenti di GNOME prendono colori e pulsanti di NeferOS, come si è visto con Mission Center. Quelle KDE prendono i colori e non la forma dei pulsanti.
 
 Con il driver Nvidia 620, presente nell'immagine `neferos-nvidia` a dicembre 2026:
 
@@ -216,7 +220,7 @@ Se questi difetti danno fastidio, `neferos-nvidia-legacy` ha il driver 580, che 
 
 ## Come viene costruita
 
-GitHub Actions costruisce le tre immagini a ogni modifica e due volte a settimana, per seguire gli aggiornamenti di Bazzite. La build si ferma se cambia il kernel, se manca un pezzo del tema o se un carattere non è quello previsto.
+GitHub Actions costruisce le tre immagini a ogni modifica e due volte a settimana, per seguire gli aggiornamenti di Bazzite. La build si ferma se cambia il kernel, se un'app di Bazzite viene tolta o cambiata, se manca un pezzo del tema o se un carattere non è quello previsto.
 
 Le immagini passano da due canali:
 
@@ -233,6 +237,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `build_files/` | Script eseguiti durante la build |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
+| `build_files/native.py` | Controlla che le app di Bazzite restino com'erano, ed elenca le poche eccezioni |
 | `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
 | `sfondi/` | Codice che disegna gli sfondi |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |

@@ -1,0 +1,35 @@
+#!/usr/bin/bash
+# Gestione attività, con Ctrl+Maiusc+Esc come in Windows. Apre Mission Center, che si installa
+# dal Gaming Center; se non c'è, o non parte, apre il Monitor di sistema di KDE alla pagina delle
+# applicazioni. Il Monitor di sistema resta com'è, con la sua voce e la sua scorciatoia (Meta+Esc).
+app=io.missioncenter.MissionCenter
+
+for impianto in "${XDG_DATA_HOME:-${HOME}/.local/share}/flatpak" /var/lib/flatpak; do
+    [[ -e "${impianto}/app/${app}/current" ]] || continue
+    # La prima volta si apre sulle applicazioni, con le finestre dello stesso programma sommate come
+    # fa Windows. Di suo comincerebbe da un avviso in inglese che propone di allargare i permessi del
+    # sistema. Chi ha già le sue preferenze le ritrova.
+    preferenze="${HOME}/.var/app/${app}/config/glib-2.0/settings/keyfile"
+    if [[ ! -e "${preferenze}" ]]; then
+        mkdir -p "${preferenze%/*}"
+        cat >"${preferenze}" <<'FINE'
+[io/missioncenter/MissionCenter]
+first-time-running=false
+window-width=1100
+window-height=720
+window-selected-page='apps-page'
+apps-page-merged-process-stats=true
+apps-page-remember-sorting=true
+FINE
+    fi
+    flatpak run "${app}" &
+    # Su un PC in affanno può rompersi appena aperta, quindi si resta a guardare per un po'. Poi si
+    # esce: se no fra le applicazioni comparirebbe anche questo programma, con gli stessi consumi.
+    timeout 20 tail -s 0.5 --pid=$! -f /dev/null || exit 0
+    wait $!
+    case $? in
+        0 | 130 | 137 | 143) exit ;; # l'ha chiusa la persona, o la fine della sessione
+    esac
+    break
+done
+exec plasma-systemmonitor --page-id applications.page

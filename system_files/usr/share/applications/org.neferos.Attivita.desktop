@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+Name[it]=Gestione attività
+GenericName=Running apps and system load
+GenericName[it]=Programmi aperti e carico del PC
+Comment=See what is using the PC and close what is stuck
+Comment[it]=Guarda cosa sta usando il PC e chiudi quello che si è bloccato
+Exec=/usr/libexec/neferos-attivita
+Icon=org.neferos.Attivita
+Categories=System;Monitor;
+Keywords=task manager;process;cpu;gpu;ram;memory;vram;kill;end task;frozen;stuck;
+Keywords[it]=task manager;processi;cpu;gpu;ram;memoria;vram;termina;chiudi;bloccato;prestazioni;
+StartupNotify=true
+SingleMainWindow=true
+X-KDE-Shortcuts=Ctrl+Shift+Esc

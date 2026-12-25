@@ -13,6 +13,8 @@ impronta_kernel() {
 
 inizio=$(date +%s)
 prima=$(impronta_kernel)
+# Stessa regola per le app di Bazzite: si aggiunge accanto, non si toglie e non si cambia
+python3 -I /ctx/native.py prima
 
 for passo in 10-virtualizzazione 20-aspetto 30-sistema 90-verifica; do
     echo "::group::${passo}"
@@ -26,6 +28,7 @@ if [[ "${prima}" != "${dopo}" ]]; then
     exit 1
 fi
 echo "Kernel e moduli identici a quelli di Bazzite."
+python3 -I /ctx/native.py dopo
 
 # Avanzi di dnf: servono solo durante la build.
 rm -rf /run/dnf /run/selinux-policy /var/lib/dnf/repos /var/lib/rpm-state

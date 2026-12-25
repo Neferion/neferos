@@ -3,7 +3,7 @@
 set -euo pipefail
 
 chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,gamemoderun} \
-    /usr/libexec/neferos-{vcache,info,saluto,virt,macchine,aggiorna-utente,aggiorna-ora}
+    /usr/libexec/neferos-{vcache,info,saluto,virt,macchine,attivita,aggiorna-utente,aggiorna-ora}
 systemctl enable neferos-vcache.service
 
 # Gaming Center: si compila adesso, perche' nel sistema acceso /usr non si puo' scrivere. Python di

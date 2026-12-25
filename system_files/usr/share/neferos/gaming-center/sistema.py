@@ -815,7 +815,7 @@ def avvia(voce, gettone=None):
     elif voce.tipo == "pacchetto":
         _apri(voce.rif.split("|")[2], None, gettone)
     else:
-        _apri(voce.rif, None, gettone)
+        _apri(voce.avvio or voce.rif, None, gettone)
 
 
 def icona_da_flathub(app):

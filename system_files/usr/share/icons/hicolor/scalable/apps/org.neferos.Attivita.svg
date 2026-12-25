@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Gestione attività</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#62e3d0"/><stop offset=".5" stop-color="#1f9a98"/><stop offset="1" stop-color="#0c4a54"/></linearGradient>
+    <linearGradient id="oro" x1="32" y1="13" x2="32" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe7b0"/><stop offset="1" stop-color="#e09a35"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".22"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <g fill="#04222c" opacity=".42"><rect x="13" y="17.4" width="38" height="7.6" rx="3.8"/><rect x="13" y="29.2" width="38" height="7.6" rx="3.8"/><rect x="13" y="41" width="38" height="7.6" rx="3.8"/></g>
+  <rect x="13" y="17.4" width="28" height="7.6" rx="3.8" fill="url(#oro)"/>
+  <rect x="13" y="29.2" width="21" height="7.6" rx="3.8" fill="#fff"/>
+  <rect x="13" y="41" width="12" height="7.6" rx="3.8" fill="#fff" opacity=".82"/>
+  <path d="M41 11.6L50.6 21.2L41 30.8L31.4 21.2Z" fill="#0b3a44"/>
+  <path d="M41 14.4L47.8 21.2L41 28L34.2 21.2Z" fill="url(#oro)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+</svg>

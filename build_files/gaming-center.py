@@ -36,6 +36,8 @@ def controlla_catalogo():
             problemi.append(f"{voce.id}: in rif servono due parti, vedi l'inizio del catalogo")
         if voce.tipo == "sistema" and not Path(f"/usr/share/applications/{voce.rif}.desktop").exists():
             problemi.append(f"{voce.id}: {voce.rif}.desktop non è nell'immagine")
+        if voce.avvio and not Path(f"/usr/share/applications/{voce.avvio}.desktop").exists():
+            problemi.append(f"{voce.id}: {voce.avvio}.desktop non è nell'immagine")
         if voce.remoto != "flathub" and voce.remoto not in catalogo.DEPOSITI:
             problemi.append(f"{voce.id}: deposito sconosciuto {voce.remoto}")
         if voce.icona.startswith("gc-"):
