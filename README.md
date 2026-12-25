@@ -31,7 +31,9 @@ Il desktop di queste immagini è KDE Plasma. C'è anche una versione con **GNOME
 
 ## Come provarla
 
-Una ISO non c'è ancora. Si installa [Bazzite](https://bazzite.gg) in versione KDE e poi si passa a NeferOS:
+Ci sono le ISO, per KDE e per GNOME: si parte da una chiavetta, si guarda e si installa. Qui c'è [quale scegliere e come fare](docs/iso.md).
+
+Chi ha già [Bazzite](https://bazzite.gg) in versione KDE può passare a NeferOS senza reinstallare:
 
 ```bash
 sudo bootc switch ghcr.io/neferion/neferos:latest
@@ -52,7 +54,6 @@ Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/REA
 
 ## Cosa manca
 
-- Una ISO installabile
 - La prova su un PC vero, con schede Nvidia e AMD
 - Logo di avvio e benvenuto al posto di quelli di Bazzite
 - Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur

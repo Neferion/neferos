@@ -57,7 +57,9 @@ class PC:
             "-qmp", f"unix:{spina},server=on,wait=off", "-serial", f"file:{CARTELLA}/seriale.txt",
         ]
         if iso:
-            comando += ["-drive", f"if=none,id=c,media=cdrom,readonly=on,file={iso}", "-device", "ide-cd,drive=c,bootindex=2"]
+            # Quelle Nvidia servono a un PC vero: partono da una chiavetta. Le altre dal lettore, come in una macchina virtuale
+            comando += ["-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
+                        "-device", ("usb-storage,removable=on" if "nvidia" in iso.name else "ide-cd") + ",drive=c,bootindex=2"]
         self.qemu = subprocess.Popen(comando)
         for _ in range(100):
             time.sleep(0.2)
@@ -245,9 +247,13 @@ def installa(pc):
     time.sleep(15)
     pc.schermo("installa")
     inizio = time.time()
-    pc.aspetta("Installazione riuscita|riavvia il sistema|schermata blu", 2400)
+    # Finisce solo quando si chiude la finestra che spiega la schermata blu
+    pc.aspetta("schermata blu|Installazione riuscita", 2400)
     dice(f"Installata in {(time.time() - inizio) / 60:.0f} minuti")
-    time.sleep(5)
+    if pc.cerca("schermata blu"):
+        pc.schermo("avviso-schermata-blu")
+        pc.premi(r"Ho capito|\bOk\b", 30, ultima=True)
+    pc.aspetta("Installazione riuscita", 300)
     pc.schermo("installata")
     pc.spegni()
 
@@ -292,7 +298,7 @@ def controlla_disco(pc):
     dice("Guardo dentro il disco")
     script = r"""
 set -eu
-modprobe nbd max_part=8; qemu-nbd -r -c /dev/nbd0 "$1"; trap 'umount -R /tmp/dentro 2>/dev/null; qemu-nbd -d /dev/nbd0 >/dev/null' EXIT
+modprobe nbd max_part=8; qemu-nbd -r -c /dev/nbd0 "$1"; trap 'cd /; umount -R /tmp/dentro 2>/dev/null; qemu-nbd -d /dev/nbd0 >/dev/null; while pgrep -x qemu-nbd >/dev/null; do sleep 0.3; done' EXIT
 udevadm settle; sleep 2; mkdir -p /tmp/dentro
 lsblk -o NAME,FSTYPE,LABEL,SIZE /dev/nbd0
 radice=$(lsblk -rno PATH,FSTYPE /dev/nbd0 | awk '$2 == "btrfs" {print $1}' | tail -1)

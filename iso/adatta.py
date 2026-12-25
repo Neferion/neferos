@@ -33,6 +33,10 @@ def cambia(nome, *coppie):
         subprocess.run(["bash", "-n", file], check=True)
 
 
+# Le finestre degli script dell'installatore: titolo, icona e posto nel dock sono quelli di NeferOS
+FINESTRA = """run0 --user=liveuser bash -c 'exec -a liveinst yad --title=NeferOS --window-icon=neferos-installa --center "$@"' _"""
+
+
 def pezzo(inizio, fine):
     """Dalla riga che comincia con inizio a quella che è uguale a fine, comprese."""
     return re.compile(rf"^{re.escape(inizio)}.*?^{re.escape(fine)}\n", re.M | re.S)
@@ -53,15 +57,18 @@ sed -i -E 's/^(NAME|PRETTY_NAME)=.*/\\1="NeferOS"/' /usr/lib/os-release
 grep -q '^NAME="NeferOS"$' /usr/lib/os-release
 """,
     ),
+    ("run0 --user=liveuser yad \\\n    --timeout=0 \\\n    --text-info", FINESTRA.replace("$", "\\$") + " \\\n    --timeout=0 \\\n    --text-info"),
     (
         '--text="An error occurred during installation. Please report this issue to the developers."',
         '--text="L\'installazione si è fermata per un errore. Questo è il suo diario: salvalo o fotografa le ultime righe."',
     ),
+    ("run0 --user=liveuser yad --timeout=0 --on-top --button=Ok:0 ",
+     FINESTRA.replace("$", "\\$") + " --borders=20 --timeout=0 --on-top --buttons-layout=center --button='Ho capito:0' "),
     (
         '<b>Secure Boot Key added:</b>\\nPlease check the documentation to finish enrolling the key\\n\\$SECUREBOOT_DOC_URL',
         "<b>Al riavvio può comparire una schermata blu: è normale.</b>\\nScegli Enroll MOK, Continue, Yes. La password è"
         " <b>universalblue</b>, poi Reboot.\\nServe a far partire NeferOS con Secure Boot acceso. I passi, in inglese:"
-        "\\n\\$SECUREBOOT_DOC_URL",
+        "\\n\\$SECUREBOOT_DOC_URL\\n",
     ),
     # Il riquadro con i dati del PC sulla scrivania e lo sfondo di Bazzite
     (pezzo("# Install conky to display", "fi"), ""),
@@ -109,6 +116,7 @@ cambia(
 )
 cambia(
     "system_files/shared/usr/share/anaconda/pre-scripts/detect-bitlocker.ks",
+    ("run0 --user=liveuser yad ", FINESTRA + " "),
     (
         pezzo('<span size="x-large">Windows Bitlocker', "Do you wish to continue?"),
         """<span size="x-large">C'è un disco di Windows protetto con BitLocker</span>

@@ -44,7 +44,9 @@ Impostazioni per VMware Workstation Pro, versione 26H2 o successiva:
 scsi0.virtualDev = "pvscsi"
 ```
 
-**Installare e passare a NeferOS:**
+**Installare NeferOS.** La strada più corta è la [ISO](iso.md#in-una-macchina-virtuale) `neferos`: si installa ed è già NeferOS, con il suo aspetto.
+
+**Oppure passare da Bazzite:**
 
 1. Installa Bazzite: desktop, GPU AMD/Intel, KDE, senza Steam Gaming Mode.
 2. Se al riavvio appare una schermata blu, scegli **Enroll MOK → Continue → Yes**. La password è `universalblue`.
@@ -65,6 +67,8 @@ In una macchina virtuale non si possono valutare driver Nvidia, prestazioni nei 
 ## Prova su un PC
 
 **Prima di toccare il disco:** fai una copia dei dati. Se Windows usa BitLocker, salva anche la chiave di ripristino, perché cambiare Secure Boot o l'ordine di avvio può farla chiedere. Per saperlo, in un terminale di Windows avviato come amministratore: `manage-bde -status`.
+
+La strada più corta è la [ISO](iso.md). Per arrivarci invece da Bazzite:
 
 1. Installa Bazzite su un disco separato, nella versione KDE adatta alla scheda video.
 2. Per usare Secure Boot, registra la chiave di Bazzite **prima** di attivarlo nel BIOS, altrimenti il sistema non parte:
