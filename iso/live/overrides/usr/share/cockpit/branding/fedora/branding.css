@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* Lo stesso file della ISO di Bazzite, con il logo e i colori di NeferOS */
+#badge {
+    inline-size: 225px;
+    block-size: 80px;
+    background-image: url("logo.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+}
+
+.anaconda {
+    /* Brand palette */
+    --brand-default-light: #35468f;
+    --brand-default: #131a40;
+    --brand-default-dark: #0c1130;
+
+    .logo {
+        background-image: url("logo.png");
+        filter: unset;
+    }
+
+    /* Hide the whole section with "Enable root account". Might be not as reliable as it seems to be.
+     * TODO: Remove once a proper option to hide root account section is implemented in Anaconda WebUI.
+     * https://bugzilla.redhat.com/show_bug.cgi?id=2464088
+     */
+    .pf-v6-c-form__section:has(#anaconda-screen-accounts-root-account-enable-root-account) {
+        display: none;
+    }
+}

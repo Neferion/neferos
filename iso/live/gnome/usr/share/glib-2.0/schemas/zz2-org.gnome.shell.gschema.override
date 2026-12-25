@@ -1,0 +1,3 @@
+# Dalla chiavetta il dock ha l'installatore per primo (GNOME gli cambia nome: anaconda.desktop) e quello che serve
+[org.gnome.shell]
+favorite-apps=['anaconda.desktop', 'org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.Settings.desktop']

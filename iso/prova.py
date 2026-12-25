@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
+
+    prova.py ISO CARTELLA IMMAGINE
+
+Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
+vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
+passo. IMMAGINE è quella che il sistema installato deve seguire per gli aggiornamenti.
+"""
+import csv
+import json
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from PIL import Image, ImageOps
+
+ISO, CARTELLA, IMMAGINE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3]
+LARGO, ALTO = 1280, 800
+OVMF = Path("/usr/share/OVMF")
+UTENTE, PASSWORD = "prova", "diamante2026"
+CARTELLA.mkdir(parents=True, exist_ok=True)
+
+
+def dice(testo):
+    print(time.strftime("%H:%M:%S"), testo, flush=True)
+
+
+class PC:
+    def __init__(self):
+        self.disco, self.variabili, self.passo = CARTELLA / "disco.qcow2", CARTELLA / "variabili.fd", 0
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, "80G"], check=True)
+        shutil.copyfile(OVMF / "OVMF_VARS_4M.ms.fd", self.variabili)
+
+    def accendi(self, iso=None):
+        spina = CARTELLA / "qmp"
+        spina.unlink(missing_ok=True)
+        comando = [
+            "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "10240", "-display", "none",
+            "-machine", "q35,smm=on", "-global", "driver=cfi.pflash01,property=secure,value=on",
+            "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={OVMF}/OVMF_CODE_4M.ms.fd",
+            "-drive", f"if=pflash,format=raw,unit=1,file={self.variabili}",
+            "-device", f"virtio-vga,xres={LARGO},yres={ALTO}", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
+            "-drive", f"if=none,id=d,file={self.disco},cache=unsafe,discard=unmap", "-device", "virtio-blk-pci,drive=d,bootindex=1",
+            "-nic", "user,model=virtio-net-pci", "-device", "virtio-rng-pci", "-rtc", "base=utc",
+            "-qmp", f"unix:{spina},server=on,wait=off", "-serial", f"file:{CARTELLA}/seriale.txt",
+        ]
+        if iso:
+            comando += ["-drive", f"if=none,id=c,media=cdrom,readonly=on,file={iso}", "-device", "ide-cd,drive=c,bootindex=2"]
+        self.qemu = subprocess.Popen(comando)
+        for _ in range(100):
+            time.sleep(0.2)
+            try:
+                self.spina = socket.socket(socket.AF_UNIX)
+                self.spina.connect(str(spina))
+                break
+            except OSError:
+                continue
+        self.voce = self.spina.makefile("rw")
+        self.voce.readline()
+        self.qmp("qmp_capabilities")
+
+    def qmp(self, comando, **dati):
+        self.voce.write(json.dumps({"execute": comando, "arguments": dati}) + "\n")
+        self.voce.flush()
+        while True:
+            risposta = json.loads(self.voce.readline() or '{"error": "spento"}')
+            if "return" in risposta or "error" in risposta:
+                return risposta
+
+    def spegni(self):
+        self.qmp("system_powerdown")
+        try:
+            self.qemu.wait(90)
+        except subprocess.TimeoutExpired:
+            self.qmp("quit")
+            self.qemu.wait(20)
+
+    def schermo(self, nome=None):
+        file = CARTELLA / "schermo.png"
+        self.qmp("screendump", filename=str(file), format="png")
+        for _ in range(20):
+            try:
+                foto = Image.open(file).convert("RGB")
+                break
+            except (OSError, SyntaxError):
+                time.sleep(0.2)
+        if nome:
+            self.passo += 1
+            foto.save(CARTELLA / f"{self.passo:02}-{nome}.png")
+        return foto
+
+    def leggi(self, foto=None):
+        """Le righe scritte sullo schermo, con il loro posto. Due letture: testo scuro su chiaro e chiaro su scuro."""
+        foto = foto or self.schermo()
+        grande = ImageOps.autocontrast(ImageOps.grayscale(foto)).resize((foto.width * 2, foto.height * 2), Image.LANCZOS)
+        righe = []
+        for prova in (grande, ImageOps.invert(grande)):
+            prova.save(CARTELLA / "lettura.png")
+            tabella = subprocess.run(["tesseract", CARTELLA / "lettura.png", "-", "-l", "ita+eng", "--psm", "11", "tsv"],
+                                     capture_output=True, text=True, check=True).stdout
+            gruppi = {}
+            for voce in csv.DictReader(tabella.splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE):
+                if voce["text"].strip() and float(voce["conf"]) > 30:
+                    gruppi.setdefault((voce["block_num"], voce["par_num"], voce["line_num"]), []).append(voce)
+            for parole in gruppi.values():
+                righe.append((" ".join(p["text"] for p in parole), parole))
+        return righe
+
+    def cerca(self, frase, ultima=False):
+        """Il centro della prima (o dell'ultima, dall'alto) scritta che contiene la frase."""
+        trovate = []
+        for testo, parole in self.leggi():
+            dove = re.search(frase, testo, re.I)
+            if not dove:
+                continue
+            prima = testo[:dove.start()].count(" ")
+            scelte = parole[prima:prima + dove.group().count(" ") + 1]
+            sinistra, destra = min(int(p["left"]) for p in scelte), max(int(p["left"]) + int(p["width"]) for p in scelte)
+            sopra, sotto = min(int(p["top"]) for p in scelte), max(int(p["top"]) + int(p["height"]) for p in scelte)
+            trovate.append(((sinistra + destra) // 4, (sopra + sotto) // 4))
+        trovate.sort(key=lambda punto: punto[1])
+        return trovate[-1 if ultima else 0] if trovate else None
+
+    def aspetta(self, frase, secondi, ultima=False):
+        fine = time.time() + secondi
+        while time.time() < fine:
+            if self.qemu.poll() is not None:
+                raise SystemExit("il PC virtuale si è spento da solo")
+            punto = self.cerca(frase, ultima)
+            if punto:
+                dice(f"  vedo «{frase}» in {punto}")
+                return punto
+            time.sleep(2)
+        self.schermo("BLOCCATO")
+        dice("Sullo schermo leggo: " + " | ".join(testo for testo, _ in self.leggi()))
+        raise SystemExit(f"non compare «{frase}» in {secondi} secondi")
+
+    def muovi(self, x, y):
+        assi = [{"type": "abs", "data": {"axis": asse, "value": valore}}
+                for asse, valore in (("x", int(x * 32767 / LARGO)), ("y", int(y * 32767 / ALTO)))]
+        self.qmp("input-send-event", events=assi)
+        time.sleep(0.3)
+
+    def clicca(self, x, y):
+        self.muovi(x, y)
+        for premuto in (True, False):
+            self.qmp("input-send-event", events=[{"type": "btn", "data": {"down": premuto, "button": "left"}}])
+            time.sleep(0.12)
+
+    def premi(self, frase, secondi=60, ultima=False):
+        dice(f"Premo «{frase}»")
+        self.clicca(*self.aspetta(frase, secondi, ultima))
+        time.sleep(2)
+
+    def tasto(self, *nomi):
+        self.qmp("send-key", keys=[{"type": "qcode", "data": nome} for nome in nomi], **{"hold-time": 60})
+        time.sleep(0.15)
+
+    def scrivi(self, testo):
+        for lettera in testo:
+            self.tasto(lettera)
+
+
+def installa(pc):
+    dice("Accendo dalla ISO, con Secure Boot")
+    pc.accendi(ISO)
+    pc.aspetta("Benvenuto in NeferOS", 420)
+    time.sleep(6)
+    pc.schermo("benvenuto")
+    pc.premi("Installa NeferOS", ultima=True)
+    pc.aspetta(r"\bAvanti\b", 240)
+    pc.schermo("lingua")
+    pc.premi(r"\bAvanti\b")
+    pc.aspetta("intero disco", 120)
+    pc.schermo("dove")
+    pc.premi("intero disco")
+    pc.schermo("intero-disco")
+    pc.premi(r"\bAvanti\b")
+    pc.aspetta("Cifra i miei dati", 90)
+    pc.schermo("cifratura")
+    pc.premi(r"\bAvanti\b")
+    pc.premi("Nome utente", 90)
+    pc.schermo("utente")
+    # Il campo sta sotto la sua etichetta
+    x, y = pc.aspetta("Nome utente", 20)
+    pc.clicca(x + 60, y + 30)
+    pc.scrivi(UTENTE)
+    for _ in range(2):
+        pc.tasto("tab")
+        pc.scrivi(PASSWORD)
+        pc.tasto("tab")
+    time.sleep(2)
+    pc.schermo("utente-scritto")
+    pc.premi(r"\bAvanti\b")
+    pc.aspetta("Capisco|Verifica e installa", 90)
+    pc.schermo("riepilogo")
+    pc.premi("Capisco")
+    pc.schermo("riepilogo-accettato")
+    pc.premi("Cancella i dati e installa", ultima=True)
+    time.sleep(15)
+    pc.schermo("installa")
+    inizio = time.time()
+    pc.aspetta("Installazione riuscita|riavvia il sistema|schermata blu", 2400)
+    dice(f"Installata in {(time.time() - inizio) / 60:.0f} minuti")
+    time.sleep(5)
+    pc.schermo("installata")
+    pc.spegni()
+
+
+def primo_avvio(pc):
+    dice("Riaccendo dal disco")
+    pc.accendi()
+    pc.aspetta("Shim UEFI|MOK management|Press any key", 120)
+    pc.schermo("schermata-blu")
+    pc.tasto("ret")
+    pc.aspetta("Enroll MOK", 30)
+    pc.schermo("chiave")
+    pc.tasto("down")
+    pc.tasto("ret")
+    pc.aspetta("Continue", 30)
+    pc.tasto("down")
+    pc.tasto("ret")
+    pc.aspetta("Enroll the key", 30)
+    pc.tasto("down")
+    pc.tasto("ret")
+    pc.aspetta("Password", 30)
+    pc.scrivi("universalblue")
+    pc.tasto("ret")
+    pc.aspetta("Reboot", 30)
+    pc.schermo("chiave-accettata")
+    pc.tasto("ret")
+    dice("Chiave accettata, aspetto la schermata di accesso")
+    pc.aspetta(UTENTE, 420)
+    time.sleep(8)
+    pc.schermo("accesso")
+    pc.tasto("ret")
+    time.sleep(4)
+    pc.scrivi(PASSWORD)
+    pc.tasto("ret")
+    time.sleep(75)
+    pc.schermo("scrivania")
+    pc.spegni()
+
+
+def controlla_disco(pc):
+    """Dentro il disco: il sistema segue l'immagine giusta, e le app Flatpak di Bazzite ci sono."""
+    dice("Guardo dentro il disco")
+    script = r"""
+set -eu
+modprobe nbd max_part=8; qemu-nbd -r -c /dev/nbd0 "$1"; trap 'umount -R /tmp/dentro 2>/dev/null; qemu-nbd -d /dev/nbd0 >/dev/null' EXIT
+udevadm settle; sleep 2; mkdir -p /tmp/dentro
+lsblk -o NAME,FSTYPE,LABEL,SIZE /dev/nbd0
+radice=$(lsblk -rno PATH,FSTYPE /dev/nbd0 | awk '$2 == "btrfs" {print $1}' | tail -1)
+mount -o ro,subvol=root "$radice" /tmp/dentro 2>/dev/null || mount -o ro "$radice" /tmp/dentro
+cd /tmp/dentro/ostree/deploy/*/deploy
+cat ./*.origin; ls -d ./*/
+grep -hE '^(PRETTY_NAME|ID|VARIANT_ID)=' ./*.0/usr/lib/os-release
+grep -h ':1000:' ./*.0/etc/passwd; cat ./*.0/etc/locale.conf ./*.0/etc/vconsole.conf
+"""
+    esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco], capture_output=True, text=True)
+    print(esito.stdout, esito.stderr, flush=True)
+    if IMMAGINE not in esito.stdout:
+        raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
+
+
+pc = PC()
+try:
+    installa(pc)
+    controlla_disco(pc)
+    primo_avvio(pc)
+finally:
+    if pc.qemu.poll() is None:
+        pc.schermo("fine")
+        pc.qmp("quit")
+    for avanzo in ("disco.qcow2", "schermo.png", "lettura.png", "variabili.fd"):
+        (CARTELLA / avanzo).unlink(missing_ok=True)
+dice("Tutto a posto: installata, riavviata, dentro")

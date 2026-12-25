@@ -1,0 +1,12 @@
+# La ISO parte da una NeferOS vera, che si vede e si usa dalla chiavetta, e porta con sé l'immagine da installare.
+# Lo fa l'installatore di Bazzite: lo scarica e lo adatta il workflow iso.yml (adatta.py).
+ARG DAL_VIVO
+ARG DA_INSTALLARE
+ARG FLATPAK
+
+FROM ${DAL_VIVO}
+ARG DAL_VIVO
+ARG DA_INSTALLARE
+ARG FLATPAK
+RUN --mount=type=bind,source=./installer,target=/src \
+    BASE_IMAGE="${DAL_VIVO}" INSTALL_IMAGE_PAYLOAD="${DA_INSTALLARE}" FLATPAK_DIR_SHORTNAME="${FLATPAK}" /src/build.sh
