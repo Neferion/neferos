@@ -16,7 +16,7 @@ install -D -m 0644 /ctx/system_files/usr/lib/systemd/system-preset/20-neferos.pr
 # Solo i pezzi che servono a QEMU/KVM. Il pacchetto "libvirt" aggiungerebbe anche Xen, LXC,
 # VirtualBox, iSCSI, Gluster e Ceph, ognuno con i propri servizi.
 # swtpm serve per il TPM virtuale richiesto da Windows 11.
-dnf5 install -y --setopt=install_weak_deps=False \
+bash /ctx/riprova.sh dnf5 install -y --setopt=install_weak_deps=False \
     qemu-kvm \
     libvirt-client \
     libvirt-daemon-common \

@@ -11,14 +11,14 @@ CURSORI_COMMIT=e190baf618ed95ee217d2fd45589bd309b37672b
 scarica() {
     local nome="$1" commit="$2" dir="/tmp/$1"
     git init -q "${dir}"
-    git -C "${dir}" fetch -q --depth 1 "https://github.com/vinceliuice/${nome}.git" "${commit}"
+    bash /ctx/riprova.sh git -C "${dir}" fetch -q --depth 1 "https://github.com/vinceliuice/${nome}.git" "${commit}"
     git -C "${dir}" checkout -q FETCH_HEAD
 }
 
 # Kvantum disegna pulsanti, menu e finestre delle app Qt.
 # Inter e' il carattere dell'interfaccia, JetBrains Mono quello del terminale (licenza OFL).
 # Del secondo si usa la versione NL, senza legature: nei comandi "--" deve restare "--".
-dnf5 install -y --setopt=install_weak_deps=False kvantum rsms-inter-fonts jetbrains-mono-nl-fonts
+bash /ctx/riprova.sh dnf5 install -y --setopt=install_weak_deps=False kvantum rsms-inter-fonts jetbrains-mono-nl-fonts
 
 scarica WhiteSur-kde "${KDE_COMMIT}"
 scarica WhiteSur-icon-theme "${ICONE_COMMIT}"
