@@ -1,6 +1,9 @@
-"""Le due cose che il Gaming Center fa in modo diverso su GNOME: aprire i programmi e il terminale.
+"""Le tre cose che il Gaming Center fa in modo diverso su GNOME: aprire i programmi, il terminale e le icone nuove.
 
 Il resto è identico alla versione KDE. Lo carica neferos-gaming-center prima di aprire la finestra."""
+import contextlib
+import os
+
 import gi
 
 import finestra
@@ -40,7 +43,15 @@ def _terminale(_pagina, comando):
     sistema.subprocess.Popen(["ptyxis", "--new-window", "--", "bash", "-lc", comando], start_new_session=True)
 
 
+def _installa(compito, voce, di_partenza=sistema.installa):
+    di_partenza(compito, voce)
+    # GNOME cerca icone nuove solo se cambia la data di questa cartella: senza, nel dock ci sarebbe un ingranaggio
+    with contextlib.suppress(OSError):
+        os.utime(sistema.DATI / "icons/hicolor")
+
+
 # Se un giorno la versione KDE cambia questi nomi, la build si ferma qui invece di pubblicare pulsanti che non fanno niente
 assert callable(sistema._apri) and callable(finestra.Ottimizzazioni._terminale)
+sistema.installa = _installa
 sistema._apri = _apri
 finestra.Ottimizzazioni._terminale = _terminale

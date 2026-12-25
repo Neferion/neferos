@@ -134,7 +134,7 @@ allineati=true
 allinea || allineati=false
 controlla "allineamento degli utenti: prova" "${allineati}"
 
-# Il Gaming Center e' quello della versione KDE: qui si prova il modo di aprire i programmi, con uno finto
+# Il Gaming Center e' quello della versione KDE: qui si provano le parti che su GNOME cambiano, con un programma finto
 apre_i_programmi() {
     local casa esito=0
     casa=$(mktemp -d)
@@ -144,8 +144,13 @@ apre_i_programmi() {
     chmod 0755 "${casa}/finto"
     printf '[Desktop Entry]\nType=Application\nName=Finto\nExec=%s %%u\n' "${casa}/finto" >"${casa}/applications/finto.desktop"
     XDG_DATA_HOME="${casa}" HOME="${casa}" python3 -I -c "
-import sys, time; sys.path.insert(0, '/usr/share/neferos/gaming-center')
+import os, sys, time; sys.path.insert(0, '/usr/share/neferos/gaming-center')
 import gnome, sistema
+icone = sistema.DATI / 'icons/hicolor'
+icone.mkdir(parents=True)
+os.utime(icone, (0, 0))
+sistema.installa(None, type('Finta', (), {'tipo': 'nessuno'}))
+assert icone.stat().st_mtime, 'le icone nuove non si vedrebbero nel dock'
 sistema._apri('finto', 'steam://prova', 'gettone-1')
 try:
     sistema._apri('questo-non-esiste')
@@ -158,7 +163,7 @@ time.sleep(1)" || esito=1
     rm -r "${casa}"
     return "${esito}"
 }
-controlla "Gaming Center: apre i programmi" apre_i_programmi
+controlla "Gaming Center: apre i programmi e aggiorna le icone" apre_i_programmi
 
 controlla "Gestione attività: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Attivita.desktop
 controlla "Gestione attività: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.Attivita.svg
