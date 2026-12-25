@@ -2,6 +2,8 @@
 
 Avvii dalla chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi, la installi. L'installatore è quello di Bazzite, con NeferOS al posto di Bazzite.
 
+![La prima pagina dell'installatore, in blu notte e oro: lingua e tastiera sono già in italiano](installatore.jpg)
+
 - [Quale scegliere](#quale-scegliere)
 - [Scaricarla](#scaricarla)
 - [Preparare la chiavetta](#preparare-la-chiavetta)
@@ -51,7 +53,7 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 3. Nella finestra di benvenuto premi **Installa NeferOS**.
 4. **Benvenuto:** lingua e tastiera sono già in italiano.
 5. **Data e ora:** con la rete collegata il fuso orario giusto si trova da solo. Se no, si sceglie *Europe* e *Rome*.
-6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Seleziona la destinazione* e spunta **solo** quello che vuoi cancellare: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto.
+6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello che vuoi cancellare: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto.
 7. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione. È facoltativo, e se la dimentichi i dati sono persi.
 8. **Creare account:** nome utente e password.
 9. **Verifica e installa:** ricontrolla il disco, poi premi **Cancella i dati e installa**.

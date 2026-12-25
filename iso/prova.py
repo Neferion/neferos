@@ -248,7 +248,7 @@ def installa(pc):
     pc.aspetta("Destinazione", 60)
     # Con piu' dischi l'installatore non ne sceglie nessuno: bisogna indicare quello vuoto
     if pc.vero:
-        pc.premi("Seleziona la destinazione")
+        pc.premi("Cambia destinazione")
         pc.schermo("dischi")
         pc.premi("85,9 GB")
         pc.schermo("disco-scelto")
