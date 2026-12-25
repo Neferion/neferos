@@ -17,13 +17,18 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 ISO, CARTELLA, IMMAGINE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3]
 LARGO, ALTO = 1280, 800
 OVMF = Path("/usr/share/OVMF")
 UTENTE, PASSWORD = "prova", "diamante2026"
 CARTELLA.mkdir(parents=True, exist_ok=True)
+
+
+# Dove stanno i segni sulla tastiera italiana, che e' quella della chiavetta
+SEGNI = {" ": ("spc",), "-": ("slash",), "/": ("shift", "7"), ">": ("shift", "less"), "|": ("shift", "grave_accent"),
+         ".": ("dot",), ",": ("comma",), "_": ("shift", "slash"), "=": ("shift", "0"), ";": ("shift", "comma"), "*": ("shift", "bracket_right")}
 
 
 def dice(testo):
@@ -95,11 +100,14 @@ class PC:
         return foto
 
     def leggi(self, foto=None):
-        """Le righe scritte sullo schermo, con il loro posto. Due letture: testo scuro su chiaro e chiaro su scuro."""
+        """Le righe scritte sullo schermo, con il loro posto. Due letture: com'e', e guardando solo quanto ogni punto si
+        stacca da quello che ha intorno, che ritrova anche il testo scuro di un pulsante chiaro in una pagina scura."""
         foto = foto or self.schermo()
-        grande = ImageOps.autocontrast(ImageOps.grayscale(foto)).resize((foto.width * 2, foto.height * 2), Image.LANCZOS)
+        grigia, doppia = ImageOps.grayscale(foto), (foto.width * 2, foto.height * 2)
+        grande = grigia.resize(doppia, Image.LANCZOS)
+        stacco = ImageChops.difference(grande, grigia.filter(ImageFilter.MedianFilter(15)).resize(doppia, Image.BILINEAR))
         righe = []
-        for prova in (grande, ImageOps.invert(grande)):
+        for prova in (ImageOps.autocontrast(grande), ImageOps.invert(ImageOps.autocontrast(stacco, cutoff=(0, 1)))):
             prova.save(CARTELLA / "lettura.png")
             tabella = subprocess.run(["tesseract", CARTELLA / "lettura.png", "-", "-l", "ita+eng", "--psm", "11", "tsv"],
                                      capture_output=True, text=True, check=True).stdout
@@ -127,10 +135,13 @@ class PC:
         return trovate[-1 if ultima else 0] if trovate else None
 
     def aspetta(self, frase, secondi, ultima=False):
-        fine = time.time() + secondi
+        fine, ogni = time.time() + secondi, time.time() + 40
         while time.time() < fine:
             if self.qemu.poll() is not None:
                 raise SystemExit("il PC virtuale si è spento da solo")
+            if time.time() > ogni:
+                self.schermo("intanto")
+                ogni += 60
             punto = self.cerca(frase, ultima)
             if punto:
                 dice(f"  vedo «{frase}» in {punto}")
@@ -138,6 +149,7 @@ class PC:
             time.sleep(2)
         self.schermo("BLOCCATO")
         dice("Sullo schermo leggo: " + " | ".join(testo for testo, _ in self.leggi()))
+        self.diagnosi()
         raise SystemExit(f"non compare «{frase}» in {secondi} secondi")
 
     def muovi(self, x, y):
@@ -163,7 +175,18 @@ class PC:
 
     def scrivi(self, testo):
         for lettera in testo:
-            self.tasto(lettera)
+            self.tasto(*SEGNI.get(lettera, ("shift", lettera.lower()) if lettera.isupper() else (lettera,)))
+
+    def diagnosi(self):
+        """Dalla chiavetta si entra come root senza password: quello che non va finisce in seriale.txt."""
+        self.tasto("ctrl", "alt", "f3")
+        time.sleep(4)
+        for comando in ("root", "journalctl -b -p 4 --no-pager -n 150 > /dev/ttyS0", "systemctl --failed --no-pager > /dev/ttyS0",
+                        "loginctl --no-pager > /dev/ttyS0", "ps -eo pid,user,args > /dev/ttyS0", "tail -n 80 /tmp/anaconda.log > /dev/ttyS0"):
+            self.scrivi(comando)
+            self.tasto("ret")
+            time.sleep(4)
+        self.schermo("diagnosi")
 
 
 def installa(pc):
@@ -175,9 +198,13 @@ def installa(pc):
     pc.premi("Installa NeferOS", ultima=True)
     pc.aspetta(r"\bAvanti\b", 240)
     pc.schermo("lingua")
-    pc.premi(r"\bAvanti\b")
-    pc.aspetta("intero disco", 120)
-    pc.schermo("dove")
+    for _ in range(4):
+        pc.premi(r"\bAvanti\b")
+        time.sleep(6)
+        pc.schermo("pagina")
+        if pc.cerca("intero disco"):
+            break
+    pc.aspetta("intero disco", 60)
     pc.premi("intero disco")
     pc.schermo("intero-disco")
     pc.premi(r"\bAvanti\b")
