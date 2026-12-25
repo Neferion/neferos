@@ -17,7 +17,9 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageFilter, ImageOps
+import cv2
+import numpy as np
+from PIL import Image
 
 ISO, CARTELLA, IMMAGINE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3]
 LARGO, ALTO = 1280, 800
@@ -101,14 +103,19 @@ class PC:
 
     def leggi(self, foto=None):
         """Le righe scritte sullo schermo, con il loro posto. Due letture: com'e', e guardando solo quanto ogni punto si
-        stacca da quello che ha intorno, che ritrova anche il testo scuro di un pulsante chiaro in una pagina scura."""
-        foto = foto or self.schermo()
-        grigia, doppia = ImageOps.grayscale(foto), (foto.width * 2, foto.height * 2)
-        grande = grigia.resize(doppia, Image.LANCZOS)
-        stacco = ImageChops.difference(grande, grigia.filter(ImageFilter.MedianFilter(15)).resize(doppia, Image.BILINEAR))
+        stacca da quello che ha intorno, senza le cornici: cosi' si ritrova anche il testo scuro di un pulsante chiaro."""
+        grigia = cv2.cvtColor(np.asarray(foto or self.schermo()), cv2.COLOR_RGB2GRAY)
+        doppia = (grigia.shape[1] * 2, grigia.shape[0] * 2)
+        grande = cv2.resize(grigia, doppia, interpolation=cv2.INTER_CUBIC)
+        stacco = cv2.absdiff(grande, cv2.resize(cv2.medianBlur(grigia, 15), doppia, interpolation=cv2.INTER_LINEAR))
+        _, pezzi, misure, _ = cv2.connectedComponentsWithStats((stacco > 32).astype(np.uint8), connectivity=8)
+        cornici = (misure[:, cv2.CC_STAT_HEIGHT] > 60) | (misure[:, cv2.CC_STAT_WIDTH] > 240)
+        cornici[0] = False
+        cornici = cv2.dilate(cornici[pezzi].astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        stacco = cv2.convertScaleAbs(np.where(cornici, 0, stacco), alpha=1.8)
         righe = []
-        for prova in (ImageOps.autocontrast(grande), ImageOps.invert(ImageOps.autocontrast(stacco, cutoff=(0, 1)))):
-            prova.save(CARTELLA / "lettura.png")
+        for prova in (cv2.normalize(grande, None, 0, 255, cv2.NORM_MINMAX), 255 - stacco):
+            cv2.imwrite(str(CARTELLA / "lettura.png"), prova)
             tabella = subprocess.run(["tesseract", CARTELLA / "lettura.png", "-", "-l", "ita+eng", "--psm", "11", "tsv"],
                                      capture_output=True, text=True, check=True).stdout
             gruppi = {}
@@ -163,6 +170,8 @@ class PC:
         for premuto in (True, False):
             self.qmp("input-send-event", events=[{"type": "btn", "data": {"down": premuto, "button": "left"}}])
             time.sleep(0.12)
+        # Un pulsante con il mouse sopra cambia colore, e si legge peggio
+        self.muovi(LARGO - 6, ALTO // 2)
 
     def premi(self, frase, secondi=60, ultima=False):
         dice(f"Premo «{frase}»")
@@ -192,7 +201,12 @@ class PC:
 def installa(pc):
     dice("Accendo dalla ISO, con Secure Boot")
     pc.accendi(ISO)
-    pc.aspetta("Benvenuto in NeferOS", 420)
+    # La ISO Nvidia, senza una scheda Nvidia, prima avvisa: e' giusto cosi'
+    pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 420)
+    if pc.cerca("Continua lo stesso"):
+        pc.schermo("avviso")
+        pc.premi("Continua lo stesso")
+        pc.aspetta("Benvenuto in NeferOS", 30)
     time.sleep(6)
     pc.schermo("benvenuto")
     pc.premi("Installa NeferOS", ultima=True)

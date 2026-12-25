@@ -42,8 +42,14 @@ cambia(
 cambia(
     "titanoboa_hook_postrootfs.sh",
     ("'bazzite*'", "'neferos*'"),
-    # Da qui l'installatore prende il nome che scrive nelle sue pagine
-    ('echo "Bazzite release $VERSION_ID ($VERSION_CODENAME)"', 'echo "NeferOS release $VERSION_ID"'),
+    # Il nome che l'installatore scrive nella finestra e nelle sue pagine. ID resta bazzite: con quello trova le sue regole
+    (
+        'echo "Bazzite release $VERSION_ID ($VERSION_CODENAME)" >/etc/system-release\n',
+        """echo "NeferOS release $VERSION_ID" >/etc/system-release
+sed -i -E 's/^(NAME|PRETTY_NAME)=.*/\\1="NeferOS"/' /usr/lib/os-release
+grep -q '^NAME="NeferOS"$' /usr/lib/os-release
+""",
+    ),
     (
         '--text="An error occurred during installation. Please report this issue to the developers."',
         '--text="L\'installazione si è fermata per un errore. Questo è il suo diario: salvalo o fotografa le ultime righe."',
@@ -67,6 +73,9 @@ if [[ $desktop_env == kde ]]; then
             -e 's|^\\( *\\)"preferred://filemanager",$|\\1"applications:liveinst.desktop",\\n&|' "$layout"
         grep -q liveinst "$layout"
     done
+    # Dalla chiavetta lo schermo non si blocca e il PC non si addormenta mentre installa
+    printf '\\n[Daemon]\\nAutolock=false\\nLockOnResume=false\\n' >>/etc/xdg/kscreenlockerrc
+    printf '[AC][Display]\\nTurnOffDisplayWhenIdle=false\\n\\n[AC][SuspendAndShutdown]\\nAutoSuspendAction=0\\n' >/etc/xdg/powerdevilrc
 fi
 """,
     ),
@@ -91,6 +100,9 @@ cambia(
     "build.sh",
     ('"Memory Test (memtest86+) (Turn off Secure Boot in BIOS/UEFI Firmware Settings)"',
      '"Prova della memoria (memtest86+, con Secure Boot spento)"'),
+    # L'ora giusta gia' dalla chiavetta. Quella del sistema installato si sceglie nell'installatore
+    ("# Set the timezone to UTC\n", ""),
+    ("systemd-firstboot --timezone UTC", "systemd-firstboot --timezone Europe/Rome"),
 )
 cambia(
     "system_files/shared/usr/share/anaconda/pre-scripts/detect-bitlocker.ks",

@@ -1,3 +1,13 @@
 # Dalla chiavetta il dock ha l'installatore per primo (GNOME gli cambia nome: anaconda.desktop) e quello che serve
 [org.gnome.shell]
 favorite-apps=['anaconda.desktop', 'org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.Settings.desktop']
+
+# Dalla chiavetta lo schermo non si blocca e il PC non si addormenta mentre installa
+[org.gnome.desktop.session]
+idle-delay=uint32 0
+
+[org.gnome.desktop.screensaver]
+lock-enabled=false
+
+[org.gnome.settings-daemon.plugins.power]
+sleep-inactive-ac-type='nothing'
