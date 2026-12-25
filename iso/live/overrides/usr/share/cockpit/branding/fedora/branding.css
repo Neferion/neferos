@@ -8,6 +8,18 @@
     background-repeat: no-repeat;
 }
 
+/* Blu notte e oro al posto del grigio e dell'azzurro. L'installatore prende da qui tutte le sue tinte scure */
+html.pf-v6-theme-dark {
+    --pf-t--global--dark--background--color--100: #0b1024;
+    --pf-t--global--dark--background--color--200: #121730;
+    --pf-t--global--dark--background--color--300: #1d2547;
+    --pf-t--global--dark--color--brand--100: #f0b455;
+    --pf-t--global--dark--color--brand--200: #f0b455;
+    --pf-t--global--dark--color--brand--300: #ffe2a3;
+    --pf-t--global--dark--text--color--link--100: #f0b455;
+    --pf-t--global--dark--text--color--link--200: #ffe2a3;
+}
+
 .anaconda {
     /* Brand palette */
     --brand-default-light: #35468f;

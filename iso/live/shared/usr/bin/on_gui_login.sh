@@ -2,26 +2,26 @@
 # Accoglie chi avvia NeferOS dalla chiavetta. I controlli sono quelli della ISO di Bazzite, da cui deriva: avvio UEFI,
 # memoria, un altro Linux già installato, una scheda grafica che vuole un'altra ISO.
 
-# Con il nome di liveinst le finestre stanno sotto l'icona dell'installatore nel dock
+# finestra TESTO OPZIONI... Con il nome di liveinst sta sotto l'icona dell'installatore nel dock
 finestra() {
     (exec -a liveinst yad --title="NeferOS" --window-icon=neferos-installa --center --on-top --borders=26 --width=560 \
-        --timeout=0 --text-align=center --buttons-layout=center "$@")
+        --timeout=0 --text-align=center --buttons-layout=center --text="$1"$'\n' "${@:2}")
 }
 
 if [[ ! -d /sys/firmware/efi ]]; then
-    finestra --no-escape --button="Spegni:0" --text="<big><b>Serve l'avvio UEFI</b></big>
+    finestra "<big><b>Serve l'avvio UEFI</b></big>
 
 Questo PC è partito in modalità CSM o Legacy, e così NeferOS non si può installare.
-Entra nelle impostazioni UEFI/BIOS, spegni CSM o Legacy e riavvia dalla chiavetta."
+Entra nelle impostazioni UEFI/BIOS, spegni CSM o Legacy e riavvia dalla chiavetta." --no-escape --button="Spegni:0"
     systemctl poweroff
 fi
 
 memoria=$(awk '/^MemTotal/ {print $2}' /proc/meminfo)
 if ((memoria < 5000000)); then
-    finestra --button="Spegni:0" --button="Continua lo stesso:1" --text="<big><b>Poca memoria</b></big>
+    finestra "<big><b>Poca memoria</b></big>
 
-Per installare NeferOS servono almeno 8 GB. Qui ne vedo $(((memoria + 524288) / 1048576)), e l'installazione può fallire." &&
-        systemctl poweroff
+Per installare NeferOS servono almeno 8 GB. Qui ne vedo $(((memoria + 524288) / 1048576)), e l'installazione può fallire." \
+        --button="Spegni:0" --button="Continua lo stesso:1" && systemctl poweroff
 fi
 
 # Un altro Linux sulla partizione di avvio: l'installatore di Bazzite, da cui viene questo, lì si ferma
@@ -35,10 +35,11 @@ while read -r disco; do
             nome=$(basename "$uno"); [[ "${nome,,}" == @(boot|fedora|microsoft) ]] && continue
             grub=("$uno"grub*.efi); ((${#grub[@]})) && echo "$nome"
         done' _ "$disco" 2>/dev/null)
-    [[ -z "$altri" ]] || finestra --button="Ho capito:0" --text="<big><b>C'è già un altro Linux</b></big>
+    [[ -z "$altri" ]] || finestra "<big><b>C'è già un altro Linux</b></big>
 
 Sulla partizione di avvio ${disco} ho trovato: ${altri//$'\n'/, }.
-Installare NeferOS su quel disco non funziona. Scegline un altro, oppure cancellalo tutto se non ti serve più."
+Installare NeferOS su quel disco non funziona. Scegline un altro, oppure cancellalo tutto se non ti serve più." \
+        --button="Ho capito:0"
 done < <(lsblk -rno PATH -Q "PARTTYPE == \"${efi}\"" 2>/dev/null)
 
 # Ogni ISO ha i driver per le sue schede
@@ -60,17 +61,17 @@ unsupported:*) avviso="Nvidia non aggiorna più i driver per questa scheda: Nefe
 *) avviso="Non riconosco la tua scheda Nvidia: non so dirti se NeferOS funzionerà." ;;
 esac
 if [[ -n "${avviso}" ]]; then
-    finestra --button="Spegni:0" --button="Continua lo stesso:1" --text="<big><b>Controlla la scheda grafica</b></big>
+    finestra "<big><b>Controlla la scheda grafica</b></big>
 
-${avviso}" && systemctl poweroff
+${avviso}" --button="Spegni:0" --button="Continua lo stesso:1" && systemctl poweroff
 fi
 
-finestra --image=neferos-installa --image-on-top --no-escape \
-    --button="Installa NeferOS:10" --button="Ripara l'avvio:20" --button="Guardo prima in giro:0" \
-    --text="<big><b>Benvenuto in NeferOS</b></big>
+finestra "<big><b>Benvenuto in NeferOS</b></big>
 
 Stai usando NeferOS dalla chiavetta: guardati pure intorno, non tocca niente sul PC.
-Per giocare va installata: qui mancano Steam e i driver della scheda grafica."
+Per giocare va installata: qui mancano Steam e i driver della scheda grafica." \
+    --image=neferos-installa --image-on-top --no-escape \
+    --button="Installa NeferOS:10" --button="Ripara l'avvio:20" --button="Guardo prima in giro:0"
 case $? in
 10) exec liveinst ;;
 20) exec bootloader_restore ;;

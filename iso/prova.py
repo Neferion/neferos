@@ -225,11 +225,9 @@ def installa(pc):
     pc.aspetta("Cifra i miei dati", 90)
     pc.schermo("cifratura")
     pc.premi(r"\bAvanti\b")
+    # Un clic sull'etichetta porta il cursore nel suo campo. Dopo ogni password c'e' il pulsante che la mostra
     pc.premi("Nome utente", 90)
     pc.schermo("utente")
-    # Il campo sta sotto la sua etichetta
-    x, y = pc.aspetta("Nome utente", 20)
-    pc.clicca(x + 60, y + 30)
     pc.scrivi(UTENTE)
     for _ in range(2):
         pc.tasto("tab")
@@ -238,11 +236,12 @@ def installa(pc):
     time.sleep(2)
     pc.schermo("utente-scritto")
     pc.premi(r"\bAvanti\b")
-    pc.aspetta("Capisco|Verifica e installa", 90)
+    pc.aspetta("Tipo di installazione", 90)
     pc.schermo("riepilogo")
-    pc.premi("Capisco")
-    pc.schermo("riepilogo-accettato")
-    pc.premi("Cancella i dati e installa", ultima=True)
+    # Se sul disco c'e' gia' qualcosa, chiede di confermare
+    if pc.cerca("Capisco"):
+        pc.premi("Capisco")
+    pc.premi("Cancella i dati e installa|Installa$", ultima=True)
     time.sleep(15)
     pc.schermo("installa")
     inizio = time.time()

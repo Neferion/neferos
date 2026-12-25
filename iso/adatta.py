@@ -9,6 +9,7 @@ costruzione si ferma qui, invece di fare una ISO a metà.
 """
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -22,12 +23,14 @@ def cambia(nome, *coppie):
     testo = file.read_text()
     for vecchio, nuovo in coppie:
         if isinstance(vecchio, re.Pattern):
-            testo, quanti = vecchio.subn(lambda _, n=nuovo: n, testo)
+            testo, quanti = vecchio.subn(nuovo.replace("\\", r"\\") if not vecchio.groups else nuovo, testo)
         else:
             quanti, testo = testo.count(vecchio), testo.replace(vecchio, nuovo)
         if quanti != 1:
             sys.exit(f"{nome}: Bazzite ha cambiato l'installatore, questo pezzo c'è {quanti} volte:\n{vecchio}")
     file.write_text(testo)
+    if testo.startswith("#!") and "bash" in testo.splitlines()[0]:
+        subprocess.run(["bash", "-n", file], check=True)
 
 
 def pezzo(inizio, fine):
@@ -120,6 +123,29 @@ Vuoi continuare?
 """,
     ),
     ('--button="Yes, I\'m aware, continue":0 --button="Cancel installation":10', '--button="Sì, continua":0 --button="Annulla":10'),
+)
+cambia(
+    "system_files/shared/usr/bin/bootloader_restore",
+    ('_APP_NAME="Bazzite Bootloader Restoring Tool"', '_APP_NAME="Ripara l\'avvio di NeferOS"'),
+    (
+        re.compile(r'--text="Double-click the disk where you installed Bazzite:"(.*?)"Device"(.*?)"Size"(.*?)"Model"', re.S),
+        r'--text="Doppio clic sul disco dove hai installato NeferOS:"\1"Disco"\2"Spazio"\3"Modello"',
+    ),
+    (
+        re.compile(r'--text="Double-click the XBOOT partition:"(.*?)"Device"(.*?)"Label"(.*?)"Size"', re.S),
+        r'--text="Doppio clic sulla partizione bazzite_xboot:"\1"Partizione"\2"Nome"\3"Spazio"',
+    ),
+    ("You must select an XBOOT partition.", "Va scelta la partizione bazzite_xboot."),
+    ("This will restore the boot in the device $DISK_PATH, using $xboot_dev as the XBOOT partition. Proceed?",
+     "Rimetto a posto l'avvio su $DISK_PATH, usando $xboot_dev. Procedo?"),
+    ("Press Enter to close this window...", "Premi Invio per chiudere questa finestra..."),
+    ('--text "Bootloader restored successfully."', '--text "Avvio riparato: ora puoi riavviare."'),
+)
+cambia(
+    "system_files/shared/usr/share/applications/bazzite_bootloader_restoring_tool.desktop",
+    ("\nName=Bazzite Bootloader Restoring Tool BETA\n", "\nName=Ripara l'avvio di NeferOS\n"),
+    ("\nComment=Restore the bootloader of an installation if has been overriden by Windows\n",
+     "\nComment=Rimette a posto l'avvio, se Windows lo ha sostituito\n"),
 )
 
 for avanzo in ("shared/usr/share/conky", "overrides/usr/libexec/ublue-motd", "overrides/usr/share/ublue-os",
