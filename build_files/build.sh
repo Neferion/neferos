@@ -2,7 +2,9 @@
 # Regola del progetto: il kernel di Bazzite non si tocca. E' firmato con una chiave
 # che Easy Anti-Cheat riconosce. Qui ne prendiamo l'impronta prima e dopo le
 # modifiche: se cambia anche di un byte, la build fallisce.
+# Gli argomenti sono i passi da fare, in ordine. Senza argomenti fa la versione KDE.
 set -euo pipefail
+(($# > 0)) || set -- 10-virtualizzazione 20-aspetto 30-sistema 90-verifica
 
 impronta_kernel() {
     find /usr/lib/modules -type f \( -name vmlinuz -o -name '*.ko' -o -name '*.ko.*' \) -print0 |
@@ -16,7 +18,7 @@ prima=$(impronta_kernel)
 # Stessa regola per le app di Bazzite: si aggiunge accanto, non si toglie e non si cambia
 python3 -I /ctx/native.py prima
 
-for passo in 10-virtualizzazione 20-aspetto 30-sistema 90-verifica; do
+for passo in "$@"; do
     echo "::group::${passo}"
     bash "/ctx/${passo}.sh"
     echo "::endgroup::"

@@ -12,6 +12,9 @@ on:
     paths-ignore:
       - '**/README.md'
       - 'docs/**'
+      # La versione GNOME ha la sua costruzione: vedi build-gnome.yml
+      - 'gnome/**'
+      - '.github/workflows/build-gnome.yml'
   pull_request:
     branches:
       - main

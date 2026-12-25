@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cerca il logo Apple nelle icone, a qualunque dimensione e posizione.
 
-Va lanciato quando si cambia ICONE_COMMIT in build_files/20-aspetto.sh:
+Va lanciato quando si cambia ICONE_COMMIT in build_files/aspetto/icone.sh:
 
     pip install fonttools opencv-python-headless
     git clone https://github.com/vinceliuice/WhiteSur-icon-theme

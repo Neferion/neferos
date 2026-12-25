@@ -24,7 +24,7 @@
         { "type": "packages", "key": "Pacchetti", "format": "{rpm} di sistema, {flatpak-all} Flatpak" },
         { "type": "shell", "key": "Shell" },
         { "type": "display", "key": "Schermo", "format": "{width}x{height} a {refresh-rate} Hz{?hdr-enabled}, HDR{?}" },
-        { "type": "custom", "key": "Desktop", "format": "KDE Plasma @PLASMA@" },
+        { "type": "custom", "key": "Desktop", "format": "@DESKTOP@" },
         { "type": "wm", "key": "Finestre", "format": "{pretty-name} ({protocol-name})" },
         { "type": "terminal", "key": "Terminale" },
         { "type": "cpu", "key": "Processore", "format": "{name} ({cores-logical})" },

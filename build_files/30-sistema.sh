@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Comandi nostri, avvio piu' leggero e nome del sistema.
+# Comandi nostri, avvio piu' leggero e nome del sistema. Uguale per KDE e per GNOME.
 set -euo pipefail
 
-chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,gamemoderun} \
-    /usr/libexec/neferos-{vcache,info,saluto,virt,macchine,attivita,aggiorna-utente,aggiorna-ora}
+chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,gamemoderun} /usr/libexec/neferos-*
 systemctl enable neferos-vcache.service
 
 # Gaming Center: si compila adesso, perche' nel sistema acceso /usr non si puo' scrivere. Python di
@@ -48,9 +47,13 @@ ln -sfn neferos-saluto /usr/libexec/ublue-motd
 # risposta sarebbe sempre no, e il controllo farebbe solo aspettare.
 rm -f /etc/profile.d/verify_motd.sh /usr/share/fish/vendor_conf.d/bazzite-verify-image.fish
 
-# La versione di Plasma si scrive qui: chiederla a ogni apertura rallenterebbe il terminale.
-plasma=$(rpm -q --qf '%{VERSION}' plasma-workspace)
-sed -i "s/@PLASMA@/${plasma}/" /usr/share/neferos/fastfetch-notte.jsonc
+# La versione del desktop si scrive qui: chiederla a ogni apertura rallenterebbe il terminale.
+if [[ -d /usr/share/plasma ]] && rpm -q plasma-workspace &>/dev/null; then
+    desktop=$(rpm -q --qf 'KDE Plasma %{VERSION}' plasma-workspace)
+else
+    desktop=$(rpm -q --qf 'GNOME %{VERSION}' gnome-shell)
+fi
+sed -i "s/@DESKTOP@/${desktop}/" /usr/share/neferos/fastfetch-notte.jsonc
 # Di giorno lo sfondo e' chiaro: stesse voci, con gli ori piu' scuri
 sed -e 's/logo-notte/logo-giorno/' -e 's/38;2;240;180;85/38;2;150;88;16/' -e 's/38;2;255;231;176/38;2;104;60;8/' \
     -e 's/38;2;194;122;34/38;2;170;104;22/' /usr/share/neferos/fastfetch-notte.jsonc >/usr/share/neferos/fastfetch-giorno.jsonc
@@ -89,8 +92,12 @@ sed -i 's|^Exec=virt-manager\b|Exec=/usr/libexec/neferos-macchine|' /usr/share/a
 # Chi ha gia' un utente trova temi e programmi nuovi al primo accesso dopo l'aggiornamento: un
 # piccolo servizio confronta questa impronta con l'ultima che ha visto (neferos-aggiorna-utente).
 # Va calcolata per ultima, e dipende solo dai file: due build uguali danno la stessa.
-find /usr/share/{applications,plasma,aurorae,color-schemes,Kvantum,konsole,neferos} \
-    /usr/share/icons/{hicolor,WhiteSur*} /usr/libexec/neferos-aggiorna-utente -type f -print0 |
+cartelle=()
+for cartella in /usr/share/{applications,plasma,aurorae,color-schemes,Kvantum,konsole,neferos} \
+    /usr/share/themes/NeferOS-* /usr/share/icons/{hicolor,WhiteSur*} /usr/libexec/neferos-aggiorna-utente; do
+    [[ ! -e "${cartella}" ]] || cartelle+=("${cartella}")
+done
+find "${cartelle[@]}" -type f -print0 |
     sort -z | xargs -0 sha256sum | sha256sum | cut -c 1-16 >/tmp/impronta
 install -m 0644 /tmp/impronta /usr/share/neferos/impronta
 systemctl --global enable neferos-aggiorna-utente.service neferos-programmi.timer

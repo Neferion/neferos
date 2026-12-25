@@ -19,6 +19,7 @@ CARTELLE = (
     "/usr/bin", "/usr/libexec", "/usr/lib/systemd/system", "/usr/lib/systemd/user",
     "/usr/share/applications", "/usr/share/kglobalaccel", "/usr/share/plasma/plasmoids",
     "/usr/share/plasma-systemmonitor", "/usr/share/kio", "/usr/share/ublue-os",
+    "/usr/share/gnome-shell/extensions", "/etc/dconf/db/distro.d",
 )
 APPOSTA = {
     "/usr/libexec/ublue-motd": "il saluto del terminale è quello di NeferOS",
