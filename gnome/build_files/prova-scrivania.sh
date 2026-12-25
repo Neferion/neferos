@@ -9,12 +9,15 @@ trap 'rm -rf "${prova}"' EXIT
 export HOME="${prova}" XDG_RUNTIME_DIR="${prova}/run" XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME LANG=C.UTF-8
 export PROVA="${prova}" FOTO="${1:-}"
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME DBUS_SESSION_BUS_ADDRESS
-mkdir -p -m 0700 "${XDG_RUNTIME_DIR}"
+mkdir -m 0700 "${XDG_RUNTIME_DIR}"
 
 cat >"${prova}/sessione.sh" <<'FINE'
 # Nella build non c'e' il bus di sistema: GNOME Shell si accontenta di questo
 export DBUS_SYSTEM_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS}"
-gnome-shell --headless --virtual-monitor 1920x1080 --unsafe-mode >"${PROVA}/registro" 2>&1 &
+# E non c'e' una scheda video. Nelle immagini Nvidia il driver, senza la sua scheda, fa cadere Xwayland e con lui
+# la sessione: qui disegna Mesa con il processore, e le app X11 non servono.
+export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+gnome-shell --headless --virtual-monitor 1920x1080 --unsafe-mode --no-x11 >"${PROVA}/registro" 2>&1 &
 shell=$!
 chiedi() {
     gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "$1" 2>/dev/null
@@ -30,19 +33,27 @@ if [[ "${pronta}" == no ]]; then
     tail -n 40 "${PROVA}/registro"
     exit 1
 fi
-sleep 3
-chiedi "$(</ctx/gnome/prova-scrivania.js)" | tee "${PROVA}/notte"
+# Le estensioni finiscono di accendersi quando la scrivania si vede gia': si riguarda finche' non e' tutto a posto
+guarda() {
+    for _ in $(seq 60); do
+        sleep 1
+        chiedi "$(</ctx/gnome/prova-scrivania.js)" >"${PROVA}/$1"
+        ! grep -q 'tutto a posto' "${PROVA}/$1" || break
+    done
+    cat "${PROVA}/$1"
+}
+guarda notte
 [[ -z "${FOTO}" ]] || gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
     --method org.gnome.Shell.Screenshot.Screenshot false false "${FOTO}"
 # Come chi spegne "Stile scuro" nelle impostazioni rapide
 gsettings set org.gnome.desktop.interface color-scheme default
-sleep 3
-chiedi "$(</ctx/gnome/prova-scrivania.js)" | tee "${PROVA}/giorno"
+sleep 2
+guarda giorno
 kill "${shell}"
 wait "${shell}" || true
 FINE
 
-timeout 150 dbus-run-session -- bash "${prova}/sessione.sh" 2>"${prova}/altro" || { tail -n 20 "${prova}/altro"; exit 1; }
+timeout 300 dbus-run-session -- bash "${prova}/sessione.sh" 2>"${prova}/altro" || { tail -n 20 "${prova}/altro"; exit 1; }
 esito=0
 for ora in notte giorno; do
     if [[ "$(<"${prova}/${ora}")" == *"tutto a posto, ${ora}"* ]]; then
