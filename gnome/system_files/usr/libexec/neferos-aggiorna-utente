@@ -16,6 +16,8 @@ if [[ "${1:-}" != --forza && -f "${ricordo}" && "$(<"${ricordo}")" == "${segno}"
     exit 0
 fi
 
+[[ -f "${ricordo}" ]] || timeout 10 /usr/libexec/neferos-arrivo
+
 # App GTK 4. I file vanno copiati e non collegati: le app Flatpak vedono questa cartella, non /usr.
 # Con il giallo, che e' il colore di partenza, si usa l'oro di NeferOS; con gli altri quello di GNOME.
 cartella="${config}/gtk-4.0"

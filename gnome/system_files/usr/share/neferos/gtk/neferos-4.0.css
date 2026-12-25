@@ -21,3 +21,10 @@ windowcontrols > button > image {
     background: none;
     color: transparent;
 }
+
+/* La cornice che GNOME disegna attorno alle finestre X11, come quelle di Steam e di molti giochi */
+window.ssd-frame headerbar {
+    background: var(--headerbar-bg-color);
+    color: var(--headerbar-fg-color);
+}
+window.ssd-frame headerbar:backdrop { background: var(--headerbar-backdrop-color); }

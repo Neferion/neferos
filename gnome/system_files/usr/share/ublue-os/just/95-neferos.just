@@ -9,9 +9,9 @@ neferos-aspetto TEMA="notte":
     set -euo pipefail
     case "{{ TEMA }}" in
         notte) schema=prefer-dark ;;
-        giorno) schema=prefer-light ;;
+        giorno) schema=default ;;
         iniziale)
-            echo "Barra, dock, icone, caratteri, colori e sfondo tornano quelli di NeferOS."
+            echo "Barra, dock, icone, caratteri, colori, sfondo e profilo del terminale tornano quelli di NeferOS."
             read -rp "Continuo? [s/N] " risposta
             [[ "${risposta,,}" == "s" ]] || exit 0
             while read -r nome chiave; do
@@ -20,6 +20,8 @@ neferos-aspetto TEMA="notte":
                 /usr/share/glib-2.0/schemas/zz1-neferos*.gschema.override)
             gsettings reset org.gnome.shell disabled-extensions
             dconf reset -f /org/gnome/shell/extensions/Logo-menu/
+            dconf reset /org/gnome/Ptyxis/default-profile-uuid
+            dconf reset /org/gnome/Ptyxis/profile-uuids
             schema=prefer-dark
             ;;
         *)

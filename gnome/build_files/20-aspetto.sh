@@ -42,6 +42,11 @@ done </ctx/gnome/condivisi.txt
 cp -R /ctx/gnome/system_files/. /
 gtk-update-icon-cache -f -t /usr/share/icons/hicolor
 
+# Impostazioni > Sistema > Informazioni: il logo e' quello di NeferOS, come nella versione KDE. GNOME lo cerca in
+# questi due file, uno per il tema chiaro e uno per quello scuro. Il nome dice "base Bazzite".
+install -m 0644 /usr/share/neferos/informazioni-giorno.png /usr/share/pixmaps/fedora_logo_med.png
+install -m 0644 /usr/share/neferos/informazioni-notte.png /usr/share/pixmaps/fedora_whitelogo_med.png
+
 # Comandi ujust: ai nostri si aggiungono quelli della versione KDE che non parlano di KDE
 python3 -I - <<'PY'
 import re
@@ -76,6 +81,7 @@ with open("/usr/share/glib-2.0/schemas/zz1-neferos-estensioni.gschema.override",
 PY
 glib-compile-schemas /usr/share/glib-2.0/schemas
 dconf update
+systemctl enable neferos-dconf.service
 
 # Caratteri: valgono anche per le app che non guardano le impostazioni di GNOME
 ln -sf /usr/share/fontconfig/conf.avail/30-neferos.conf /etc/fonts/conf.d/30-neferos.conf

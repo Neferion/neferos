@@ -123,9 +123,9 @@ def valori(t):
     return {
         "finestra": esadecimale(finestra), "alterno": esadecimale(alterno), "testo": esadecimale(testo),
         "elenco": esadecimale(t["insiemi"]["View"][0]), "oro": esadecimale(t["contorno"]),
-        **({"barra": "rgba(7, 9, 22, 0.62)", "dock": "rgba(12, 16, 36, 0.62)", "bordo": "rgba(255, 255, 255, 0.10)",
+        **({"barra": "rgba(7, 9, 22, 0.62)", "dock": "rgba(12, 16, 36, 0.80)", "bordo": "rgba(255, 255, 255, 0.10)",
             "velo": "rgba(255, 255, 255, 0.10)", "velo_forte": "rgba(255, 255, 255, 0.18)"} if t["scuro"] else
-           {"barra": "rgba(255, 248, 234, 0.82)", "dock": "rgba(255, 248, 234, 0.78)", "bordo": "rgba(90, 67, 38, 0.16)",
+           {"barra": "rgba(255, 248, 234, 0.92)", "dock": "rgba(255, 248, 234, 0.84)", "bordo": "rgba(90, 67, 38, 0.16)",
             "velo": "rgba(60, 44, 24, 0.10)", "velo_forte": "rgba(60, 44, 24, 0.18)"}),
     }
 

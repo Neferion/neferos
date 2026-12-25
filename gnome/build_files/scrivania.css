@@ -35,6 +35,9 @@
   border: 1px solid $bordo !important;
   border-radius: 18px;
 }
+#uiGroup #dashtodockContainer #dash .dash-separator { background-color: $velo_forte !important; }
+/* I nove punti della griglia: GNOME li fa bianchi, e di giorno sull'avorio non si vedrebbero */
+#uiGroup #dash .show-apps .overview-icon { color: $testo; }
 /* Sotto le app aperte un piccolo diamante d'oro */
 #uiGroup #dashtodockContainer #dash .dash-item-container .app-grid-running-dot,
 #uiGroup #dash .dash-item-container .app-grid-running-dot {

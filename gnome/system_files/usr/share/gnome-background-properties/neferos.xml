@@ -1,8 +1,9 @@
 <?xml version="1.0"?>
 <!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
 <wallpapers>
+  <!-- Dune: con questo nome le Impostazioni mettono in cima lo sfondo di partenza -->
   <wallpaper deleted="false">
-    <name>Dune</name>
+    <name>Default Background</name>
     <filename>/usr/share/wallpapers/NeferOS-Dune/contents/images/3840x2160.jxl</filename>
     <filename-dark>/usr/share/wallpapers/NeferOS-Dune/contents/images_dark/3840x2160.jxl</filename-dark>
     <options>zoom</options>

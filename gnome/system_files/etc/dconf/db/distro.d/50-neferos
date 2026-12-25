@@ -10,6 +10,10 @@ menu-button-icon-size=17
 show-activities-button=false
 hide-forcequit=false
 
+# Il dock ha gia' il suo sfondo. Quello sfocato, appena entrati, restava un rettangolo scuro con gli angoli vivi
+[org/gnome/shell/extensions/blur-my-shell/dash-to-dock]
+blur=false
+
 # Terminale: un profilo solo, con i colori di NeferOS e lo sfondo che si intravede
 [org/gnome/Ptyxis]
 default-profile-uuid='6e656665726f73000000000000000001'

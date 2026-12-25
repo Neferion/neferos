@@ -1,5 +1,7 @@
 # Guida a NeferOS
 
+Questa guida riguarda la versione KDE. Per quella con GNOME c'è [una pagina a parte](gnome.md).
+
 - [Prova in una macchina virtuale](#prova-in-una-macchina-virtuale)
 - [Prova su un PC](#prova-su-un-pc)
 - [Tornare a Bazzite](#tornare-a-bazzite)

@@ -40,6 +40,7 @@ class NeferosNomeApp extends PanelMenu.Button {
 
         this._finestre = Shell.WindowTracker.get_default();
         this._finestre.connectObject('notify::focus-app', () => this.aggiorna(), this);
+        global.display.connectObject('notify::focus-window', () => this.aggiorna(), this);
         Main.overview.connectObject('showing', () => this.aggiorna(), 'hiding', () => this.aggiorna(), this);
         this.aggiorna();
     }
@@ -51,7 +52,9 @@ class NeferosNomeApp extends PanelMenu.Button {
         const coperta = Main.overview.visibleTarget || Main.sessionMode.currentMode !== 'user';
         const app = coperta ? null : this._finestre.focus_app;
         this._menuApp.setApp(app);
-        this._nome.text = app?.get_name() ?? '';
+        // Molti giochi non hanno una voce nel menu, e GNOME li chiama "Sconosciuto": si usa il titolo della finestra
+        const titolo = app?.is_window_backed() ? global.display.focus_window?.title : null;
+        this._nome.text = titolo || app?.get_name() || '';
         this.container.visible = app !== null;
     }
 });
@@ -71,10 +74,14 @@ export default class NeferOS extends Extension {
         St.Settings.get().connectObject(
             'notify::color-scheme', () => this._colora(),
             'notify::high-contrast', () => this._colora(), this);
-        Main.sessionMode.connectObject('updated', () => this._disponi(), this);
+        Main.sessionMode.connectObject('updated', () => {
+            this._chiaro('prefer-light');
+            this._disponi();
+        }, this);
         if (Main.sessionMode.isGreeter)
             Main.uiGroup.add_style_class_name('neferos-accesso');
         this._scrivaniaSubito();
+        this._chiaro('prefer-light');
         this._colora();
         this._disponi();
         this._giornoNotte();
@@ -94,6 +101,7 @@ export default class NeferOS extends Extension {
             Main.panel._updatePanel();
         }
         this._indossa(null);
+        this._chiaro('prefer-dark');
         Main.uiGroup.remove_style_class_name('neferos-accesso');
         this._interfaccia = null;
     }
@@ -119,6 +127,15 @@ export default class NeferOS extends Extension {
             Main.layoutManager.disconnectObject(this);
             chiudi();
         }, this);
+    }
+
+    // Con "Stile scuro" spento GNOME schiarisce le app ma lascia scuri barra e menu ("prefer-dark"). Con
+    // "prefer-light" schiarisce tutto insieme. A ogni cambio di modalita' GNOME rimette il suo valore.
+    _chiaro(preferenza) {
+        if (Main.sessionMode.colorScheme === preferenza)
+            return;
+        Main.sessionMode.colorScheme = preferenza;
+        St.Settings.get().notify('color-scheme');
     }
 
     // Colori. Con il colore in risalto "giallo", quello di partenza, si usa l'oro di NeferOS; con gli
@@ -167,13 +184,7 @@ export default class NeferOS extends Extension {
     _giornoNotte() {
         if (Main.sessionMode.isGreeter)
             return;
-        const schema = this._interfaccia.get_string('color-scheme');
-        // Spegnendo "Stile scuro" GNOME schiarisce le app ma lascia scuri barra e menu: qui si schiarisce tutto
-        if (schema === 'default') {
-            this._interfaccia.set_string('color-scheme', 'prefer-light');
-            return;
-        }
-        const ora = schema === 'prefer-dark' ? 'notte' : 'giorno';
+        const ora = this._interfaccia.get_string('color-scheme') === 'prefer-dark' ? 'notte' : 'giorno';
         for (const [chiave, coppia] of Object.entries(COPPIE)) {
             const attuale = this._interfaccia.get_string(chiave);
             if (attuale !== coppia[ora] && Object.values(coppia).includes(attuale))

@@ -1,0 +1,13 @@
+[Unit]
+Description=Impostazioni di partenza di NeferOS per GNOME
+# A ogni avvio le prepara gia' dconf-update.service di Bazzite, ma guardando le date dei file: se l'orologio del PC
+# era avanti, come succede a chi ha anche Windows, dopo un cambio di versione resterebbero quelle vecchie
+After=dconf-update.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/dconf compile /etc/dconf/db/distro /etc/dconf/db/distro.d
+
+[Install]
+WantedBy=graphical.target

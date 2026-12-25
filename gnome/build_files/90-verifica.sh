@@ -64,6 +64,8 @@ import os, xml.dom.minidom as x
 f = [n.firstChild.data for t in ('filename', 'filename-dark') for n in x.parse('/usr/share/gnome-background-properties/neferos.xml').getElementsByTagName(t)]
 assert len(f) == 5 and all(map(os.path.getsize, f))"
 controlla "scritta nella schermata di accesso" test -s /usr/share/neferos/accesso.svg
+controlla "logo in Impostazioni > Sistema > Informazioni" bash -c 'cd /usr/share && cmp neferos/informazioni-giorno.png pixmaps/fedora_logo_med.png && cmp neferos/informazioni-notte.png pixmaps/fedora_whitelogo_med.png'
+controlla "impostazioni di partenza rifatte a ogni avvio" systemctl is-enabled neferos-dconf.service
 
 # Le icone vanno guardate come le vede il desktop: stesso nome che usa il programma
 for icona in org.gnome.Nautilus:file org.gnome.Settings:impostazioni org.gnome.Ptyxis:terminale org.gnome.DiskUtility:dischi \
@@ -106,13 +108,31 @@ s = socket.socket(socket.AF_UNIX); s.bind('${casa}/bus'); s.listen(9); time.slee
     echo "/* mio */" >"${casa}/.config/gtk-4.0/gtk.css"
     fai --forza || esito=7
     [[ "$(<"${casa}/.config/gtk-4.0/gtk.css")" == "/* mio */" ]] || esito=8
+    # Chi arriva da Bazzite: ha toccato un'estensione e il dock, e ha aperto il terminale. Al secondo accesso, se nel
+    # frattempo ha tolto le nostre, si rispetta la sua scelta.
+    local vecchie="'hotedge@jonathan.jdoda.ca', 'caffeine@patapon.info'" nostre="'neferos@neferion', 'dash-to-dock@micxgx.gmail.com'"
+    arriva() {
+        printf '[org/gnome/shell]\nenabled-extensions=[%s]\nfavorite-apps=["steam.desktop", "net.lutris.Lutris.desktop"]\n' "$1" >"${casa}/scelte/scelta"
+        printf '[org/gnome/Ptyxis]\ndefault-profile-uuid="%s"\nprofile-uuids=["%s"]\n' abc123 abc123 >>"${casa}/scelte/scelta"
+        dconf compile "${casa}/.config/dconf/user" "${casa}/scelte" || esito=9
+        fai || esito=10
+    }
+    ha() { grep -qF "$1" <<<"$(HOME="${casa}" DBUS_SESSION_BUS_ADDRESS=disabled: dconf dump /)" || esito=$2; }
+    rm -r "${casa}/.local/state"
+    arriva "${vecchie}"
+    ha "enabled-extensions=[${nostre}, 'caffeine@patapon.info']" 11
+    ha "favorite-apps=['steam.desktop', 'org.neferos.GamingCenter.desktop', 'net.lutris.Lutris.desktop']" 12
+    ha "default-profile-uuid='6e656665726f73000000000000000001'" 13
+    arriva "${vecchie}"
+    ha "enabled-extensions=[${vecchie}]" 14
     kill "${muto}"
     rm -r "${casa}"
     ((esito == 0)) || echo "allineamento: punto ${esito}" >&2
     return "${esito}"
 }
-allinea || errori=$((errori + 1))
-controlla "allineamento degli utenti: prova" allinea
+allineati=true
+allinea || allineati=false
+controlla "allineamento degli utenti: prova" "${allineati}"
 
 # Il Gaming Center e' quello della versione KDE: qui si prova il modo di aprire i programmi, con uno finto
 apre_i_programmi() {

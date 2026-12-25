@@ -27,6 +27,8 @@ Desktop Linux ispirato a macOS, in blu notte e oro, pensato in primis per giocar
 
 Le CPU AMD e Intel usano la stessa immagine.
 
+Il desktop di queste immagini è KDE Plasma. C'è anche una versione con **GNOME**, separata e ancora in prova: vedi la [sua guida](docs/gnome.md).
+
 ## Come provarla
 
 Una ISO non c'è ancora. Si installa [Bazzite](https://bazzite.gg) in versione KDE e poi si passa a NeferOS:
@@ -60,6 +62,7 @@ Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/REA
 
 - [Bazzite](https://github.com/ublue-os/bazzite) e [image-template](https://github.com/ublue-os/image-template) di Universal Blue, Apache-2.0
 - Forme di finestre, menu e pannelli, icone e cursori: [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0. I temi Notte e Giorno ne sono una versione modificata, con la [stessa licenza](build_files/aspetto/LICENSE): li crea `build_files/aspetto/tema.py`
+- Versione GNOME: i colori nascono dai fogli di stile di [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) e [Dash to Dock](https://github.com/micheleg/dash-to-dock), GPL-2.0-or-later, di [Blur my Shell](https://github.com/aunetx/blur-my-shell), GPL-3.0, e di [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), LGPL-2.1. Li riscrive `gnome/build_files/tema.py`, GPL-3.0-or-later
 - Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1
 - Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi è in `sfondi/`
 

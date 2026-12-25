@@ -1,0 +1,47 @@
+#!/usr/bin/python3 -I
+# La prima volta su NeferOS (la chiama neferos-aggiorna-utente). Chi arriva da Bazzite ha gia' usato quel desktop, e
+# ogni scelta che ha cambiato e' rimasta scritta per intero: copre le nostre, e barra, dock e terminale resterebbero
+# senza NeferOS. Qui si aggiunge quello che manca, una volta sola: dopo, comanda la persona.
+import ast
+import os
+import subprocess
+
+NOSTRE = ['neferos@neferion', 'dash-to-dock@micxgx.gmail.com']
+GAMING_CENTER, LUTRIS = 'org.neferos.GamingCenter.desktop', 'net.lutris.Lutris.desktop'
+PROFILO = '6e656665726f73000000000000000001'  # quello in /etc/dconf/db/distro.d/50-neferos
+
+
+def dconf(*comando):
+    # A quest'ora il bus della sessione non risponde ancora: "disabled:" dice di non aspettarlo
+    ambiente = {**os.environ, 'DBUS_SESSION_BUS_ADDRESS': 'disabled:'}
+    return subprocess.run(['dconf', *comando], env=ambiente, capture_output=True, text=True).stdout.strip()
+
+
+def scelta(chiave):
+    testo = dconf('read', chiave)
+    return ast.literal_eval(testo.removeprefix('@as ')) if testo else None
+
+
+scritte = {}
+estensioni = scelta('/org/gnome/shell/enabled-extensions')
+if estensioni is not None:
+    # Il bordo attivo in basso di Bazzite aprirebbe la panoramica ogni volta che si va al dock
+    altre = [una for una in estensioni if una not in [*NOSTRE, 'hotedge@jonathan.jdoda.ca']]
+    scritte['org/gnome/shell', 'enabled-extensions'] = NOSTRE + altre
+
+dock = scelta('/org/gnome/shell/favorite-apps')
+if dock is not None and GAMING_CENTER not in dock:
+    dock.insert(dock.index(LUTRIS) if LUTRIS in dock else len(dock), GAMING_CENTER)
+    scritte['org/gnome/shell', 'favorite-apps'] = dock
+
+# Il terminale si crea un profilo la prima volta che si apre. Se nessuno l'ha personalizzato si passa al nostro
+profili = scelta('/org/gnome/Ptyxis/profile-uuids')
+if profili and profili != [PROFILO] and not any(dconf('list', f'/org/gnome/Ptyxis/Profiles/{uno}/') for uno in profili):
+    scritte['org/gnome/Ptyxis', 'default-profile-uuid'] = PROFILO
+    scritte['org/gnome/Ptyxis', 'profile-uuids'] = [PROFILO]
+
+if scritte:
+    righe = ''.join(f'[{cartella}]\n{chiave}={valore!r}\n' for (cartella, chiave), valore in scritte.items())
+    # Per scrivere un bus ci vuole: se ne accende uno che dura il tempo di farlo
+    ambiente = {**os.environ, 'GIO_USE_VFS': 'local'}
+    subprocess.run(['dbus-run-session', '--', 'dconf', 'load', '/'], input=righe, text=True, check=True, env=ambiente)
