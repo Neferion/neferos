@@ -310,7 +310,7 @@ grep -h ':1000:' ./*.0/etc/passwd; cat ./*.0/etc/locale.conf ./*.0/etc/vconsole.
 cd ./*.0/etc/systemd/system
 cat >prova-rapporto.service <<'FINE'
 [Service]
-ExecStart=/usr/bin/bash -c 'for i in $$(seq 120); do pgrep -u prova -x "gnome-shell|plasmashell" >/dev/null && break; sleep 2; done; sleep 30; { echo; echo INIZIO; mokutil --sb-state; bootc status --format yaml | grep "image: "; pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"; echo Servizi fermi:; systemctl --failed --no-legend --plain; runuser -u prova -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user --failed --no-legend --plain; echo App Flatpak: $$(flatpak list --system --app --columns=application | wc -l); echo Errori:; journalctl -b -p err --no-pager -o cat | grep -v "Failed to resolve group" | tail -n 25; echo FINE; } >/dev/ttyS0 2>&1'
+ExecStart=/usr/bin/bash -c 'for i in $$(seq 120); do pgrep -u prova -x "gnome-shell|plasmashell" >/dev/null && break; sleep 2; done; sleep 30; { echo; echo INIZIO; mokutil --sb-state; bootc status --format yaml | grep "image: "; bootc upgrade --check; pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"; echo Servizi fermi:; systemctl --failed --no-legend --plain; runuser -u prova -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user --failed --no-legend --plain; echo App Flatpak: $$(flatpak list --system --app --columns=application | wc -l); echo Errori:; journalctl -b -p err --no-pager -o cat | grep -v "Failed to resolve group" | tail -n 25; echo FINE; } >/dev/ttyS0 2>&1'
 [Install]
 WantedBy=multi-user.target
 FINE
@@ -363,8 +363,9 @@ def primo_avvio(pc):
     pc.schermo("scrivania")
     rapporto = rapporto.partition("\nINIZIO\n")[2]
     print(rapporto, flush=True)
-    for serve in ("SecureBoot enabled", IMMAGINE, "gnome-shell" if "gnome" in IMMAGINE else "plasmashell"):
-        if serve not in rapporto:
+    for serve in ("SecureBoot enabled", re.escape(IMMAGINE), "gnome-shell" if "gnome" in IMMAGINE else "plasmashell",
+                  "No changes in|Update available"):
+        if not re.search(serve, rapporto):
             raise SystemExit(f"nel sistema installato non trovo «{serve}»")
     pc.spegni()
 
