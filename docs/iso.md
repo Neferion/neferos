@@ -32,7 +32,7 @@ Le ISO pesano 7-9 GB e GitHub le tiene per 14 giorni. Serve un account GitHub.
 
 La spunta verde vuol dire che GitHub l'ha provata davvero: in un PC virtuale con Secure Boot acceso l'ha installata, ha riavviato ed è entrato nel desktop.
 
-**Farne una nuova.** Nella stessa pagina, chi può modificare il progetto preme **Run workflow** e sceglie quale ISO e quale canale. Costruzione e prova insieme durano circa un'ora e mezza.
+**Farne una nuova.** Nella stessa pagina, chi può modificare il progetto preme **Run workflow** e sceglie quale ISO e quale canale. Costruzione e prova insieme durano da una a due ore.
 
 ## Preparare la chiavetta
 
@@ -56,7 +56,7 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello che vuoi cancellare: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto.
 7. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione. È facoltativo, e se la dimentichi i dati sono persi.
 8. **Creare account:** nome utente e password.
-9. **Verifica e installa:** ricontrolla il disco, poi premi **Cancella i dati e installa**. Può volerci mezz'ora, e per quasi tutto il tempo la scritta con i GB resta ferma: non si è bloccata.
+9. **Verifica e installa:** ricontrolla il disco, poi premi **Cancella i dati e installa**. Può volerci anche più di mezz'ora, e per quasi tutto il tempo la scritta con i GB resta ferma: non si è bloccata.
 10. Verso la fine compare una finestra che spiega la schermata blu: premi **Ho capito**, o l'installazione resta lì ad aspettare. Poi **Riavvio**, e togli la chiavetta.
 
 **La schermata blu al riavvio è normale.** Il PC chiede se ti fidi della chiave di Bazzite, che serve a partire con Secure Boot. Con le frecce scendi su **Enroll MOK**, poi **Continue**, poi **Yes**. Scrivi la password `universalblue` e scegli **Reboot**. Compare una volta sola.
