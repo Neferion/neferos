@@ -3,8 +3,11 @@ name: Costruisci le ISO
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
 # le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
-# Come si usano: docs/iso.md
 on:
+  push:
+    branches:
+      - iso
+      - 'iso-prova*'
   workflow_dispatch:
     inputs:
       quali:
@@ -28,14 +31,14 @@ on:
           - latest
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
-  CANALE: ${{ inputs.canale }}
+  CANALE: ${{ inputs.canale || 'testing' }}
 
 jobs:
   quali:
@@ -43,18 +46,25 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       elenco: ${{ steps.elenco.outputs.elenco }}
+      corsa: ${{ steps.elenco.outputs.corsa }}
+      disco: ${{ steps.elenco.outputs.disco }}
     steps:
+      - name: Scarica il progetto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Prepara l'elenco
         id: elenco
         env:
-          QUALI: ${{ inputs.quali }}
+          QUALI: ${{ inputs.quali || 'neferos-nvidia' }}
         run: |
           [[ "${QUALI}" != tutte ]] || QUALI="neferos-nvidia neferos neferos-nvidia-legacy neferos-gnome-nvidia neferos-gnome neferos-gnome-nvidia-legacy"
           echo "elenco=$(tr ' ' '\n' <<<"${QUALI}" | jq -Rnc '[inputs]')" >> "${GITHUB_OUTPUT}"
+          echo "corsa=$(cat iso/.corsa 2>/dev/null || true)" >> "${GITHUB_OUTPUT}"
+          echo "disco=$(cat iso/.disco 2>/dev/null || true)" >> "${GITHUB_OUTPUT}"
 
   iso:
     name: ISO ${{ matrix.nome }}
     needs: quali
+    if: needs.quali.outputs.corsa == ''
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -172,20 +182,43 @@ jobs:
           sudo chown "$(id -u)" /mnt/prova
           df -h / /mnt; ls /usr/share/OVMF
 
+      - name: Scarica il disco gia' installato
+        if: needs.quali.outputs.disco != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: disco-${{ matrix.nome }}
+          path: /mnt/prova/disco
+          run-id: ${{ needs.quali.outputs.disco }}
+          github-token: ${{ github.token }}
+
       - name: Scarica la ISO
+        if: needs.quali.outputs.disco == ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ${{ matrix.nome }}-${{ env.CANALE }}-*
           path: /mnt/prova/iso
           merge-multiple: true
+          run-id: ${{ needs.quali.outputs.corsa || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Installa, riavvia ed entra
         env:
-          NOME: ${{ matrix.nome }}
-          PROPRIETARIO: ${{ github.repository_owner }}
-        run: >-
-          python3 iso/prova.py "$(find /mnt/prova/iso -name '*.iso' | head -1)" /mnt/prova/foto
-          "ghcr.io/${PROPRIETARIO,,}/${NOME}:${CANALE}"
+          IMMAGINE: ghcr.io/neferion/${{ matrix.nome }}:${{ env.CANALE }}
+          TIENI: /mnt/prova/prima
+          DISCO: ${{ needs.quali.outputs.disco != '' && '/mnt/prova/disco' || '' }}
+        run: |
+          iso=$(find /mnt/prova/iso -name '*.iso' 2>/dev/null | head -1)
+          python3 iso/prova.py "${iso:-${{ matrix.nome }}.iso}" /mnt/prova/foto "${IMMAGINE}"
+
+      - name: Conserva il disco installato
+        if: always() && needs.quali.outputs.disco == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: disco-${{ matrix.nome }}
+          path: /mnt/prova/prima/*
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: warn
 
       - name: Conserva le schermate
         if: always()
