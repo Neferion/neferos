@@ -32,7 +32,7 @@ Le ISO pesano 7-9 GB e GitHub le tiene per 14 giorni. Serve un account GitHub.
 
 La spunta verde vuol dire che GitHub l'ha provata davvero: in un PC virtuale con Secure Boot acceso l'ha installata, ha riavviato ed è entrato nel desktop.
 
-**Farne una nuova.** Nella stessa pagina, chi può modificare il progetto preme **Run workflow** e sceglie quale ISO e quale canale. In meno di un'ora è costruita e provata.
+**Farne una nuova.** Nella stessa pagina, chi può modificare il progetto preme **Run workflow** e sceglie quale ISO e quale canale. Costruzione e prova insieme durano circa un'ora e mezza.
 
 ## Preparare la chiavetta
 
@@ -74,6 +74,7 @@ Usa sempre la ISO senza `nvidia` nel nome, anche se il PC che la ospita ha una N
   sudo bootc switch ghcr.io/neferion/neferos-nvidia:latest
   ```
   La versione GNOME per ora è solo in `testing`.
+- **Scegliere tra NeferOS e Windows:** dal menu di avvio della scheda madre, lo stesso che hai usato per la chiavetta. Lì NeferOS si chiama *Bazzite*, perché l'avvio è il suo.
 - **Windows su un altro disco segna l'ora sbagliata:** `timedatectl set-local-rtc 1` in NeferOS, poi riavvia.
 - **NeferOS non compare più all'avvio:** riparti dalla chiavetta e scegli **Ripara l'avvio**. È uno strumento di Bazzite ancora in prova.
 
