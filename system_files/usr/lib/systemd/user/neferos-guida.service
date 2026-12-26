@@ -1,0 +1,7 @@
+[Unit]
+Description=Avvisa se il gioco che sta arrivando ha bisogno di qualcosa per partire
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/share/neferos/gaming-center/avvisi.py
+Nice=10

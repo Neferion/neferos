@@ -42,3 +42,18 @@ popover > contents { box-shadow: 0 0 0 1px alpha(currentColor, .16), 0 6px 18px 
 .opzioni { font-family: monospace; font-size: 13px; padding: 12px 14px; border-radius: 10px; background-color: var(--view-bg-color); }
 .acceso { color: var(--success-color); }
 .spento { opacity: .55; }
+
+/* --- Guida ai giochi --- */
+
+.gioco { padding: 12px 14px; font-weight: normal; }
+.gioco .nome { font-weight: 700; }
+.gioco .testo { font-size: 13px; color: alpha(currentColor, .74); }
+.titolo-scheda { font-size: 20px; font-weight: 800; }
+.copertina { border-radius: 14px; }
+.nota { padding: 12px 16px; border-radius: 12px; background-color: alpha(var(--accent-bg-color), .16); }
+.bollo { padding: 10px; border-radius: 99px; background-color: alpha(currentColor, .14); }
+.piccolo { font-size: 12px; color: alpha(currentColor, .6); }
+.bene { color: var(--success-color); }
+.mano { color: var(--accent-color); }
+.attento { color: var(--warning-color); }
+.male { color: var(--error-color); }

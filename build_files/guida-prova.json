@@ -1,0 +1,35 @@
+{
+  "formato": 1,
+  "fatta": "2026-12-26",
+  "segnalazioni": [400400, "2026-11-02"],
+  "experimental": "2026-12-22",
+  "opzioni": [["dopo", "", "DirectX 11", "È più collaudato del 12."], ["dopo", "", "Vulkan", "Usa Vulkan per la grafica."], ["dopo", "", "Salta il launcher", "Spesso è la parte che si blocca."], ["dopo", "", "Salta i filmati iniziali", "Se è lì che resta fermo."], ["dopo", "", "Ray tracing", "Questi giochi su Linux lo tengono spento."], ["prima", "", "Come su uno Steam Deck", "Il gioco crede di essere lì, dove chi lo fa l'ha provato. Può nascondere qualche opzione grafica."], ["prima", "nvidia", "Nascondi la scheda NVIDIA", "Perdi il DLSS, ma il gioco smette di chiudersi."], ["prima", "", "Grafica di riserva", "Per i giochi vecchi che restano neri o si chiudono."], ["prima", "", "Un altro modo per i giochi a 32 bit", "Se si chiude da solo."], ["prima", "", "Audio più lento a rispondere", "Se gracchia."], ["prima", "", "Senza la finestra di Steam sopra il gioco", "Se dopo un po' comincia a scattare."]],
+  "evidenza": [["MMO", ["world of warcraft", "39210"]], ["Online", ["valorant", "1172470"]]],
+  "alias": {"wow": "world of warcraft"},
+  "steam": {
+    "39210": {"t": "FINAL FANTASY XIV Online", "g": [57, 58], "s": [25, 30], "p": "valve", "v": {"valve": [14, 14], "altro": [32, 33], "ge": [10, 10], "exp": [1, 1]}, "u": 128, "q": "2026-10", "e": "bene", "l": [13, 13], "f": "2025-11-02", "voci": ["xivlauncher", "xlcore", "textools", "gposingway", "ffxiv"], "nota": "Dalamud, TexTools e ReShade lavorano tutti sulla stessa cartella del gioco: installali da qui e vanno d'accordo. Square Enix però vieta ogni programma non suo, e può sospendere chi li usa."},
+    "244210": {"t": "Assetto Corsa", "g": [80, 107], "s": [15, 85], "p": "ge", "v": {"ge": [66, 80], "valve": [2, 10], "altro": [6, 7], "vecchio": [3, 4], "exp": [3, 6]}, "u": 232, "q": "2026-11", "e": "mano", "f": "2026-12-23"},
+    "1091500": {"t": "Cyberpunk 2077", "g": [135, 150], "s": [80, 118], "p": "valve", "v": {"ge": [35, 40], "valve": [55, 61], "exp": [18, 19], "altro": [24, 27], "vecchio": [3, 3]}, "u": 816, "q": "2026-11", "e": "bene", "o": [[2, "--launcher-skip", 46]]},
+    "553850": {"t": "HELLDIVERS 2", "g": [119, 150], "s": [58, 120], "p": "valve", "v": {"altro": [28, 32], "valve": [52, 70], "exp": [22, 28], "ge": [16, 18], "vecchio": [1, 2]}, "u": 1264, "q": "2026-11", "e": "mano", "o": [[0, "--use-d3d11", 12]], "l": [12, 12], "a": ["running", "nProtect GameGuard", "helldivers-2"], "n": ["chiusure"]},
+    "1172470": {"t": "Apex Legends", "g": [0, 142], "s": [0, 142], "p": "valve", "v": {"altro": [0, 15], "valve": [0, 99], "ge": [0, 13], "exp": [0, 14], "dw": [0, 1]}, "u": 377, "q": "2026-10", "e": "blocco", "a": ["denied", "Easy Anti-Cheat, Hyperion", "apex-legends"]},
+    "271590": {"t": "Grand Theft Auto V", "g": [40, 48], "s": [23, 36], "p": "valve", "v": {"exp": [9, 12], "ge": [4, 6], "vecchio": [2, 3], "valve": [20, 22], "altro": [4, 4], "dw": [1, 1]}, "u": 136, "q": "2026-10", "e": "solo", "l": [3, 6], "a": ["denied", "BattlEye", "grand-theft-auto-v"], "f": "2026-03-22"},
+    "1867240": {"t": "WARDOGS", "g": [27, 392], "s": [11, 385], "p": "valve", "v": {"valve": [4, 157], "exp": [14, 157], "ge": [5, 42], "altro": [4, 35], "vecchio": [0, 1]}, "u": 503, "q": "2026-10", "e": "no", "l": [8, 17], "c": -1},
+    "1808500": {"t": "ARC Raiders", "g": [96, 150], "s": [56, 120], "p": "valve", "v": {"valve": [42, 69], "exp": [31, 44], "ge": [16, 25], "altro": [6, 11], "dw": [1, 1]}, "u": 1077, "q": "2026-10", "e": "capricci", "l": [103, 120], "a": ["running", "Easy Anti-Cheat", "arc-raiders"], "n": ["chiusure"]},
+    "3218230": {"t": "ArcheAge Chronicles", "g": [6, 6], "s": [3, 4], "p": "exp", "v": {"altro": [2, 2], "valve": [3, 3], "ge": [1, 1]}, "u": 6, "q": "2026-10", "e": "nuovo", "l": [6, 6], "n": ["gioca"]},
+    "250900": {"t": "The Binding of Isaac: Rebirth", "g": [123, 135], "s": [45, 113], "p": "valve", "v": {"vecchio": [41, 43], "valve": [23, 26], "ge": [16, 16], "linux": [3, 5], "exp": [31, 35], "altro": [9, 10]}, "u": 219, "q": "2026-10", "e": "mano", "k": 1, "l": [4, 4]},
+    "2357570": {"t": "Overwatch 2", "g": [127, 150], "s": [43, 121], "p": "valve", "v": {"valve": [36, 45], "ge": [28, 31], "altro": [48, 57], "exp": [10, 12], "vecchio": [5, 5]}, "u": 870, "q": "2026-11", "e": "mano", "l": [20, 21], "m": {"nvidia": [82, 104], "amd": [42, 43]}, "a": ["supported", "Warden", "overwatch-2"]},
+    "1133870": {"t": "Space Engineers 2", "g": [78, 103], "s": [26, 83], "p": "valve", "v": {"valve": [24, 35], "ge": [29, 39], "altro": [11, 13], "vecchio": [2, 2], "exp": [12, 14]}, "u": 181, "q": "2026-10", "e": "capricci", "o": [[6, "PROTON_HIDE_NVIDIA_GPU=1", 89], [3, "-skipintro", 21]], "f": "2026-12-19"},
+    "1284210": {"t": "Guild Wars 2", "g": [78, 86], "s": [46, 66], "p": "valve", "v": {"altro": [12, 13], "valve": [34, 38], "ge": [24, 26], "exp": [7, 7], "vecchio": [1, 2]}, "u": 164, "q": "2026-10", "e": "bene", "l": [23, 23], "f": "2024-09-03", "mie": [["dopo", "-provider Portal", "Entra con il tuo account ArenaNet", "Solo se ne hai già uno, nato fuori da Steam. Senza, te ne fa creare uno nuovo."]]},
+    "242720": {"t": "GunZ 2: The Second Duel", "g": [1, 1], "s": [1, 1], "p": "valve", "v": {"vecchio": [1, 1]}, "u": 1, "q": "2026-01", "e": "online", "a": ["broken", "X-Trap", "gunz2-the-second-duel"]},
+    "603330": {"t": "Blasted Road Terror", "g": [2, 3], "s": [0, 1], "p": "valve", "v": {"altro": [2, 3]}, "u": 0, "q": "2021-05", "e": "capricci"},
+    "376680": {"t": "Splendor", "g": [0, 1], "s": [0, 1], "p": "valve", "v": {"valve": [0, 1]}, "u": 1, "q": "2025-02", "e": "poche"},
+    "1671200": {"t": "Honkai Impact 3rd", "g": [11, 13], "s": [1, 8], "p": "dw", "v": {"ge": [3, 3], "valve": [1, 2], "dw": [7, 8]}, "u": 21, "q": "2026-09", "e": "mano", "a": ["broken", "Anti-Cheat Expert", "honkai-impact-3rd"]},
+    "2183900": {"t": "Warhammer 40,000: Space Marine 2", "g": [104, 150], "s": [40, 128], "p": "vecchio", "v": {"valve": [34, 57], "exp": [12, 22], "altro": [24, 28], "vecchio": [19, 22], "ge": [15, 21]}, "u": 554, "q": "2026-10", "e": "mano", "pv": "9.0", "l": [15, 16], "a": ["broken", "Easy Anti-Cheat", "warhammer40k-space-marine2"]}
+  },
+  "altri": {
+    "world of warcraft": {"t": "World of Warcraft", "a": ["running", "Warden", "wow"], "e": "bene", "voci": ["battlenet"], "nota": "Installa Battle.net da qui, e poi il gioco da lì."},
+    "valorant": {"t": "Valorant", "a": ["denied", "Vanguard", "valorant"], "e": "blocco"},
+    "roblox": {"t": "Roblox", "a": ["denied", "Hyperion", "roblox"], "e": "mano", "voci": ["sober"], "nota": "Roblox non vuole Linux, ma con Sober si gioca: usa la versione per Android."},
+    "star citizen": {"t": "Star Citizen", "a": ["running", "Easy Anti-Cheat", "star-citizen"], "e": "bene", "voci": ["lutris"]}
+  }
+}

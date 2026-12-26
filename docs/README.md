@@ -8,6 +8,8 @@ Questa guida riguarda la versione KDE. Per quella con GNOME c'è [una pagina a p
 - [Aspetto](#aspetto)
 - [Comandi](#comandi)
 - [Gaming Center](#gaming-center)
+- [Guida ai giochi](#guida-ai-giochi)
+- [Final Fantasy XIV con le mod](#final-fantasy-xiv-con-le-mod)
 - [Giochi e prestazioni](#giochi-e-prestazioni)
 - [Schermi 4K e HDR](#schermi-4k-e-hdr)
 - [Cosa controllare](#cosa-controllare)
@@ -130,7 +132,8 @@ Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una ve
 
 | Sezione | Cosa c'è |
 |---|---|
-| **Negozi e launcher** | Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic, itch, i launcher di Final Fantasy XIV, Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
+| **Guida ai giochi** | Cosa impostare per far partire ogni gioco: vedi [sotto](#guida-ai-giochi) |
+| **Negozi e launcher** | Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic, itch, i programmi per Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
 | **Proton** | GE-Proton da installare, aggiornare ed eliminare, e una riga di opzioni di avvio per Steam già pronta da copiare |
 | **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, mouse, volanti e luci |
 | **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
@@ -142,7 +145,7 @@ Da dove arrivano i programmi:
 
 - **Quasi tutti da Flathub**, installati per tutto il PC e aggiornati insieme al sistema.
 - **GeForce NOW dal deposito di NVIDIA**, che lo pubblica per conto suo. NVIDIA lo supporta ufficialmente solo su Ubuntu. Se la finestra non si apre: `flatpak override --user --nosocket=wayland com.nvidia.geforcenow`. Vuole una scheda video che decodifichi H.264 o H.265 con Vulkan: se manca, per esempio in una macchina virtuale, si chiude con l'errore 0xC0F11312. In quel caso il Gaming Center lo apre nel browser, che usa il processore.
-- **Battle.net, EA, Ubisoft, Rockstar e il launcher ufficiale di Final Fantasy XIV** sono programmi per Windows: li installa Lutris, e il Gaming Center li mostra quando ha finito.
+- **Battle.net, EA, Ubisoft, Rockstar, TexTools e il launcher ufficiale di Final Fantasy XIV** sono programmi per Windows: li installa Lutris, e il Gaming Center li mostra quando ha finito.
 - **Shadow PC dal sito di Shadow**, che lo pubblica come AppImage. Il Gaming Center controlla l'impronta SHA-512 e lo mette nel menu; poi si aggiorna da solo. Se il video non parte c'è la versione nel browser, dai tre puntini della sua scheda, che si ferma a 1440p e 60 Hz.
 - **Xbox, Luna e Boosteroid** girano nel browser, in una finestra tutta loro. Se manca un browser adatto viene installato Chrome, con il permesso di vedere i controller.
 - **Claude e ChatGPT dal deposito di chi li fa**: sono i client ufficiali per Linux, ancora in prova. Anthropic pubblica un `.deb` per Ubuntu e Debian, OpenAI un `.rpm` per Fedora 43 e 44, quindi NeferOS non è fra i sistemi che supportano. Il Gaming Center controlla la firma, li apre in `~/.local/share/neferos/programmi` senza toccare il sistema e cerca versioni nuove una volta al giorno, mai mentre giochi. ChatGPT scarica 600 MB e occupa circa 3 GB dopo il primo avvio.
@@ -152,6 +155,51 @@ Da dove arrivano i programmi:
 I loghi di Claude, ChatGPT e Gemini sono marchi di Anthropic, OpenAI e Google. Il progetto non ne contiene copie: li scarica il Gaming Center dai loro siti, quando apri la sezione. NeferOS non è legato a nessuna delle tre aziende.
 
 I programmi disponibili sono elencati in `system_files/usr/share/neferos/gaming-center/catalogo.py`, uno per riga. A ogni build un controllo avvisa se qualcuno è sparito dal suo negozio.
+
+## Guida ai giochi
+
+È la seconda voce del Gaming Center. Mostra i giochi di Steam che hai su questo PC, gli MMO e i giochi online più cercati. Per tutti gli altri basta scrivere il nome nella ricerca: ce ne sono circa 35.000, e capisce anche "ff14", "swtor" o "gta 5".
+
+![La guida ai giochi: a sinistra l'elenco, a destra la scheda di The Elder Scrolls Online](guida-giochi.jpg)
+
+Ogni scheda dice:
+
+- **se il gioco parte**, e a quanti giocatori su Linux funziona;
+- **quale Proton usare**. Di solito quello che Steam sceglie da solo. Un altro viene consigliato solo quando i numeri dicono chiaramente che va meglio;
+- **quali opzioni di avvio copiare**, con scritto a cosa servono e quanti le usano;
+- **se l'anti-cheat lo blocca**, del tutto o solo per l'online;
+- **cosa provare se non parte**, in ordine.
+
+Se cominci a scaricare da Steam un gioco che non partirebbe, o a cui serve qualcosa, compare un avviso mentre lo scarichi. Per spegnere gli avvisi: `systemctl --user mask --now neferos-guida.path`.
+
+**Da dove vengono i consigli.** Ogni giorno un'azione di GitHub mette insieme fonti aperte e pubblica un file solo, che il Gaming Center scarica quando serve. Non c'è bisogno di aggiornare NeferOS. Il PC scarica sempre il file intero, quindi nessuno viene a sapere quali giochi hai.
+
+| Fonte | Cosa dà | Ogni quanto cambia |
+|---|---|---|
+| [ProtonDB](https://www.protondb.com) | Le segnalazioni di chi gioca | Circa una volta al mese |
+| [AreWeAntiCheatYet](https://areweanticheatyet.com) | Lo stato degli anti-cheat | Ogni pochi giorni |
+| [Proton](https://github.com/ValveSoftware/Proton/wiki/Changelog) di Valve | I giochi appena sistemati in Proton Experimental, e le opzioni che Proton legge ancora | Ogni pochi giorni |
+| [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes) | I giochi con una correzione su misura in GE-Proton | Ogni pochi giorni |
+
+Quando apri la scheda di un gioco, il Gaming Center chiede a ProtonDB anche il voto di oggi: in quel momento, e solo per quel gioco, il sito sa che lo stai guardando.
+
+**Cosa non conta.** Le segnalazioni di chi ha giocato con un crack, o spegnendo l'anti-cheat, vengono scartate. Le opzioni di avvio arrivano da un elenco scritto a mano, mai copiate da quello che scrivono gli sconosciuti.
+
+**Cosa non può fare.** Non garantisce che un gioco parta: dice cosa ha funzionato agli altri. E non tocca le impostazioni di Steam: Proton e opzioni li scegli tu.
+
+Per correggere un consiglio, o aggiungere una nota a un gioco, c'è [`guida/a-mano.json`](../guida/a-mano.json).
+
+## Final Fantasy XIV con le mod
+
+Nella sezione *Negozi e launcher* c'è un gruppo per questo gioco. XIVLauncher con Dalamud, TexTools e ReShade funzionano insieme, senza metterli nello stesso Lutris: ognuno sta per conto suo, e tutti lavorano sulla stessa cartella del gioco.
+
+1. **XIVLauncher**, o la sua versione per Steam. Aprilo e fagli scaricare il gioco.
+2. **TexTools**, installato da Lutris. Il Gaming Center gli fa trovare il gioco, le impostazioni di Dalamud e la cartella delle mod di Penumbra dove li cercherebbe su Windows. Se usi già Penumbra, prima di cominciare apri *Help* in TexTools e scegli *Start Over*: le due cose insieme possono litigare.
+3. **ReShade per FFXIV**, con i filtri e i preset di [GPosingway](https://github.com/gposingway/gposingway). In gioco `Maiusc + F2` lo apre e `Maiusc + F3` accende e spegne i filtri. Dai tre puntini della sua scheda si spegne del tutto, utile dopo un aggiornamento del gioco.
+
+**E GShade?** NeferOS non lo installa. Nel 2023 il suo autore ci ha messo dentro del codice che riavviava il PC a chi lo aggiornava in un certo modo. Dei suoi 318 filtri, 310 sono anche in GPosingway: i preset fatti per GShade si aprono qui, e quelli già presenti nella cartella del gioco vengono copiati da soli.
+
+> **Square Enix vieta tutti i programmi non suoi**, e può sospendere l'account di chi li usa. Su World of Warcraft è meglio lasciar perdere i filtri grafici.
 
 ## Giochi e prestazioni
 
@@ -243,6 +291,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `build_files/` | Script eseguiti durante la build |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
+| `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
 | `build_files/native.py` | Controlla che le app di Bazzite restino com'erano, ed elenca le poche eccezioni |
 | `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
 | `sfondi/` | Codice che disegna gli sfondi |
@@ -250,6 +299,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
 | `.github/workflows/build.yml` | Elenco delle immagini e pubblicazione in `testing` |
 | `.github/workflows/promuovi.yml` | Passaggio da `testing` a `latest` |
+| `.github/workflows/guida.yml` | Ogni giorno ricostruisce la guida ai giochi e la pubblica nel ramo `guida` |
 | `neferos.env` | Impostazioni del progetto |
 
 Per farne una propria versione: copia il repository, scrivi il tuo nome utente GitHub in minuscolo in `neferos.env` e avvia **Costruisci NeferOS** dalla scheda Actions.

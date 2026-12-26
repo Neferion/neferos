@@ -1,0 +1,341 @@
+"""La guida ai giochi, senza interfaccia: la scarica, sa quali giochi ha Steam su questo PC e trasforma i conti in consigli.
+
+Il file arriva intero, così nessuno viene a sapere quali giochi ci sono qui. Lo ricostruisce GitHub ogni giorno, da fonti
+aperte: come è fatto e con quali regole sta in guida/costruisci.py, nel progetto. Questo modulo non usa la grafica né il
+resto del Gaming Center, perché serve anche agli avvisi (vedi avvisi.py).
+"""
+
+import gzip
+import json
+import os
+import re
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+INDIRIZZO = "https://raw.githubusercontent.com/Neferion/neferos/guida/guida.json.gz"
+VOTO = "https://www.protondb.com/api/v1/reports/summaries/{}.json"
+FORMATO = 1
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "neferos-gaming-center"
+FILE = CACHE / "guida.json.gz"
+STEAM = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Steam"
+
+MESI = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
+PROTON = {"valve": "il Proton di Valve", "ge": "GE-Proton", "exp": "Proton Experimental", "dw": "DW-Proton"}
+DOVE = "In Steam: tasto destro sul gioco, Proprietà, Compatibilità."
+# Quello che Valve ha sistemato, nelle parole con cui se ne accorge chi gioca
+GUASTI = {"avvio": "l'avvio, che a volte non riusciva", "chiusure": "delle chiusure improvvise", "online": "l'online", "video": "i filmati",
+          "audio": "l'audio", "comandi": "controller, mouse o tastiera", "scatti": "degli scatti", "grafica": "dei difetti nella grafica"}
+VOTI = {"platinum": "Platino", "gold": "Oro", "silver": "Argento", "bronze": "Bronzo", "borked": "Non funziona", "native": "Fatto anche per Linux"}
+
+
+# --- Il file -----------------------------------------------------------------------------------
+
+
+def aggiorna(ore=6):
+    """Scarica la guida se quella che c'è ha più di qualche ora. Senza rete resta quella di prima, e va bene così."""
+    if FILE.exists() and time.time() - FILE.stat().st_mtime < ore * 3600:
+        return
+    segno = FILE.with_suffix(".etag")
+    richiesta = urllib.request.Request(INDIRIZZO, headers={"User-Agent": "NeferOS-Gaming-Center"})
+    if FILE.exists() and segno.exists():
+        richiesta.add_header("If-None-Match", segno.read_text())
+    try:
+        with urllib.request.urlopen(richiesta, timeout=30) as risposta:
+            dati = risposta.read()
+            etichetta = risposta.headers.get("ETag") or ""
+    except urllib.error.HTTPError as errore:
+        if errore.code != 304:
+            raise
+        os.utime(FILE)  # è ancora l'ultima: se ne riparla fra qualche ora
+        return
+    if json.loads(gzip.decompress(dati)).get("formato") != FORMATO:
+        return  # un NeferOS più vecchio della guida tiene quella che sa leggere
+    CACHE.mkdir(parents=True, exist_ok=True)
+    nuovo = FILE.with_suffix(".nuovo")
+    nuovo.write_bytes(dati)
+    nuovo.replace(FILE)
+    segno.write_text(etichetta)
+
+
+def leggi():
+    """La guida pronta da usare, o None se su questo PC non è mai arrivata."""
+    try:
+        aggiorna()
+    except (OSError, ValueError):
+        pass
+    try:
+        return Guida(json.loads(gzip.decompress(FILE.read_bytes())))
+    except (OSError, ValueError):
+        return None
+
+
+def semplice(testo):
+    testo = unicodedata.normalize("NFKD", testo).encode("ascii", "ignore").decode().lower()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", testo.replace("'", "")).split())
+
+
+class Guida:
+    def __init__(self, dati):
+        self.dati = dati
+        self.nomi = [(semplice(voce["t"]), voce.get("u", 0), chiave) for dove in ("altri", "steam") for chiave, voce in dati[dove].items()]
+
+    def voce(self, chiave, nome=""):
+        """Quello che si sa di un gioco: la chiave è il numero su Steam, o il nome semplificato per gli altri."""
+        return self.dati["steam"].get(chiave) or self.dati["altri"].get(chiave) or {"t": nome, "e": "poche"}
+
+    def cerca(self, testo, quanti=9):
+        """Le chiavi dei giochi che corrispondono: prima chi comincia così, poi i più giocati."""
+        testo = semplice(testo)
+        testo = self.dati["alias"].get(testo) or " ".join(self.dati["alias"].get(p, p) for p in testo.split())
+        parole = testo.split()
+        if not parole or len(testo) < 2:
+            return []
+        trovati = []
+        for nome, quante, chiave in self.nomi:
+            if all(p in nome for p in parole) and not PER_ADULTI.search(nome):
+                trovati.append((nome != testo, not f"{nome} ".startswith(f"{testo} "), not nome.startswith(testo), -quante, nome, chiave))
+        # Su Steam lo stesso titolo può avere più numeri, per le prove e le edizioni: basta quello con cui giocano tutti
+        per_nome = {}
+        for *_ordine, nome, chiave in sorted(trovati):
+            per_nome.setdefault(nome, chiave)
+        return list(per_nome.values())[:quanti]
+
+
+# Su Steam si vedono solo se uno li ha attivati: qui non devono saltar fuori cercando altro. Quelli installati si vedono
+PER_ADULTI = re.compile(r"\b(sex\w*|hentai|porn\w*|nsfw|milfs?|futa\w*|nude|boobs?|erotic\w*)\b")
+
+
+# --- Quello che c'è su questo PC ---------------------------------------------------------------
+
+
+def librerie():
+    """Le cartelle steamapps di Steam, su tutti i dischi."""
+    trovate = [STEAM / "steamapps"]
+    try:
+        testo = (trovate[0] / "libraryfolders.vdf").read_text(errors="replace")
+    except OSError:
+        return trovate
+    for percorso in re.findall(r'"path"\s+"((?:[^"\\]|\\.)*)"', testo):
+        cartella = Path(percorso.replace("\\\\", "\\")) / "steamapps"
+        if cartella.is_dir() and not any(cartella.samefile(c) for c in trovate if c.exists()):
+            trovate.append(cartella)
+    return trovate
+
+
+@dataclass(frozen=True)
+class Installato:
+    nome: str
+    arriva: bool    # si sta ancora scaricando
+    quando: float   # quando Steam ha toccato la sua scheda
+
+
+def di_steam():
+    """{numero: Installato} dei giochi di Steam, anche di quelli ancora in arrivo. Le schede di Steam si leggono soltanto."""
+    giochi = {}
+    for cartella in librerie():
+        for file in cartella.glob("appmanifest_*.acf"):
+            try:
+                campi = dict(re.findall(r'^\s*"(appid|name|StateFlags)"\s+"(.*)"\s*$', file.read_text(errors="replace"), re.M))
+                quando = file.stat().st_mtime
+            except OSError:
+                continue
+            nome = " ".join(re.sub(r"[™®©]", " ", campi.get("name", "")).replace(" :", ":").split())
+            if campi.get("appid", "").isdigit() and nome and not re.match(r"Proton\b|Steam Linux Runtime|Steamworks Common", nome):
+                stato = campi.get("StateFlags", "4")
+                giochi[campi["appid"]] = Installato(nome, not (stato.isdigit() and int(stato) & 4), quando)
+    return giochi
+
+
+def copertina(numero):
+    """L'immagine larga del gioco che Steam tiene già sul disco, se c'è."""
+    dove = STEAM / "appcache/librarycache"
+    for modello in (f"{numero}/library_header.jpg", f"{numero}/header.jpg", f"{numero}/*/library_header.jpg", f"{numero}/*/header*.jpg", f"{numero}_header.jpg"):
+        if trovata := next(iter(sorted(dove.glob(modello))), None):
+            return trovata
+    return None
+
+
+def voto_di_oggi(numero):
+    """(voto, quante segnalazioni) che ProtonDB dà in questo momento, o None. Si chiede solo aprendo la scheda di un gioco."""
+    richiesta = urllib.request.Request(VOTO.format(int(numero)), headers={"User-Agent": "NeferOS-Gaming-Center"})
+    try:
+        with urllib.request.urlopen(richiesta, timeout=8) as risposta:
+            esito = json.loads(risposta.read())
+        voto = VOTI.get(esito.get("tier")) or VOTI.get(esito.get("provisionalTier"))
+        return (voto, int(esito.get("total") or 0)) if voto else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+# --- Dai conti alle parole ---------------------------------------------------------------------
+
+
+@dataclass
+class Consiglio:
+    stato: str
+    titolo: str
+    testo: str
+    proton: tuple = ()                            # quale, titolo, spiegazione; vuoto se non c'è da scegliere
+    opzioni: list = field(default_factory=list)   # [(dove va, come si scrive, cosa fa, quando serve, percentuale di chi la usa)]
+    sapere: list = field(default_factory=list)    # [(titolo, spiegazione, è una cosa a cui stare attenti)]
+    se_no: str = "ge"                             # quale Proton provare se con questo non parte
+
+    @property
+    def breve(self):
+        """Il consiglio in tre parole, per gli elenchi."""
+        if self.proton and self.proton[0] not in ("valve", "linux") and self.stato in ("mano", "nuovo"):
+            return f"Usa {self.proton[1].removeprefix('Usa ')}"
+        return BREVI[self.stato]
+
+
+BREVI = {"bene": "Gira", "mano": "Con un accorgimento", "capricci": "Fa i capricci", "no": "Di solito non gira", "blocco": "Bloccato dall'anti-cheat",
+         "solo": "Da soli sì, online no", "online": "Online non dovrebbe andare", "nuovo": "Giocabile da poco", "poche": "Se ne sa poco"}
+
+
+def mese(testo):
+    anno, numero = testo.split("-")[:2]
+    return f"{MESI[int(numero) - 1]} {anno}"
+
+
+def giorno(testo):
+    anno, numero, giorno_ = testo.split("-")
+    return f"{int(giorno_)} {MESI[int(numero) - 1]}" + ("" if anno == time.strftime("%Y") else f" {anno}")
+
+
+def su(coppia):
+    return f"{coppia[0]} su {coppia[1]}"
+
+
+def funziona(coppia):
+    si, tutti = coppia
+    if not si:
+        return f"Non funziona a nessuno dei {tutti} che l'hanno provato."
+    return f"Funziona a {si} giocator{'e' if si == 1 else 'i'} su {tutti}."
+
+
+def quota(coppia):
+    return coppia[0] / coppia[1] if coppia and coppia[1] else 0
+
+
+def consiglio(voce, guida, marca=""):
+    """Cosa dire di un gioco. marca è quella della scheda video di questo PC: nvidia, amd, o niente se non si sa."""
+    stato, numeri = voce["e"], voce.get("g")
+    quale = voce.get("p", "") if stato not in ("blocco", "online") else ""
+    c = Consiglio(stato, "", "", proton=_proton(voce, quale), opzioni=_opzioni(voce, guida, marca) if quale else [], sapere=_sapere(voce, guida, marca))
+    c.se_no = "exp" if quale == "ge" else "ge"
+    conti = f"{funziona(numeri)} L'ultima segnalazione è di {mese(voce['q'])}." if numeri else ""
+    c.titolo = {
+        "bene": "Gira senza toccare niente" if numeri else "Gira su Linux",
+        "mano": "Gira, con un accorgimento" if quale not in ("", "valve", "linux") or voce.get("k") or c.opzioni or not numeri else "Gira, ma non sempre al primo colpo",
+        "capricci": "Fa i capricci",
+        "no": "Di solito non gira",
+        "blocco": "Su Linux non si può giocare",
+        "solo": "Da soli sì, online no",
+        "online": "L'online non dovrebbe andare",
+        "nuovo": "Giocabile da poco",
+        "poche": "Se ne sa poco" if numeri else "Nessuna notizia",
+    }[stato]
+    anticheat = voce.get("a", ["", "", ""])
+    if stato == "blocco":
+        c.testo = f"Il suo anti-cheat {'non accetta' if anticheat[0] == 'denied' else 'non funziona su'} Linux, e nessuna impostazione lo cambia."
+    elif stato == "solo":
+        c.testo = f"Il suo anti-cheat blocca l'online su Linux. {conti}"
+    elif stato == "online":
+        c.testo = "Il suo anti-cheat su Linux non funziona. Se ha una parte da giocare da soli, quella può andare."
+    elif stato == "nuovo":
+        c.testo = f"Valve l'ha sistemato in Proton Experimental, nella versione del {giorno(guida.dati['experimental'])}."
+    elif stato == "poche":
+        c.testo = (conti or "Nessuno ha raccontato com'è su Linux.") + " Provalo lo stesso: la maggior parte dei giochi parte da sola."
+    else:
+        c.testo = conti
+    if numeri and _mesi_fa(voce["q"]) > 24 and stato in ("capricci", "no"):
+        c.testo += " Da allora Proton è migliorato molto: prova."
+    c.testo = c.testo.strip()
+    return c
+
+
+def _mesi_fa(testo):
+    anno, numero = map(int, testo.split("-")[:2])
+    return (time.localtime().tm_year - anno) * 12 + time.localtime().tm_mon - numero
+
+
+def _proton(voce, quale):
+    if not quale:
+        return ()
+    versioni = voce.get("v", {})
+    if quale == "linux":
+        return quale, "La versione per Linux", "C'è, e Steam usa quella da solo."
+    if quale == "valve":
+        if voce.get("k"):
+            return quale, "Usa Proton", f"Steam sceglierebbe la versione per Linux, che va peggio: funziona a {su(versioni['linux'])}. {DOVE}"
+        return quale, "Il Proton di Steam", "Non devi scegliere niente, ci pensa lui."
+    nome = f"Proton {voce['pv']}" if quale == "vecchio" else PROTON[quale]
+    testo = ""
+    if versioni.get(quale) and versioni.get("valve") and quota(versioni[quale]) > quota(versioni["valve"]) + 0.1:
+        testo = f"Funziona a {su(versioni[quale])}, con quello di Valve a {su(versioni['valve'])}. "
+    if quale == "dw":
+        testo += "È fatto da appassionati per i giochi come questo: lo installi con ProtonPlus, poi lo scegli. "
+    return quale, f"Usa {nome}", testo + DOVE
+
+
+def _opzioni(voce, guida, marca):
+    elenco = []
+    for numero, scritta, percento in voce.get("o", ()):
+        dove, per_marca, titolo, testo = guida.dati["opzioni"][numero]
+        if per_marca in ("", marca):
+            elenco.append((dove, scritta, titolo, testo, percento))
+    return elenco + [(*opzione, 0) for opzione in voce.get("mie", ())]
+
+
+def _sapere(voce, guida, marca):
+    righe = []
+    if voce.get("c"):
+        righe.append(("Da poco va peggio" if voce["c"] < 0 else "Da poco va meglio", "I consigli guardano solo gli ultimi due mesi.", voce["c"] < 0))
+    if (online := voce.get("l")) and voce["e"] != "blocco":
+        bene = quota(online)
+        righe.append(("Online", ("Va bene a" if bene > 0.8 else "Con qualche problema: va bene a" if bene > 0.55 else "Spesso non va: va bene a") + f" {su(online)}.", bene <= 0.55))
+    stato, nomi, _pagina = voce.get("a", ("", "", ""))
+    if testo := {
+        "supported": "Chi fa il gioco ha acceso il supporto per Linux.",
+        "running": "Oggi funziona, ma chi fa il gioco non lo garantisce.",
+        "planned": "Il supporto per Linux è stato annunciato, e non è ancora arrivato.",
+        "denied": "Chi fa il gioco non ha voluto Linux: l'online può non andare.",
+        "broken": "Risulta che su Linux non funzioni: l'online può non andare.",
+    }.get(stato):
+        male = stato in ("planned", "denied", "broken")
+        # Il blocco è già nel titolo. E se l'online va, o ne parla la nota, l'elenco degli anti-cheat è rimasto indietro
+        if voce["e"] not in ("blocco", "online") and not (male and (quota(voce.get("l")) > 0.8 or "nota" in voce)):
+            righe.append((f"Anti-cheat: {nomi}", testo, male))
+    if marche := voce.get("m"):
+        peggio = min(marche, key=lambda m: quota(marche[m]))
+        nomi = {"nvidia": "NVIDIA", "amd": "AMD"}
+        righe.append((f"Con le schede {nomi[peggio]} va peggio", f"NVIDIA {su(marche['nvidia'])}, AMD {su(marche['amd'])}.", marca == peggio))
+    if (novita := [GUASTI[n] for n in voce.get("n", ()) if n in GUASTI]) and voce["e"] not in ("blocco", "nuovo"):
+        righe.append(("Appena sistemato in Proton Experimental", f"Nella versione del {giorno(guida.dati['experimental'])} Valve ha corretto {' e '.join(novita[:2])}. Se ti capita, scegli quello.", False))
+    if voce.get("f") and voce["e"] not in ("blocco", "online"):
+        recente = f", ritoccata il {giorno(voce['f'])}" if _mesi_fa(voce["f"]) < 4 else ""
+        righe.append(("GE-Proton lo conosce", f"Ha una correzione fatta apposta per questo gioco{recente}.", False))
+    return righe
+
+
+def avviso(voce, guida, marca=""):
+    """(titolo, testo) per chi ha appena cominciato a scaricarlo, o None se non c'è niente da sapere prima."""
+    c = consiglio(voce, guida, marca)
+    nome = voce["t"]
+    if c.stato == "blocco":
+        return f"{nome} su Linux non si può giocare", "Lo blocca il suo anti-cheat, e nessuna impostazione lo cambia. Puoi fermare il download."
+    if c.stato == "no":
+        return f"{nome} di solito non gira", f"{funziona(voce['g'])} Guarda la guida prima di scaricarlo tutto."
+    if c.stato == "solo":
+        return f"{nome}: online bloccato", "Da soli si gioca. L'online no, per il suo anti-cheat."
+    if c.stato == "capricci":
+        return f"{nome} fa i capricci", f"{funziona(voce['g'])} Nella guida c'è cosa provare."
+    if c.stato in ("mano", "nuovo") and c.proton and (c.proton[0] not in ("valve", "linux") or voce.get("k")):
+        return f"{nome}: prima di giocare", f"{c.proton[1]}. La guida ti dice dove si sceglie."
+    if c.stato == "mano" and any(percento >= 25 for *_resto, percento in c.opzioni):
+        return f"{nome}: prima di giocare", "Va meglio con un'opzione di avvio. Nella guida la copi e la incolli."
+    return None

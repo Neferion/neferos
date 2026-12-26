@@ -1,0 +1,50 @@
+---
+name: Guida ai giochi
+
+# Ogni giorno ricostruisce la guida ai giochi del Gaming Center e la pubblica nel ramo "guida". I PC la scaricano da
+# li': un consiglio nuovo non ha bisogno di una versione nuova di NeferOS. Se i conti non tornano il programma si
+# ferma, e resta la guida del giorno prima.
+on:
+  schedule:
+    - cron: '35 3 * * *'
+  push:
+    branches:
+      - main
+    paths:
+      - 'guida/**'
+      - '.github/workflows/guida.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: guida
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  guida:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Costruisci e controlla
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/ramo"
+          python3 guida/costruisci.py "$RUNNER_TEMP/ramo/guida.json.gz" | tee -a "$GITHUB_STEP_SUMMARY"
+          cp guida/LEGGIMI.md "$RUNNER_TEMP/ramo/README.md"
+
+      # Un ramo con un commit solo, riscritto ogni volta: cosi' il repository non cresce di un megabyte al giorno
+      - name: Pubblica nel ramo guida
+        shell: bash
+        env:
+          GETTONE: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/ramo"
+          git init -q -b guida
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Guida del $(date +%F)"
+          git push -q --force "https://x-access-token:${GETTONE}@github.com/${GITHUB_REPOSITORY}.git" guida

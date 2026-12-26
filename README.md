@@ -12,6 +12,7 @@ Desktop Linux ispirato a macOS, in blu notte e oro, pensato in primis per giocar
 
 - **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, **Notte** e **Giorno**, che possono alternarsi da soli. Pulsanti delle finestre, sfondi e icone di sistema originali. Le app GTK hanno gli stessi colori.
 - **Gaming Center:** installa e avvia negozi, launcher, Proton, strumenti, emulatori, cloud gaming e assistenti AI, da una finestra sola.
+- **Guida ai giochi:** gioco per gioco dice quale Proton usare, quali opzioni copiare e se l'anti-cheat lo blocca. Si aggiorna ogni giorno, e avvisa mentre da Steam scarichi un gioco che non partirebbe.
 - **Gaming:** Steam, driver e kernel di Bazzite, senza modifiche al kernel.
 - **Gestione attività:** si apre con `Ctrl + Maiusc + Esc`, come in Windows, anche sopra un gioco a tutto schermo.
 - **Ryzen X3D con due blocchi di core:** i giochi usano da soli i core con la 3D V-Cache.
@@ -65,6 +66,7 @@ Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/REA
 - Forme di finestre, menu e pannelli, icone e cursori: [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0. I temi Notte e Giorno ne sono una versione modificata, con la [stessa licenza](build_files/aspetto/LICENSE): li crea `build_files/aspetto/tema.py`
 - Versione GNOME: i colori nascono dai fogli di stile di [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) e [Dash to Dock](https://github.com/micheleg/dash-to-dock), GPL-2.0-or-later, di [Blur my Shell](https://github.com/aunetx/blur-my-shell), GPL-3.0, e di [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), LGPL-2.1. Li riscrive `gnome/build_files/tema.py`, GPL-3.0-or-later
 - Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1
+- Guida ai giochi: contiene informazioni di [ProtonDB](https://www.protondb.com), rese disponibili con licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Anti-cheat da [AreWeAntiCheatYet](https://areweanticheatyet.com), MIT, e correzioni da [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes), BSD-2-Clause. Il file pubblicato nel ramo `guida` ha la stessa licenza dei dati di ProtonDB
 - Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi è in `sfondi/`
 
 Dove non è indicato altro, i file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze.

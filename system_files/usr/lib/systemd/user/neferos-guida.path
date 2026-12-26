@@ -1,0 +1,11 @@
+[Unit]
+Description=Si accorge quando su Steam arriva un gioco nuovo
+ConditionUser=!@system
+PartOf=graphical-session.target
+
+[Path]
+# Le cartelle di Steam sugli altri dischi le aggiunge il servizio, in neferos-guida.path.d
+PathChanged=%h/.local/share/Steam/steamapps
+
+[Install]
+WantedBy=graphical-session.target

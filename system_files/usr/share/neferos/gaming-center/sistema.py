@@ -380,6 +380,10 @@ def proton_installati():
     return [(c.name, _peso(c)) for c in sorted(cartelle, key=ordine, reverse=True)]
 
 
+def ha_ge():
+    return any(PROTON_DI_STEAM.glob("GE-Proton*/proton"))
+
+
 def _peso(cartella):
     totale = 0
     for radice, _dirs, file in os.walk(cartella):
@@ -729,7 +733,10 @@ def aggiorna_pacchetti():
 
 def presenti():
     """Gli id delle voci già installate."""
+    import ffxiv  # qui e non in cima, perché ffxiv usa questo modulo
+
     flatpak, lutris = flatpak_installati(), lutris_installati()
+    ffxiv.collega_textools()  # Lutris lo installa per conto suo: il primo momento buono per accorgersene è questo
     trovate = set()
     for voce in VOCI.values():
         if voce.tipo == "sistema":
@@ -744,6 +751,8 @@ def presenti():
             c_e = _pezzi_appimage(voce)[0].exists()
         elif voce.tipo == "pacchetto":
             c_e = (PROGRAMMI / voce.id / "attuale").exists()
+        elif voce.tipo == "ffxiv":
+            c_e = ffxiv.installato()
         else:
             c_e = (PROTON_DI_STEAM / voce.rif).is_dir()
         if c_e:
@@ -770,6 +779,10 @@ def installa(compito, voce):
         installa_appimage(compito, voce)
     elif voce.tipo == "pacchetto":
         installa_pacchetto(compito, voce)
+    elif voce.tipo == "ffxiv":
+        import ffxiv
+
+        ffxiv.installa(compito)
 
 
 def togli(compito, voce):
@@ -786,6 +799,11 @@ def togli(compito, voce):
     elif voce.tipo == "pacchetto":
         compito.avanti(None, "Tolgo")
         togli_pacchetto(voce)
+    elif voce.tipo == "ffxiv":
+        import ffxiv
+
+        compito.avanti(None, "Tolgo")
+        ffxiv.togli()
 
 
 def _apri(nome, indirizzo=None, gettone=None):

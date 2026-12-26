@@ -1,0 +1,53 @@
+{
+  "steam": {
+    "39210": {
+      "voci": ["xivlauncher", "xlcore", "textools", "gposingway", "ffxiv"],
+      "nota": "Dalamud, TexTools e ReShade lavorano tutti sulla stessa cartella del gioco: installali da qui e vanno d'accordo. Square Enix però vieta ogni programma non suo, e può sospendere chi li usa."
+    },
+    "1286830": {
+      "nota": "Se resta fermo sul caricamento, o su uno schermo nero, accendi la grafica di riserva qui sotto. A qualcuno basta giocare in finestra.",
+      "mie": [["prima", "PROTON_USE_WINED3D=1", "Grafica di riserva", "Solo se con quella normale non parte. Il gioco è del 2011: la differenza non si sente."]]
+    },
+    "1284210": {
+      "mie": [["dopo", "-provider Portal", "Entra con il tuo account ArenaNet", "Solo se ne hai già uno, nato fuori da Steam. Senza, te ne fa creare uno nuovo."]]
+    },
+    "306130": {
+      "p": "ge",
+      "nota": "Da fine settembre, con il Proton di Valve, dopo Gioca può restare lo schermo nero. GE-Proton ha già dentro la correzione."
+    },
+    "582660": {"nota": "Se con DirectX 12 lo schermo resta nero, nel launcher torna a DirectX 11."},
+    "1343370": {"voci": ["bolt"], "nota": "Con Bolt hai anche RuneLite. Quello di Steam è il client ufficiale."},
+    "730": {"o": []},
+    "3240220": {"anticheat di": "271590"},
+    "2507950": {"anticheat di": "Delta Force: Hawk Ops"},
+    "3354750": {"e": "blocco"},
+    "4080220": {"anticheat di": "3405690", "e": "blocco"}
+  },
+  "altri": [
+    {"t": "World of Warcraft", "voci": ["battlenet"], "nota": "Installa Battle.net da qui, e poi il gioco da lì."},
+    {"t": "Fortnite", "e": "mano", "voci": ["epic"], "nota": "Su Linux vuole Secure Boot, TPM 2.0 e altre protezioni accese. In Ottimizzazioni, alla voce Anti-cheat, vedi se il tuo PC è pronto."},
+    {"t": "Minecraft", "voci": ["prism"], "nota": "È la versione Java, fatta anche per Linux. Con Prism Launcher hai pure mod e modpack."},
+    {"t": "Roblox", "e": "mano", "voci": ["sober"], "nota": "Roblox non vuole Linux, ma con Sober si gioca: usa la versione per Android."},
+    {"t": "StarCraft II", "voci": ["battlenet"]},
+    {"t": "StarCraft: Remastered", "voci": ["battlenet"]},
+    {"t": "Diablo III", "voci": ["battlenet"]},
+    {"t": "Diablo II: Resurrected", "voci": ["battlenet"]},
+    {"t": "Heroes of the Storm", "voci": ["battlenet"]},
+    {"t": "Warcraft III: Reforged", "voci": ["battlenet"]},
+    {"t": "Star Citizen", "voci": ["lutris"]}
+  ],
+  "evidenza": [
+    ["MMO", ["World of Warcraft", "39210", "1286830", "1284210", "306130", "582660", "1599340", "2429640", "3393110", "1343370", "8500", "761890", "1172710", "212500", "3218230", "1085660", "230410"]],
+    ["Online", ["Fortnite", "League of Legends", "Valorant", "730", "570", "Minecraft", "Roblox", "2357570", "2767030", "1172470", "359550", "578080", "2807960", "1938090", "271590", "252490", "4080220", "252950", "553850", "1808500", "2073850"]]
+  ],
+  "alias": {
+    "ff14": "final fantasy xiv", "ffxiv": "final fantasy xiv", "ff": "final fantasy", "swtor": "star wars the old republic", "wow": "world of warcraft",
+    "eso": "the elder scrolls online", "gw2": "guild wars 2", "bdo": "black desert", "osrs": "old school runescape", "lotro": "the lord of the rings online",
+    "gta": "grand theft auto", "gta 5": "grand theft auto v", "gta5": "grand theft auto v", "gta 4": "grand theft auto iv", "gta4": "grand theft auto iv",
+    "cs": "counter strike", "cs2": "counter strike 2", "csgo": "counter strike", "lol": "league of legends", "tft": "teamfight tactics", "r6": "rainbow six",
+    "bf": "battlefield", "bf6": "battlefield 6", "bf1": "battlefield 1", "cod": "call of duty", "fifa": "ea sports fc", "rdr2": "red dead redemption 2",
+    "bg3": "baldurs gate 3", "poe": "path of exile", "poe2": "path of exile 2", "dbd": "dead by daylight", "kcd2": "kingdom come deliverance ii",
+    "tlou": "the last of us", "ds3": "dark souls iii", "mhw": "monster hunter", "tf2": "team fortress 2", "l4d2": "left 4 dead 2", 
+    "sc2": "starcraft ii", "d4": "diablo iv", "d3": "diablo iii", "hsr": "honkai star rail", "zzz": "zenless zone zero", "wuwa": "wuthering waves", "ow2": "overwatch 2"
+  }
+}

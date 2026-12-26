@@ -12,7 +12,12 @@ Keywords=games;launcher;proton;steam;epic;battle.net;emulator;cloud;geforce now;
 Keywords[it]=giochi;giocare;launcher;negozi;proton;steam;epic;battle.net;emulatori;cloud;geforce now;fps;ottimizzazioni;
 StartupNotify=true
 StartupWMClass=org.neferos.GamingCenter
-Actions=cloud;proton;
+Actions=guida;cloud;proton;
+
+[Desktop Action guida]
+Name=Game guide
+Name[it]=Guida ai giochi
+Exec=neferos-gaming-center --sezione guida
 
 [Desktop Action cloud]
 Name=Cloud gaming

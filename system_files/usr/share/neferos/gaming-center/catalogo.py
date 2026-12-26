@@ -11,6 +11,7 @@ Tipi:
   pacchetto programma ufficiale in un .deb o .rpm, aperto nella cartella della persona e aggiornato ogni giorno;
             rif = "deb o rpm, e il suo deposito firmato|nome del pacchetto|nome del file .desktop che ha dentro".
             La chiave del produttore sta in chiavi/ID.gpg, e la sua impronta in CHIAVI qui sotto
+  ffxiv     file che vanno nella cartella di Final Fantasy XIV: vedi ffxiv.py
 """
 
 from dataclasses import dataclass
@@ -71,13 +72,21 @@ NEGOZI = (
         Voce("itch", "itch", "Giochi indipendenti, tanti gratuiti.",
              "flatpak", "io.itch.itch", cerca="indie indipendenti gratis", sito="https://itch.io"),
     )),
-    Gruppo("Giochi con un launcher tutto loro", (
+    Gruppo("Final Fantasy XIV", (
         Voce("ffxiv", "Final Fantasy XIV", "Il launcher ufficiale, per chi non l'ha comprato su Steam. Lo installa Lutris.",
              "lutris", "final-fantasy-xiv-online-official|final-fantasy-xiv-online", icona="gc-gioco", cerca="ffxiv ff14 square enix", sito="https://www.finalfantasyxiv.com"),
-        Voce("xivlauncher", "XIVLauncher", "Final Fantasy XIV con accesso rapido e plugin. Non è ufficiale e va contro le regole di Square Enix.",
-             "flatpak", "dev.goats.xivlauncher", cerca="final fantasy xiv ffxiv ff14 dalamud", sito="https://goatcorp.github.io"),
-        Voce("xlcore", "XIVLauncher per Steam", "La versione per chi ha comprato Final Fantasy XIV su Steam. Stesse avvertenze.",
+        Voce("xivlauncher", "XIVLauncher", "Accesso rapido e plugin, con Dalamud. Non è ufficiale.",
+             "flatpak", "dev.goats.xivlauncher", cerca="final fantasy xiv ffxiv ff14 dalamud penumbra", sito="https://goatcorp.github.io"),
+        Voce("xlcore", "XIVLauncher per Steam", "La versione per chi ha comprato il gioco su Steam. Non è ufficiale.",
              "steam", "XLM", icona="gc-gioco", cerca="final fantasy xiv ffxiv ff14 xlcore xlm dalamud", sito="https://goatcorp.github.io/faq/steamdeck"),
+        Voce("textools", "TexTools", "Le mod per l'aspetto di personaggi e oggetti. Trova da solo il gioco di XIVLauncher. Lo installa Lutris.",
+             "lutris", "ffxiv-textools-v3100|textools", icona="gc-strumento", cerca="final fantasy xiv ffxiv ff14 tex tools mod modpack ttmp penumbra",
+             sito="https://github.com/TexTools/FFXIV_TexTools_UI"),
+        Voce("gposingway", "ReShade per FFXIV", "Filtri grafici e preset, anche quelli nati per GShade. Lavora con XIVLauncher. Scarica 500 MB.",
+             "ffxiv", "gposingway", icona="gc-strumento", cerca="final fantasy xiv ffxiv ff14 gshade reshade gposingway filtri preset shader foto gpose",
+             sito="https://github.com/gposingway/gposingway"),
+    ), "Lavorano tutti sulla stessa cartella del gioco, quindi vanno d'accordo. Square Enix però vieta i programmi non suoi: può sospendere chi li usa."),
+    Gruppo("Giochi con un launcher tutto loro", (
         Voce("prism", "Prism Launcher", "Minecraft Java, con mod e modpack.",
              "flatpak", "org.prismlauncher.PrismLauncher", cerca="minecraft java forge fabric modpack curseforge", sito="https://prismlauncher.org"),
         Voce("sober", "Sober", "Per giocare a Roblox.",
@@ -205,6 +214,7 @@ AI = (
 
 # Nome, titolo, simbolo, riga sotto il titolo, gruppi
 SEZIONI = (
+    ("guida", "Guida ai giochi", "gc-guida-symbolic", "", ()),
     ("negozi", "Negozi e launcher", "gc-negozi-symbolic", "Installa quello dove hai i giochi. Poi lo apri da qui o dal menu.", NEGOZI),
     ("proton", "Proton", "gc-proton-symbolic", "È il pezzo che fa girare i giochi per Windows su Linux.", PROTON),
     ("strumenti", "Strumenti", "gc-strumenti-symbolic", "Amici, dirette, prestazioni e periferiche.", STRUMENTI),

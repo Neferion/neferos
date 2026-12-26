@@ -1,16 +1,20 @@
 """Controlli sul Gaming Center, da usare durante la build.
 
   catalogo   ogni voce è completa e la sua icona esiste
-  finestra   la finestra si apre, si gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto)
-  rete       i programmi del catalogo si trovano ancora dove li cerca, GE-Proton, XLM, Claude e ChatGPT compresi
+  finestra   la finestra si apre, si gira tutte le sezioni, cerca e apre le schede dei giochi, senza errori (serve uno
+             schermo, anche finto). La guida è quella piccola in guida-prova.json, così non dipende dalla rete
+  rete       i programmi del catalogo si trovano ancora dove li cerca, GE-Proton, XLM, Claude e ChatGPT compresi, e la
+             guida ai giochi pubblicata si legge tutta
 """
 
 import concurrent.futures
+import gzip
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -28,7 +32,7 @@ def controlla_catalogo():
         problemi.append("due voci hanno lo stesso id")
     problemi += [f"consigliata ma non in catalogo: {i}" for i in catalogo.CONSIGLIATI if i not in catalogo.VOCI]
     for voce in voci:
-        if voce.tipo not in ("sistema", "flatpak", "lutris", "web", "steam", "appimage", "pacchetto"):
+        if voce.tipo not in ("sistema", "flatpak", "lutris", "web", "steam", "appimage", "pacchetto", "ffxiv"):
             problemi.append(f"{voce.id}: tipo sconosciuto {voce.tipo}")
         if not (voce.nome and voce.testo and voce.rif):
             problemi.append(f"{voce.id}: manca il nome, la descrizione o il riferimento")
@@ -66,10 +70,25 @@ def controlla_catalogo():
 
 def controlla_finestra():
     problemi = []
-    sys.excepthook = lambda tipo, errore, _dove: problemi.append(f"{tipo.__name__}: {errore}")
+
+    def imprevisto(tipo, errore, dove):
+        """Un errore dentro la finestra non la chiude, e la prova resterebbe ad aspettare."""
+        problemi.append("".join(traceback.format_exception(tipo, errore, dove)))
+        app.quit()
+
+    sys.excepthook = imprevisto
     import finestra
+    import guida
     from gi.repository import GLib
 
+    guida.CACHE.mkdir(parents=True, exist_ok=True)
+    guida.FILE.write_bytes(gzip.compress((Path(__file__).parent / "guida-prova.json").read_bytes()))
+    guida.voto_di_oggi = lambda _numero: ("Oro", 1234)
+    prova = guida.leggi()
+    schede = [*prova.dati["steam"], *prova.dati["altri"], "1"]
+    manca = set(guida.BREVI) - {prova.voce(chiave)["e"] for chiave in schede}
+    if manca:
+        problemi.append(f"in guida-prova.json manca un gioco per: {', '.join(manca)}")
     app = finestra.App()
     passi = ["inizio", *(s[0] for s in catalogo.SEZIONI)]
 
@@ -82,8 +101,14 @@ def controlla_finestra():
         elif not app.finestra.cerca.get_text():
             app.finestra.cerca.set_text("world of warcraft")
             return True
-        elif [f.get_child().voce.id for f in app.finestra.trovati] != ["battlenet"]:
-            problemi.append("cercando World of Warcraft non esce Battle.net")
+        elif schede:
+            if [f.get_child().voce.id for f in app.finestra.trovati] != ["battlenet"]:
+                problemi.append("cercando World of Warcraft non esce Battle.net")
+            if [f.get_child().chiave for f in app.finestra.trovati_giochi] != ["world of warcraft"]:
+                problemi.append("cercando World of Warcraft non esce la sua guida")
+            while schede:
+                app.finestra.mostra_gioco(schede.pop())
+            return True
         app.quit()
         return False
 
@@ -96,7 +121,7 @@ def controlla_rete():
     # I loghi scaricati per prova non devono restare nell'immagine
     with tempfile.TemporaryDirectory() as prov:
         os.environ["XDG_CACHE_HOME"] = prov
-        return controlla_negozi() + controlla_proton() + controlla_assistenti()
+        return controlla_negozi() + controlla_proton() + controlla_assistenti() + controlla_guida()
 
 
 def controlla_negozi():
@@ -150,6 +175,35 @@ def controlla_assistenti():
             print(f"{voce.nome}: non controllato, {errore}")
         if voce.logo and not sistema.logo_ufficiale(voce):
             print(f"{voce.nome}: logo non trovato")
+    return problemi
+
+
+def controlla_guida():
+    """La guida che scaricano i PC, letta per intero come la leggono loro, e i file per Final Fantasy XIV."""
+    import ffxiv
+    import guida
+
+    problemi = []
+    letta = guida.leggi()
+    if letta:
+        for dove in ("steam", "altri"):
+            for chiave, voce in letta.dati[dove].items():
+                for marca in ("nvidia", "amd", ""):
+                    guida.consiglio(voce, letta, marca)
+                    guida.avviso(voce, letta, marca)
+        problemi += [f"guida: {voce['t']} consiglia {i}, che non è in catalogo" for dove in ("steam", "altri")
+                     for voce in letta.dati[dove].values() for i in voce.get("voci", ()) if i not in catalogo.VOCI]
+        print(f"guida del {letta.dati['fatta']}: {len(letta.nomi)} giochi")
+    else:
+        print("guida ai giochi: non scaricata")
+    for indirizzo in (ffxiv.GPOSINGWAY, ffxiv.COMPILATORE[0], ffxiv.RESHADE.format(ffxiv._versione_di_reshade())):
+        try:
+            richiesta = urllib.request.Request(indirizzo, method="HEAD", headers={"User-Agent": "NeferOS"})
+            urllib.request.urlopen(richiesta, timeout=30).close()
+        except urllib.error.HTTPError as errore:
+            problemi.append(f"Final Fantasy XIV: {errore.code} da {indirizzo}")
+        except OSError as errore:
+            print(f"{indirizzo}: non controllato, {errore}")
     return problemi
 
 
