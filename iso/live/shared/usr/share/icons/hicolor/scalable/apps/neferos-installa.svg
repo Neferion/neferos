@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Installa NeferOS</title>
+  <defs>
+    <linearGradient id="fondo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#3a4c9c"/><stop offset=".5" stop-color="#1c2660"/><stop offset="1" stop-color="#0a0e28"/></linearGradient>
+    <radialGradient id="alone" cx="32" cy="34" r="26" gradientUnits="userSpaceOnUse"><stop stop-color="#ffc56b" stop-opacity=".5"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
+    <linearGradient id="oro" x1="18" y1="14" x2="46" y2="52" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe7b0"/><stop offset=".5" stop-color="#f0b455"/><stop offset="1" stop-color="#c27a22"/></linearGradient>
+    <linearGradient id="luce" x1="32" y1="14" x2="32" y2="45" gradientUnits="userSpaceOnUse"><stop stop-color="#fff6de"/><stop offset="1" stop-color="#f3b95c"/></linearGradient>
+    <linearGradient id="bordo" x1="32" y1="4" x2="32" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".45"/><stop offset=".4" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+  </defs>
+  <rect x="4" y="5.2" width="56" height="56" rx="13" fill="#020616" opacity=".24"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#fondo)"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#alone)"/>
+  <!-- La freccia che scende ha per punta il diamante di NeferOS, e si posa nel mezzo anello -->
+  <path d="M15.5 32a16.5 16.5 0 0 0 33 0" fill="none" stroke="url(#oro)" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M32 14.5v12" stroke="url(#luce)" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M32 23.6 41 32.6a1 1 0 0 1 0 1.4l-8.3 8.3a1 1 0 0 1-1.4 0L23 34a1 1 0 0 1 0-1.4z" fill="url(#luce)"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="url(#bordo)"/>
+</svg>

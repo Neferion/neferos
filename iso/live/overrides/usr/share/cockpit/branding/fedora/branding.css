@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* Lo stesso file della ISO di Bazzite, con il logo e i colori di NeferOS */
+#badge {
+    inline-size: 225px;
+    block-size: 80px;
+    background-image: url("logo.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+}
+
+/* Blu notte e oro al posto del grigio e dell'azzurro. L'installatore prende da qui tutte le sue tinte scure */
+html.pf-v6-theme-dark {
+    --pf-t--global--dark--background--color--100: #0b1024;
+    --pf-t--global--dark--background--color--200: #121730;
+    --pf-t--global--dark--background--color--300: #1d2547;
+    --pf-t--global--dark--color--brand--100: #f0b455;
+    --pf-t--global--dark--color--brand--200: #f0b455;
+    --pf-t--global--dark--color--brand--300: #ffe2a3;
+    --pf-t--global--dark--text--color--link--100: #f0b455;
+    --pf-t--global--dark--text--color--link--200: #ffe2a3;
+}
+
+.anaconda {
+    /* Brand palette */
+    --brand-default-light: #35468f;
+    --brand-default: #131a40;
+    --brand-default-dark: #0c1130;
+
+    .logo {
+        background-image: url("logo.png");
+        filter: unset;
+    }
+
+    /* Alla fine l'installatore chiede un parere e lo manda al forum di Fedora, che con NeferOS non c'entra */
+    .feedback-section {
+        display: none;
+    }
+
+    /* Hide the whole section with "Enable root account". Might be not as reliable as it seems to be.
+     * TODO: Remove once a proper option to hide root account section is implemented in Anaconda WebUI.
+     * https://bugzilla.redhat.com/show_bug.cgi?id=2464088
+     */
+    .pf-v6-c-form__section:has(#anaconda-screen-accounts-root-account-enable-root-account) {
+        display: none;
+    }
+}

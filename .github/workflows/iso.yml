@@ -1,0 +1,198 @@
+---
+name: Costruisci le ISO
+
+# Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
+# le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
+# Come si usano: docs/iso.md
+on:
+  workflow_dispatch:
+    inputs:
+      quali:
+        description: Quale ISO
+        type: choice
+        default: neferos-nvidia
+        options:
+          - neferos-nvidia
+          - neferos
+          - neferos-nvidia-legacy
+          - neferos-gnome-nvidia
+          - neferos-gnome
+          - neferos-gnome-nvidia-legacy
+          - tutte
+      canale:
+        description: Canale che il PC installato seguira'
+        type: choice
+        default: testing
+        options:
+          - testing
+          - latest
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CANALE: ${{ inputs.canale }}
+
+jobs:
+  quali:
+    name: Quali ISO
+    runs-on: ubuntu-latest
+    outputs:
+      elenco: ${{ steps.elenco.outputs.elenco }}
+    steps:
+      - name: Prepara l'elenco
+        id: elenco
+        env:
+          QUALI: ${{ inputs.quali }}
+        run: |
+          [[ "${QUALI}" != tutte ]] || QUALI="neferos-nvidia neferos neferos-nvidia-legacy neferos-gnome-nvidia neferos-gnome neferos-gnome-nvidia-legacy"
+          echo "elenco=$(tr ' ' '\n' <<<"${QUALI}" | jq -Rnc '[inputs]')" >> "${GITHUB_OUTPUT}"
+
+  iso:
+    name: ISO ${{ matrix.nome }}
+    needs: quali
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        nome: ${{ fromJson(needs.quali.outputs.elenco) }}
+
+    steps:
+      - name: Libera spazio sul disco
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          tool-cache: true
+
+      # Come fa Bazzite: un disco compresso per le immagini, che altrimenti non ci stanno
+      - name: Prepara lo spazio per le immagini
+        run: |
+          sudo truncate -s 110G /mnt/podman.img
+          sudo mkfs.btrfs -q -f -m single -d single /mnt/podman.img
+          sudo podman system reset --force
+          sudo systemctl stop podman.service || true
+          sudo mkdir -p /mnt/podman
+          sudo mount -o compress-force=zstd:2,discard=async,noatime "$(sudo losetup --find --show --direct-io=on /mnt/podman.img)" /mnt/podman
+          sudo mkdir -p /mnt/podman/storage /mnt/podman/tmp /var/lib/containers/storage
+          sudo mount --bind /mnt/podman/storage /var/lib/containers/storage
+
+      - name: Scarica il progetto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # A un punto fisso: quando Bazzite migliora il suo installatore, si aggiorna questo numero e si riprova
+      - name: Scarica l'installatore di Bazzite
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ublue-os/bazzite
+          ref: 7f9bea07279444adb1d084a949a4a88a8711dbc2
+          path: iso/bazzite
+          sparse-checkout: installer
+          persist-credentials: false
+
+      - name: Adattalo a NeferOS
+        run: |
+          mv iso/bazzite/installer iso/installer
+          python3 iso/adatta.py iso/installer
+
+      - name: Prepara il sistema della chiavetta
+        env:
+          NOME: ${{ matrix.nome }}
+          PROPRIETARIO: ${{ github.repository_owner }}
+        run: |
+          registro="ghcr.io/${PROPRIETARIO,,}"
+          # Dalla chiavetta si vede la versione senza driver Nvidia, che parte su tutti i PC
+          case "${NOME}" in
+            neferos-gnome*) dal_vivo=neferos-gnome flatpak=gnome_flatpaks ;;
+            *) dal_vivo=neferos flatpak=kde_flatpaks ;;
+          esac
+          sudo env TMPDIR=/mnt/podman/tmp podman build --cap-add sys_admin --security-opt label=disable \
+            --build-arg DAL_VIVO="${registro}/${dal_vivo}:${CANALE}" \
+            --build-arg DA_INSTALLARE="${registro}/${NOME}:${CANALE}" \
+            --build-arg FLATPAK="${flatpak}" \
+            -t localhost/chiavetta:latest iso/
+
+      - name: Fai la ISO
+        id: iso
+        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416
+        with:
+          image-ref: localhost/chiavetta:latest
+
+      - name: Dalle il suo nome
+        id: nome
+        env:
+          NOME: ${{ matrix.nome }}
+          FATTA: ${{ steps.iso.outputs.iso-dest }}
+        run: |
+          file="${NOME}-${CANALE}-$(date -u +%Y%m%d).iso"
+          mv "${FATTA}" "${file}"
+          echo "file=${file}" >> "${GITHUB_OUTPUT}"
+          {
+            echo "### ${file}"
+            echo ""
+            echo "$(du -h --apparent-size "${file}" | cut -f1)B, SHA-256 \`$(sha256sum "${file}" | cut -d' ' -f1)\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Mettila da scaricare
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.nome.outputs.file }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  prova:
+    name: Prova ${{ matrix.nome }}
+    needs: [quali, iso]
+    if: ${{ !cancelled() && needs.quali.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        nome: ${{ fromJson(needs.quali.outputs.elenco) }}
+
+    steps:
+      - name: Scarica il progetto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Prepara il PC virtuale
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g attr
+          sudo chmod 666 /dev/kvm
+          sudo mkdir -p /mnt/prova
+          sudo chown "$(id -u)" /mnt/prova
+          df -h / /mnt; ls /usr/share/OVMF
+
+      - name: Scarica la ISO
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ matrix.nome }}-${{ env.CANALE }}-*
+          path: /mnt/prova/iso
+          merge-multiple: true
+
+      - name: Installa, riavvia ed entra
+        env:
+          NOME: ${{ matrix.nome }}
+          PROPRIETARIO: ${{ github.repository_owner }}
+        run: >-
+          python3 iso/prova.py "$(find /mnt/prova/iso -name '*.iso' | head -1)" /mnt/prova/foto
+          "ghcr.io/${PROPRIETARIO,,}/${NOME}:${CANALE}"
+
+      - name: Conserva le schermate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prova-${{ matrix.nome }}
+          path: |
+            /mnt/prova/foto/*.png
+            /mnt/prova/foto/seriale.txt
+          retention-days: 14

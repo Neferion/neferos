@@ -20,18 +20,19 @@ In una macchina virtuale va usata sempre la prima, anche se il PC che la ospita 
 
 Serve una macchina virtuale nuova, o un disco nuovo. **Non passare a GNOME da un'installazione KDE**, nemmeno da NeferOS KDE: le impostazioni dei due desktop si mescolano nella cartella personale, e Bazzite lo sconsiglia.
 
-1. Crea la macchina virtuale con le stesse impostazioni della [guida](README.md#prova-in-una-macchina-virtuale).
-2. Installa Bazzite scegliendo **GNOME** come desktop, GPU AMD/Intel, senza Steam Gaming Mode.
-3. Se al riavvio appare una schermata blu, scegli **Enroll MOK → Continue → Yes**. La password è `universalblue`.
-4. Spegni e crea uno snapshot.
-5. Blocca Bazzite, così resta nel menu di avvio, passa a NeferOS GNOME e riavvia:
+Crea la macchina virtuale con le stesse impostazioni della [guida](README.md#prova-in-una-macchina-virtuale), poi installa con la [ISO](iso.md) `neferos-gnome`. L'aspetto è già pronto al primo accesso, senza altri comandi.
+
+Per arrivarci invece da Bazzite:
+
+1. Installa Bazzite scegliendo **GNOME** come desktop, GPU AMD/Intel, senza Steam Gaming Mode.
+2. Se al riavvio appare una schermata blu, scegli **Enroll MOK → Continue → Yes**. La password è `universalblue`.
+3. Spegni e crea uno snapshot.
+4. Blocca Bazzite, così resta nel menu di avvio, passa a NeferOS GNOME e riavvia:
    ```bash
    sudo ostree admin pin booted
    sudo bootc switch ghcr.io/neferion/neferos-gnome:testing
    systemctl reboot
    ```
-
-L'aspetto è già pronto al primo accesso, senza altri comandi.
 
 ## Aspetto
 

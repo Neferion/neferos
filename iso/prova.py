@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
+
+    prova.py ISO CARTELLA IMMAGINE
+
+Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
+vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
+passo. IMMAGINE è quella che il sistema installato deve seguire per gli aggiornamenti.
+
+Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavetta USB, dischi NVMe e, accanto a quello
+vuoto, uno con Windows che l'installazione non deve toccare. Le altre trovano quello che c'è in una macchina VMware:
+lettore CD e un disco SCSI solo.
+"""
+import csv
+import json
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+ISO, CARTELLA, IMMAGINE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3]
+LARGO, ALTO = 1280, 800
+OVMF = Path("/usr/share/OVMF")
+UTENTE, PASSWORD = "prova", "diamante2026"
+CARTELLA.mkdir(parents=True, exist_ok=True)
+
+
+# Dove stanno i segni sulla tastiera italiana, che è quella della chiavetta
+SEGNI = {" ": ("spc",), "-": ("slash",), "/": ("shift", "7"), ">": ("shift", "less"), "|": ("shift", "grave_accent"),
+         ".": ("dot",), ",": ("comma",), "_": ("shift", "slash"), "=": ("shift", "0"), ";": ("shift", "comma"), "*": ("shift", "bracket_right")}
+
+
+def dice(testo):
+    print(time.strftime("%H:%M:%S"), testo, flush=True)
+
+
+def impronta(file):
+    return subprocess.run(["sha256sum", file], capture_output=True, text=True, check=True).stdout.split()[0]
+
+
+class PC:
+    def __init__(self):
+        self.disco, self.variabili, self.passo = CARTELLA / "disco.qcow2", CARTELLA / "variabili.fd", 0
+        self.vero, self.windows = "nvidia" in ISO.name, CARTELLA / "windows.raw"
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, "80G"], check=True)
+        shutil.copyfile(OVMF / "OVMF_VARS_4M.ms.fd", self.variabili)
+        if self.vero:
+            script = r"""
+set -eu
+truncate -s 4G "$1"
+sgdisk -n 1:0:+200M -t 1:ef00 -n 2:0:+16M -t 2:0c01 -n 3:0:0 -t 3:0700 "$1" >/dev/null
+giro=$(losetup --find --show --partscan "$1"); udevadm settle; mkdir -p /tmp/windows
+mkfs.vfat -F 32 "${giro}p1" >/dev/null; mkfs.ntfs -Q -L Windows "${giro}p3" >/dev/null
+mount "${giro}p1" /tmp/windows; mkdir -p /tmp/windows/EFI/Microsoft/Boot; echo prova >/tmp/windows/EFI/Microsoft/Boot/bootmgfw.efi
+umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
+"""
+            subprocess.run(["sudo", "bash", "-c", script, "_", self.windows], check=True)
+            self.intatto = impronta(self.windows)
+
+    def accendi(self, iso=None):
+        spina = CARTELLA / "qmp"
+        spina.unlink(missing_ok=True)
+        comando = [
+            "qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-smp", "4", "-m", "10240", "-display", "none",
+            "-machine", "q35,smm=on", "-global", "driver=cfi.pflash01,property=secure,value=on",
+            "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={OVMF}/OVMF_CODE_4M.ms.fd",
+            "-drive", f"if=pflash,format=raw,unit=1,file={self.variabili}",
+            "-device", f"virtio-vga,xres={LARGO},yres={ALTO}", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
+            "-drive", f"if=none,id=d,file={self.disco},cache=unsafe,discard=unmap",
+            "-nic", "user,model=virtio-net-pci", "-device", "virtio-rng-pci", "-rtc", "base=utc",
+            "-qmp", f"unix:{spina},server=on,wait=off", "-serial", f"file:{CARTELLA}/seriale.txt",
+        ]
+        if self.vero:
+            comando += ["-device", "nvme,drive=d,serial=VUOTO,bootindex=1",
+                        "-drive", f"if=none,id=w,format=raw,file={self.windows}", "-device", "nvme,drive=w,serial=WINDOWS"]
+        else:
+            # Il firmware di Ubuntu non vede il controller SCSI di VMware (pvscsi): questo fa la stessa parte
+            comando += ["-device", "virtio-scsi-pci,id=scsi", "-device", "scsi-hd,drive=d,bus=scsi.0,bootindex=1"]
+        if iso:
+            comando += ["-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
+                        "-device", ("usb-storage,removable=on" if self.vero else "ide-cd") + ",drive=c,bootindex=2"]
+        self.qemu = subprocess.Popen(comando)
+        for _ in range(100):
+            time.sleep(0.2)
+            try:
+                self.spina = socket.socket(socket.AF_UNIX)
+                self.spina.connect(str(spina))
+                break
+            except OSError:
+                continue
+        self.voce = self.spina.makefile("rw")
+        self.voce.readline()
+        self.qmp("qmp_capabilities")
+
+    def qmp(self, comando, **dati):
+        self.voce.write(json.dumps({"execute": comando, "arguments": dati}) + "\n")
+        self.voce.flush()
+        while True:
+            risposta = json.loads(self.voce.readline() or '{"error": "spento"}')
+            if "return" in risposta or "error" in risposta:
+                return risposta
+
+    def spegni(self):
+        self.qmp("system_powerdown")
+        try:
+            self.qemu.wait(90)
+        except subprocess.TimeoutExpired:
+            self.qmp("quit")
+            self.qemu.wait(20)
+
+    def schermo(self, nome=None):
+        file = CARTELLA / "schermo.png"
+        self.qmp("screendump", filename=str(file), format="png")
+        for _ in range(20):
+            try:
+                foto = Image.open(file).convert("RGB")
+                break
+            except (OSError, SyntaxError):
+                time.sleep(0.2)
+        if nome:
+            self.passo += 1
+            foto.save(CARTELLA / f"{self.passo:02}-{nome}.png")
+        return foto
+
+    def leggi(self, foto=None):
+        """Le righe scritte sullo schermo, con il loro posto. Due letture: com'è, e guardando solo quanto ogni punto si
+        stacca da quello che ha intorno, senza le cornici: così si ritrova anche il testo scuro di un pulsante chiaro."""
+        grigia = cv2.cvtColor(np.asarray(foto or self.schermo()), cv2.COLOR_RGB2GRAY)
+        doppia = (grigia.shape[1] * 2, grigia.shape[0] * 2)
+        grande = cv2.resize(grigia, doppia, interpolation=cv2.INTER_CUBIC)
+        stacco = cv2.absdiff(grande, cv2.resize(cv2.medianBlur(grigia, 15), doppia, interpolation=cv2.INTER_LINEAR))
+        _, pezzi, misure, _ = cv2.connectedComponentsWithStats((stacco > 32).astype(np.uint8), connectivity=8)
+        cornici = (misure[:, cv2.CC_STAT_HEIGHT] > 60) | (misure[:, cv2.CC_STAT_WIDTH] > 240)
+        cornici[0] = False
+        cornici = cv2.dilate(cornici[pezzi].astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        stacco = cv2.convertScaleAbs(np.where(cornici, 0, stacco), alpha=1.8)
+        righe = []
+        for prova in (cv2.normalize(grande, None, 0, 255, cv2.NORM_MINMAX), 255 - stacco):
+            cv2.imwrite(str(CARTELLA / "lettura.png"), prova)
+            tabella = subprocess.run(["tesseract", CARTELLA / "lettura.png", "-", "-l", "ita+eng", "--psm", "11", "tsv"],
+                                     capture_output=True, text=True, check=True).stdout
+            gruppi = {}
+            for voce in csv.DictReader(tabella.splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE):
+                if voce["text"].strip() and float(voce["conf"]) > 30:
+                    gruppi.setdefault((voce["block_num"], voce["par_num"], voce["line_num"]), []).append(voce)
+            for parole in gruppi.values():
+                righe.append((" ".join(p["text"] for p in parole), parole))
+        return righe
+
+    def cerca(self, frase, ultima=False):
+        """Il centro della prima (o dell'ultima, dall'alto) scritta che contiene la frase."""
+        trovate = []
+        for testo, parole in self.leggi():
+            dove = re.search(frase, testo, re.I)
+            if not dove:
+                continue
+            prima = testo[:dove.start()].count(" ")
+            scelte = parole[prima:prima + dove.group().count(" ") + 1]
+            sinistra, destra = min(int(p["left"]) for p in scelte), max(int(p["left"]) + int(p["width"]) for p in scelte)
+            sopra, sotto = min(int(p["top"]) for p in scelte), max(int(p["top"]) + int(p["height"]) for p in scelte)
+            trovate.append(((sinistra + destra) // 4, (sopra + sotto) // 4))
+        trovate.sort(key=lambda punto: punto[1])
+        return trovate[-1 if ultima else 0] if trovate else None
+
+    def aspetta(self, frase, secondi, ultima=False):
+        fine, ogni = time.time() + secondi, time.time() + 40
+        while time.time() < fine:
+            if self.qemu.poll() is not None:
+                raise SystemExit("il PC virtuale si è spento da solo")
+            if time.time() > ogni:
+                self.schermo("intanto")
+                ogni += 60
+            punto = self.cerca(frase, ultima)
+            if punto:
+                dice(f"  vedo «{frase}» in {punto}")
+                return punto
+            time.sleep(2)
+        self.schermo("BLOCCATO")
+        dice("Sullo schermo leggo: " + " | ".join(testo for testo, _ in self.leggi()))
+        self.diagnosi()
+        raise SystemExit(f"non compare «{frase}» in {secondi} secondi")
+
+    def muovi(self, x, y):
+        assi = [{"type": "abs", "data": {"axis": asse, "value": valore}}
+                for asse, valore in (("x", int(x * 32767 / LARGO)), ("y", int(y * 32767 / ALTO)))]
+        self.qmp("input-send-event", events=assi)
+        time.sleep(0.3)
+
+    def clicca(self, x, y):
+        self.muovi(x, y)
+        for premuto in (True, False):
+            self.qmp("input-send-event", events=[{"type": "btn", "data": {"down": premuto, "button": "left"}}])
+            time.sleep(0.12)
+        # Un pulsante con il mouse sopra cambia colore, e si legge peggio
+        self.muovi(LARGO - 6, ALTO // 2)
+
+    def premi(self, frase, secondi=60, ultima=False):
+        dice(f"Premo «{frase}»")
+        self.clicca(*self.aspetta(frase, secondi, ultima))
+        time.sleep(2)
+
+    def tasto(self, *nomi):
+        self.qmp("send-key", keys=[{"type": "qcode", "data": nome} for nome in nomi], **{"hold-time": 60})
+        time.sleep(0.15)
+
+    def scrivi(self, testo):
+        for lettera in testo:
+            self.tasto(*SEGNI.get(lettera, ("shift", lettera.lower()) if lettera.isupper() else (lettera,)))
+
+    def diagnosi(self):
+        """Dalla chiavetta si entra come root senza password: quello che non va finisce in seriale.txt."""
+        self.tasto("ctrl", "alt", "f3")
+        time.sleep(4)
+        for comando in ("root", "journalctl -b -p 4 --no-pager -n 150 > /dev/ttyS0", "systemctl --failed --no-pager > /dev/ttyS0",
+                        "loginctl --no-pager > /dev/ttyS0", "ps -eo pid,user,args > /dev/ttyS0", "tail -n 80 /tmp/anaconda.log > /dev/ttyS0"):
+            self.scrivi(comando)
+            self.tasto("ret")
+            time.sleep(4)
+        self.schermo("diagnosi")
+
+
+def installa(pc):
+    dice("Accendo dalla ISO, con Secure Boot")
+    pc.accendi(ISO)
+    # La ISO Nvidia, senza una scheda Nvidia, prima avvisa: è giusto così
+    pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 420)
+    if pc.cerca("Continua lo stesso"):
+        pc.schermo("avviso")
+        pc.premi("Continua lo stesso")
+        pc.aspetta("Benvenuto in NeferOS", 30)
+    time.sleep(6)
+    pc.schermo("benvenuto")
+    pc.premi("Installa NeferOS", ultima=True)
+    pc.aspetta(r"\bAvanti\b", 240)
+    pc.schermo("lingua")
+    for _ in range(4):
+        pc.premi(r"\bAvanti\b")
+        time.sleep(6)
+        pc.schermo("pagina")
+        if pc.cerca("Destinazione"):
+            break
+    pc.aspetta("Destinazione", 60)
+    # Con più dischi l'installatore non ne sceglie nessuno: bisogna indicare quello vuoto
+    if pc.vero:
+        pc.premi("Cambia destinazione")
+        pc.schermo("dischi")
+        pc.premi("85,9 GB")
+        pc.schermo("disco-scelto")
+        pc.premi(r"^Seleziona(?! la)\b", ultima=True)
+    pc.premi("intero disco")
+    pc.schermo("intero-disco")
+    pc.premi(r"\bAvanti\b")
+    pc.aspetta("Cifra i miei dati", 90)
+    pc.schermo("cifratura")
+    pc.premi(r"\bAvanti\b")
+    # Un clic sull'etichetta porta il cursore nel suo campo. Dopo ogni password c'è il pulsante che la mostra
+    pc.premi("Nome utente", 90)
+    pc.schermo("utente")
+    pc.scrivi(UTENTE)
+    for _ in range(2):
+        pc.tasto("tab")
+        pc.scrivi(PASSWORD)
+        pc.tasto("tab")
+    time.sleep(2)
+    pc.schermo("utente-scritto")
+    pc.premi(r"\bAvanti\b")
+    pc.aspetta("Tipo di installazione", 90)
+    pc.schermo("riepilogo")
+    # Se sul disco c'è già qualcosa, chiede di confermare
+    if pc.cerca("Capisco"):
+        pc.premi("Capisco")
+    pc.premi("Cancella i dati e installa|Installa$", ultima=True)
+    time.sleep(15)
+    pc.schermo("installa")
+    inizio = time.time()
+    # Finisce solo quando si chiude la finestra che spiega la schermata blu
+    pc.aspetta("schermata blu|Installazione riuscita", 4500)
+    dice(f"Installata in {(time.time() - inizio) / 60:.0f} minuti")
+    if pc.cerca("schermata blu"):
+        pc.schermo("avviso-schermata-blu")
+        pc.premi(r"Ho capito|\bOk\b", 30, ultima=True)
+    pc.aspetta("Installazione riuscita", 300)
+    pc.schermo("installata")
+    pc.spegni()
+
+
+def controlla_disco(pc):
+    """Dentro il disco: il sistema segue l'immagine giusta. Ci lascia anche un servizio che al primo avvio, quando la
+    scrivania è pronta, scrive un rapporto sulla porta seriale."""
+    dice("Guardo dentro il disco")
+    script = r"""
+set -eu
+modprobe nbd max_part=8; qemu-nbd -c /dev/nbd0 "$1"
+trap 'cd /; umount -R /tmp/dentro 2>/dev/null; qemu-nbd -d /dev/nbd0 >/dev/null; while pgrep -x qemu-nbd >/dev/null; do sleep 0.3; done' EXIT
+udevadm settle; sleep 2; mkdir -p /tmp/dentro
+lsblk -o NAME,FSTYPE,LABEL,SIZE /dev/nbd0
+radice=$(lsblk -rno PATH,FSTYPE /dev/nbd0 | awk '$2 == "btrfs" {print $1}' | tail -1)
+mount -o subvol=root "$radice" /tmp/dentro
+cd /tmp/dentro/ostree/deploy/*/deploy
+cat ./*.origin
+grep -hE '^(PRETTY_NAME|ID|VARIANT_ID)=' ./*.0/usr/lib/os-release
+grep -h ':1000:' ./*.0/etc/passwd; cat ./*.0/etc/locale.conf ./*.0/etc/vconsole.conf
+cd ./*.0/etc/systemd/system
+cat >prova-rapporto.service <<'FINE'
+[Service]
+ExecStart=/usr/bin/bash -c 'for i in $$(seq 120); do pgrep -u prova -x "gnome-shell|plasmashell" >/dev/null && break; sleep 2; done; sleep 30; { echo; echo INIZIO; mokutil --sb-state; bootc status --format yaml | grep "image: "; pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"; echo Servizi fermi:; systemctl --failed --no-legend --plain; runuser -u prova -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user --failed --no-legend --plain; echo App Flatpak: $$(flatpak list --system --app --columns=application | wc -l); echo Errori:; journalctl -b -p err --no-pager -o cat | grep -v "Failed to resolve group" | tail -n 25; echo FINE; } >/dev/ttyS0 2>&1'
+[Install]
+WantedBy=multi-user.target
+FINE
+mkdir -p multi-user.target.wants; ln -sf ../prova-rapporto.service multi-user.target.wants/
+setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 prova-rapporto.service multi-user.target.wants/prova-rapporto.service
+"""
+    esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco], capture_output=True, text=True)
+    print(esito.stdout, esito.stderr, flush=True)
+    if esito.returncode or IMMAGINE not in esito.stdout:
+        raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
+    if pc.vero:
+        if impronta(pc.windows) != pc.intatto:
+            raise SystemExit("l'installazione ha toccato il disco di Windows")
+        dice("Il disco di Windows è identico a prima")
+
+
+def primo_avvio(pc):
+    dice("Riaccendo dal disco")
+    pc.accendi()
+    # La schermata blu: di partenza è scelta la prima voce, Continue boot, e quella giusta è la seconda
+    pc.aspetta("Enroll MOK", 120)
+    pc.schermo("schermata-blu")
+    for poi in ("View key", "Enroll the key", "Password"):
+        pc.tasto("down")
+        time.sleep(0.5)
+        pc.tasto("ret")
+        pc.aspetta(poi, 30)
+        pc.schermo("chiave")
+    pc.scrivi("universalblue")
+    pc.tasto("ret")
+    pc.aspetta("Reboot", 30)
+    pc.tasto("ret")
+    dice("Chiave accettata, aspetto la schermata di accesso")
+    pc.aspetta(rf"\b{UTENTE}\b", 420)
+    time.sleep(8)
+    pc.schermo("accesso")
+    if "gnome" in IMMAGINE:
+        # Con un utente solo GNOME mostra il suo nome, e Invio apre la casella della password
+        pc.tasto("ret")
+        time.sleep(3)
+    pc.scrivi(PASSWORD)
+    pc.schermo("password")
+    pc.tasto("ret")
+    seriale = CARTELLA / "seriale.txt"
+    for _ in range(100):
+        time.sleep(3)
+        rapporto = seriale.read_text(errors="replace").replace("\r", "")
+        if "\nFINE\n" in rapporto:
+            break
+    pc.schermo("scrivania")
+    rapporto = rapporto.partition("\nINIZIO\n")[2]
+    print(rapporto, flush=True)
+    for serve in ("SecureBoot enabled", IMMAGINE, "gnome-shell" if "gnome" in IMMAGINE else "plasmashell"):
+        if serve not in rapporto:
+            raise SystemExit(f"nel sistema installato non trovo «{serve}»")
+    pc.spegni()
+
+
+pc = PC()
+try:
+    installa(pc)
+    controlla_disco(pc)
+    primo_avvio(pc)
+finally:
+    if pc.qemu.poll() is None:
+        pc.schermo("fine")
+        pc.qmp("quit")
+    for avanzo in ("disco.qcow2", "windows.raw", "schermo.png", "lettura.png", "variabili.fd"):
+        (CARTELLA / avanzo).unlink(missing_ok=True)
+dice("Tutto a posto: installata, riavviata, dentro")

@@ -14,6 +14,8 @@ on:
       - 'docs/**'
       - '.github/workflows/build.yml'
       - '.github/workflows/promuovi.yml'
+      - 'iso/**'
+      - '.github/workflows/iso.yml'
   pull_request:
     branches:
       - main
