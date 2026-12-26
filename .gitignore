@@ -10,3 +10,6 @@ output
 # Installatore di Bazzite, scaricato e adattato quando si fanno le ISO
 iso/bazzite/
 iso/installer/
+
+# Copie che Python si fa quando si provano i programmi
+__pycache__/
