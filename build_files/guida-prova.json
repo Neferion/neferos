@@ -3,6 +3,7 @@
   "fatta": "2026-12-26",
   "segnalazioni": [400400, "2026-11-02"],
   "experimental": "2026-12-22",
+  "stabile": "11.0",
   "opzioni": [["dopo", "", "DirectX 11", "È più collaudato del 12."], ["dopo", "", "Vulkan", "Usa Vulkan per la grafica."], ["dopo", "", "Salta il launcher", "Spesso è la parte che si blocca."], ["dopo", "", "Salta i filmati iniziali", "Se è lì che resta fermo."], ["dopo", "", "Ray tracing", "Questi giochi su Linux lo tengono spento."], ["prima", "", "Come su uno Steam Deck", "Il gioco crede di essere lì, dove chi lo fa l'ha provato. Può nascondere qualche opzione grafica."], ["prima", "nvidia", "Nascondi la scheda NVIDIA", "Perdi il DLSS, ma il gioco smette di chiudersi."], ["prima", "", "Grafica di riserva", "Per i giochi vecchi che restano neri o si chiudono."], ["prima", "", "Un altro modo per i giochi a 32 bit", "Se si chiude da solo."], ["prima", "", "Audio più lento a rispondere", "Se gracchia."], ["prima", "", "Senza la finestra di Steam sopra il gioco", "Se dopo un po' comincia a scattare."]],
   "evidenza": [["MMO", ["world of warcraft", "39210"]], ["Online", ["valorant", "1172470"]]],
   "alias": {"wow": "world of warcraft"},
@@ -24,6 +25,7 @@
     "603330": {"t": "Blasted Road Terror", "g": [2, 3], "s": [0, 1], "p": "valve", "v": {"altro": [2, 3]}, "u": 0, "q": "2021-05", "e": "capricci"},
     "376680": {"t": "Splendor", "g": [0, 1], "s": [0, 1], "p": "valve", "v": {"valve": [0, 1]}, "u": 1, "q": "2025-02", "e": "poche"},
     "1671200": {"t": "Honkai Impact 3rd", "g": [11, 13], "s": [1, 8], "p": "dw", "v": {"ge": [3, 3], "valve": [1, 2], "dw": [7, 8]}, "u": 21, "q": "2026-09", "e": "mano", "a": ["broken", "Anti-Cheat Expert", "honkai-impact-3rd"]},
+    "292030": {"t": "The Witcher 3: Wild Hunt", "g": [127, 150], "s": [59, 112], "p": "valve", "v": {"valve": [39, 46], "ge": [38, 44], "altro": [32, 34], "exp": [17, 25], "vecchio": [1, 1]}, "u": 411, "q": "2026-11", "e": "mano", "o": [[2, "--launcher-skip", 54]], "f": "2026-12-09", "n": ["comandi"]},
     "2183900": {"t": "Warhammer 40,000: Space Marine 2", "g": [104, 150], "s": [40, 128], "p": "vecchio", "v": {"valve": [34, 57], "exp": [12, 22], "altro": [24, 28], "vecchio": [19, 22], "ge": [15, 21]}, "u": 554, "q": "2026-10", "e": "mano", "pv": "9.0", "l": [15, 16], "a": ["broken", "Easy Anti-Cheat", "warhammer40k-space-marine2"]}
   },
   "altri": {

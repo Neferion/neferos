@@ -132,9 +132,9 @@ Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una ve
 
 | Sezione | Cosa c'è |
 |---|---|
-| **Guida ai giochi** | Cosa impostare per far partire ogni gioco: vedi [sotto](#guida-ai-giochi) |
+| **Guida ai giochi** | Cosa serve a ogni gioco per partire, e il pulsante che lo imposta in Steam: vedi [sotto](#guida-ai-giochi) |
 | **Negozi e launcher** | Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic, itch, i programmi per Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
-| **Proton** | GE-Proton da installare, aggiornare ed eliminare, e una riga di opzioni di avvio per Steam già pronta da copiare |
+| **Proton** | GE-Proton, che poi si aggiorna da solo, e una riga di opzioni di avvio per Steam già pronta da copiare |
 | **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, mouse, volanti e luci |
 | **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
 | **Ottimizzazioni** | Quelle già attive, controllate sul momento, e quelle da accendere: profilo di energia, DLSS o FSR, V-Cache, scheduler, anti-cheat |
@@ -150,7 +150,7 @@ Da dove arrivano i programmi:
 - **Xbox, Luna e Boosteroid** girano nel browser, in una finestra tutta loro. Se manca un browser adatto viene installato Chrome, con il permesso di vedere i controller.
 - **Claude e ChatGPT dal deposito di chi li fa**: sono i client ufficiali per Linux, ancora in prova. Anthropic pubblica un `.deb` per Ubuntu e Debian, OpenAI un `.rpm` per Fedora 43 e 44, quindi NeferOS non è fra i sistemi che supportano. Il Gaming Center controlla la firma, li apre in `~/.local/share/neferos/programmi` senza toccare il sistema e cerca versioni nuove una volta al giorno, mai mentre giochi. ChatGPT scarica 600 MB e occupa circa 3 GB dopo il primo avvio.
 - **Gemini** si apre nel browser: Google non fa un client per Linux.
-- **GE-Proton** dalla sua pagina ufficiale su GitHub, controllato con l'impronta SHA-512 prima di essere installato.
+- **GE-Proton** dalla sua pagina ufficiale su GitHub, controllato con l'impronta SHA-512 prima di essere installato. In Steam si chiama *GE-Proton (sempre l'ultimo)*: una volta al giorno cerca una versione nuova, circa 600 MB, mai mentre giochi, e i giochi che lo usano ci passano da soli.
 
 I loghi di Claude, ChatGPT e Gemini sono marchi di Anthropic, OpenAI e Google. Il progetto non ne contiene copie: li scarica il Gaming Center dai loro siti, quando apri la sezione. NeferOS non è legato a nessuna delle tre aziende.
 
@@ -166,11 +166,20 @@ Ogni scheda dice:
 
 - **se il gioco parte**, e a quanti giocatori su Linux funziona;
 - **quale Proton usare**. Di solito quello che Steam sceglie da solo. Un altro viene consigliato solo quando i numeri dicono chiaramente che va meglio;
-- **quali opzioni di avvio copiare**, con scritto a cosa servono e quanti le usano;
+- **quali opzioni di avvio accendere**, con scritto a cosa servono e quanti le usano;
 - **se l'anti-cheat lo blocca**, del tutto o solo per l'online;
 - **cosa provare se non parte**, in ordine.
 
-Se cominci a scaricare da Steam un gioco che non partirebbe, o a cui serve qualcosa, compare un avviso mentre lo scarichi. Per spegnere gli avvisi: `systemctl --user mask --now neferos-guida.path`.
+**Il pulsante Prepara.** Quando a un gioco che hai su questo PC serve qualcosa, lo imposta NeferOS: installa GE-Proton se manca, chiude Steam, scrive Proton e opzioni di avvio e lo riapre sul gioco. Lo trovi nella scheda, in cima alla pagina per tutti i giochi insieme, e nell'avviso che compare mentre ne scarichi uno.
+
+- Chiude Steam solo dopo averlo chiesto, e mai con un gioco aperto.
+- Le opzioni di avvio che avevi scritto tu restano. Aggiunge quelle che mancano.
+- Per tornare indietro apri la scheda del gioco, *Se non parte*, *Rimetti*.
+- Con l'interruttore *Prepara da solo i giochi nuovi* non chiede più: lo fa quando Steam è chiuso, e solo per i giochi mai aperti in cui non hai già scelto tu. All'inizio è spento.
+
+Proton e opzioni di avvio stanno in due file di Steam, `config/config.vdf` e `userdata/NUMERO/config/localconfig.vdf`. Cambiano solo le righe di quei giochi, e una copia di com'erano prima dell'ultima volta resta in `~/.local/share/neferos/steam`.
+
+**Gli avvisi.** Se cominci a scaricare da Steam un gioco che non partirebbe, o a cui serve qualcosa, lo sai mentre lo scarichi. Per spegnerli: `systemctl --user mask --now neferos-guida.path`.
 
 **Da dove vengono i consigli.** Ogni giorno un'azione di GitHub mette insieme fonti aperte e pubblica un file solo, che il Gaming Center scarica quando serve. Non c'è bisogno di aggiornare NeferOS. Il PC scarica sempre il file intero, quindi nessuno viene a sapere quali giochi hai.
 
@@ -185,7 +194,7 @@ Quando apri la scheda di un gioco, il Gaming Center chiede a ProtonDB anche il v
 
 **Cosa non conta.** Le segnalazioni di chi ha giocato con un crack, o spegnendo l'anti-cheat, vengono scartate. Le opzioni di avvio arrivano da un elenco scritto a mano, mai copiate da quello che scrivono gli sconosciuti.
 
-**Cosa non può fare.** Non garantisce che un gioco parta: dice cosa ha funzionato agli altri. E non tocca le impostazioni di Steam: Proton e opzioni li scegli tu.
+**Cosa non può fare.** Non garantisce che un gioco parta: dice cosa ha funzionato agli altri. DW-Proton, che serve a pochi giochi come Arknights: Endfield, va installato prima con ProtonPlus.
 
 Per correggere un consiglio, o aggiungere una nota a un gioco, c'è [`guida/a-mano.json`](../guida/a-mano.json).
 
@@ -244,6 +253,7 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 - [ ] Pulsanti delle finestre a sinistra: chiudi, riduci, ingrandisci
 - [ ] Un nuovo utente trova barra e dock già pronti
 - [ ] Gaming Center: installa, avvia e disinstalla un programma
+- [ ] Guida ai giochi: *Prepara* su un gioco che ne ha bisogno, per esempio The Elder Scrolls Online. Steam si chiude e si riapre, e nelle proprietà del gioco, alla voce Compatibilità, c'è *GE-Proton (sempre l'ultimo)*
 - [ ] `Ctrl + Maiusc + Esc` apre la gestione attività, anche sopra un gioco a tutto schermo
 - [ ] Il testo è nitido e senza bordi colorati
 - [ ] Sospensione e ripresa

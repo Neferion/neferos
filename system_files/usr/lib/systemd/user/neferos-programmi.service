@@ -1,7 +1,8 @@
 [Unit]
 Description=Aggiorna i programmi che il Gaming Center ha preso dal sito di chi li fa
-# Claude e ChatGPT su Linux non si aggiornano da soli. Chi non li ha installati non scarica niente.
-ConditionPathExistsGlob=%h/.local/share/neferos/programmi/*/attuale
+# Claude, ChatGPT e GE-Proton su Linux non si aggiornano da soli. Chi non li ha installati non scarica niente.
+ConditionPathExistsGlob=|%h/.local/share/neferos/programmi/*/attuale
+ConditionPathExists=|%h/.local/share/Steam/compatibilitytools.d/GE-Proton-NeferOS/proton
 
 [Service]
 Type=oneshot

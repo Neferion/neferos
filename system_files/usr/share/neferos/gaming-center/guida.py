@@ -21,11 +21,13 @@ VOTO = "https://www.protondb.com/api/v1/reports/summaries/{}.json"
 FORMATO = 1
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "neferos-gaming-center"
 FILE = CACHE / "guida.json.gz"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 STEAM = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Steam"
 
 MESI = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
 PROTON = {"valve": "il Proton di Valve", "ge": "GE-Proton", "exp": "Proton Experimental", "dw": "DW-Proton"}
 DOVE = "In Steam: tasto destro sul gioco, Proprietà, Compatibilità."
+META = 50  # le opzioni che usa almeno questa percentuale di chi ci gioca si accendono da sole. Le altre si vedono, spente
 # Quello che Valve ha sistemato, nelle parole con cui se ne accorge chi gioca
 GUASTI = {"avvio": "l'avvio, che a volte non riusciva", "chiusure": "delle chiusure improvvise", "online": "l'online", "video": "i filmati",
           "audio": "l'audio", "comandi": "controller, mouse o tastiera", "scatti": "degli scatti", "grafica": "dei difetti nella grafica"}
@@ -85,7 +87,7 @@ class Guida:
 
     def voce(self, chiave, nome=""):
         """Quello che si sa di un gioco: la chiave è il numero su Steam, o il nome semplificato per gli altri."""
-        return self.dati["steam"].get(chiave) or self.dati["altri"].get(chiave) or {"t": nome, "e": "poche"}
+        return self.dati["steam"].get(chiave) or self.dati["altri"].get(chiave) or {"t": nome, "e": "poche", "p": "valve" if chiave.isdigit() else ""}
 
     def cerca(self, testo, quanti=9):
         """Le chiavi dei giochi che corrispondono: prima chi comincia così, poi i più giocati."""
@@ -130,6 +132,7 @@ def librerie():
 class Installato:
     nome: str
     arriva: bool    # si sta ancora scaricando
+    giocato: bool   # è già stato aperto almeno una volta
     quando: float   # quando Steam ha toccato la sua scheda
 
 
@@ -139,14 +142,15 @@ def di_steam():
     for cartella in librerie():
         for file in cartella.glob("appmanifest_*.acf"):
             try:
-                campi = dict(re.findall(r'^\s*"(appid|name|StateFlags)"\s+"(.*)"\s*$', file.read_text(errors="replace"), re.M))
+                campi = dict(re.findall(r'^\s*"(appid|name|StateFlags|LastPlayed)"\s+"(.*)"\s*$', file.read_text(errors="replace"), re.M))
                 quando = file.stat().st_mtime
             except OSError:
                 continue
             nome = " ".join(re.sub(r"[™®©]", " ", campi.get("name", "")).replace(" :", ":").split())
             if campi.get("appid", "").isdigit() and nome and not re.match(r"Proton\b|Steam Linux Runtime|Steamworks Common", nome):
                 stato = campi.get("StateFlags", "4")
-                giochi[campi["appid"]] = Installato(nome, not (stato.isdigit() and int(stato) & 4), quando)
+                giocato = campi.get("LastPlayed", "0") != "0" or (cartella / f"compatdata/{campi['appid']}/pfx").exists()
+                giochi[campi["appid"]] = Installato(nome, not (stato.isdigit() and int(stato) & 4), giocato, quando)
     return giochi
 
 
@@ -180,16 +184,19 @@ class Consiglio:
     titolo: str
     testo: str
     proton: tuple = ()                            # quale, titolo, spiegazione; vuoto se non c'è da scegliere
+    versione: str = ""                            # se è uno vecchio, quale
+    forza: bool = False                           # c'è la versione per Linux, ma va meglio quella per Windows
     opzioni: list = field(default_factory=list)   # [(dove va, come si scrive, cosa fa, quando serve, percentuale di chi la usa)]
     sapere: list = field(default_factory=list)    # [(titolo, spiegazione, è una cosa a cui stare attenti)]
     se_no: str = "ge"                             # quale Proton provare se con questo non parte
+    serve: bool = False                           # c'è davvero qualcosa da fare prima di giocarci
 
     @property
     def breve(self):
         """Il consiglio in tre parole, per gli elenchi."""
-        if self.proton and self.proton[0] not in ("valve", "linux") and self.stato in ("mano", "nuovo"):
-            return f"Usa {self.proton[1].removeprefix('Usa ')}"
-        return BREVI[self.stato]
+        if self.proton and (self.proton[0] not in ("valve", "linux") or self.forza) and self.stato in ("mano", "nuovo"):
+            return self.proton[1]
+        return "Gira quasi sempre" if self.stato == "mano" and not self.serve else BREVI[self.stato]
 
 
 BREVI = {"bene": "Gira", "mano": "Con un accorgimento", "capricci": "Fa i capricci", "no": "Di solito non gira", "blocco": "Bloccato dall'anti-cheat",
@@ -225,12 +232,14 @@ def consiglio(voce, guida, marca=""):
     """Cosa dire di un gioco. marca è quella della scheda video di questo PC: nvidia, amd, o niente se non si sa."""
     stato, numeri = voce["e"], voce.get("g")
     quale = voce.get("p", "") if stato not in ("blocco", "online") else ""
-    c = Consiglio(stato, "", "", proton=_proton(voce, quale), opzioni=_opzioni(voce, guida, marca) if quale else [], sapere=_sapere(voce, guida, marca))
+    c = Consiglio(stato, "", "", proton=_proton(voce, quale), versione=voce.get("pv", ""), forza=quale == "valve" and bool(voce.get("k")),
+                  opzioni=_opzioni(voce, guida, marca) if quale else [], sapere=_sapere(voce, guida, marca))
     c.se_no = "exp" if quale == "ge" else "ge"
+    c.serve = quale not in ("", "valve", "linux") or c.forza or bool(necessarie(c)) or "nota" in voce or not numeri
     conti = f"{funziona(numeri)} L'ultima segnalazione è di {mese(voce['q'])}." if numeri else ""
     c.titolo = {
         "bene": "Gira senza toccare niente" if numeri else "Gira su Linux",
-        "mano": "Gira, con un accorgimento" if quale not in ("", "valve", "linux") or voce.get("k") or c.opzioni or not numeri else "Gira, ma non sempre al primo colpo",
+        "mano": "Gira, con un accorgimento" if c.serve else "Gira, ma non sempre al primo colpo",
         "capricci": "Fa i capricci",
         "no": "Di solito non gira",
         "blocco": "Su Linux non si può giocare",
@@ -271,15 +280,15 @@ def _proton(voce, quale):
         return quale, "La versione per Linux", "C'è, e Steam usa quella da solo."
     if quale == "valve":
         if voce.get("k"):
-            return quale, "Usa Proton", f"Steam sceglierebbe la versione per Linux, che va peggio: funziona a {su(versioni['linux'])}. {DOVE}"
+            return quale, "Usa Proton", f"Steam sceglierebbe la versione per Linux, che va peggio: funziona a {su(versioni['linux'])}."
         return quale, "Il Proton di Steam", "Non devi scegliere niente, ci pensa lui."
     nome = f"Proton {voce['pv']}" if quale == "vecchio" else PROTON[quale]
     testo = ""
     if versioni.get(quale) and versioni.get("valve") and quota(versioni[quale]) > quota(versioni["valve"]) + 0.1:
-        testo = f"Funziona a {su(versioni[quale])}, con quello di Valve a {su(versioni['valve'])}. "
+        testo = f"Funziona a {su(versioni[quale])}, con quello di Valve a {su(versioni['valve'])}."
     if quale == "dw":
-        testo += "È fatto da appassionati per i giochi come questo: lo installi con ProtonPlus, poi lo scegli. "
-    return quale, f"Usa {nome}", testo + DOVE
+        testo = f"{testo} È fatto da appassionati per i giochi come questo, e si installa con ProtonPlus.".strip()
+    return quale, f"Usa {nome}", testo
 
 
 def _opzioni(voce, guida, marca):
@@ -322,6 +331,11 @@ def _sapere(voce, guida, marca):
     return righe
 
 
+def necessarie(c):
+    """Le opzioni di avvio che servono quasi a tutti, come (dove, scritta). Se il gioco parte già da solo, nessuna."""
+    return [(dove, scritta) for dove, scritta, _titolo, _testo, percento in c.opzioni if percento >= META and c.stato != "bene"]
+
+
 def avviso(voce, guida, marca=""):
     """(titolo, testo) per chi ha appena cominciato a scaricarlo, o None se non c'è niente da sapere prima."""
     c = consiglio(voce, guida, marca)
@@ -334,8 +348,10 @@ def avviso(voce, guida, marca=""):
         return f"{nome}: online bloccato", "Da soli si gioca. L'online no, per il suo anti-cheat."
     if c.stato == "capricci":
         return f"{nome} fa i capricci", f"{funziona(voce['g'])} Nella guida c'è cosa provare."
-    if c.stato in ("mano", "nuovo") and c.proton and (c.proton[0] not in ("valve", "linux") or voce.get("k")):
-        return f"{nome}: prima di giocare", f"{c.proton[1]}. La guida ti dice dove si sceglie."
-    if c.stato == "mano" and any(percento >= 25 for *_resto, percento in c.opzioni):
-        return f"{nome}: prima di giocare", "Va meglio con un'opzione di avvio. Nella guida la copi e la incolli."
+    if c.forza:
+        return f"{nome}: prima di giocare", "Va meglio la versione per Windows. Conviene sceglierla adesso, prima che si scarichi tutto."
+    if c.stato in ("mano", "nuovo") and c.proton and c.proton[0] not in ("valve", "linux"):
+        return f"{nome}: prima di giocare", f"Gli serve {c.proton[1].removeprefix('Usa ')} al posto del Proton di Steam."
+    if c.stato == "mano" and necessarie(c):
+        return f"{nome}: prima di giocare", "Gli serve un'opzione di avvio."
     return None

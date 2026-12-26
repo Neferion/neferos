@@ -13,7 +13,9 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 import ffxiv  # noqa: E402
 import guida  # noqa: E402
+import prepara  # noqa: E402
 import sistema  # noqa: E402
+import steam  # noqa: E402
 from catalogo import CONSIGLIATI, SEZIONI, VOCI  # noqa: E402
 from giochi import Gioco, PaginaGuida, SchedaGioco  # noqa: E402
 from pezzi import Comando, Griglia, blocco, etichetta, in_disparte, pagina, pulsante, riga, testata  # noqa: E402
@@ -147,9 +149,13 @@ class Finestra(Adw.ApplicationWindow):
         self.scheda_video = None
         self.guida = None       # vedi guida.py
         self.di_steam = {}      # i giochi installati, per numero
-        self.ha_ge = False
-        self.da_mostrare = None  # il gioco chiesto prima che la guida fosse pronta
-        self.aperta = None      # la scheda dell'ultimo gioco guardato
+        self.scelte = steam.Scelte()  # cosa hanno già impostato in Steam
+        self.gia = {}           # e cosa abbiamo impostato noi: vedi prepara.fatti()
+        self.da_preparare, self.a_posto = {}, set()
+        self.ha_ge = self.nostro_ge = False
+        self.visti = None       # l'ultima lettura di tutto questo
+        self.da_mostrare = None  # il gioco chiesto prima che fosse finita
+        self.aperta = None      # la scheda di gioco aperta
 
         for nome, fai in (("disinstalla", self._disinstalla), ("sito", self._sito), ("browser", self.nel_browser), ("installa", self.installa), ("interruttore", self._interruttore)):
             azione = Gio.SimpleAction.new(nome, GLib.VariantType.new("s"))
@@ -171,6 +177,7 @@ class Finestra(Adw.ApplicationWindow):
         self.add_breakpoint(stretta)
 
         self.connect("notify::is-active", lambda *_: self.is_active() and self.guarda())
+        self.connect("close-request", self._la_chiudono)
         self.guarda()
         in_disparte(sistema.scheda_video, self._ecco_la_scheda)
         self.prepara_la_guida()
@@ -322,6 +329,8 @@ class Finestra(Adw.ApplicationWindow):
             testo = "La scheda video non risponde. Riavvia, e se non basta controlla di avere l'immagine giusta per la tua."
         self.pc_testo.set_label(testo)
         self.pagine.get_child_by_name("ottimizza").ecco_la_scheda(scheda)
+        if self.visti:
+            self._rifai_i_giochi()  # certi consigli valgono solo per una marca
 
     # --- Guida ai giochi ---
 
@@ -331,37 +340,109 @@ class Finestra(Adw.ApplicationWindow):
     def _ecco_la_guida(self, letta, _errore):
         self.guida = letta
         self.pagine.get_child_by_name("guida").arrivata()
-        if not letta:
-            return
-        self.guarda_i_giochi()
-        if self.da_mostrare:
-            self.mostra_gioco(self.da_mostrare)
-            self.da_mostrare = None
+        if letta:
+            self.guarda_i_giochi()
 
     def guarda_i_giochi(self):
-        """Rilegge i giochi di Steam presenti su questo PC, e se c'è GE-Proton."""
-        in_disparte(lambda: (guida.di_steam(), sistema.ha_ge()), self._ecco_i_giochi)
+        """Rilegge i giochi di Steam su questo PC e quello che hanno impostato."""
+        in_disparte(lambda: (guida.di_steam(), steam.scelte(), prepara.fatti(), sistema.ha_ge(), sistema.versione_ge() is not None), self._ecco_i_giochi)
 
     def _ecco_i_giochi(self, esito, _errore):
         if not esito or not self.guida:
             return
-        installati, self.ha_ge = esito
-        if installati != self.di_steam or not installati:
-            self.di_steam = installati
-            self.pagine.get_child_by_name("guida").questi_sono(installati)
+        if esito != self.visti:
+            self.visti = esito
+            self.di_steam, self.scelte, self.gia, self.ha_ge, self.nostro_ge = esito
+            self._rifai_i_giochi()
+        if self.da_mostrare:
+            quale, self.da_mostrare = self.da_mostrare, None
+            self.mostra_gioco(*quale)
+
+    def _rifai_i_giochi(self):
+        self.da_preparare, self.a_posto = prepara.da_preparare(self.di_steam, self.guida, self.marca(), self.scelte, self.gia)
+        self.pagine.get_child_by_name("guida").aggiorna()
+        if self.aperta:
+            self.aperta.riempi()
 
     def marca(self):
         """La marca della scheda video su cui girano i giochi: alcuni consigli valgono solo per una."""
-        return self.scheda_video["marca"] if self.scheda_video and self.scheda_video["vera"] else ""
+        if not self.scheda_video:
+            return prepara.marca()
+        return self.scheda_video["marca"] if self.scheda_video["vera"] else ""
 
-    def mostra_gioco(self, chiave, nome=""):
-        if not self.guida:
-            self.da_mostrare = chiave
+    def mostra_gioco(self, chiave, nome="", subito=False):
+        """Apre la scheda di un gioco. Con subito, se c'è qualcosa da preparare comincia a farlo: lo chiede il pulsante degli avvisi."""
+        if not self.visti:
+            self.da_mostrare = chiave, nome, subito
             return
         if self.aperta:
             self.aperta.force_close()
         self.aperta = SchedaGioco(self, chiave, nome or (self.di_steam[chiave].nome if chiave in self.di_steam else ""))
+        self.aperta.connect("closed", self._chiusa)
         self.aperta.present(self)
+        if subito and chiave in self.da_preparare:
+            self.prepara({chiave: self.da_preparare[chiave]})
+
+    def _chiusa(self, scheda):
+        if self.aperta is scheda:
+            self.aperta = None
+
+    def al_lavoro_su(self, *numeri):
+        """Il lavoro in corso, o in coda, che sta cambiando in Steam uno di questi giochi."""
+        return next((c for c in self.compiti.values() if c.stato in ("coda", "lavoro") and not c.giochi.isdisjoint(numeri)), None)
+
+    def prepara(self, lavori):
+        """Imposta in Steam Proton e opzioni di avvio di uno o più giochi: {numero: prepara.Lavoro}"""
+        nomi = [lavoro.nome for lavoro in lavori.values()]
+        uno = len(nomi) == 1
+        chi = nomi[0] if uno else f"{len(nomi)} giochi"
+        self._cambia_steam(lavori, f"Preparo {chi}", lambda c, riapri: prepara.prepara(c, lavori, riapri),
+                           f"{chi} è pronto" if uno else f"{chi} sono pronti", f"{chi} non è cambiato" if uno else "I giochi non sono cambiati")
+
+    def rimetti(self, numero, nome):
+        """Toglie da Steam quello che abbiamo impostato noi per quel gioco."""
+        self._cambia_steam([numero], f"Rimetto {nome} com'era", lambda c, riapri: prepara.a_steam_chiuso(c, lambda: prepara.rimetti(numero), riapri),
+                           f"{nome} è tornato com'era", f"{nome} non è cambiato")
+
+    def _cambia_steam(self, numeri, titolo, lavoro, finito, fallito):
+        gettone, numeri = self.gettone(), frozenset(numeri)
+        # Steam si riapre sul gioco, se è uno solo: manca solo da premere Gioca
+        dove = f"steam://nav/games/details/{next(iter(numeri))}" if len(numeri) == 1 else None
+
+        def via():
+            self.lavora(f"steam {' '.join(sorted(numeri))}", titolo, lambda c: lavoro(c, lambda: sistema._apri("steam", dove, gettone)),
+                        finito, fallito, poi=self._avanza_in_steam, giochi=numeri)
+
+        def chiedi(aperto, _errore):
+            if not aperto:
+                via()
+                return
+            domanda = Adw.AlertDialog(heading="Chiudo e riapro Steam?", body="Queste impostazioni le legge solo quando parte. Se sta scaricando, poi riprende da dov'era.")
+            domanda.add_response("no", "Non ora")
+            domanda.add_response("si", "Sì, fai tu")
+            domanda.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)
+            domanda.set_default_response("si")
+            domanda.connect("response", lambda _d, r: r == "si" and via())
+            domanda.present(self)
+
+        in_disparte(steam.aperto, chiedi)
+
+    def _avanza_in_steam(self, compito):
+        self.pagine.get_child_by_name("guida").avanza()
+        if self.aperta:
+            self.aperta.avanza()
+        if compito.stato not in ("coda", "lavoro"):
+            self.guarda_i_giochi()
+
+    def da_solo(self, acceso):
+        """L'interruttore che lascia preparare i giochi nuovi senza chiedere: lo legge avvisi.py."""
+        if acceso:
+            prepara.DA_SOLO.parent.mkdir(parents=True, exist_ok=True)
+            prepara.DA_SOLO.touch()
+        else:
+            prepara.DA_SOLO.unlink(missing_ok=True)
+        # Gli avvisi devono accorgersi anche di quando Steam si chiude, o smettere di farlo
+        sistema.subprocess.Popen(["systemctl", "--user", "start", "--no-block", "neferos-guida.service"], stdout=sistema.subprocess.DEVNULL, stderr=sistema.subprocess.DEVNULL)
 
     # --- Navigazione e ricerca ---
 
@@ -493,17 +574,25 @@ class Finestra(Adw.ApplicationWindow):
     def _sito(self, voce):
         self.apri_sito(voce.sito)
 
-    def lavora(self, chiave, titolo, lavoro, finito, fallito, voce=None, poi=None):
-        """Mette in fila un lavoro. finito e fallito sono le due cose da dire alla fine; voce, se c'è, si può avviare subito."""
+    def lavora(self, chiave, titolo, lavoro, finito, fallito, voce=None, poi=None, giochi=frozenset()):
+        """Mette in fila un lavoro. finito e fallito sono le due cose da dire alla fine; voce, se c'è, si può avviare subito;
+        giochi sono i numeri di quelli di Steam che cambia."""
         attuale = self.compiti.get(chiave)
         if attuale and attuale.stato in ("coda", "lavoro"):
             return
         compito = sistema.Compito(chiave, titolo, lavoro, self._cambiato)
-        compito.finito, compito.fallito, compito.da_avviare, compito.poi = finito, fallito, voce, poi
-        compito.riprova = lambda: self.lavora(chiave, titolo, lavoro, finito, fallito, voce, poi)
+        compito.finito, compito.fallito, compito.da_avviare, compito.poi, compito.giochi = finito, fallito, voce, poi, giochi
+        compito.riprova = lambda: self.lavora(chiave, titolo, lavoro, finito, fallito, voce, poi, giochi)
         self.compiti[chiave] = compito
         self.operaio.aggiungi(compito)
         self._cambiato(compito)
+
+    def _la_chiudono(self, _finestra):
+        """Con un lavoro a metà si nasconde e basta, e si chiude quando ha finito: Steam non deve restare chiuso, né un programma a metà."""
+        if not any(c.stato in ("coda", "lavoro") for c in self.compiti.values()):
+            return False
+        self.set_visible(False)
+        return True
 
     def _cambiato(self, compito):
         for scheda in self.schede:
@@ -517,7 +606,10 @@ class Finestra(Adw.ApplicationWindow):
             self.avvisa(compito.finito, compito.da_avviare)
         elif compito.stato == "errore":
             self.guarda()
+            self.present()  # se era nascosta, questo si deve sapere
             self.dimmi_errore(compito.fallito, compito.errore, compito.tecnico, compito.riprova)
+        if not self.get_visible():
+            self.close()  # e se ce n'è un altro in coda resta ancora nascosta
 
     def _mostra_lavori(self):
         vivi = [c for c in self.compiti.values() if c.stato in ("coda", "lavoro")]
@@ -585,14 +677,18 @@ class Proton(Gtk.Box):
         ("wined3d", "Grafica di riserva", "Per vecchi giochi che non partono o hanno colori strani.", "PROTON_USE_WINED3D=1"),
     )
 
+    PERCHE_GE = "Con correzioni che in quello di Valve non ci sono ancora: video, HDR, giochi appena usciti."
+
     def __init__(self, finestra):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=26)
         self.finestra = finestra
 
-        self.ge_riga = riga("GE-Proton", "Con correzioni che in quello di Valve non ci sono ancora: video, HDR, giochi appena usciti.")
+        self.ge_riga = riga("GE-Proton", self.PERCHE_GE)
         self.ge_barra = Gtk.ProgressBar(visible=False, valign=Gtk.Align.CENTER, width_request=120)
         self.ge_azione = pulsante("Installa", self._ge)
+        self.ge_togli = self._cestino("GE-Proton", prepara.GE)
         self.ge_riga.add_suffix(self.ge_barra)
+        self.ge_riga.add_suffix(self.ge_togli)
         self.ge_riga.add_suffix(self.ge_azione)
         primo = Adw.PreferencesGroup()
         primo.add(riga("Proton di Valve", "Arriva con Steam e si aggiorna da solo. Per quasi tutti i giochi basta questo.", "gc-fatto-symbolic"))
@@ -617,22 +713,25 @@ class Proton(Gtk.Box):
         self._componi()
 
     def guarda(self):
-        in_disparte(sistema.proton_installati, self._visti)
+        in_disparte(lambda: (sistema.versione_ge(), *sistema.proton_installati()), self._visti)
 
-    def _visti(self, versioni, _errore):
-        versioni = versioni or []
+    def _visti(self, esito, _errore):
+        nostra, suo_peso, altre = esito or (None, 0, [])
         for vecchia in self.righe:
             self.versioni.remove(vecchia)
-        self.righe = []
-        for nome, peso in versioni:
-            togli = Gtk.Button(icon_name="gc-togli-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"], tooltip_text=f"Elimina {nome}")
-            togli.connect("clicked", lambda _b, n=nome: self._elimina(n))
-            voce = riga(nome, in_giga(peso), coda=togli)
+        self.righe = [riga(nome, in_giga(peso), coda=self._cestino(nome, nome)) for nome, peso in altre]
+        for voce in self.righe:
             self.versioni.add(voce)
-            self.righe.append(voce)
-        self.versioni.set_visible(bool(versioni))
+        self.versioni.set_visible(bool(altre))
         if not self._occupato():
-            self.ge_azione.set_label("Aggiorna" if any(n.startswith("GE-Proton") for n, _p in versioni) else "Installa")
+            self.ge_azione.set_label("Aggiorna" if nostra else "Installa")
+            self.ge_togli.set_visible(bool(nostra))
+            self.ge_riga.set_subtitle(f"{nostra.removesuffix('-x86_64')}, {in_giga(suo_peso)}. Si aggiorna da solo ogni giorno." if nostra else self.PERCHE_GE)
+
+    def _cestino(self, nome, cartella):
+        togli = Gtk.Button(icon_name="gc-togli-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"], tooltip_text=f"Elimina {nome}")
+        togli.connect("clicked", lambda _b: self._elimina(nome, cartella))
+        return togli
 
     def _occupato(self):
         compito = self.finestra.compiti.get("ge-proton")
@@ -653,22 +752,22 @@ class Proton(Gtk.Box):
         self.ge_barra.set_visible(al_lavoro)
         if al_lavoro:
             self.ge_azione.set_label("Annulla")
+            self.ge_togli.set_visible(False)
             self.ge_riga.set_subtitle(compito.testo)
             if compito.frazione is None:
                 self.ge_barra.pulse()
             else:
                 self.ge_barra.set_fraction(compito.frazione)
         else:
-            self.ge_riga.set_subtitle("Con correzioni che in quello di Valve non ci sono ancora: video, HDR, giochi appena usciti.")
             self.guarda()
 
-    def _elimina(self, nome):
+    def _elimina(self, nome, cartella):
         domanda = Adw.AlertDialog(heading=f"Eliminare {nome}?", body="I giochi che la usano in Steam torneranno a chiederti quale Proton usare.")
         domanda.add_response("no", "Annulla")
         domanda.add_response("si", "Elimina")
         domanda.set_response_appearance("si", Adw.ResponseAppearance.DESTRUCTIVE)
         domanda.connect("response", lambda _d, r: r == "si" and self.finestra.lavora(
-            f"togli-{nome}", f"Elimino {nome}", lambda c: sistema.togli_proton(c, nome), f"{nome} non c'è più", f"{nome} è ancora qui",
+            f"togli-{nome}", f"Elimino {nome}", lambda c: sistema.togli_proton(c, cartella), f"{nome} non c'è più", f"{nome} è ancora qui",
             poi=lambda c: c.stato == "fatto" and self.guarda()))
         domanda.present(self.finestra)
 
@@ -842,7 +941,7 @@ class App(Adw.Application):
         stile.load_from_path(str(CARTELLA / "stile.css"))
         Gtk.StyleContext.add_provider_for_display(schermo, stile, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         for nome, tasti, fai in (("cerca", ["<Control>f"], lambda *_: self.finestra and self.finestra.cerca.grab_focus()),
-                                 ("esci", ["<Control>q"], lambda *_: self.quit())):
+                                 ("esci", ["<Control>q"], lambda *_: self.finestra and self.finestra.close())):
             azione = Gio.SimpleAction.new(nome, None)
             azione.connect("activate", fai)
             self.add_action(azione)
@@ -854,9 +953,9 @@ class App(Adw.Application):
             self.finestra = Finestra(self)
         if len(argomenti) == 2 and argomenti[0] == "--sezione" and argomenti[1] in self.finestra.nomi:
             self.finestra.vai(argomenti[1])
-        elif len(argomenti) == 2 and argomenti[0] == "--gioco":
+        elif len(argomenti) == 2 and argomenti[0] in ("--gioco", "--prepara"):
             self.finestra.vai("guida")
-            self.finestra.mostra_gioco(argomenti[1])
+            self.finestra.mostra_gioco(argomenti[1], subito=argomenti[0] == "--prepara")
         self.finestra.present()
         return 0
 
@@ -871,7 +970,7 @@ def main(argomenti):
             sistema.subprocess.run(["notify-send", "-a", "Gaming Center", "-i", ID, VOCI[argomenti[2]].nome, str(problema)], check=False)
             return 1
     if argomenti[1:] == ["--aggiorna"]:
-        sistema.aggiorna_pacchetti()
+        sistema.aggiorna_da_soli()
         return 0
     GLib.set_prgname(ID)
     GLib.set_application_name("Gaming Center")

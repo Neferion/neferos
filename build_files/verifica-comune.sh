@@ -69,7 +69,8 @@ aspetta_il_gioco() {
 controlla "aggiornamenti: aspettano chi gioca" aspetta_il_gioco
 controlla "aggiornamenti: regole al loro posto" systemd-analyze verify --recursive-errors=no uupd.service uupd.timer neferos-pausa-aggiornamento.service
 controlla "Gaming Center: catalogo" python3 /ctx/gaming-center.py catalogo
-controlla "Gaming Center: Claude e ChatGPT si aggiornano ogni giorno" bash -c '
+controlla "Gaming Center: prepara i giochi di Steam e torna indietro" python3 /ctx/gaming-center.py steam
+controlla "Gaming Center: Claude, ChatGPT e GE-Proton si aggiornano ogni giorno" bash -c '
     systemctl --global is-enabled neferos-programmi.timer &&
     XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-programmi.service neferos-programmi.timer'
 controlla "Gaming Center: si accorge dei giochi nuovi di Steam" bash -c '

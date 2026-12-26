@@ -460,6 +460,7 @@ def costruisci(archivio, anticheat, proton, storia, correzioni, a_mano, adesso):
         "fatta": datetime.date.fromtimestamp(adesso).isoformat(),
         "segnalazioni": [sum(map(len, giochi.values())), datetime.date.fromtimestamp(ultima).isoformat()],
         "experimental": data,
+        "stabile": re.search(r"^## Available in Proton (\d+\.\d+)", storia, re.M)[1],
         "opzioni": [resto for _modello, _scritta, *resto in OPZIONI],
         "evidenza": [[titolo, [g if g.isdigit() else semplice(g) for g in giochi]] for titolo, giochi in a_mano["evidenza"]],
         "alias": a_mano["alias"],

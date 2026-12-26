@@ -1,8 +1,9 @@
 """Controlli sul Gaming Center, da usare durante la build.
 
   catalogo   ogni voce è completa e la sua icona esiste
-  finestra   la finestra si apre, si gira tutte le sezioni, cerca e apre le schede dei giochi, senza errori (serve uno
-             schermo, anche finto). La guida è quella piccola in guida-prova.json, così non dipende dalla rete
+  steam      Proton e opzioni di avvio si scrivono nei file di Steam senza cambiare altro, e si torna indietro
+  finestra   la finestra si apre, si gira tutte le sezioni, cerca, apre le schede dei giochi e li prepara, senza errori
+             (serve uno schermo, anche finto). La guida è quella piccola in guida-prova.json, così non dipende dalla rete
   rete       i programmi del catalogo si trovano ancora dove li cerca, GE-Proton, XLM, Claude e ChatGPT compresi, e la
              guida ai giochi pubblicata si legge tutta
 """
@@ -68,6 +69,87 @@ def controlla_catalogo():
     return problemi
 
 
+def finto_steam():
+    """Una cartella di Steam con due account e qualche gioco, com'è quando Steam è chiuso. Da chiamare in una HOME di prova."""
+    import prepara
+    import steam
+
+    def scrivi(file, contenuto):
+        file = steam.STEAM / file
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(steam.come_steam(contenuto))
+
+    def dentro(percorso, contenuto):
+        for nome in reversed(percorso):
+            contenuto = {nome: contenuto}
+        return contenuto
+
+    scrivi("config/config.vdf", dentro(steam.PROTON, {"0": {"name": "proton_experimental", "config": "", "priority": "75"}}))
+    scrivi("config/loginusers.vdf", {"users": {"76561197960265733": {"AccountName": "altro", "MostRecent": "0"},
+                                               "76561197960287930": {"AccountName": "nefer", "MostRecent": "1"}}})
+    for account in ("5", "22202"):
+        scrivi(f"userdata/{account}/config/localconfig.vdf", dentro(steam.GIOCHI, {"1091500": {"LaunchOptions": 'mangohud "a b" %command%'}}))
+    # Assetto Corsa vuole GE-Proton, Space Marine 2 Proton 9.0, The Witcher 3 un'opzione, Isaac la versione per Windows
+    for numero, nome, stato in (("244210", "Assetto Corsa", "4"), ("2183900", "Space Marine 2", "4"), ("292030", "The Witcher 3", "4"),
+                                ("250900", "Isaac", "1026"), ("1091500", "Cyberpunk 2077", "4"), ("1671200", "Honkai", "4"), ("1172470", "Apex", "4")):
+        scrivi(f"steamapps/appmanifest_{numero}.acf", {"AppState": {"appid": numero, "name": nome, "StateFlags": stato}})
+    scrivi(f"compatibilitytools.d/{prepara.GE}/compatibilitytool.vdf", {"compatibilitytools": {"compat_tools": {prepara.GE: {"install_path": "."}}}})
+    (steam.STRUMENTI / prepara.GE / ".neferos").write_text("GE-Proton1-1")
+
+
+PREPARATI = ({"0": "proton_experimental", "244210": "GE-Proton-NeferOS", "2183900": "proton_9", "250900": "proton_11"},
+             {"1091500": 'mangohud "a b" %command%', "292030": "%command% --launcher-skip"})
+
+
+def guida_di_prova():
+    import guida
+
+    guida.CACHE.mkdir(parents=True, exist_ok=True)
+    guida.FILE.write_bytes(gzip.compress((Path(__file__).parent / "guida-prova.json").read_bytes()))
+    return guida.leggi()
+
+
+def controlla_steam():
+    problemi = []
+    with tempfile.TemporaryDirectory() as casa:
+        os.environ |= {"HOME": casa, "XDG_DATA_HOME": f"{casa}/dati", "XDG_CONFIG_HOME": f"{casa}/config", "XDG_CACHE_HOME": f"{casa}/cache"}
+        import guida
+        import prepara
+        import steam
+
+        def aspetto(cosa, trovato, giusto):
+            if trovato != giusto:
+                problemi.append(f"{cosa}: mi aspettavo {giusto}, e trovo {trovato}")
+
+        def scelte():
+            return steam.scelte().proton, steam.scelte().opzioni
+
+        letta = guida_di_prova()
+        finto_steam()
+        file = [steam.CONFIG, steam._opzioni_di("22202"), steam._opzioni_di("5")]
+        prima = [f.read_text() for f in file]
+        lavori, _a_posto = prepara.da_preparare(guida.di_steam(), letta, "nvidia", steam.scelte(), {})
+        aspetto("giochi da preparare", set(lavori), {"244210", "2183900", "292030", "250900"})
+        prepara.scrivi(lavori)
+        aspetto("preparati", scelte(), PREPARATI)
+        aspetto("restano da preparare", prepara.da_preparare(guida.di_steam(), letta, "nvidia", steam.scelte(), prepara.fatti())[0], {})
+        prepara.scrivi({"1091500": prepara.Lavoro("Cyberpunk 2077", None, (("prima", "SteamDeck=1"), ("dopo", "-dx11")))})
+        aspetto("opzioni aggiunte a quelle della persona", scelte()[1]["1091500"], 'SteamDeck=1 mangohud "a b" %command% -dx11')
+        for numero in (*lavori, "1091500"):
+            prepara.rimetti(numero)
+        # Resta solo la casella vuota di The Witcher 3, che prima non c'era
+        vuota = "\t\t\t\t\t" + '"292030"\n' + "\t\t\t\t\t{\n\t\t\t\t\t}\n"
+        aspetto("i file sono tornati com'erano", [f.read_text().replace(vuota, "") for f in file], prima)
+        for rovinato in (prima[0][:-9], prima[0].replace('"name"', '"name', 1), prima[0].replace("}", "", 1)):
+            file[0].write_text(rovinato)
+            try:
+                prepara.scrivi(lavori)
+                problemi.append("ha scritto in un file rovinato")
+            except steam.Problema:
+                aspetto("un file rovinato non si tocca", file[0].read_text(), rovinato)
+    return problemi
+
+
 def controlla_finestra():
     problemi = []
 
@@ -79,12 +161,12 @@ def controlla_finestra():
     sys.excepthook = imprevisto
     import finestra
     import guida
+    import steam
     from gi.repository import GLib
 
-    guida.CACHE.mkdir(parents=True, exist_ok=True)
-    guida.FILE.write_bytes(gzip.compress((Path(__file__).parent / "guida-prova.json").read_bytes()))
+    prova = guida_di_prova()
+    finto_steam()
     guida.voto_di_oggi = lambda _numero: ("Oro", 1234)
-    prova = guida.leggi()
     schede = [*prova.dati["steam"], *prova.dati["altri"], "1"]
     manca = set(guida.BREVI) - {prova.voce(chiave)["e"] for chiave in schede}
     if manca:
@@ -108,7 +190,15 @@ def controlla_finestra():
                 problemi.append("cercando World of Warcraft non esce la sua guida")
             while schede:
                 app.finestra.mostra_gioco(schede.pop())
+                for _dove, _scritta, interruttore in app.finestra.aperta.accese:
+                    interruttore.set_active(not interruttore.get_active())
+            app.finestra.prepara(app.finestra.da_preparare)
             return True
+        elif app.finestra.al_lavoro_su(*app.finestra.di_steam) or app.finestra.da_preparare:
+            return True  # se non finisce mai se ne accorge chi mi ha chiamato, che ha un tempo massimo
+        else:
+            if (steam.scelte().proton, steam.scelte().opzioni) != PREPARATI:
+                problemi.append(f"il pulsante Prepara ha scritto {steam.scelte()}")
         app.quit()
         return False
 
@@ -238,6 +328,6 @@ def controlla_proton():
     return problemi
 
 
-problemi = {"catalogo": controlla_catalogo, "finestra": controlla_finestra, "rete": controlla_rete}[sys.argv[1]]()
+problemi = {"catalogo": controlla_catalogo, "steam": controlla_steam, "finestra": controlla_finestra, "rete": controlla_rete}[sys.argv[1]]()
 print("\n".join(problemi))
 sys.exit(bool(problemi))

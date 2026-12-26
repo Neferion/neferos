@@ -2,6 +2,8 @@
 
 Lo sveglia neferos-guida.path ogni volta che Steam tocca una cartella dei giochi. Resta acceso il tempo di guardare e di
 aspettare un clic, poi si spegne. Se il gioco parte da solo non dice niente.
+
+Con l'interruttore «Prepara da solo i giochi nuovi» acceso, quando trova Steam chiuso imposta anche quello che manca.
 """
 
 import json
@@ -15,11 +17,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gi.repository import Gio, GLib  # noqa: E402
 
 import guida  # noqa: E402
+import prepara  # noqa: E402
+import steam  # noqa: E402
 
 ICONA = "org.neferos.GamingCenter"
 NOTIFICHE = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
 VISTI = Path(GLib.get_user_data_dir()) / "neferos/giochi-visti.json"
-ALTRI_DISCHI = Path(GLib.get_user_config_dir()) / "systemd/user/neferos-guida.path.d/librerie.conf"
+SERVIZI = Path(GLib.get_user_config_dir()) / "systemd/user"
 PAUSA, PAZIENZA = 15, 600  # secondi fra uno sguardo e l'altro, e secondi per cui si aspetta un clic
 
 
@@ -37,17 +41,23 @@ def giochi_nuovi():
     return {n: g for n, g in adesso.items() if n not in visti and time.time() - g.quando < 600}
 
 
-def guarda_anche_gli_altri_dischi():
-    """neferos-guida.path conosce solo la cartella principale di Steam: qui gli si aggiungono quelle sugli altri dischi."""
-    altre = guida.librerie()[1:]
-    testo = "[Path]\n" + "".join(f"PathChanged={str(c).replace('%', '%%')}\n" for c in altre) if altre else ""
-    if testo == (ALTRI_DISCHI.read_text() if ALTRI_DISCHI.exists() else ""):
+def scegli_quando():
+    """neferos-guida.path conosce solo la cartella principale di Steam: qui gli si aggiungono quelle sugli altri dischi.
+
+    Se i giochi si preparano da soli, anche il file che Steam riscrive uscendo: è il momento buono. E un'occhiata
+    all'accesso, per chi spegne il PC con Steam aperto."""
+    da_solo = prepara.DA_SOLO.exists()
+    regole, accesso = SERVIZI / "neferos-guida.path.d/librerie.conf", SERVIZI / "graphical-session.target.wants/neferos-guida.service"
+    altro = [*guida.librerie()[1:], *([steam.CONFIG] if da_solo else [])]
+    testo = "[Path]\n" + "".join(f"PathChanged={str(c).replace('%', '%%')}\n" for c in altro) if altro else ""
+    if testo == (regole.read_text() if regole.exists() else "") and da_solo == accesso.is_symlink():
         return
-    if testo:
-        ALTRI_DISCHI.parent.mkdir(parents=True, exist_ok=True)
-        ALTRI_DISCHI.write_text(testo)
-    else:
-        ALTRI_DISCHI.unlink()
+    for file, serve, scrivi in ((regole, testo, lambda: regole.write_text(testo)),
+                                (accesso, da_solo, lambda: accesso.symlink_to("/usr/lib/systemd/user/neferos-guida.service"))):
+        file.unlink(missing_ok=True)
+        if serve:
+            file.parent.mkdir(parents=True, exist_ok=True)
+            scrivi()
     for comando in (["daemon-reload"], ["restart", "neferos-guida.path"]):
         subprocess.run(["systemctl", "--user", *comando], check=False)
 
@@ -57,37 +67,66 @@ class Avvisi:
         self.giro = GLib.MainLoop()
         self.posta = Gio.bus_get_sync(Gio.BusType.SESSION)
         self.guida = None
-        self.aperti, self.gettoni, self.a_vuoto = {}, {}, 0
+        self.aperti, self.gettoni, self.a_vuoto, self.provato = {}, {}, 0, False
         nome, percorso, interfaccia = NOTIFICHE
         self.posta.signal_subscribe(nome, interfaccia, None, percorso, None, Gio.DBusSignalFlags.NONE, self._segnale)
 
     def comincia(self):
-        guarda_anche_gli_altri_dischi()
         self._guarda()
         GLib.timeout_add_seconds(PAUSA, self._guarda)
         GLib.timeout_add_seconds(PAZIENZA, self.giro.quit)
         self.giro.run()
 
     def _guarda(self):
+        scegli_quando()
         nuovi = giochi_nuovi()
         for numero, gioco in nuovi.items():
             self._avvisa(numero, gioco)
+        if prepara.DA_SOLO.exists():
+            self._prepara_da_solo()
         self.a_vuoto = 0 if nuovi else self.a_vuoto + 1
         if self.a_vuoto > 1 and not self.aperti:
             self.giro.quit()
         return True
 
-    def _avvisa(self, numero, gioco):
+    def _da_preparare(self, giochi, **altro):
+        """{numero: prepara.Lavoro}, niente se la guida non c'è."""
         self.guida = self.guida or guida.leggi()
+        return prepara.da_preparare(giochi, self.guida, prepara.marca(), steam.scelte(), prepara.fatti(), **altro)[0] if self.guida else {}
+
+    def _avvisa(self, numero, gioco):
+        si_prepara = self._da_preparare({numero: gioco})
         if not self.guida:
             return
-        marca = "nvidia" if Path("/proc/driver/nvidia/version").exists() else ""
-        avviso = guida.avviso({**self.guida.voce(numero), "t": gioco.nome}, self.guida, marca)
+        avviso = guida.avviso({**self.guida.voce(numero), "t": gioco.nome}, self.guida, prepara.marca())
         print(f"{gioco.nome}: {avviso[0] if avviso else 'niente da dire'}", flush=True)
         if avviso:
-            contenuto = ("Gaming Center", 0, ICONA, *avviso, ["default", "Apri la guida", "apri", "Apri la guida"], {"desktop-entry": GLib.Variant("s", ICONA)}, -1)
-            risposta = self.posta.call_sync(*NOTIFICHE, "Notify", GLib.Variant("(susssasa{sv}i)", contenuto), GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000)
-            self.aperti[risposta.unpack()[0]] = numero
+            self._manda(numero, *avviso, *(["prepara", "Prepara"] if si_prepara else []))
+
+    def _prepara_da_solo(self):
+        """Imposta i giochi mai aperti a cui manca qualcosa. Se Steam è aperto se ne riparla quando si chiude."""
+        lavori = {} if self.provato or steam.aperto() else self._da_preparare(guida.di_steam(), solo_nuovi=True)
+        if not lavori:
+            return
+        import sistema
+
+        self.provato = True  # se non riesce, riprovare fra pochi secondi non serve
+        nomi = [lavoro.nome for lavoro in lavori.values()]
+        try:
+            prepara.procura(sistema.in_silenzio(), lavori)
+            prepara.scrivi(lavori)  # se nel frattempo Steam si è riaperto non scrive niente: ci pensa il prossimo giro
+        except Exception as errore:
+            print(f"{', '.join(nomi)}: non impostato.", *sistema.in_parole_semplici(errore), flush=True)
+            return
+        print(f"{', '.join(nomi)}: impostato", flush=True)
+        self._manda(next(iter(lavori)), f"{nomi[0]} è pronto" if len(nomi) == 1 else f"{len(nomi)} giochi sono pronti",
+                    "Nella guida vedi cosa ho impostato in Steam, e puoi tornare indietro.")
+
+    def _manda(self, numero, titolo, testo, *pulsanti):
+        contenuto = ("Gaming Center", 0, ICONA, titolo, testo, ["default", "Apri la guida", *pulsanti, "apri", "Apri la guida"],
+                     {"desktop-entry": GLib.Variant("s", ICONA)}, -1)
+        risposta = self.posta.call_sync(*NOTIFICHE, "Notify", GLib.Variant("(susssasa{sv}i)", contenuto), GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000)
+        self.aperti[risposta.unpack()[0]] = numero
 
     def _segnale(self, _posta, _da, _percorso, _interfaccia, segnale, parametri):
         avviso, *resto = parametri.unpack()
@@ -96,9 +135,11 @@ class Avvisi:
         if segnale == "ActivationToken":
             self.gettoni[avviso] = resto[0]
         elif segnale == "ActionInvoked":
-            # Fuori da qui, altrimenti la finestra si chiuderebbe insieme a questo servizio. Il gettone le permette di venire davanti
+            # Fuori da qui, altrimenti la finestra si chiuderebbe insieme a questo servizio. Con ExitType=cgroup, quando la si chiude,
+            # quello che ha aperto resta aperto: Steam per primo. Il gettone le permette di venire davanti
             gettone = [f"--setenv=XDG_ACTIVATION_TOKEN={self.gettoni[avviso]}"] if avviso in self.gettoni else []
-            subprocess.run(["systemd-run", "--user", "--collect", "--quiet", *gettone, "neferos-gaming-center", "--gioco", self.aperti.pop(avviso)], check=False)
+            subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--property=ExitType=cgroup", *gettone, "neferos-gaming-center",
+                            "--prepara" if resto[0] == "prepara" else "--gioco", self.aperti.pop(avviso)], check=False)
         elif segnale == "NotificationClosed":
             self.aperti.pop(avviso, None)
 

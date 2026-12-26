@@ -34,7 +34,10 @@ import gi
 gi.require_version("Flatpak", "1.0")
 from gi.repository import Flatpak, Gio, GLib  # noqa: E402
 
+import steam  # noqa: E402
 from catalogo import BROWSER, DEPOSITI, VOCI  # noqa: E402
+from prepara import GE as NOSTRO_GE  # noqa: E402
+from steam import Problema  # noqa: E402
 
 CASA = Path.home()
 CONFIG = Path(GLib.get_user_config_dir())
@@ -44,12 +47,9 @@ CARTELLA = Path(__file__).resolve().parent
 PROTON_DI_STEAM = DATI / "Steam/compatibilitytools.d"
 PNG = b"\x89PNG"
 ICONE_FLATHUB = "https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/"
+VERSIONE_GE = ".neferos"  # il file, dentro la sua cartella, in cui scriviamo quale versione è
 GE = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest"
 XLM = "https://github.com/Blooym/xlm/releases/latest/download/xlm-x86_64-unknown-linux-gnu"
-
-
-class Problema(Exception):
-    """Un errore già scritto in parole semplici, da mostrare così com'è."""
 
 
 class Annullato(Exception):
@@ -371,13 +371,21 @@ def ultimo_ge():
     return nome, file[archivio], impronta
 
 
+def versione_ge():
+    """La versione del GE-Proton che teniamo aggiornato noi, come GE-Proton11-20-x86_64. None se non c'è."""
+    try:
+        return (PROTON_DI_STEAM / NOSTRO_GE / VERSIONE_GE).read_text()
+    except OSError:
+        return None
+
+
 def proton_installati():
-    """[(nome, byte occupati)] delle versioni aggiunte a mano, dalla più nuova."""
+    """(byte occupati dal nostro GE-Proton, [(nome, byte)] delle altre versioni aggiunte a mano, dalla più nuova)."""
     if not PROTON_DI_STEAM.is_dir():
-        return []
+        return 0, []
     ordine = lambda c: [int(n) for n in re.findall(r"\d+", c.name)]  # noqa: E731
-    cartelle = [c for c in PROTON_DI_STEAM.iterdir() if (c / "proton").exists()]
-    return [(c.name, _peso(c)) for c in sorted(cartelle, key=ordine, reverse=True)]
+    cartelle = [c for c in PROTON_DI_STEAM.iterdir() if (c / "proton").exists() and c.name != NOSTRO_GE]
+    return _peso(PROTON_DI_STEAM / NOSTRO_GE), [(c.name, _peso(c)) for c in sorted(cartelle, key=ordine, reverse=True)]
 
 
 def ha_ge():
@@ -396,31 +404,38 @@ def _peso(cartella):
 
 
 def installa_ge(compito):
+    """Installa l'ultimo GE-Proton, o mette l'ultimo al posto di quello che c'è. Per Steam ha sempre lo stesso nome: i giochi
+    che lo usano passano da soli alla versione nuova."""
     compito.avanti(None, "Cerco l'ultima versione")
     nome, archivio, impronta = ultimo_ge()
-    PROTON_DI_STEAM.mkdir(parents=True, exist_ok=True)
-    if (PROTON_DI_STEAM / nome).exists():
+    if nome == versione_ge():
         return
+    PROTON_DI_STEAM.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(PROTON_DI_STEAM).free < 4e9:
         raise Problema("Per GE-Proton servono 4 GB liberi. Libera un po' di spazio e riprova.")
     # La cartella provvisoria sta sullo stesso disco: alla fine basta rinominarla, e una versione
     # scaricata a metà non compare mai in Steam.
-    with tempfile.TemporaryDirectory(prefix=".neferos-", dir=PROTON_DI_STEAM.parent) as prov:
-        file = Path(prov) / "proton.tar.gz"
-        trovata = _scarica_file(compito, archivio, file)
+    with tempfile.TemporaryDirectory(prefix=".neferos-", dir=PROTON_DI_STEAM.parent, ignore_cleanup_errors=True) as prov:
+        file, dentro, arrivo = Path(prov) / "proton.tar.gz", Path(prov) / "dentro", PROTON_DI_STEAM / NOSTRO_GE
+        dentro.mkdir()
+        trovata = _scarica_file(compito, archivio, file, "Scarico GE-Proton")
         compito.avanti(None, "Controllo il file")
         if trovata not in _scarica(impronta).decode().lower():
             raise Problema("Il file scaricato è rovinato. Riprova.")
         compito.avanti(None, "Estraggo")
-        _estrai(compito, file, prov)
-        estratta = Path(prov) / nome
-        if not (estratta / "proton").exists():
-            # Alcune versioni usano dentro l'archivio un nome un po' diverso
-            estratta = next((c for c in Path(prov).iterdir() if (c / "proton").exists()), None)
-            if not estratta:
-                raise Problema("L'archivio di GE-Proton non è fatto come mi aspettavo. Non ho installato niente.")
-        if not (PROTON_DI_STEAM / estratta.name).exists():
-            estratta.rename(PROTON_DI_STEAM / estratta.name)
+        _estrai(compito, file, dentro)
+        # Il nome della cartella dentro l'archivio cambia da una versione all'altra
+        estratta = next((c for c in dentro.iterdir() if (c / "proton").exists()), None)
+        if not estratta:
+            raise Problema("L'archivio di GE-Proton non è fatto come mi aspettavo. Non ho installato niente.")
+        (estratta / "compatibilitytool.vdf").write_text(steam.come_steam({"compatibilitytools": {"compat_tools": {NOSTRO_GE: {
+            "install_path": ".", "display_name": "GE-Proton (sempre l'ultimo)", "from_oslist": "windows", "to_oslist": "linux"}}}}))
+        (estratta / VERSIONE_GE).write_text(nome)
+        if steam.in_uso(NOSTRO_GE):
+            raise Problema("C'è un gioco aperto che usa GE-Proton. Riprova quando hai finito.")
+        if arrivo.exists():
+            arrivo.rename(Path(prov) / "vecchia")
+        estratta.rename(arrivo)
 
 
 def _comando(compito, *comando, cartella=None, ingresso=subprocess.DEVNULL):
@@ -451,6 +466,8 @@ def togli_proton(compito, nome):
     cartella = (PROTON_DI_STEAM / nome).resolve()
     if cartella.parent != PROTON_DI_STEAM.resolve():
         raise Problema("Questa versione non è in una cartella che posso toccare.")
+    if steam.in_uso(nome):
+        raise Problema("C'è un gioco aperto che la usa. Riprova quando hai finito.")
     compito.avanti(None, "Tolgo")
     shutil.rmtree(cartella)
 
@@ -713,19 +730,27 @@ def togli_pacchetto(voce):
     _aggiorna_il_menu()
 
 
-def aggiorna_pacchetti():
-    """Il giro di ogni giorno, chiamato da neferos-programmi.timer: questi programmi su Linux non si aggiornano da soli."""
+def in_silenzio():
+    """Un Compito per chi lavora senza finestra."""
+    return Compito("", "", None, lambda _compito: None)
+
+
+def aggiorna_da_soli():
+    """Il giro di ogni giorno, chiamato da neferos-programmi.timer: questi su Linux non si aggiornano da soli."""
+    giro = [("GE-Proton", versione_ge, installa_ge)]
     for voce in VOCI.values():
-        attuale = PROGRAMMI / voce.id / "attuale"
-        if voce.tipo != "pacchetto" or not attuale.exists():
+        if voce.tipo == "pacchetto":
+            attuale = PROGRAMMI / voce.id / "attuale"
+            giro.append((voce.nome, lambda a=attuale: a.resolve().name if a.exists() else None, lambda c, v=voce: installa_pacchetto(c, v)))
+    for nome, versione, installa_ultima in giro:
+        if not (prima := versione()):
             continue
-        prima = attuale.resolve().name
         try:
-            installa_pacchetto(Compito(voce.id, "", None, lambda _compito: None), voce)
-            dopo = attuale.resolve().name
-            print(f"{voce.nome}: {dopo}" + (f", prima era {prima}" if dopo != prima else ", è già l'ultima"))
-        except Exception as errore:  # un programma che non si aggiorna non deve fermare gli altri
-            print(f"{voce.nome}: resta {prima}.", *in_parole_semplici(errore))
+            installa_ultima(in_silenzio())
+            dopo = versione()
+            print(f"{nome}: {dopo}" + (f", prima era {prima}" if dopo != prima else ", è già l'ultima"))
+        except Exception as errore:  # uno che non si aggiorna non deve fermare gli altri
+            print(f"{nome}: resta {prima}.", *in_parole_semplici(errore))
 
 
 # --- Stato, installazione e avvio di una voce --------------------------------------------------
