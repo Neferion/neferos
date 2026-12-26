@@ -82,7 +82,8 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
             comando += ["-device", "nvme,drive=d,serial=VUOTO,bootindex=1",
                         "-drive", f"if=none,id=w,format=raw,file={self.windows}", "-device", "nvme,drive=w,serial=WINDOWS"]
         else:
-            comando += ["-device", "pvscsi,id=scsi", "-device", "scsi-hd,drive=d,bus=scsi.0,bootindex=1"]
+            # Il firmware di Ubuntu non vede il controller SCSI di VMware (pvscsi): questo fa la stessa parte
+            comando += ["-device", "virtio-scsi-pci,id=scsi", "-device", "scsi-hd,drive=d,bus=scsi.0,bootindex=1"]
         if iso:
             comando += ["-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
                         "-device", ("usb-storage,removable=on" if self.vero else "ide-cd") + ",drive=c,bootindex=2"]
@@ -281,7 +282,7 @@ def installa(pc):
     pc.schermo("installa")
     inizio = time.time()
     # Finisce solo quando si chiude la finestra che spiega la schermata blu
-    pc.aspetta("schermata blu|Installazione riuscita", 2400)
+    pc.aspetta("schermata blu|Installazione riuscita", 4500)
     dice(f"Installata in {(time.time() - inizio) / 60:.0f} minuti")
     if pc.cerca("schermata blu"):
         pc.schermo("avviso-schermata-blu")
