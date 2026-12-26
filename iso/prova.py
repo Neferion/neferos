@@ -13,6 +13,7 @@ lettore CD e un disco SCSI solo.
 """
 import csv
 import json
+import os
 import re
 import shutil
 import socket
@@ -290,59 +291,35 @@ def installa(pc):
     pc.spegni()
 
 
-def primo_avvio(pc):
-    dice("Riaccendo dal disco")
-    pc.accendi()
-    pc.aspetta("Shim UEFI|MOK management|Press any key", 120)
-    pc.schermo("schermata-blu")
-    pc.tasto("ret")
-    pc.aspetta("Enroll MOK", 30)
-    pc.schermo("chiave")
-    pc.tasto("down")
-    pc.tasto("ret")
-    pc.aspetta("Continue", 30)
-    pc.tasto("down")
-    pc.tasto("ret")
-    pc.aspetta("Enroll the key", 30)
-    pc.tasto("down")
-    pc.tasto("ret")
-    pc.aspetta("Password", 30)
-    pc.scrivi("universalblue")
-    pc.tasto("ret")
-    pc.aspetta("Reboot", 30)
-    pc.schermo("chiave-accettata")
-    pc.tasto("ret")
-    dice("Chiave accettata, aspetto la schermata di accesso")
-    pc.aspetta(UTENTE, 420)
-    time.sleep(8)
-    pc.schermo("accesso")
-    pc.tasto("ret")
-    time.sleep(4)
-    pc.scrivi(PASSWORD)
-    pc.tasto("ret")
-    time.sleep(75)
-    pc.schermo("scrivania")
-    pc.spegni()
-
-
 def controlla_disco(pc):
-    """Dentro il disco: il sistema segue l'immagine giusta, e le app Flatpak di Bazzite ci sono."""
+    """Dentro il disco: il sistema segue l'immagine giusta. Ci lascia anche un servizio che al primo avvio, quando la
+    scrivania è pronta, scrive un rapporto sulla porta seriale."""
     dice("Guardo dentro il disco")
     script = r"""
 set -eu
-modprobe nbd max_part=8; qemu-nbd -r -c /dev/nbd0 "$1"; trap 'cd /; umount -R /tmp/dentro 2>/dev/null; qemu-nbd -d /dev/nbd0 >/dev/null; while pgrep -x qemu-nbd >/dev/null; do sleep 0.3; done' EXIT
+modprobe nbd max_part=8; qemu-nbd -c /dev/nbd0 "$1"
+trap 'cd /; umount -R /tmp/dentro 2>/dev/null; qemu-nbd -d /dev/nbd0 >/dev/null; while pgrep -x qemu-nbd >/dev/null; do sleep 0.3; done' EXIT
 udevadm settle; sleep 2; mkdir -p /tmp/dentro
 lsblk -o NAME,FSTYPE,LABEL,SIZE /dev/nbd0
 radice=$(lsblk -rno PATH,FSTYPE /dev/nbd0 | awk '$2 == "btrfs" {print $1}' | tail -1)
-mount -o ro,subvol=root "$radice" /tmp/dentro 2>/dev/null || mount -o ro "$radice" /tmp/dentro
+mount -o subvol=root "$radice" /tmp/dentro
 cd /tmp/dentro/ostree/deploy/*/deploy
-cat ./*.origin; ls -d ./*/
+cat ./*.origin
 grep -hE '^(PRETTY_NAME|ID|VARIANT_ID)=' ./*.0/usr/lib/os-release
 grep -h ':1000:' ./*.0/etc/passwd; cat ./*.0/etc/locale.conf ./*.0/etc/vconsole.conf
+cd ./*.0/etc/systemd/system
+cat >prova-rapporto.service <<'FINE'
+[Service]
+ExecStart=/usr/bin/bash -c 'for i in $$(seq 120); do pgrep -u prova -x "gnome-shell|plasmashell" >/dev/null && break; sleep 2; done; sleep 30; { echo; echo INIZIO; mokutil --sb-state; bootc status --format yaml | grep "image: "; pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"; systemctl --failed --no-legend --plain; systemctl --user -M prova@ --failed --no-legend --plain; flatpak list --system --app --columns=application | wc -l; journalctl -b -p err --no-pager -o cat -n 40; echo FINE; } >/dev/ttyS0 2>&1'
+[Install]
+WantedBy=multi-user.target
+FINE
+mkdir -p multi-user.target.wants; ln -sf ../prova-rapporto.service multi-user.target.wants/
+setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 prova-rapporto.service multi-user.target.wants/prova-rapporto.service
 """
     esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco], capture_output=True, text=True)
     print(esito.stdout, esito.stderr, flush=True)
-    if IMMAGINE not in esito.stdout:
+    if esito.returncode or IMMAGINE not in esito.stdout:
         raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
     if pc.vero:
         if impronta(pc.windows) != pc.intatto:
@@ -350,9 +327,59 @@ grep -h ':1000:' ./*.0/etc/passwd; cat ./*.0/etc/locale.conf ./*.0/etc/vconsole.
         dice("Il disco di Windows è identico a prima")
 
 
+def primo_avvio(pc):
+    dice("Riaccendo dal disco")
+    pc.accendi()
+    # La schermata blu: di partenza è scelta la prima voce, Continue boot, e quella giusta è la seconda
+    pc.aspetta("Enroll MOK", 120)
+    pc.schermo("schermata-blu")
+    for poi in ("View key", "Enroll the key", "Password"):
+        pc.tasto("down")
+        time.sleep(0.5)
+        pc.tasto("ret")
+        pc.aspetta(poi, 30)
+        pc.schermo("chiave")
+    pc.scrivi("universalblue")
+    pc.tasto("ret")
+    pc.aspetta("Reboot", 30)
+    pc.tasto("ret")
+    dice("Chiave accettata, aspetto la schermata di accesso")
+    pc.aspetta(rf"\b{UTENTE}\b", 420)
+    time.sleep(8)
+    pc.schermo("accesso")
+    if "gnome" in IMMAGINE:
+        # Con un utente solo GNOME mostra il suo nome, e Invio apre la casella della password
+        pc.tasto("ret")
+        time.sleep(3)
+    pc.scrivi(PASSWORD)
+    pc.schermo("password")
+    pc.tasto("ret")
+    seriale = CARTELLA / "seriale.txt"
+    for _ in range(100):
+        time.sleep(3)
+        rapporto = seriale.read_text(errors="replace").replace("\r", "")
+        if "\nFINE\n" in rapporto:
+            break
+    pc.schermo("scrivania")
+    rapporto = rapporto.partition("\nINIZIO\n")[2]
+    print(rapporto, flush=True)
+    for serve in ("SecureBoot enabled", IMMAGINE, "gnome-shell" if "gnome" in IMMAGINE else "plasmashell"):
+        if serve not in rapporto:
+            raise SystemExit(f"nel sistema installato non trovo «{serve}»")
+    pc.spegni()
+
+
 pc = PC()
 try:
-    installa(pc)
+    if os.environ.get("DISCO"):
+        for file in ("disco.qcow2", "variabili.fd"):
+            shutil.copyfile(Path(os.environ["DISCO"]) / file, CARTELLA / file)
+    else:
+        installa(pc)
+        if os.environ.get("TIENI"):
+            Path(os.environ["TIENI"]).mkdir(exist_ok=True)
+            for file in ("disco.qcow2", "variabili.fd"):
+                shutil.copyfile(CARTELLA / file, Path(os.environ["TIENI"]) / file)
     controlla_disco(pc)
     primo_avvio(pc)
 finally:

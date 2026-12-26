@@ -59,7 +59,9 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 9. **Verifica e installa:** ricontrolla il disco, poi premi **Cancella i dati e installa**.
 10. Alla fine riavvia e togli la chiavetta.
 
-**La schermata blu al riavvio è normale.** Il PC chiede se ti fidi della chiave di Bazzite, che serve a partire con Secure Boot. Scegli **Enroll MOK → Continue → Yes**, scrivi la password `universalblue` e scegli **Reboot**. Compare una volta sola.
+**La schermata blu al riavvio è normale.** Il PC chiede se ti fidi della chiave di Bazzite, che serve a partire con Secure Boot. Con le frecce scendi su **Enroll MOK**, poi **Continue**, poi **Yes**. Scrivi la password `universalblue` e scegli **Reboot**. Compare una volta sola.
+
+Se premi *Continue boot* per sbaglio e poi NeferOS non parte, spegni Secure Boot nelle impostazioni UEFI, avvia NeferOS, lancia `ujust enroll-secure-boot-key` e riaccendilo al riavvio successivo.
 
 ## In una macchina virtuale
 
