@@ -3,11 +3,8 @@ name: Costruisci le ISO
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
 # le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
+# Come si usano: docs/iso.md
 on:
-  push:
-    branches:
-      - iso
-      - 'iso-prova*'
   workflow_dispatch:
     inputs:
       quali:
@@ -31,14 +28,14 @@ on:
           - latest
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
-  CANALE: ${{ inputs.canale || 'testing' }}
+  CANALE: ${{ inputs.canale }}
 
 jobs:
   quali:
@@ -46,23 +43,18 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       elenco: ${{ steps.elenco.outputs.elenco }}
-      corsa: ${{ steps.elenco.outputs.corsa }}
     steps:
-      - name: Scarica il progetto
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Prepara l'elenco
         id: elenco
         env:
-          QUALI: ${{ inputs.quali || 'neferos-gnome neferos-nvidia' }}
+          QUALI: ${{ inputs.quali }}
         run: |
           [[ "${QUALI}" != tutte ]] || QUALI="neferos-nvidia neferos neferos-nvidia-legacy neferos-gnome-nvidia neferos-gnome neferos-gnome-nvidia-legacy"
           echo "elenco=$(tr ' ' '\n' <<<"${QUALI}" | jq -Rnc '[inputs]')" >> "${GITHUB_OUTPUT}"
-          echo "corsa=$(cat iso/.corsa 2>/dev/null || true)" >> "${GITHUB_OUTPUT}"
 
   iso:
     name: ISO ${{ matrix.nome }}
     needs: quali
-    if: needs.quali.outputs.corsa == ''
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -186,13 +178,14 @@ jobs:
           pattern: ${{ matrix.nome }}-${{ env.CANALE }}-*
           path: /mnt/prova/iso
           merge-multiple: true
-          run-id: ${{ needs.quali.outputs.corsa || github.run_id }}
-          github-token: ${{ github.token }}
 
       - name: Installa, riavvia ed entra
         env:
-          IMMAGINE: ghcr.io/neferion/${{ matrix.nome }}:${{ env.CANALE }}
-        run: python3 iso/prova.py "$(find /mnt/prova/iso -name '*.iso' | head -1)" /mnt/prova/foto "${IMMAGINE}"
+          NOME: ${{ matrix.nome }}
+          PROPRIETARIO: ${{ github.repository_owner }}
+        run: >-
+          python3 iso/prova.py "$(find /mnt/prova/iso -name '*.iso' | head -1)" /mnt/prova/foto
+          "ghcr.io/${PROPRIETARIO,,}/${NOME}:${CANALE}"
 
       - name: Conserva le schermate
         if: always()
