@@ -1,0 +1,469 @@
+#!/usr/bin/python3 -I
+"""Racconta l'installazione in corso, una riga JSON alla volta, al riquadro in fondo alla finestra dell'installatore.
+
+Guarda e basta: il diario di sistema, dove Anaconda scrive tutto quello che fa, e i pezzi dell'immagine già arrivati sul
+disco. Se si ferma, l'installazione va avanti lo stesso.
+
+    neferos-installazione --prepara IMMAGINE
+
+si usa mentre si costruisce la ISO: collega il riquadro alla pagina dell'installatore e segna quanto pesa quello che ci
+sarà da copiare."""
+import ast
+import json
+import os
+import queue
+import re
+import stat
+import subprocess
+import sys
+import threading
+import time
+from collections import deque
+from pathlib import Path
+
+PAGINA = Path("/usr/share/cockpit/anaconda-webui/index.html")
+PESI = Path("/usr/share/neferos/installazione.json")
+APP = "/var/lib/flatpak"
+ARRIVATI = Path("/mnt/sysimage/ostree/repo/refs/heads/ostree/container/blob")
+SCRIPT = Path("/tmp/anacoda_custom_logs")
+# Con questo nome Anaconda lo copia nel sistema installato, in /var/log/anaconda
+RACCONTO = Path("/tmp/ks-script-neferos.log")
+
+# Le tappe: titolo, spiegazione e secondi impiegati nella prova su un PC virtuale. I secondi servono solo a sapere quanto
+# pesa ogni tappa rispetto alle altre: il tempo che manca si calcola con la velocità di questo PC.
+TAPPE = {
+    "disco": ("Preparo il disco", "Creo lo spazio per NeferOS.", 15),
+    "copia": ("Copio NeferOS sul disco", "È la parte più lunga. Fa tutto da sola: puoi anche allontanarti.", 1000),
+    "posto": ("Metto i file al loro posto", "I dati ci sono tutti: ora diventano un sistema che si può avviare.", 225),
+    "avvio": ("Preparo l'avvio del PC", "Da qui in poi il PC saprà partire da questo disco.", 30),
+    "sistema": ("Imposto lingua, ora e utente", "Sono le scelte che hai fatto all'inizio.", 5),
+    "app": ("Copio le app già pronte", "Browser, video, strumenti: le trovi già installate.", 160),
+    "ritocchi": ("Ultimi ritocchi", "Permessi, tastiera e chiave per Secure Boot.", 35),
+}
+ORDINE = list(TAPPE)
+# Le frasi del diario che aprono una tappa. Quelle di Anaconda sono i nomi delle sue code di lavori
+APRE = {
+    "Queue started: Installation environment setup": "disco",
+    "Queue started: Payload installation": "copia",
+    "completed task in": "avvio",
+    "Queue started: Late storage configuration": "avvio",
+    "Queue started: Installed system configuration": "sistema",
+    "Queue started: Post installation scripts": "app",
+    "Queue started: Final installation tasks": "ritocchi",
+}
+# Dentro «posto», quanta parte è già passata quando il diario dice questo
+AVANTI = {"Completed syncfs": 0.49, "Created deployment": 0.81, "Freed objects": 0.98}
+# I guasti che il kernel vede per primo
+GUASTI = re.compile(r"I/O error|SQUASHFS error|critical (medium|target) error|(BTRFS|EXT4-fs|FAT-fs) (error|critical)|"
+                    r"nvme.*(timeout|controller is down)|ata\d.*failed|Out of memory", re.I)
+
+
+def prepara(immagine):
+    testo = PAGINA.read_text()
+    prima = '    <script type="text/javascript" src="po.js"></script>\n'
+    if testo.count(prima) != 1:
+        sys.exit(f"{PAGINA}: la pagina dell'installatore è cambiata, non so dove mettere il riquadro")
+    PAGINA.write_text(testo.replace(prima, prima + prima.replace("po.js", "neferos-stato.js")))
+
+    letto = subprocess.run(["skopeo", "inspect", "--raw", f"containers-storage:{immagine}"], capture_output=True, check=True)
+    interi = {}
+    for elenco in Path("/var/lib/containers/storage").glob("*-layers/layers.json"):
+        interi.update({strato.get("compressed-diff-digest"): strato.get("diff-size") for strato in json.loads(elenco.read_text())})
+    pezzi = {}
+    for strato in json.loads(letto.stdout)["layers"]:
+        cosa = [nome.rpartition("/")[2] for nome in strato.get("annotations", {}).get("org.chunkah.component", "").split()]
+        nome = ", ".join(cosa[:3]) + (f" e altri {len(cosa) - 3}" if len(cosa) > 3 else "")
+        pezzi[strato["digest"].partition(":")[2]] = [nome, strato["size"], interi.get(strato["digest"]) or strato["size"] * 2]
+
+    app, visti = 0, set()
+    for cartella, _, nomi in os.walk(APP):
+        for nome in nomi:
+            dato = os.lstat(os.path.join(cartella, nome))
+            if stat.S_ISREG(dato.st_mode) and dato.st_ino not in visti:
+                visti.add(dato.st_ino)
+                app += dato.st_size
+    PESI.parent.mkdir(parents=True, exist_ok=True)
+    PESI.write_text(json.dumps({"pezzi": pezzi, "app": app}))
+    print(f"Da copiare: {len(pezzi)} pezzi, {peso(sum(p[2] for p in pezzi.values()))}, e {peso(app)} di app")
+
+
+def peso(byte):
+    for unita, quanto in (("GB", 1e9), ("MB", 1e6)):
+        if byte >= quanto:
+            return f"{byte / quanto:.1f} {unita}".replace(".", ",")
+    return f"{byte / 1e3:.0f} kB"
+
+
+def manca(secondi):
+    if secondi < 50:
+        return "manca meno di un minuto"
+    minuti = max(1, round(secondi / 60))
+    if minuti > 20:
+        minuti = 5 * round(minuti / 5)
+    return "manca circa un minuto" if minuti == 1 else f"mancano circa {minuti} minuti"
+
+
+def scritti(*parole):
+    """Quanti byte ha scritto finora il programma che ha queste parole nel suo comando."""
+    massimo = 0
+    for processo in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            comando = Path(f"/proc/{processo}/cmdline").read_bytes()
+            if all(parola in comando for parola in parole):
+                conti = Path(f"/proc/{processo}/io").read_text()
+                massimo = max(massimo, int(re.search(r"wchar: (\d+)", conti)[1]))
+        except OSError:  # nel frattempo è finito
+            continue
+    return massimo
+
+
+def adesso():
+    return time.clock_gettime(time.CLOCK_MONOTONIC)
+
+
+class Diario(threading.Thread):
+    """Il diario di sistema dall'accensione, una voce alla volta: (chi, testo, ora, secondi dall'accensione)."""
+
+    CHI = ["Boss"] + [f"Modules.{nome}" for nome in (
+        "Localization", "Network", "Payloads", "Runtime", "Security", "Services", "Storage", "Timezone", "Users")]
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.voci = queue.SimpleQueue()
+        self.start()
+
+    def run(self):
+        comando = ["journalctl", "-b", "-f", "--no-tail", "-o", "json", "--output-fields=MESSAGE,SYSLOG_IDENTIFIER",
+                   "-t", "kernel", "-t", "bootc"]
+        for chi in self.CHI:
+            comando += ["-t", f"org.fedoraproject.Anaconda.{chi}"]
+        for riga in subprocess.Popen(comando, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout:
+            voce = json.loads(riga)
+            testo = voce.get("MESSAGE") or ""
+            if isinstance(testo, list):  # ci sono caratteri strani, per esempio una barra che avanza
+                testo = re.sub(r".\x08|[\x00-\x08\x0b-\x1f]", "", bytes(testo).decode(errors="replace"))
+            self.voci.put((voce["SYSLOG_IDENTIFIER"].rpartition("Anaconda.")[2], testo.rstrip(),
+                           int(voce["__REALTIME_TIMESTAMP"]) / 1e6, int(voce["__MONOTONIC_TIMESTAMP"]) / 1e6))
+
+
+class Anaconda:
+    """Se l'installazione è ancora in corso, finita o rotta, chiesto all'installatore."""
+
+    BOSS = "org.fedoraproject.Anaconda.Boss"
+
+    def __init__(self):
+        self.bus = None
+
+    def chiede(self, che_cosa):
+        from gi.repository import Gio, GLib
+        if not self.bus:
+            come = Gio.DBusConnectionFlags
+            self.bus = Gio.DBusConnection.new_for_address_sync(
+                Path("/run/anaconda/bus.address").read_text().strip(),
+                come.AUTHENTICATION_CLIENT | come.MESSAGE_BUS_CONNECTION, None, None)
+        return self.bus.call_sync(
+            self.BOSS, "/org/fedoraproject/Anaconda/Boss", "org.freedesktop.DBus.Properties", "Get",
+            GLib.Variant("(ss)", (self.BOSS, che_cosa)), None, Gio.DBusCallFlags.NONE, 3000, None).unpack()[0]
+
+    def stato(self):
+        try:
+            stato = self.chiede("InstallationStatus")
+            return stato, self.chiede("PendingErrorMessage") if stato == "failed" else ""
+        except Exception:  # si sta chiudendo, o è occupato: la prossima volta risponderà
+            self.bus = None
+            return "", ""
+
+
+def catena(percorso):
+    """I nomi dei dischi su cui sta una cartella: per esempio dm-0, nvme0n1p3 e nvme0n1."""
+    try:
+        sorgente = subprocess.run(["findmnt", "-fno", "SOURCE", percorso], capture_output=True, text=True).stdout
+        nomi = subprocess.run(["lsblk", "-nrso", "KNAME", sorgente.partition("[")[0].strip()], capture_output=True, text=True)
+        return set(nomi.stdout.split())
+    except OSError:
+        return set()
+
+
+class Racconto:
+    def __init__(self):
+        self.diario, self.anaconda = Diario(), Anaconda()
+        try:
+            pesi = json.loads(PESI.read_text())
+        except (OSError, ValueError):  # si racconta lo stesso, con meno numeri
+            pesi = {"pezzi": {}, "app": 0}
+        self.pezzi, self.peso_app = pesi["pezzi"], pesi["app"]
+        self.peso_pezzi = sum(pezzo[2] for pezzo in self.pezzi.values())
+        self.tappa, self.entrata, self.quota = "disco", {"disco": adesso()}, 0
+        self.ora_inizio, self.visto = time.time(), False
+        self.arrivati, self.byte, self.presi, self.scritti = set(), 0, 0, 0
+        self.storia = deque(maxlen=60)
+        # Quanto ci mette questo PC rispetto alla prova: si sa solo quando ha copiato un po'
+        self.passo, self.percento, self.resta, self.numeri = None, 0, None, ""
+        self.console, self.nuove, self.dette = RACCONTO.open("w"), [], deque(maxlen=100)
+        self.muti, self.detto, self.guasti = {}, 0, []
+        self.chiavetta, self.disco = catena("/run/initramfs/live"), set()
+        self.vita, self.ultima = (0, adesso()), adesso()
+
+    # La console
+
+    def scrive(self, testo, tipo="", ora=None):
+        riga = [time.strftime("%H:%M:%S", time.localtime(ora)), tipo, testo[:500]]
+        if testo and testo[:500] not in list(self.dette)[-2:]:
+            self.dette.append(riga[2])
+            self.nuove.append(riga)
+            print(riga[0], riga[2], file=self.console, flush=True)
+
+    def ascolta(self, chi, testo, ora, quando):
+        """Una voce del diario di sistema. Quasi tutte servono a chi programma: qui restano quelle che dicono qualcosa."""
+        if chi == "kernel":
+            if self.visto and GUASTI.search(testo):
+                self.guasto(testo, ora)
+            return
+        parti = re.match(r"(DEBUG|INFO|WARNING|ERROR|CRITICAL):([\w.]+):(.*)", testo)
+        if chi == "bootc":
+            livello, parte = "INFO", "bootc"
+        elif parti:
+            livello, parte, testo = parti.groups()
+        elif self.muti.get(chi, True):
+            return
+        else:  # il seguito di quello che ha scritto un comando
+            livello, parte = "INFO", "program"
+
+        for frase, tappa in APRE.items():
+            if testo.startswith(frase):
+                self.entra(tappa, quando, ora)
+        self.quota = max([self.quota] + [quota for frase, quota in AVANTI.items() if self.tappa == "posto" and testo.startswith(frase)])
+        if self.visto:
+            self.scrive(*self.traduce(chi, livello, parte, testo), ora)
+
+    def traduce(self, chi, livello, parte, testo):
+        """La riga per la console e il suo tipo. Vuota se non merita."""
+        self.muti[chi] = self.muti.get(chi, True) if parte == "program" else True
+        if parte == "program":
+            comando = re.match(r"Running(?: in chroot '[^']*')?(?: \[\d+\]|\.\.\.) (.*?)(?: \.\.\.)?$", testo)
+            if comando:
+                self.muti[chi], self.detto = comando[1].startswith(("udevadm settle", "blockdev --get")), 0
+                return ("" if self.muti[chi] else f"$ {comando[1]}"), "comando"
+            if self.muti[chi] or re.match(r"Return code.*: 0$|\.\.\.done .*exit code: 0\)$", testo):
+                return "", ""
+            self.detto += 1
+            if self.detto > 60:  # un comando che racconta ogni file riempirebbe la console da solo
+                return "" if self.detto > 61 else "…", ""
+            testo = re.sub(r"^std(out|err)(\[\d+\])?: ?", "", testo)
+            if re.match(r"b(['\"]).*\1$", testo):
+                testo = ast.literal_eval(testo).decode(errors="replace")
+            return testo, ""
+        if parte == "bootc":
+            return testo, ""
+        if parte == "blivet":
+            azione = re.match(r"executing action: \[\d+\] (.*?)(?: \(id \d+\))?$", testo)
+            return azione[1] if azione else "", ""
+        if parte.endswith("rpm_ostree.installation"):
+            detto = testo.partition("bootc output: ")[2]
+            return detto, "errore" if detto.startswith("error:") else ""
+        if parte.endswith("boss.installation") and testo.startswith("Queue started: "):
+            return testo.partition(": ")[2], "lavoro"
+        if parte.endswith("common.task.task") and livello == "INFO":
+            return testo, ""
+        return "", ""
+
+    def guasto(self, testo, ora):
+        """Di chi è: della chiavetta, del disco dove si installa, o di un altro che qui non c'entra."""
+        self.disco = self.disco or catena("/mnt/sysimage")
+        dove = re.search(r"\b(?:dev(?:ice)? )?(loop\d+|sr\d+|sd[a-z]+|nvme\d+n\d+|mmcblk\d+|dm-\d+)", testo)
+        nome = dove[1] if dove else ""
+        if "SQUASHFS" in testo or nome.startswith("loop") or nome in self.chiavetta:
+            di_chi = "chiavetta"
+        elif "Out of memory" in testo:
+            di_chi = "memoria"
+        else:
+            di_chi = "disco" if nome in self.disco or not nome else "altro"
+        self.guasti.append(di_chi)
+        self.scrive(testo, "avviso" if di_chi == "altro" else "errore", ora)
+
+    # Quanto manca
+
+    def entra(self, tappa, quando, ora=None):
+        """Si passa a una tappa, mai a una di prima. La prima vuol dire che l'installazione è cominciata adesso."""
+        if tappa == "disco":
+            self.visto, self.ora_inizio, self.entrata = True, ora, {"disco": quando}
+        elif ORDINE.index(tappa) <= ORDINE.index(self.tappa):
+            return
+        self.tappa, self.entrata[tappa], self.quota = tappa, quando, 0
+        self.storia.clear()
+        self.numeri = ""
+        self.scrive(TAPPE[tappa][0], "fase", ora)
+        try:
+            spazio = os.statvfs("/mnt/sysimage")
+            print(f"  occupati {peso((spazio.f_blocks - spazio.f_bfree) * spazio.f_frsize)}, dopo {quando - self.entrata['disco']:.0f} s",
+                  file=self.console, flush=True)
+        except OSError:  # il disco non c'è ancora
+            pass
+
+    def copia(self, ora):
+        """I pezzi già arrivati, e quanto è avanti quello in arrivo: lo dice chi legge dalla chiavetta."""
+        try:
+            nomi = {nome.rpartition("_")[2] for nome in os.listdir(ARRIVATI)}
+        except OSError:
+            nomi = set()
+        nuovi = nomi - self.arrivati
+        letti = scritti(b"experimental-image-proxy")
+        if nuovi:
+            self.arrivati |= nuovi
+            self.byte = sum(self.pezzi[nome][2] for nome in self.arrivati if nome in self.pezzi)
+            self.presi = letti
+        prossimo = next((nome for nome in self.pezzi if nome not in self.arrivati), None)
+        # Arrivano in ordine: nella console si scrivono fino a quello che si sta copiando adesso
+        for numero, (impronta, (nome, piccolo, _)) in enumerate(self.pezzi.items(), 1):
+            if numero > self.scritti and (impronta in self.arrivati or impronta == prossimo):
+                self.scritti = numero
+                self.scrive(f"{numero}/{len(self.pezzi)}  {nome}  {peso(piccolo)}")
+        if not prossimo:
+            if self.pezzi:
+                self.entra("posto", ora)
+            return
+        dentro = 0
+        if self.byte and self.presi and letti > self.presi:
+            dentro = min(0.95 * self.pezzi[prossimo][2], (letti - self.presi) * self.byte / self.presi)
+        self.avanza(ora, self.byte + dentro, self.peso_pezzi, f"{len(self.arrivati)} pezz{'o' if len(self.arrivati) == 1 else 'i'} su {len(self.pezzi)}")
+
+    def app(self, ora):
+        if (SCRIPT / "restore-selinux-labels.log").exists():
+            self.entra("ritocchi", ora)
+        elif self.peso_app:
+            self.avanza(ora, scritti(b"rsync", APP.encode()), self.peso_app, "")
+
+    def avanza(self, ora, byte, tutti, prima):
+        self.storia.append((ora, byte))
+        self.quota = max(self.quota, min(0.99, byte / tutti))
+        vecchia, allora = self.storia[max(0, len(self.storia) - 15)]
+        ritmo = (byte - allora) / (ora - vecchia) if ora > vecchia else 0
+        self.numeri = " · ".join(filter(None, [prima, f"{peso(byte)} su {peso(tutti)}", f"{peso(ritmo)}/s" if ritmo > 0 else ""]))
+
+    def conta(self, ora):
+        """Percentuale e tempo che manca. Le tappe che non si possono misurare vanno avanti con l'orologio."""
+        passati, previsti = ora - self.entrata[self.tappa], TAPPE[self.tappa][2]
+        if self.tappa == "copia" and self.quota > 0.01 and passati > 8:
+            self.passo = passati / (previsti * self.quota)
+        passo = self.passo or 1
+        if self.tappa not in ("copia", "app"):
+            tetto = min([quota for quota in AVANTI.values() if quota > self.quota], default=0.97) if self.tappa == "posto" else 0.95
+            self.quota = max(self.quota, min(tetto, passati / (previsti * passo)))
+        qui = ORDINE.index(self.tappa)
+        fatti = sum(TAPPE[tappa][2] for tappa in ORDINE[:qui]) + self.quota * previsti
+        self.percento = max(self.percento, 100 * fatti / sum(tappa[2] for tappa in TAPPE.values()))
+        if not self.passo:
+            return
+        mancano = sum(TAPPE[tappa][2] for tappa in ORDINE[qui + 1:]) * passo
+        if self.tappa in ("copia", "app") and len(self.storia) > 20 and self.storia[-1][1] > self.storia[0][1]:
+            # Metà la velocità media, metà quella dell'ultimo minuto
+            minuto = (self.storia[-1][0] - self.storia[0][0]) / (self.storia[-1][1] - self.storia[0][1])
+            tutti = self.peso_pezzi if self.tappa == "copia" else self.peso_app
+            passo = (passati / (previsti * self.quota) + minuto * tutti / previsti) / 2
+        mancano += (1 - self.quota) * previsti * passo
+        # Il conto alla rovescia scorre da solo e si corregge piano, così il numero non balla. Se è molto lontano, salta
+        scorso = (self.resta or 0) - (ora - self.ultima)
+        vicino = mancano / 1.5 < scorso < mancano * 1.5
+        self.resta = scorso + (mancano - scorso) * 0.08 if vicino else mancano
+
+    # La fine, buona o cattiva
+
+    def perche(self, messaggio):
+        """Che cosa è andato storto, a parole, e che cosa si può fare."""
+        basso = messaggio.lower()
+        if "chiavetta" in self.guasti or "/var/lib/containers/storage" in messaggio and "input/output error" in basso:
+            return ("la chiavetta non si legge bene", "Una parte dei dati sulla chiavetta è rovinata.", [
+                "Riscrivi la ISO con Fedora Media Writer, che alla fine ricontrolla la chiavetta. Se puoi, usane un'altra.",
+                "Prova un'altra porta USB, meglio se dietro al PC.",
+                "Se succede ancora, riscarica la ISO: può essere arrivata incompleta."])
+        if "disco" in self.guasti or "input/output error" in basso:
+            return ("il disco non risponde bene", "Il disco scelto ha dato un errore mentre ci scrivevo.", [
+                "Spegni il PC e controlla che il disco sia ben inserito, o il suo cavo.",
+                "Controlla la salute del disco prima di fidarti: da Windows basta CrystalDiskInfo.",
+                "Se l'errore torna, installa su un altro disco."])
+        if "efibootmgr" in basso or "boot variable" in basso:
+            return ("il PC non salva la nuova voce di avvio", "L'elenco dei sistemi da avviare, nella scheda madre, non accetta altre voci.", [
+                "Entra nelle impostazioni UEFI/BIOS e carica quelle predefinite, poi riprova.",
+                "Se non basta, aggiorna il BIOS dal sito di chi fa la scheda madre."])
+        if "no space left" in basso or "min-free-space" in basso:
+            return ("sul disco non c'è abbastanza posto", "NeferOS non ci sta tutta nello spazio che hai scelto.", [
+                "Scegli un disco da almeno 64 GB. Per giocare ne serve molto di più.",
+                "Se hai scelto lo spazio libero accanto a un altro sistema, liberane altro e riprova."])
+        if "memoria" in self.guasti or "cannot allocate memory" in basso:
+            return ("la memoria (RAM) non è bastata", "Per installare NeferOS servono almeno 8 GB di RAM.", [
+                "Riavvia dalla chiavetta e fai partire subito l'installazione, senza aprire altri programmi."])
+        if "busy" in basso or "in use" in basso:
+            return ("il disco è occupato", "Un altro programma sta usando il disco che hai scelto.", [
+                "Riavvia dalla chiavetta e fai partire subito l'installazione, senza aprire il disco nel gestore file."])
+        return ("", "", [
+            "Riavvia dalla chiavetta e riprova: a volte basta.",
+            "Se si ferma ancora, premi Copia tutto e incolla il testo in github.com/Neferion/neferos/issues."])
+
+    def finita(self, stato, messaggio):
+        if stato == "succeeded":
+            self.scrive("Fatto: NeferOS è installata", "fase")
+            chiave = subprocess.run(["mokutil", "-t", "/usr/share/ublue-os/sb_pubkey.der"], capture_output=True, text=True,
+                                    env={"LC_ALL": "C", "PATH": "/usr/bin"}).stdout
+            passi = ["Premi Riavvio e, quando lo schermo si spegne, togli la chiavetta."]
+            if blu := "enrollment request" in chiave:
+                passi += ["Compare una schermata blu: è normale, serve per Secure Boot. Scegli Enroll MOK, poi Continue, poi Yes.",
+                          "Scrivi la password universalblue, premi Invio e scegli Reboot."]
+            return {"stato": "fatto", "titolo": "Fatto: NeferOS è installata", "spiega": "Restano solo questi passi.", "passi": passi,
+                    "guida": blu, "percento": 100, "resta": "", "numeri": ""}
+        breve, spiega, passi = self.perche(messaggio)
+        for riga in messaggio.splitlines():
+            if riga.strip() and riga.strip()[:500] not in self.dette:
+                self.scrive(riga.strip(), "errore")
+        cancellato = "" if self.tappa == "disco" else " Il disco scelto è già stato cancellato, gli altri dischi del PC non sono stati toccati."
+        return {"stato": "errore", "titolo": "L'installazione si è fermata" + (f": {breve}" if breve else ""),
+                "spiega": (spiega or "Il motivo è scritto in rosso qui sotto.") + cancellato, "passi": passi}
+
+    def si_muove(self, ora):
+        """Da quanti secondi i dischi non leggono e non scrivono niente."""
+        conti = [riga.split() for riga in Path("/proc/diskstats").read_text().splitlines()]
+        mossi = sum(int(riga[5]) + int(riga[9]) for riga in conti if not riga[2].startswith(("loop", "dm-", "zram", "ram")))
+        if mossi != self.vita[0]:
+            self.vita = (mossi, ora)
+        return ora - self.vita[1]
+
+    def racconta(self):
+        while True:
+            for _ in range(20000):
+                try:
+                    self.ascolta(*self.diario.voci.get_nowait())
+                except queue.Empty:
+                    break
+            ora = adesso()
+            stato, messaggio = self.anaconda.stato()
+            if stato in ("succeeded", "failed"):
+                fine = self.finita(stato, messaggio)
+                break
+            if self.tappa == "copia":
+                self.copia(ora)
+            elif self.tappa == "app":
+                self.app(ora)
+            self.conta(ora)
+            self.ultima = ora
+            titolo, spiega, _ = TAPPE[self.tappa]
+            fermi = self.si_muove(ora)
+            if fermi > 120:
+                spiega = f"Da {fermi / 60:.0f} minuti i dischi sono fermi. Può essere una chiavetta o un disco che risponde a fatica: aspetta ancora un po'."
+            durata = (ora - self.entrata["disco"]) / 60
+            self.dice(stato="fermo" if fermi > 120 else "corso", titolo=titolo, spiega=spiega, passi=[], percento=round(self.percento, 1),
+                      resta="Calcolo quanto manca…" if self.resta is None else manca(self.resta), numeri=self.numeri,
+                      orario=time.strftime("Iniziata alle %H:%M", time.localtime(self.ora_inizio)) + (f", {durata:.0f} minuti fa" if durata >= 2 else ""))
+            time.sleep(1)
+        while True:  # la finestra resta aperta finché non si riavvia
+            self.dice(**fine)
+            time.sleep(5)
+
+    def dice(self, **dati):
+        print(json.dumps({**dati, "righe": self.nuove[-1500:]}, ensure_ascii=False), flush=True)
+        self.nuove.clear()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--prepara"]:
+        prepara(sys.argv[2])
+    else:
+        Racconto().racconta()

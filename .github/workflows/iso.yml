@@ -1,7 +1,7 @@
 ---
 name: Costruisci le ISO
 # Nell'elenco delle esecuzioni si legge subito quale ISO c'e' dentro
-run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }})${{ inputs.guasto != 'nessuno' && format(', guasto {0}', inputs.guasto) || '' }}
+run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }})${{ inputs.guasto != 'nessuno' && format(', guasto {0}', inputs.guasto) || '' }}${{ inputs.aggiorna && ', aggiornata' || '' }}
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
 # le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
@@ -32,8 +32,12 @@ on:
         description: Per riprovare una ISO gia' fatta, il numero della sua esecuzione. Vuoto per farne una nuova
         type: string
         default: ''
+      aggiorna:
+        description: Riprovando una ISO, usa i file dell'installatore che ci sono adesso nel progetto
+        type: boolean
+        default: false
       guasto:
-        description: Solo quando si riprova una ISO, guarda come si comporta con un guasto
+        description: Riprovando una ISO, guarda come si comporta con un guasto
         type: choice
         default: nessuno
         options:
@@ -43,7 +47,7 @@ on:
           - spazio
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}-${{ inputs.guasto }}
+  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}-${{ inputs.aggiorna }}-${{ inputs.guasto }}
   cancel-in-progress: true
 
 permissions:
@@ -179,10 +183,20 @@ jobs:
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Prendi l'installatore di adesso
+        if: ${{ inputs.aggiorna }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ublue-os/bazzite
+          ref: 7f9bea07279444adb1d084a949a4a88a8711dbc2
+          path: iso/bazzite
+          sparse-checkout: installer
+          persist-credentials: false
+
       - name: Prepara il PC virtuale
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g attr cryptsetup-bin
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g attr cryptsetup-bin genisoimage
           sudo chmod 666 /dev/kvm
           sudo mkdir -p /mnt/prova
           sudo chown "$(id -u)" /mnt/prova
@@ -201,10 +215,13 @@ jobs:
         env:
           NOME: ${{ matrix.nome }}
           PROPRIETARIO: ${{ github.repository_owner }}
-          GUASTO: ${{ inputs.guasto != 'nessuno' && inputs.guasto || '' }}
-        run: >-
-          python3 iso/prova.py "$(find /mnt/prova/iso -name '*.iso' | head -1)" /mnt/prova/foto
-          "ghcr.io/${PROPRIETARIO,,}/${NOME}:${CANALE}" ${GUASTO:+"${GUASTO}"}
+          AGGIORNA: ${{ inputs.aggiorna }}
+          MODO: ${{ inputs.aggiorna && '--aggiorna' || '' }} ${{ inputs.guasto != 'nessuno' && format('--guasto {0}', inputs.guasto) || '' }}
+        run: |
+          if [[ "${AGGIORNA}" == true ]]; then mv iso/bazzite/installer iso/installer; python3 iso/adatta.py iso/installer; fi
+          # shellcheck disable=SC2086
+          python3 iso/prova.py "$(find /mnt/prova/iso -name '*.iso' | head -1)" /mnt/prova/foto \
+            "ghcr.io/${PROPRIETARIO,,}/${NOME}:${CANALE}" ${MODO}
 
       - name: Conserva le schermate
         if: always()

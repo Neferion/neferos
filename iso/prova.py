@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
 
-    prova.py ISO CARTELLA IMMAGINE [GUASTO]
+    prova.py ISO CARTELLA IMMAGINE [--aggiorna] [--guasto disco|chiavetta|spazio]
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
@@ -11,9 +11,13 @@ Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavett
 vuoto, uno con Windows che l'installazione non deve toccare. Le altre trovano quello che c'è in una macchina VMware:
 lettore CD e un disco SCSI solo. Con queste si prova anche il disco cifrato: la password si scrive nella schermata di avvio.
 
-Con GUASTO si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non scrive
-più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installazione si ferma e lo dice.
+Con --guasto si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non
+scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installatore si ferma e dice perché.
+
+Con --aggiorna, prima di cominciare, nella chiavetta accesa si mettono i file di iso/installer/system_files, preparati da
+adatta.py con quello che c'è adesso nel progetto: così si provano senza rifare la ISO.
 """
+import argparse
 import base64
 import csv
 import json
@@ -21,7 +25,6 @@ import re
 import shutil
 import socket
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -29,13 +32,20 @@ import cv2
 import numpy as np
 from PIL import Image
 
-ISO, CARTELLA, IMMAGINE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3]
-GUASTO = sys.argv[4] if len(sys.argv) > 4 else ""
+scelte = argparse.ArgumentParser()
+for nome in ("iso", "cartella", "immagine"):
+    scelte.add_argument(nome)
+scelte.add_argument("--aggiorna", action="store_true")
+scelte.add_argument("--guasto", default="", choices=["", "disco", "chiavetta", "spazio"])
+scelte = scelte.parse_args()
+ISO, CARTELLA, IMMAGINE, GUASTO = Path(scelte.iso).resolve(), Path(scelte.cartella).resolve(), scelte.immagine, scelte.guasto
 LARGO, ALTO = 1280, 800
 OVMF = Path("/usr/share/OVMF")
 UTENTE, PASSWORD = "prova", "diamante2026"
 # Il trattino sulla tastiera americana sta altrove: se all'avvio la tastiera non fosse quella scelta, il disco non si aprirebbe
 FRASE = "eclisse-totale-2026"
+# Che cosa deve dire il riquadro quando si ferma
+FERMA = {"disco": "il disco non risponde bene", "chiavetta": "la chiavetta non si legge bene"}
 CARTELLA.mkdir(parents=True, exist_ok=True)
 
 
@@ -46,6 +56,24 @@ SEGNI = {" ": ("spc",), "-": ("slash",), "/": ("shift", "7"), ">": ("shift", "le
 
 def dice(testo):
     print(time.strftime("%H:%M:%S"), testo, flush=True)
+
+
+def prepara_aggiunta():
+    """Un CD con i file dell'installatore, e quello che ci fa la costruzione della ISO."""
+    dentro, disco = CARTELLA / "aggiunta", CARTELLA / "aggiunta.iso"
+    shutil.copytree(Path(__file__).resolve().parent / "installer/system_files", dentro)
+    (dentro / "metti.sh").write_text(r"""
+exec >/dev/ttyS0 2>&1; set -x; cd "$(dirname "$0")"
+cp -r shared/. /; if pgrep -x gnome-shell; then cp -r gnome/. /; else cp -r kde/. /; fi; cp -r overrides/. /
+restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/libexec/neferos-installazione
+sed -i '/secureboot-docs.ks/d' /usr/share/anaconda/interactive-defaults.ks
+time /usr/libexec/neferos-installazione --prepara "$(podman images --format '{{ index .Names 0 }}' 'neferos*' | head -1)"
+grep neferos /usr/share/cockpit/anaconda-webui/index.html; ls -lZ /usr/share/cockpit/anaconda-webui/neferos* /usr/share/neferos
+sessione=$(loginctl list-sessions --no-legend | awk '$3 == "liveuser" && $4 == "seat0" {print $1; exit}')
+chvt "$(loginctl show-session "$sessione" -p VTNr --value)"; echo aggiornata
+""")
+    subprocess.run(["genisoimage", "-quiet", "-R", "-J", "-V", "AGGIUNTA", "-o", disco, dentro], check=True)
+    return disco
 
 
 def impronta(file):
@@ -106,6 +134,8 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
         if iso:
             comando += ["-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
                         "-device", ("usb-storage,removable=on" if self.vero else "ide-cd") + ",drive=c,bootindex=2"]
+        if iso and scelte.aggiorna:
+            comando += ["-drive", f"if=none,id=a,readonly=on,format=raw,file={prepara_aggiunta()}", "-device", "ide-cd,drive=a"]
         self.qemu = subprocess.Popen(comando)
         for _ in range(100):
             time.sleep(0.2)
@@ -258,17 +288,16 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
         self.schermo("diagnosi")
 
     def diari(self):
-        """I diari dell'installazione, in diari.tgz: servono a capire com'è andata senza rifarla."""
-        self.da_root("journalctl -b --no-pager -o short-iso-precise > /tmp/diario.log",
-                     "tar cz /tmp/*.log /tmp/anacoda_custom_logs | base64 > /dev/ttyS0; echo finito > /dev/ttyS0")
-        for _ in range(60):
+        """Il diario dell'installazione, in diari.tgz: serve a capire com'è andata senza rifarla."""
+        self.da_root("cd /tmp; journalctl -b --no-pager -o short-iso-precise > diario.log; "
+                     "tar cz diario.log ks-script-neferos.log anacoda_custom_logs | base64 > /dev/ttyS0; echo finito > /dev/ttyS0")
+        for _ in range(300):
             time.sleep(2)
             scritto = (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", "")
             if "\nfinito\n" in scritto:
                 break
-        codice = re.findall(r"^H4sI[A-Za-z0-9+/=\n]+", scritto, re.M)
-        if codice:
-            (CARTELLA / "diari.tgz").write_bytes(base64.b64decode("".join(codice[-1].split()).partition("finito")[0]))
+        codice = "".join(re.findall(r"^(?:H4sI)?[A-Za-z0-9+/=]{40,76}$", scritto[scritto.rfind("H4sI"):], re.M))
+        (CARTELLA / "diari.tgz").write_bytes(base64.b64decode(codice[:len(codice) // 4 * 4]))
 
 
 def installa(pc):
@@ -282,6 +311,14 @@ def installa(pc):
         pc.aspetta("Benvenuto in NeferOS", 30)
     time.sleep(6)
     pc.schermo("benvenuto")
+    if scelte.aggiorna:
+        pc.da_root("mount LABEL=AGGIUNTA /mnt; sh /mnt/metti.sh")
+        for _ in range(150):
+            time.sleep(2)
+            if "\naggiornata" in (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", ""):
+                break
+        time.sleep(4)
+        pc.schermo("aggiornata")
     pc.premi("Installa NeferOS", ultima=True)
     pc.aspetta(r"\bAvanti\b", 240)
     pc.schermo("lingua")
@@ -311,6 +348,12 @@ def installa(pc):
         pc.scrivi_due_volte(FRASE)
     pc.schermo("cifratura")
     pc.premi(r"\bAvanti\b")
+    if GUASTO == "spazio":
+        pc.aspetta("inferiore a quella necessaria", 120)
+        pc.schermo("rifiutato")
+        pc.qmp("quit")
+        pc.qemu.wait(30)
+        return
     # Un clic sull'etichetta porta il cursore nel suo campo
     pc.premi("Nome utente", 90)
     pc.schermo("utente")
@@ -327,22 +370,20 @@ def installa(pc):
     pc.premi("Cancella i dati e installa|Installa$", ultima=True)
     time.sleep(15)
     pc.schermo("installa")
+    # In fondo alla finestra deve comparire il riquadro con lo stato e la console
+    pc.aspetta("Preparo il disco|Copio NeferOS", 120)
     if GUASTO:
-        pc.aspetta("non è riuscita|non riuscita|fallita|si è fermata", 3600)
-        time.sleep(15)
+        pc.aspetta(FERMA[GUASTO], 3600)
+        time.sleep(5)
         pc.schermo("rotta")
         pc.diari()
-        pc.schermo("dopo")
         pc.qmp("quit")
+        pc.qemu.wait(30)
         return
     inizio = time.time()
-    # Finisce solo quando si chiude la finestra che spiega la schermata blu
-    pc.aspetta("schermata blu|Installazione riuscita", 4500)
+    pc.aspetta("Installazione riuscita", 4500)
     dice(f"Installata in {(time.time() - inizio) / 60:.0f} minuti")
-    if pc.cerca("schermata blu"):
-        pc.schermo("avviso-schermata-blu")
-        pc.premi(r"Ho capito|\bOk\b", 30, ultima=True)
-    pc.aspetta("Installazione riuscita", 300)
+    pc.aspetta("Enroll MOK", 60)
     pc.schermo("installata")
     pc.diari()
     pc.spegni()
@@ -455,4 +496,4 @@ finally:
         pc.qmp("quit")
     for avanzo in ("disco.qcow2", "windows.raw", "schermo.png", "lettura.png", "variabili.fd"):
         (CARTELLA / avanzo).unlink(missing_ok=True)
-dice("Si è fermata, e lo ha detto" if GUASTO else "Tutto a posto: installata, riavviata, dentro")
+dice("Si è fermata, e ha detto perché" if GUASTO else "Tutto a posto: installata, riavviata, dentro")

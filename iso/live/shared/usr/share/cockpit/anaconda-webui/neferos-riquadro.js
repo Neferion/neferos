@@ -1,0 +1,110 @@
+/* Il riquadro in fondo all'installatore: che cosa sta facendo, quanto manca, e la console con tutto quello che succede.
+   I dati arrivano una riga alla volta da /usr/libexec/neferos-installazione, che guarda e non tocca niente. */
+"use strict";
+
+const RIGHE = 2000;
+const pezzo = (nome) => document.getElementById(nome);
+// Quello che legge neferos-stato.js, dalla pagina dell'installatore
+window.neferos = { vivo: false, grande: false, chiudi: false, guasto: "" };
+
+let ultimo = 0;
+let dati = {};
+
+// La console segue l'ultima riga, finche' non si torna indietro a leggere
+let segue = true;
+const infondo = () => { if (segue) pezzo("righe").scrollTop = pezzo("righe").scrollHeight };
+pezzo("righe").addEventListener("scroll", () => {
+    const { scrollHeight, scrollTop, clientHeight } = pezzo("righe");
+    segue = scrollHeight - scrollTop - clientHeight < 30;
+});
+new ResizeObserver(infondo).observe(pezzo("righe"));
+
+function aggiungi(righe) {
+    const console = pezzo("righe");
+    for (const [ora, tipo, testo] of righe) {
+        const riga = document.createElement("div");
+        const quando = document.createElement("time");
+        quando.textContent = ora;
+        riga.className = tipo;
+        riga.append(quando, testo);
+        console.append(riga);
+    }
+    while (console.childElementCount > RIGHE)
+        console.firstElementChild.remove();
+    infondo();
+}
+
+function mostra(nuovi) {
+    dati = { ...dati, ...nuovi };
+    ultimo = Date.now();
+    for (const nome of ["titolo", "spiega", "resta", "numeri", "orario"])
+        pezzo(nome).textContent = dati[nome] ?? "";
+    const quanto = Math.max(0, Math.min(100, dati.percento ?? 0));
+    pezzo("percento").textContent = dati.stato === "errore" ? "" : `${Math.floor(quanto)}%`;
+    pezzo("barra").firstElementChild.style.inlineSize = `${quanto}%`;
+    pezzo("barra").setAttribute("aria-valuenow", Math.floor(quanto));
+    document.body.dataset.stato = dati.stato ?? "corso";
+    const passi = dati.passi ?? [];
+    pezzo("passi").hidden = !passi.length;
+    pezzo("passi").replaceChildren(...passi.map((testo) => {
+        const voce = document.createElement("li");
+        voce.textContent = testo;
+        return voce;
+    }));
+    pezzo("guida").hidden = !dati.guida;
+    if (nuovi.righe?.length)
+        aggiungi(nuovi.righe);
+    window.neferos.vivo = true;
+}
+
+pezzo("copia").addEventListener("click", async () => {
+    const tasto = pezzo("copia");
+    const testo = [...pezzo("righe").children].map((riga) => `${riga.firstChild.textContent} ${riga.lastChild.textContent}`).join("\n");
+    try {
+        await navigator.clipboard.writeText(testo);
+        tasto.textContent = "Copiato";
+    } catch {
+        getSelection().selectAllChildren(pezzo("righe"));
+        tasto.textContent = document.execCommand("copy") ? "Copiato" : "Premi Ctrl+C";
+    }
+    setTimeout(() => { tasto.textContent = "Copia tutto" }, 2500);
+});
+
+pezzo("grande").addEventListener("click", () => {
+    window.neferos.grande = !window.neferos.grande;
+    pezzo("grande").textContent = window.neferos.grande ? "Riduci" : "Ingrandisci";
+});
+
+pezzo("chiudi").addEventListener("click", () => { window.neferos.chiudi = true });
+
+function ascolta() {
+    let avanzo = "";
+    const programma = cockpit.spawn(["/usr/libexec/neferos-installazione"], { err: "ignore" });
+    programma.stream((testo) => {
+        const righe = (avanzo + testo).split("\n");
+        avanzo = righe.pop();
+        for (const riga of righe) {
+            try {
+                mostra(JSON.parse(riga));
+            } catch (errore) {
+                console.warn("Riga che non capisco", errore);
+            }
+        }
+    });
+    // Se il programma si ferma prima della fine, si riprova; se tace a lungo il riquadro si toglie
+    const ancora = () => setTimeout(ascolta, 3000);
+    programma.then(ancora, ancora);
+}
+
+setInterval(() => {
+    if (Date.now() - ultimo > 20000)
+        window.neferos.vivo = false;
+    // Si puo' rompere la finestra dell'installatore mentre l'installazione, sotto, continua: si dice com'e'
+    const { guasto } = window.neferos;
+    const rotta = dati.stato === "errore";
+    pezzo("fondo").hidden = !guasto || !(rotta || dati.stato === "fatto");
+    if (guasto && !rotta && dati.stato !== "fatto")
+        pezzo("spiega").textContent = "La finestra dell'installatore ha avuto un problema, ma l'installazione continua. Lasciala finire.";
+}, 700);
+
+ascolta();

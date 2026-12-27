@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <title>Stato dell'installazione</title>
+    <link rel="stylesheet" href="neferos-stato.css">
+    <script src="../base1/cockpit.js"></script>
+    <script src="neferos-riquadro.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="cosa">
+            <h1 id="titolo" role="status">Un momento…</h1>
+            <p id="spiega"></p>
+            <ol id="passi" hidden></ol>
+        </div>
+        <div class="quanto">
+            <strong id="percento"></strong>
+            <span id="resta"></span>
+        </div>
+        <figure id="guida" hidden>
+            <img src="neferos-guida.svg" alt="Codice QR della guida di NeferOS">
+            <figcaption>Gli stessi passi sul telefono</figcaption>
+        </figure>
+    </header>
+    <div id="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Avanzamento"><i></i></div>
+    <div id="conto"><span id="numeri"></span><span id="orario"></span></div>
+    <div id="console">
+        <div id="tasti">
+            <span>Console</span>
+            <button id="grande" type="button">Ingrandisci</button>
+            <button id="copia" type="button">Copia tutto</button>
+        </div>
+        <div id="righe" tabindex="0" aria-label="Tutto quello che l'installatore sta facendo"></div>
+    </div>
+    <footer id="fondo" hidden><button id="chiudi" type="button">Chiudi l'installatore</button></footer>
+</body>
+</html>

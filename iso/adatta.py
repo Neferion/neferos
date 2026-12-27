@@ -62,14 +62,9 @@ grep -q '^NAME="NeferOS"$' /usr/lib/os-release
         '--text="An error occurred during installation. Please report this issue to the developers."',
         '--text="L\'installazione si è fermata per un errore. Questo è il suo diario: salvalo o fotografa le ultime righe."',
     ),
-    ("run0 --user=liveuser yad --timeout=0 --on-top --button=Ok:0 ",
-     FINESTRA.replace("$", "\\$") + " --borders=20 --timeout=0 --on-top --buttons-layout=center --button='Ho capito:0' "),
-    (
-        '<b>Secure Boot Key added:</b>\\nPlease check the documentation to finish enrolling the key\\n\\$SECUREBOOT_DOC_URL',
-        "<b>Al riavvio può comparire una schermata blu: è normale.</b>\\nScegli Enroll MOK, Continue, Yes. La password è"
-        " <b>universalblue</b>, poi Reboot.\\nServe a far partire NeferOS con Secure Boot acceso. I passi, in inglese:"
-        "\\n\\$SECUREBOOT_DOC_URL\\n",
-    ),
+    # La schermata blu del riavvio la spiega il riquadro in fondo all'installatore (neferos-stato.html). La finestra di
+    # Bazzite fermava l'installazione finché non la si chiudeva, e su KDE non si apriva
+    ("%include /usr/share/anaconda/post-scripts/secureboot-docs.ks\n", ""),
     # Il riquadro con i dati del PC sulla scrivania e lo sfondo di Bazzite
     (pezzo("# Install conky to display", "fi"), ""),
     (pezzo("(\n    wallpaper_url=", ")"), ""),
@@ -91,7 +86,10 @@ fi
     ),
     (
         "# Install Gparted\n",
-        """# L'installatore si chiama con il nome giusto
+        """# Il riquadro in fondo all'installatore: che cosa sta facendo, quanto manca e la console
+/usr/libexec/neferos-installazione --prepara "$imageref:$imagetag"
+
+# L'installatore si chiama con il nome giusto
 sed -i -E '/^(Name|Comment)\\[/d; s/^Name=.*/Name=Installa NeferOS/; s/^Comment=.*/Comment=Installa NeferOS su questo PC/; s/^Icon=.*/Icon=neferos-installa/' \\
     /usr/share/applications/liveinst.desktop
 
@@ -105,6 +103,17 @@ printf 'Section "InputClass"\\n    Identifier "system-keyboard"\\n    MatchIsKey
 # Install Gparted
 """,
     ),
+)
+cambia(
+    "system_files/shared/etc/anaconda/profile.d/bazzite.conf",
+    # Mentre si installa servono più di 25 GB. Su un disco piccolo l'installazione si fermava dopo venti minuti, a disco già
+    # cancellato: così invece l'installatore lo dice prima di toccarlo
+    ("\n[User Interface]\n", "\n[Storage Constraints]\nreq_partition_sizes =\n    / 40 GiB\n\n[User Interface]\n"),
+)
+cambia(
+    "system_files/shared/usr/share/anaconda/post-scripts/install-flatpaks.ks",
+    # Scriveva nel diario una riga per ogni file, e le decine di migliaia di righe ne facevano perdere altre
+    ("rsync -aAXUHKP ", "rsync -aAXUHK --partial --info=stats1 "),
 )
 cambia(
     "build.sh",

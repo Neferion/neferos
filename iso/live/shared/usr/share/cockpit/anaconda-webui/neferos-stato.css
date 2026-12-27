@@ -1,0 +1,155 @@
+/* Il riquadro in fondo all'installatore. Blu notte e oro, con le stesse lettere della pagina */
+@font-face { font-family: Testo; src: url("../../static/fonts/RedHatText-Regular.woff2") format("woff2"); }
+@font-face { font-family: Titoli; src: url("../../static/fonts/RedHatDisplay-Medium.woff2") format("woff2"); }
+@font-face { font-family: Macchina; src: url("../../static/fonts/RedHatMono-Regular.woff2") format("woff2"); }
+
+:root {
+    color-scheme: dark;
+    --fondo: #0b1024;
+    --oro: #f0b455;
+    --bordo: #2a3566;
+    --spento: #98a2c8;
+    --rosso: #ff8177;
+}
+
+* { box-sizing: border-box; }
+
+html, body { block-size: 100%; margin: 0; }
+
+body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 28px 18px;
+    border-block-start: 1px solid var(--bordo);
+    background: var(--fondo);
+    color: #e8ebf7;
+    font: 14px/1.45 Testo, sans-serif;
+}
+
+header { display: flex; align-items: flex-end; gap: 24px; }
+.cosa { flex: 1; min-inline-size: 0; }
+h1 { margin: 0; font: 20px/1.3 Titoli, sans-serif; color: #fff; }
+#spiega { margin: 1px 0 0; color: #b8c0de; }
+
+.quanto { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.quanto strong { display: block; font: 27px/1.1 Titoli, sans-serif; color: var(--oro); }
+
+/* La barra ha un diamante in punta, come nel logo */
+#barra { flex: none; block-size: 8px; margin-inline: 6px; border-radius: 4px; background: #1d2547; }
+
+#barra i {
+    position: relative;
+    display: block;
+    block-size: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #8f6526, var(--oro));
+    transition: inline-size 0.9s linear;
+}
+
+#barra i::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto auto;
+    inline-size: 14px;
+    block-size: 14px;
+    border: 2px solid var(--fondo);
+    background: #ffe2a3;
+    transform: translate(50%, -50%) rotate(45deg);
+}
+
+#conto {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    min-block-size: 1.45em;
+    color: var(--spento);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+#console {
+    flex: 1;
+    min-block-size: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--bordo);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #060916;
+}
+
+#tasti {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 5px 3px 14px;
+    background: #111838;
+    color: var(--spento);
+    font-size: 12px;
+}
+
+#tasti span { flex: 1; }
+
+#righe {
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden auto;
+    padding: 8px 14px;
+    color: #aeb7d6;
+    font: 12.5px/1.55 Macchina, monospace;
+    scrollbar-width: thin;
+    scrollbar-color: #35468f transparent;
+}
+
+#righe div { padding-inline-start: 5.4em; white-space: pre-wrap; overflow-wrap: anywhere; }
+#righe time { display: inline-block; inline-size: 5.4em; margin-inline-start: -5.4em; color: #66729f; }
+#righe .fase { color: var(--oro); }
+#righe .lavoro { color: #d9c08f; }
+#righe .comando { color: #eef0fa; }
+#righe .avviso { color: #f5d67b; }
+#righe .errore { color: var(--rosso); }
+
+button {
+    padding: 2px 10px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: none;
+    color: #c9d1ee;
+    font: 12px/1.5 Testo, sans-serif;
+    cursor: pointer;
+}
+
+button:hover { border-color: #35468f; background: #1d2547; color: #fff; }
+:focus-visible { outline: 2px solid var(--oro); outline-offset: -2px; }
+
+/* Finita: come si riavvia, e la guida da portarsi dietro sul telefono */
+[data-stato="fatto"] {
+    h1 { color: #ffe2a3; }
+    #barra, #conto, .quanto { display: none; }
+}
+
+#guida { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 0; color: var(--spento); font-size: 12px; }
+#guida[hidden] { display: none; }
+#guida img { inline-size: 104px; block-size: 104px; border-radius: 6px; }
+
+[data-stato="fermo"] h1 { color: #f5d67b; }
+
+/* Rotta: il riquadro prende tutta la finestra, prima il perche' e poi la console */
+[data-stato="errore"] {
+    padding: 34px clamp(28px, 6vw, 120px) 28px;
+    gap: 18px;
+
+    h1 { font-size: 24px; color: var(--rosso); }
+    #spiega { margin-block-start: 6px; font-size: 15px; color: #e8ebf7; }
+    #passi { margin-block-start: 14px; font-size: 15px; }
+    #barra, #conto, .quanto, #grande { display: none; }
+}
+
+#passi { margin: 8px 0 0; padding-inline-start: 1.5em; }
+#passi li { margin-block: 4px; padding-inline-start: 4px; }
+#passi li::marker { color: var(--oro); }
+
+footer { text-align: end; }
+footer button { padding: 8px 20px; background: var(--oro); color: #1a1405; font-size: 14px; }
+footer button:hover { border-color: var(--oro); background: #ffe2a3; color: #1a1405; }

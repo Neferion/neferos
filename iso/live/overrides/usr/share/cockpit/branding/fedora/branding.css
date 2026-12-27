@@ -44,3 +44,56 @@ html.pf-v6-theme-dark {
         display: none;
     }
 }
+
+/* Mentre si installa, in fondo alla pagina ci sono lo stato e la console: neferos-stato.html, che ci mette neferos-stato.js */
+:root {
+    --neferos-alto: clamp(260px, 100vh - 345px, 62vh);
+}
+
+#neferos-stato {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 90;
+    inline-size: 100%;
+    block-size: var(--neferos-alto);
+    border: 0;
+    visibility: hidden;
+}
+
+body.neferos-stato {
+    #neferos-stato {
+        visibility: visible;
+    }
+
+    #app {
+        block-size: calc(100vh - var(--neferos-alto)) !important;
+        overflow: hidden auto;
+    }
+
+    /* Quello che dice il riquadro non serve due volte: sopra restano il titolo e le quattro tappe */
+    .anaconda-screen-progress-status-undefined {
+        padding-block-start: 1.5rem;
+
+        .pf-v6-c-empty-state {
+            --pf-v6-c-empty-state--PaddingBlockStart: 0;
+            --pf-v6-c-empty-state--PaddingBlockEnd: 0;
+        }
+
+        .pf-v6-c-empty-state__icon,
+        #anaconda-screen-progress-step-done-description,
+        .pf-v6-c-progress-stepper__step-description .pf-v6-l-flex > :nth-child(2) {
+            display: none;
+        }
+    }
+}
+
+/* Alla fine sopra ci sono il pulsante per riavviare e il suo testo: gli si lascia posto */
+body.neferos-stato:has(.anaconda-screen-progress-status-success) {
+    --neferos-alto: clamp(200px, 40vh, 900px);
+}
+
+/* Ingrandito, oppure quando l'installazione si ferma: allora prende il posto di tutto */
+body.neferos-grande #neferos-stato {
+    z-index: 1000;
+    block-size: 100%;
+}
