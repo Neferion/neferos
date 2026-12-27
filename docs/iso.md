@@ -31,10 +31,10 @@ Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di 
 Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 14 giorni.
 
 1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino al 10 gennaio 2027:
-   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52130949068)
-   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52130956171)
-   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52130963831)
-   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52137201527)
+   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52157871111)
+   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52157880056)
+   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52157889280)
+   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52157897849)
 2. In fondo alla pagina, sotto *Artifacts*, clicca sul nome che finisce con `.iso`.
 
 Sono del 27 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
