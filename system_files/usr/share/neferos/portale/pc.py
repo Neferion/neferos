@@ -1,5 +1,6 @@
 """Com'è messo questo PC, e quello che cambia fra KDE e GNOME: aspetto, sfondi, programmi da aprire, riavvio."""
 
+import contextlib
 import json
 import os
 import re
@@ -197,6 +198,14 @@ def come_ti_chiami():
     if not nome or nome == "Unknown":
         nome = GLib.get_user_name()
     return nome.split()[0].capitalize() if nome.islower() else nome.split()[0]
+
+
+def aspetta_il_desktop():
+    """Appena entrati il desktop sta ancora finendo di accendersi. Colori, caratteri e pulsanti li dice un suo servizio: se la
+    finestra si apre prima che risponda, li prende sbagliati. Va chiamata prima di caricare Gtk, che glieli chiede subito."""
+    with contextlib.suppress(GLib.Error):
+        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings",
+                                                        "ReadAll", GLib.Variant("(as)", (["org.gnome.desktop.interface"],)), None, Gio.DBusCallFlags.NONE, 120000)
 
 
 def dal_vivo():
