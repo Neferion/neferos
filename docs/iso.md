@@ -34,6 +34,7 @@ Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene 
    - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52130949068)
    - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52130956171)
    - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52130963831)
+   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52137201527)
 2. In fondo alla pagina, sotto *Artifacts*, clicca sul nome che finisce con `.iso`.
 
 Sono del 27 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
