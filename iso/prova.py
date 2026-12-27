@@ -312,7 +312,7 @@ def installa(pc):
     time.sleep(6)
     pc.schermo("benvenuto")
     if scelte.aggiorna:
-        pc.da_root("mount LABEL=AGGIUNTA /mnt; sh /mnt/metti.sh")
+        pc.da_root("mkdir /run/a; mount LABEL=AGGIUNTA /run/a; sh /run/a/metti.sh")
         for _ in range(150):
             time.sleep(2)
             if "\naggiornata" in (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", ""):

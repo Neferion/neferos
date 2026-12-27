@@ -414,7 +414,7 @@ class Racconto:
             passi = ["Premi Riavvio e, quando lo schermo si spegne, togli la chiavetta."]
             if blu := "enrollment request" in chiave:
                 passi += ["Compare una schermata blu: è normale, serve per Secure Boot. Scegli Enroll MOK, poi Continue, poi Yes.",
-                          "Scrivi la password universalblue, premi Invio e scegli Reboot."]
+                          "Scrivi la password universalblue: mentre scrivi non si vede niente. Premi Invio e scegli Reboot."]
             return {"stato": "fatto", "titolo": "Fatto: NeferOS è installata", "spiega": "Restano solo questi passi.", "passi": passi,
                     "guida": blu, "percento": 100, "resta": "", "numeri": ""}
         breve, spiega, passi = self.perche(messaggio)
