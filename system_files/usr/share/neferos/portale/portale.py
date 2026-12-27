@@ -3,6 +3,7 @@ installare, avviare, mettere in fila i lavori e dire com'è andata."""
 
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -120,6 +121,7 @@ class Portale(gc.Finestra):
         self.compiti, self.presenti, self.schede = {}, set(), []
         self.azioni, self.stati, self.righe, self.chiesti = bazzite.leggi(), {}, {}, set()
         self.scheda_video, self.versione, self.riga_versione, self.temi, self.muto = None, None, None, [], False
+        self.da_sapere = {"presenti", "scheda", "tema"}
         self.nostre = {v.id: v for s in voci.SEZIONI for g in s[4] if isinstance(g, voci.Gruppo) for v in g.voci if isinstance(v, voci.Nostra)}
 
         for nome, fai in (("disinstalla", self._disinstalla), ("sito", self._sito), ("browser", self.nel_browser), ("installa", self.installa),
@@ -144,7 +146,16 @@ class Portale(gc.Finestra):
         self.connect("close-request", self._la_chiudono)
         self.guarda()
         in_disparte(sistema.scheda_video, self._ecco_la_scheda)
+        in_disparte(pc.tema, self._ecco_il_tema)
         bazzite.Sportello.chiedi = self.password
+
+    def aspetta_le_risposte(self):
+        """Quello che c'è sul PC si legge in un attimo: aspettandolo, la finestra si apre già a posto invece di cambiare sotto gli
+        occhi. Se qualcosa tarda si apre lo stesso, e si completa dopo."""
+        fine = time.monotonic() + 0.4
+        while self.da_sapere and time.monotonic() < fine:
+            if not GLib.MainContext.default().iteration(False):
+                time.sleep(0.005)
 
     def _azione(self, nome, fai):
         azione = Gio.SimpleAction.new(nome, GLib.VariantType.new("s"))
@@ -299,6 +310,7 @@ class Portale(gc.Finestra):
         self.quadro.get_parent().set_css_classes(["testata", "portale", ora])
 
     def _ecco_la_scheda(self, scheda, _errore):
+        self.da_sapere.discard("scheda")
         self.scheda_video = scheda
         if scheda and scheda["vera"]:
             testo = f"{scheda['nome']} pronta, driver {scheda['driver']}."
@@ -339,6 +351,7 @@ class Portale(gc.Finestra):
         return fila
 
     def _ecco_il_tema(self, quale, _errore):
+        self.da_sapere.discard("tema")
         self.muto = True
         for scelte in self.temi:
             for nome, tessera in scelte.items():
@@ -635,6 +648,7 @@ class Portale(gc.Finestra):
     # --- Stato ---
 
     def _visti(self, presenti, _errore):
+        self.da_sapere.discard("presenti")
         if presenti is None or presenti == self.presenti:
             return
         self.presenti = presenti
@@ -720,6 +734,7 @@ class App(gc.App):
         argomenti = riga_di_comando.get_arguments()[1:]
         if not self.finestra:
             self.finestra = Portale(self)
+            self.finestra.aspetta_le_risposte()
         if argomenti == ["--benvenuto"]:
             self.finestra.saluto.set_label(f"Benvenuto in NeferOS, {pc.come_ti_chiami()}")
         elif len(argomenti) == 2 and argomenti[0] == "--sezione" and argomenti[1] in self.finestra.nomi:
