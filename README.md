@@ -19,7 +19,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 - **La gestione attività si apre con `Ctrl + Maiusc + Esc`**, come in Windows, anche sopra un gioco a tutto schermo.
 - **Sui Ryzen X3D con due blocchi di core**, i giochi usano da soli quelli con la 3D V-Cache.
 
-![La guida ai giochi: a sinistra l'elenco, a destra la scheda di The Elder Scrolls Online con il pulsante Prepara](docs/guida-giochi.jpg)
+![La guida ai giochi: per ogni gioco di Steam sul PC dice se gira, e in cima c'è il pulsante Prepara](docs/guida-giochi.jpg)
 
 **Cosa aspettarsi.** Abbiamo contato i 1.000 giochi di Steam con più segnalazioni su ProtonDB: a dicembre 2026 ne girano più di 900, circa 300 dei quali non sempre al primo colpo. Restano fuori quelli che chiudono la porta a Linux con l'anti-cheat, come Valorant, League of Legends, Call of Duty, Battlefield 6, Apex Legends e Rainbow Six Siege. Succede su qualunque Linux, e la guida lo dice prima.
 

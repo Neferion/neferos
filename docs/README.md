@@ -82,7 +82,7 @@ I loghi di Claude, ChatGPT e Gemini sono marchi di Anthropic, OpenAI e Google. I
 
 È la seconda voce del Gaming Center. Mostra i giochi di Steam che hai su questo PC, gli MMO e i giochi online più cercati. Per tutti gli altri basta scrivere il nome nella ricerca: ce ne sono circa 35.000, e capisce anche "ff14", "swtor" o "gta 5".
 
-![La guida ai giochi: a sinistra l'elenco, a destra la scheda di The Elder Scrolls Online](guida-giochi.jpg)
+![I giochi di Steam sul PC: sotto ogni nome c'è scritto se gira, e in cima il pulsante Prepara](guida-giochi.jpg)
 
 Ogni scheda dice:
 
@@ -91,6 +91,8 @@ Ogni scheda dice:
 - **quali opzioni di avvio accendere**, con scritto a cosa servono e quanti le usano;
 - **se l'anti-cheat lo blocca**, del tutto o solo per l'online;
 - **cosa provare se non parte**, in ordine.
+
+![La scheda di The Elder Scrolls Online: gira a 51 giocatori su 53, gli serve GE-Proton, e il pulsante Prepara lo mette](guida-scheda.jpg)
 
 Non può garantire che un gioco parta: dice cosa ha funzionato agli altri.
 
