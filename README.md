@@ -2,60 +2,53 @@
 
 Desktop Linux ispirato a macOS, in blu notte e oro, pensato in primis per giocare, ovvero che per loro da geek, nerd e chi non sa usare bene un PC, possa sedersi davanti al PC e giocare senza pensieri, usare macchine virtuali e lavorare tutti i giorni.
 
-![Il desktop di NeferOS Notte: gestore file, terminale con il logo, barra in alto e dock sullo sfondo Dune](docs/desktop.jpg)
+![Il desktop di NeferOS Notte con il Gaming Center aperto: barra in alto, dock in basso, sfondo Dune](docs/desktop.jpg)
 
-È basato su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamenti arrivano da lì. NeferOS aggiunge il resto accanto, senza togliere o cambiare le app di Bazzite.
+> **Versione 0.3, sperimentale.** Finora è stata provata solo in macchine virtuali, mai su un PC vero, e le immagini non sono firmate. Usala in una macchina virtuale o su un disco che puoi cancellare.
 
-> **Versione 0.3, sperimentale.** Funziona in una macchina virtuale, non è ancora stata provata su un PC vero e le immagini non sono firmate. Usala solo in una macchina virtuale o su un disco che puoi cancellare.
+**[Provala](#provarla)** · [Guida](docs/README.md) · [Versione GNOME](docs/gnome.md) · [Come è fatta](docs/progetto.md)
 
-## Cosa c'è dentro
+NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamenti arrivano da lì. Aggiunge il resto accanto, senza togliere o cambiare le app di Bazzite.
 
-- **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, **Notte** e **Giorno**, che possono alternarsi da soli. Pulsanti delle finestre, sfondi e icone di sistema originali. Le app GTK hanno gli stessi colori.
-- **Gaming Center:** installa e avvia negozi, launcher, Proton, strumenti, emulatori, cloud gaming e assistenti AI, da una finestra sola.
-- **Guida ai giochi:** gioco per gioco dice se parte, quale Proton usare e se l'anti-cheat lo blocca. Quello che serve lo imposta in Steam un pulsante, *Prepara*. Si aggiorna ogni giorno, e avvisa mentre da Steam scarichi un gioco che non partirebbe.
-- **Gaming:** Steam, driver e kernel di Bazzite, senza modifiche al kernel.
-- **Gestione attività:** si apre con `Ctrl + Maiusc + Esc`, come in Windows, anche sopra un gioco a tutto schermo.
-- **Ryzen X3D con due blocchi di core:** i giochi usano da soli i core con la 3D V-Cache.
-- **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non le accendi: basta aprire il Gestore macchine virtuali e rispondere di sì.
+## Per giocare
 
-## Quale immagine scegliere
+- **Sai prima se un gioco parte.** La *Guida ai giochi* ne conosce circa 35.000 e si aggiorna ogni giorno: dice se il gioco gira, con quale Proton, e se il suo anti-cheat blocca Linux. Se da Steam ne scarichi uno che non partirebbe, te lo dice subito.
+- **Le impostazioni le mette un pulsante.** Quando a un gioco serve qualcosa premi *Prepara*, e NeferOS sceglie Proton e opzioni di avvio in Steam al posto tuo.
+- **Negozi e launcher in una finestra sola.** Steam c'è già. Epic, GOG, Battle.net, EA, Ubisoft, emulatori, strumenti e cloud gaming si installano e si avviano dal *Gaming Center*.
+- **Gli aggiornamenti non disturbano.** Partono da soli, e se stai giocando aspettano.
+- **La gestione attività si apre con `Ctrl + Maiusc + Esc`**, come in Windows, anche sopra un gioco a tutto schermo.
+- **Sui Ryzen X3D con due blocchi di core**, i giochi usano da soli quelli con la 3D V-Cache.
 
-| Immagine | Scheda video |
+![La guida ai giochi: a sinistra l'elenco, a destra la scheda di The Elder Scrolls Online con il pulsante Prepara](docs/guida-giochi.jpg)
+
+**Cosa aspettarsi.** Abbiamo contato i 1.000 giochi di Steam con più segnalazioni su ProtonDB: a dicembre 2026 ne girano più di 900, circa 300 dei quali non sempre al primo colpo. Restano fuori quelli che chiudono la porta a Linux con l'anti-cheat, come Valorant, League of Legends, Call of Duty, Battlefield 6, Apex Legends e Rainbow Six Siege. Succede su qualunque Linux, e la guida lo dice prima.
+
+## Per tutto il resto
+
+- **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi e icone di sistema sono originali.
+- **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non apri il Gestore macchine virtuali e rispondi di sì.
+- **Assistenti AI:** Claude, ChatGPT e Gemini, dal Gaming Center.
+- **Si torna indietro:** dopo un aggiornamento la versione precedente resta nel menu di avvio. Se qualcosa va storto, riparti da quella.
+
+## Provarla
+
+Va con processori AMD e Intel, e con schede video AMD, Intel e Nvidia dalla GTX 900 in poi.
+
+| Vuoi | Parti da qui |
 |---|---|
-| `neferos` | AMD, Intel e macchine virtuali |
-| `neferos-nvidia` | Nvidia GTX 16xx e RTX |
-| `neferos-nvidia-legacy` | Nvidia GTX 900 e GTX 10xx |
+| Installarla su un PC, da una chiavetta | [Installare NeferOS](docs/iso.md) |
+| Guardarla senza toccare il PC | [In una macchina virtuale](docs/macchina-virtuale.md) |
+| Passarci da Bazzite, senza reinstallare | [Da Bazzite](docs/iso.md#da-bazzite-senza-reinstallare) |
 
-Le CPU AMD e Intel usano la stessa immagine.
+Dopo l'installazione ci sono i [primi passi](docs/README.md#primi-passi), con una tabella per chi viene da Windows.
 
-Il desktop di queste immagini è KDE Plasma. C'è anche una versione con **GNOME**, separata e ancora in prova: vedi la [sua guida](docs/gnome.md).
-
-## Come provarla
-
-Ci sono le ISO, per KDE e per GNOME: si parte da una chiavetta, si guarda e si installa. Qui c'è [quale scegliere e come fare](docs/iso.md).
-
-Chi ha già [Bazzite](https://bazzite.gg) in versione KDE può passare a NeferOS senza reinstallare:
-
-```bash
-sudo bootc switch ghcr.io/neferion/neferos:latest
-systemctl reboot
-```
-
-Con una scheda Nvidia, al posto di `neferos` va scritto il nome dell'immagine indicato nella tabella.
-
-Dopo il riavvio, per avere barra e dock:
-
-```bash
-ujust neferos-aspetto
-```
-
-Prima di passare a NeferOS conviene bloccare il Bazzite attuale, così resta nel menu di avvio: `sudo ostree admin pin booted`.
-
-Istruzioni complete, comandi e soluzioni ai problemi sono nella [guida](docs/README.md).
+Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più giovane: [ecco cosa cambia](docs/gnome.md).
 
 ## Cosa manca
 
 - La prova su un PC vero, con schede Nvidia e AMD
+- La firma delle immagini
+- Le altre lingue: Gaming Center, guida ai giochi e comandi di NeferOS parlano solo italiano
 - Logo di avvio e benvenuto al posto di quelli di Bazzite
 - Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur
 - La configurazione per dare una GPU intera a una macchina virtuale

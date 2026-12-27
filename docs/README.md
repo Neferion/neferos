@@ -1,139 +1,60 @@
 # Guida a NeferOS
 
-Questa guida riguarda la versione KDE. Per quella con GNOME c'è [una pagina a parte](gnome.md).
+Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la sua pagina](gnome.md), ma la parte sui giochi è la stessa.
 
-- [Prova in una macchina virtuale](#prova-in-una-macchina-virtuale)
-- [Prova su un PC](#prova-su-un-pc)
-- [Tornare a Bazzite](#tornare-a-bazzite)
-- [Aspetto](#aspetto)
-- [Comandi](#comandi)
+**Non ce l'hai ancora?** [Installarla](iso.md) · [Guardarla in una macchina virtuale](macchina-virtuale.md)
+
+- [Primi passi](#primi-passi)
+- [Se vieni da Windows](#se-vieni-da-windows)
 - [Gaming Center](#gaming-center)
 - [Guida ai giochi](#guida-ai-giochi)
 - [Final Fantasy XIV con le mod](#final-fantasy-xiv-con-le-mod)
 - [Giochi e prestazioni](#giochi-e-prestazioni)
 - [Schermi 4K e HDR](#schermi-4k-e-hdr)
-- [Cosa controllare](#cosa-controllare)
-- [Problemi noti](#problemi-noti)
-- [Come viene costruita](#come-viene-costruita)
-- [Prima di distribuirla](#prima-di-distribuirla)
+- [Aspetto](#aspetto)
+- [Comandi](#comandi)
+- [Se qualcosa non va](#se-qualcosa-non-va)
 
-## Prova in una macchina virtuale
+## Primi passi
 
-Impostazioni per VMware Workstation Pro, versione 26H2 o successiva:
+1. **Collegati a Internet.** Il Wi-Fi si sceglie in alto a destra.
+2. **Apri il Gaming Center**, l'icona viola nel dock. Sotto *Cosa giochi oggi?* c'è scritto se la tua scheda video è pronta.
+3. **Apri Steam** ed entra con il tuo account. I giochi per Windows si scaricano e si avviano come gli altri.
+4. **Se compare un avviso, premi Prepara.** Mentre scarichi un gioco, NeferOS controlla se gli serve qualcosa. Di solito non serve niente e non vedi nulla.
+5. **Giochi anche fuori da Steam?** Epic, GOG, Battle.net, EA, Ubisoft e gli altri si installano dal [Gaming Center](#gaming-center).
+6. **Per tutti gli altri programmi c'è Bazaar**, il banco del mercato nel dock. Cerchi il nome e premi installa, senza scaricare niente dai siti.
+7. **Riavvia ogni tanto.** Gli aggiornamenti si preparano da soli e diventano attivi al riavvio.
 
-| Voce | Valore |
+## Se vieni da Windows
+
+Molte scorciatoie sono le stesse.
+
+| In Windows | In NeferOS |
 |---|---|
-| Installazione | *I will install the operating system later* |
-| Sistema | Linux, Fedora 64-bit |
-| CPU e RAM | 8 core, 16 GB (minimo 8 GB) |
-| Disco | 100 GB, tipo **SCSI** e non NVMe (vedi sotto) |
-| Firmware | UEFI, Secure Boot disattivato (vedi sotto) |
-| Display | *Accelerate 3D graphics* attivo |
+| Menu Start | Il logo in alto a sinistra, oppure il tasto `Windows` |
+| Cerca | `Alt + Spazio`: programmi, impostazioni e file |
+| Gestione attività | `Ctrl + Maiusc + Esc`, uguale |
+| Esplora file | `Windows + E`, uguale |
+| Impostazioni | `Windows + I`, uguale |
+| Cattura dello schermo | `Windows + Maiusc + S`, uguale, oppure `Stamp` |
+| Mostra desktop | `Windows + D`, uguale |
+| Cambia finestra, chiudi finestra | `Alt + Tab` e `Alt + F4`, uguali |
+| Blocca il PC | `Windows + L`, uguale |
+| Microsoft Store | Bazaar, nel dock |
+| Un file `.exe` | Dal Gaming Center: Faugus Launcher per un gioco, Bottles per un programma |
 
-**Impostare UEFI.** Con *Fedora 64-bit* VMware può non mostrare la scelta del firmware, o lasciarla grigia. In quel caso va scritta a mano, prima di installare:
-
-1. Crea la macchina senza accenderla e chiudi VMware.
-2. Apri con un editor di testo il file `.vmx` nella cartella della macchina e fai in modo che contenga queste righe, una volta sola:
-   ```
-   firmware = "efi"
-   uefi.secureBoot.enabled = "FALSE"
-   ```
-3. Se la macchina era già stata accesa, elimina anche il file `.nvram` nella stessa cartella.
-
-**Scegliere il disco.** VMware può proporre NVMe come tipo consigliato: scegli **SCSI**. Con il disco NVMe virtuale l'installazione può fermarsi per circa 30 secondi alla volta e sembrare bloccata. A macchina spenta, controlla poi che il file `.vmx` contenga questa riga, una volta sola:
-
-```
-scsi0.virtualDev = "pvscsi"
-```
-
-**Installare NeferOS.** La strada più corta è la [ISO](iso.md#in-una-macchina-virtuale) `neferos`: si installa ed è già NeferOS, con il suo aspetto.
-
-**Oppure passare da Bazzite:**
-
-1. Installa Bazzite: desktop, GPU AMD/Intel, KDE, senza Steam Gaming Mode.
-2. Se al riavvio appare una schermata blu, scegli **Enroll MOK → Continue → Yes**. La password è `universalblue`.
-3. Spegni la macchina e crea uno snapshot.
-4. Blocca Bazzite, così resta nel menu di avvio, poi passa a NeferOS e riavvia:
-   ```bash
-   sudo ostree admin pin booted
-   sudo bootc switch ghcr.io/neferion/neferos:latest
-   systemctl reboot
-   ```
-5. Applica l'aspetto, poi esci dalla sessione e rientra:
-   ```bash
-   ujust neferos-aspetto
-   ```
-
-In una macchina virtuale non si possono valutare driver Nvidia, prestazioni nei giochi, anti-cheat e V-Cache.
-
-## Prova su un PC
-
-**Prima di toccare il disco:** fai una copia dei dati. Se Windows usa BitLocker, salva anche la chiave di ripristino, perché cambiare Secure Boot o l'ordine di avvio può farla chiedere. Per saperlo, in un terminale di Windows avviato come amministratore: `manage-bde -status`.
-
-La strada più corta è la [ISO](iso.md). Per arrivarci invece da Bazzite:
-
-1. Installa Bazzite su un disco separato, nella versione KDE adatta alla scheda video.
-2. Per usare Secure Boot, registra la chiave di Bazzite **prima** di attivarlo nel BIOS, altrimenti il sistema non parte:
-   ```bash
-   ujust enroll-secure-boot-key
-   ```
-   La password richiesta al riavvio è `universalblue`.
-3. Blocca Bazzite, passa all'immagine giusta e riavvia. Per esempio, con una Nvidia RTX:
-   ```bash
-   sudo ostree admin pin booted
-   sudo bootc switch ghcr.io/neferion/neferos-nvidia:latest
-   systemctl reboot
-   ```
-4. Applica l'aspetto con `ujust neferos-aspetto`, poi esci dalla sessione e rientra.
-
-## Tornare a Bazzite
-
-- **Per una volta:** all'avvio scegli la voce di Bazzite nel menu.
-- **Per sempre:** passa alla sua immagine e riavvia.
-  ```bash
-  sudo bootc switch ghcr.io/ublue-os/bazzite:stable
-  systemctl reboot
-  ```
-
-Con una Nvidia, al posto di `bazzite` va scritto `bazzite-nvidia-open` (GTX 16xx e RTX) oppure `bazzite-nvidia` (GTX 900 e GTX 10xx). I file personali e le impostazioni restano al loro posto.
-
-Senza il blocco del punto 3, Bazzite sparisce dal menu dopo un paio di aggiornamenti.
-
-## Aspetto
-
-NeferOS ha due temi: **Notte**, blu notte e oro, e **Giorno**, sabbia e oro. Si cambiano in *Impostazioni di sistema → Impostazioni rapide*. Con **Automatico** KDE passa dall'uno all'altro all'alba e al tramonto.
-
-![NeferOS Giorno: gestore file e terminale chiari sullo sfondo Dune di giorno](desktop-giorno.jpg)
-
-- **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire.
-- **Ricerca:** `Alt + Spazio` trova programmi, impostazioni e file.
-- **Terminale:** segue il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
-- **Dopo un aggiornamento** le novità dell'aspetto arrivano da sole al primo accesso, senza toccare quello che hai scelto tu nelle Impostazioni.
-
-Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una versione precedente, `ujust neferos-aspetto` rimette tutto a posto.
-
-## Comandi
-
-| Comando | Cosa fa |
-|---|---|
-| `ujust neferos-aspetto` | Riapplica il tema e ricrea barra e dock (`giorno` per la versione chiara) |
-| `ujust neferos-virt on` | Accende le macchine virtuali, come fa anche il Gestore macchine virtuali (`off` per spegnerle, `stato` per controllare) |
-| `ujust neferos-x3d stato` | Mostra se i giochi usano i core con la V-Cache (`auto` e `spento` per cambiare) |
-| `ujust neferos-x3d escludi NUMERO` | Lascia tutti i core a un gioco di Steam (`includi` per tornare indietro) |
-| `ujust neferos-avvio leggero` | Non apre Steam e il Portale di Bazzite a ogni accesso (`completo` per riaverli) |
-| `ujust neferos-rapporto` | Mostra un riassunto del sistema, utile per segnalare un problema |
-| `ujust check-anticheat` | Controllo di Bazzite per i giochi con Easy Anti-Cheat v2 |
+**Se un gioco si blocca:** premi `Windows + Ctrl + Esc` e fai clic sul gioco. Si chiude subito.
 
 ## Gaming Center
 
 È l'icona viola nel dock, accanto a Lutris. Installa quello che serve per giocare e poi lo avvia. Si può cercare anche il nome di un gioco: "wow" porta a Battle.net, "fortnite" a Epic e a GeForce NOW.
 
-![Il desktop con il Gaming Center aperto: a sinistra le sezioni, al centro i programmi pronti da avviare](gaming-center.jpg)
+![Il Gaming Center alla pagina Negozi e launcher: Steam è pronto da avviare, accanto Heroic, Battle.net, EA e gli altri con il pulsante Installa](gaming-center.jpg)
 
 | Sezione | Cosa c'è |
 |---|---|
 | **Guida ai giochi** | Cosa serve a ogni gioco per partire, e il pulsante che lo imposta in Steam: vedi [sotto](#guida-ai-giochi) |
-| **Negozi e launcher** | Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic, itch, i programmi per Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
+| **Negozi e launcher** | Steam, Heroic (Epic, GOG e Amazon), Battle.net, EA, Ubisoft, Rockstar, Epic, itch, i programmi per Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
 | **Proton** | GE-Proton, che poi si aggiorna da solo, e una riga di opzioni di avvio per Steam già pronta da copiare |
 | **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, mouse, volanti e luci |
 | **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
@@ -141,7 +62,8 @@ Se qualcosa resta con colori sbagliati, per esempio dopo essere tornati a una ve
 | **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna, Boosteroid e Shadow PC. Per giocare da un altro PC o da una console di casa: Moonlight, Steam Link, chiaki-ng e XStreaming |
 | **Assistenti AI** | Claude, ChatGPT e Gemini |
 
-Da dove arrivano i programmi:
+<details>
+<summary><b>Da dove arrivano i programmi</b></summary>
 
 - **Quasi tutti da Flathub**, installati per tutto il PC e aggiornati insieme al sistema.
 - **GeForce NOW dal deposito di NVIDIA**, che lo pubblica per conto suo. NVIDIA lo supporta ufficialmente solo su Ubuntu. Se la finestra non si apre: `flatpak override --user --nosocket=wayland com.nvidia.geforcenow`. Vuole una scheda video che decodifichi H.264 o H.265 con Vulkan: se manca, per esempio in una macchina virtuale, si chiude con l'errore 0xC0F11312. In quel caso il Gaming Center lo apre nel browser, che usa il processore.
@@ -154,7 +76,7 @@ Da dove arrivano i programmi:
 
 I loghi di Claude, ChatGPT e Gemini sono marchi di Anthropic, OpenAI e Google. Il progetto non ne contiene copie: li scarica il Gaming Center dai loro siti, quando apri la sezione. NeferOS non è legato a nessuna delle tre aziende.
 
-I programmi disponibili sono elencati in `system_files/usr/share/neferos/gaming-center/catalogo.py`, uno per riga. A ogni build un controllo avvisa se qualcuno è sparito dal suo negozio.
+</details>
 
 ## Guida ai giochi
 
@@ -170,18 +92,32 @@ Ogni scheda dice:
 - **se l'anti-cheat lo blocca**, del tutto o solo per l'online;
 - **cosa provare se non parte**, in ordine.
 
-**Il pulsante Prepara.** Quando a un gioco che hai su questo PC serve qualcosa, lo imposta NeferOS: installa GE-Proton se manca, chiude Steam, scrive Proton e opzioni di avvio e lo riapre sul gioco. Lo trovi nella scheda, in cima alla pagina per tutti i giochi insieme, e nell'avviso che compare mentre ne scarichi uno.
+Non può garantire che un gioco parta: dice cosa ha funzionato agli altri.
+
+### Il pulsante Prepara
+
+Quando a un gioco che hai su questo PC serve qualcosa, lo imposta NeferOS: installa GE-Proton se manca, chiude Steam, scrive Proton e opzioni di avvio e lo riapre sul gioco. Lo trovi nella scheda, in cima alla pagina per tutti i giochi insieme, e nell'avviso che compare mentre ne scarichi uno.
 
 - Chiude Steam solo dopo averlo chiesto, e mai con un gioco aperto.
 - Le opzioni di avvio che avevi scritto tu restano. Aggiunge quelle che mancano.
 - Per tornare indietro apri la scheda del gioco, *Se non parte*, *Rimetti*.
 - Con l'interruttore *Prepara da solo i giochi nuovi* non chiede più: lo fa quando Steam è chiuso, e solo per i giochi mai aperti in cui non hai già scelto tu. All'inizio è spento.
 
+DW-Proton, che serve a pochi giochi come Arknights: Endfield, va installato prima con ProtonPlus.
+
+**Non vuoi gli avvisi?** `systemctl --user mask --now neferos-guida.path`
+
+<details>
+<summary><b>Cosa cambia in Steam</b></summary>
+
 Proton e opzioni di avvio stanno in due file di Steam, `config/config.vdf` e `userdata/NUMERO/config/localconfig.vdf`. Cambiano solo le righe di quei giochi, e una copia di com'erano prima dell'ultima volta resta in `~/.local/share/neferos/steam`.
 
-**Gli avvisi.** Se cominci a scaricare da Steam un gioco che non partirebbe, o a cui serve qualcosa, lo sai mentre lo scarichi. Per spegnerli: `systemctl --user mask --now neferos-guida.path`.
+</details>
 
-**Da dove vengono i consigli.** Ogni giorno un'azione di GitHub mette insieme fonti aperte e pubblica un file solo, che il Gaming Center scarica quando serve. Non c'è bisogno di aggiornare NeferOS. Il PC scarica sempre il file intero, quindi nessuno viene a sapere quali giochi hai.
+<details>
+<summary><b>Da dove vengono i consigli</b></summary>
+
+Ogni giorno un'azione di GitHub mette insieme fonti aperte e pubblica un file solo, che il Gaming Center scarica quando serve. Non c'è bisogno di aggiornare NeferOS. Il PC scarica sempre il file intero, quindi nessuno viene a sapere quali giochi hai.
 
 | Fonte | Cosa dà | Ogni quanto cambia |
 |---|---|---|
@@ -192,11 +128,11 @@ Proton e opzioni di avvio stanno in due file di Steam, `config/config.vdf` e `us
 
 Quando apri la scheda di un gioco, il Gaming Center chiede a ProtonDB anche il voto di oggi: in quel momento, e solo per quel gioco, il sito sa che lo stai guardando.
 
-**Cosa non conta.** Le segnalazioni di chi ha giocato con un crack, o spegnendo l'anti-cheat, vengono scartate. Le opzioni di avvio arrivano da un elenco scritto a mano, mai copiate da quello che scrivono gli sconosciuti.
-
-**Cosa non può fare.** Non garantisce che un gioco parta: dice cosa ha funzionato agli altri. DW-Proton, che serve a pochi giochi come Arknights: Endfield, va installato prima con ProtonPlus.
+Le segnalazioni di chi ha giocato con un crack, o spegnendo l'anti-cheat, vengono scartate. Le opzioni di avvio arrivano da un elenco scritto a mano, mai copiate da quello che scrivono gli sconosciuti.
 
 Per correggere un consiglio, o aggiungere una nota a un gioco, c'è [`guida/a-mano.json`](../guida/a-mano.json).
+
+</details>
 
 ## Final Fantasy XIV con le mod
 
@@ -212,19 +148,18 @@ Nella sezione *Negozi e launcher* c'è un gruppo per questo gioco. XIVLauncher c
 
 ## Giochi e prestazioni
 
-Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge:
+Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge questo, senza che tu debba fare niente:
 
 - **V-Cache automatica.** Su 7900X3D, 7950X3D, 9900X3D e 9950X3D solo metà dei core ha la 3D V-Cache. I giochi di Steam, Heroic, Epic, Faugus, Lutris e XIVLauncher vengono tenuti su quella metà, gli altri programmi restano liberi. Su tutte le altre CPU non succede nulla.
 - **Aggiornamenti che aspettano.** Quelli automatici partono solo se non stai giocando. Se apri un gioco si fermano, e riprendono dopo da dove erano arrivati. Se giochi sempre, dopo una settimana partono lo stesso, in secondo piano. Per farli subito: *Aggiornamento del sistema* nel menu, oppure `ujust update`.
 - **I consigli di ProtonDB funzionano.** Molti suggeriscono `gamemoderun %command%`: Bazzite non ha GameMode, e lì il gioco non partirebbe. Qui parte.
-- **I tasti da Ctrl+F1 a Ctrl+F12 arrivano al gioco.** In World of Warcraft cambiano forma e posizione, ma KDE ne teneva una parte per sé. Le stesse funzioni restano sul tasto Windows: `Meta+F9` mostra le finestre aperte, `Meta+D` il desktop.
-- **Gestione attività con `Ctrl + Maiusc + Esc`.** Come in Windows, e funziona anche sopra un gioco a tutto schermo. Apre Mission Center, se l'hai installato dal Gaming Center: per ogni programma mostra processore, memoria, disco e scheda video, e chiude quelli bloccati. Se non c'è, apre il Monitor di sistema di KDE, che resta comunque al suo posto con la sua scorciatoia, `Meta + Esc`.
-- **Meno servizi accesi.** Le macchine virtuali restano spente finché non le accendi.
-- **Accesso leggero.** I nuovi utenti non trovano Steam e il Portale di Bazzite già aperti.
+- **I tasti da Ctrl+F1 a Ctrl+F12 arrivano al gioco.** In World of Warcraft cambiano forma e posizione, ma KDE ne teneva una parte per sé. Le stesse funzioni restano sul tasto Windows: `Windows + F9` mostra le finestre aperte, `Windows + D` il desktop.
+- **Gestione attività con `Ctrl + Maiusc + Esc`**, anche sopra un gioco a tutto schermo. Apre Mission Center, se l'hai installato dal Gaming Center: per ogni programma mostra processore, memoria, disco e scheda video, e chiude quelli bloccati. Se non c'è, apre il Monitor di sistema di KDE, che resta comunque al suo posto con la sua scorciatoia, `Windows + Esc`.
+- **Meno cose accese.** Le macchine virtuali restano spente finché non le accendi, e i nuovi utenti non trovano Steam e il Portale di Bazzite già aperti.
 
-**Se un gioco si blocca:** premi `Meta + Ctrl + Esc`, dove Meta è il tasto Windows, e fai clic sul gioco. Si chiude subito.
+### V-Cache nel dettaglio
 
-**V-Cache: controllare che funzioni.** Con un gioco di Steam aperto:
+Per controllare che funzioni, con un gioco di Steam aperto:
 
 ```bash
 systemctl --user show 'app-steam-app*.scope' -p Id -p EffectiveCPUs
@@ -246,33 +181,39 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 - **Accendere l'HDR:** nella stessa pagina, *Abilita HDR*. Compare solo se il monitor lo supporta. Subito dopo usa *Calibra la luminosità HDR*, così il desktop non resta troppo scuro.
 - **Giochi in HDR:** con una versione recente di GE-Proton, nelle opzioni di avvio di Steam scrivi `PROTON_ENABLE_WAYLAND=1 %command%`, poi attiva l'HDR nelle impostazioni del gioco. Se il gioco si chiude da solo, togli l'opzione e usa gamescope. Non ancora provato su NeferOS.
 
-## Cosa controllare
+## Aspetto
 
-- [ ] Barra in alto, dock e menu globale
-- [ ] Temi Notte, Giorno e Automatico, anche in Dischi, Bazaar e in un'app Flatpak
-- [ ] Pulsanti delle finestre a sinistra: chiudi, riduci, ingrandisci
-- [ ] Un nuovo utente trova barra e dock già pronti
-- [ ] Gaming Center: installa, avvia e disinstalla un programma
-- [ ] Guida ai giochi: *Prepara* su un gioco che ne ha bisogno, per esempio The Elder Scrolls Online. Steam si chiude e si riapre, e nelle proprietà del gioco, alla voce Compatibilità, c'è *GE-Proton (sempre l'ultimo)*
-- [ ] `Ctrl + Maiusc + Esc` apre la gestione attività, anche sopra un gioco a tutto schermo
-- [ ] Il testo è nitido e senza bordi colorati
-- [ ] Sospensione e ripresa
-- [ ] Con un gioco aperto, `systemctl status uupd.service` non mostra un aggiornamento in corso
-- [ ] HDR acceso e spento: il desktop si legge bene in tutti e due i casi
-- [ ] Solo su PC: driver video, `ujust check-anticheat`, un gioco con V-Cache automatica e poi con `ujust neferos-x3d spento`
-- [ ] Claude e ChatGPT si installano, si aprono e dopo l'accesso dal browser tornano da soli nella loro finestra
-- [ ] Solo su PC: GeForce NOW si apre, Shadow PC mostra il video, Battle.net si installa da Lutris, il controller funziona in Xbox Cloud Gaming
-- [ ] Solo su PC: una macchina virtuale Windows 11 e una Linux
+NeferOS ha due temi: **Notte**, blu notte e oro, e **Giorno**, sabbia e oro. Si cambiano in *Impostazioni di sistema → Impostazioni rapide*. Con **Automatico** KDE passa dall'uno all'altro all'alba e al tramonto.
 
-## Problemi noti
+![NeferOS Notte: gestore file e terminale scuri sullo sfondo Dune al crepuscolo](desktop-notte.jpg)
 
-- **In VMware compare solo l'avvio da rete:** la macchina è in modalità BIOS, oppure la ISO non è collegata. Controlla il firmware e *Connect at power on* nel lettore CD.
-- **In VMware l'installazione sembra ferma su *layers needed*:** apri un terminale ed esegui `journalctl -k -g polled`. Se compaiono righe con `timeout, completion polled`, la causa è il disco NVMe virtuale: usa un disco SCSI con `pvscsi`.
-- **L'installer di Bazzite resta nero:** riavvia e scegli *Basic Graphics Mode*.
-- **In VMware lo schermo diventa nero dopo aver bloccato Windows o dopo una richiesta UAC:** usa *Suspend* e poi *Resume*.
-- **In VMware la memoria cresce senza fermarsi:** spegni la macchina e disattiva *Accelerate 3D graphics*.
+![NeferOS Giorno: le stesse finestre, chiare, sullo sfondo Dune di giorno](desktop-giorno.jpg)
+
+- **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire.
+- **Terminale:** segue il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
+- **Dopo un aggiornamento** le novità dell'aspetto arrivano da sole al primo accesso, senza toccare quello che hai scelto tu nelle Impostazioni.
+
+## Comandi
+
+Si scrivono nel terminale, l'icona con `>` nel dock. Nessuno è indispensabile. Per l'elenco completo, con quelli di Bazzite: `ujust --choose`.
+
+| Comando | Cosa fa |
+|---|---|
+| `ujust neferos-aspetto` | Riapplica il tema e ricrea barra e dock (`giorno` per la versione chiara) |
+| `ujust neferos-virt on` | Accende le macchine virtuali, come fa anche il Gestore macchine virtuali (`off` per spegnerle, `stato` per controllare) |
+| `ujust neferos-x3d stato` | Mostra se i giochi usano i core con la V-Cache (`auto` e `spento` per cambiare) |
+| `ujust neferos-x3d escludi NUMERO` | Lascia tutti i core a un gioco di Steam (`includi` per tornare indietro) |
+| `ujust neferos-avvio leggero` | Non apre Steam e il Portale di Bazzite a ogni accesso (`completo` per riaverli) |
+| `ujust neferos-rapporto` | Mostra un riassunto del sistema, utile per segnalare un problema |
+| `ujust check-anticheat` | Controllo di Bazzite per i giochi con Easy Anti-Cheat v2 |
+
+## Se qualcosa non va
+
+- **Un gioco non parte:** apri la sua scheda nella [guida ai giochi](#guida-ai-giochi). In fondo, *Se non parte* elenca cosa provare, in ordine.
+- **Qualcosa si è rotto dopo un aggiornamento:** [torna alla versione di prima](iso.md#tornare-indietro). I tuoi file restano dove sono.
+- **Barra, dock o colori sono sbagliati:** `ujust neferos-aspetto` rimette tutto a posto.
 - **Il menu globale non compare in alcune app:** funziona con le app KDE e Qt, mentre molte app GTK ed Electron non lo supportano.
-- **App Flatpak con aspetto diverso:** quelle fatte con le librerie recenti di GNOME prendono colori e pulsanti di NeferOS, come si è visto con Mission Center. Quelle KDE prendono i colori e non la forma dei pulsanti.
+- **Un'app Flatpak ha un aspetto diverso:** quelle fatte con le librerie recenti di GNOME prendono colori e pulsanti di NeferOS. Quelle KDE prendono i colori e non la forma dei pulsanti.
 
 Con il driver Nvidia 620, presente nell'immagine `neferos-nvidia` a dicembre 2026:
 
@@ -280,54 +221,4 @@ Con il driver Nvidia 620, presente nell'immagine `neferos-nvidia` a dicembre 202
 - **Desktop bloccato durante un gioco pesante:** può succedere quando la memoria video si riempie ([segnalazione](https://github.com/ublue-os/bazzite/issues/6398)). Abbassa la qualità delle texture.
 - **Un secondo di ritardo con due monitor identici:** aggiungi l'opzione di avvio `nvidia_drm.fbdev=0`.
 
-Se questi difetti danno fastidio, `neferos-nvidia-legacy` ha il driver 580, che supporta anche le RTX fino alla serie 50 e non ha il blocco nei giochi.
-
-## Come viene costruita
-
-GitHub Actions costruisce le tre immagini a ogni modifica e due volte a settimana, per seguire gli aggiornamenti di Bazzite. La build si ferma se cambia il kernel, se un'app di Bazzite viene tolta o cambiata, se manca un pezzo del tema o se un carattere non è quello previsto.
-
-Le immagini passano da due canali:
-
-| Canale | Chi lo aggiorna | A chi serve |
-|---|---|---|
-| `testing` | Ogni build, da sola | A chi prova |
-| `latest` | Solo a mano, dopo una prova | A tutti gli altri |
-
-Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il comando `sudo bootc switch` da copiare. Se va bene, avvia **Promuovi a latest** dalla stessa scheda con il digest mostrato da `sudo bootc status`. L'immagine viene copiata, non ricostruita, quindi arriva a tutti identica a quella provata.
-
-| Percorso | Contenuto |
-|---|---|
-| `Containerfile` | Punto di partenza della build |
-| `build_files/` | Script eseguiti durante la build |
-| `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
-| `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
-| `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
-| `build_files/native.py` | Controlla che le app di Bazzite restino com'erano, ed elenca le poche eccezioni |
-| `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
-| `sfondi/` | Codice che disegna gli sfondi |
-| `strumenti/logo-terminale.py` | Disegna il logo del terminale |
-| `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
-| `.github/workflows/build.yml` | Elenco delle immagini e pubblicazione in `testing` |
-| `.github/workflows/promuovi.yml` | Passaggio da `testing` a `latest` |
-| `.github/workflows/guida.yml` | Ogni giorno ricostruisce la guida ai giochi e la pubblica nel ramo `guida` |
-| `neferos.env` | Impostazioni del progetto |
-
-Per farne una propria versione: copia il repository, scrivi il tuo nome utente GitHub in minuscolo in `neferos.env` e avvia **Costruisci NeferOS** dalla scheda Actions.
-
-### Firma
-
-Serve a chi installa l'immagine per verificarne la provenienza.
-
-1. Installa [cosign](https://github.com/sigstore/cosign) ed esegui `COSIGN_PASSWORD="" cosign generate-key-pair` nella cartella del progetto.
-2. Copia il contenuto di `cosign.key` in *Settings → Secrets and variables → Actions*, con nome `SIGNING_SECRET`.
-3. Carica `cosign.pub` nel repository. `cosign.key` non va **mai** caricata.
-
-## Prima di distribuirla
-
-- [ ] Provarla su hardware reale
-- [ ] Firmare le immagini
-- [ ] Verificare che il nome non sia già usato
-- [ ] Sostituire i pacchetti con nome e loghi Fedora, come chiedono le [regole sui Remix](https://www.fedoraproject.org/wiki/Remix)
-- [ ] Sostituire il logo e il nome Bazzite rimasti nel sistema
-- [ ] Finire le icone: il tema ridisegna i loghi di molti programmi, che dovrebbero mostrare la loro icona originale
-- [ ] Indicare dove trovare i sorgenti dei componenti GPL
+Se questi difetti danno fastidio, `neferos-nvidia-legacy` ha il driver 580, che supporta anche le RTX fino alla serie 50 e non ha il blocco nei giochi. Si cambia con lo stesso comando del [passaggio da Bazzite](iso.md#da-bazzite-senza-reinstallare).

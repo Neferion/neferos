@@ -1,5 +1,7 @@
 ---
 name: Costruisci le ISO
+# Nell'elenco delle esecuzioni si legge subito quale ISO c'e' dentro
+run-name: ISO ${{ inputs.quali }} (${{ inputs.canale }})
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
 # le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.

@@ -1,16 +1,18 @@
-# Installare NeferOS da una ISO
+# Installare NeferOS
 
-Avvii dalla chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi, la installi. L'installatore è quello di Bazzite, con NeferOS al posto di Bazzite.
+Avvii il PC da una chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi, la installi. L'installatore è quello di Bazzite, con NeferOS al posto di Bazzite.
 
 ![La prima pagina dell'installatore, in blu notte e oro: lingua e tastiera sono già in italiano](installatore.jpg)
 
+> NeferOS è sperimentale: installala su un disco che puoi cancellare. Se vuoi solo guardarla, puoi farlo in una [macchina virtuale](macchina-virtuale.md).
+
 - [Quale scegliere](#quale-scegliere)
-- [Scaricarla](#scaricarla)
+- [Scaricare la ISO](#scaricare-la-iso)
 - [Preparare la chiavetta](#preparare-la-chiavetta)
 - [Installare su un PC](#installare-su-un-pc)
-- [In una macchina virtuale](#in-una-macchina-virtuale)
 - [Dopo l'installazione](#dopo-linstallazione)
-- [Come è fatta](#come-è-fatta)
+- [Da Bazzite, senza reinstallare](#da-bazzite-senza-reinstallare)
+- [Tornare indietro](#tornare-indietro)
 
 ## Quale scegliere
 
@@ -20,19 +22,27 @@ Avvii dalla chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi, la in
 | Nvidia GTX 900 e GTX 10xx | `neferos-nvidia-legacy` | `neferos-gnome-nvidia-legacy` |
 | AMD, Intel e macchine virtuali | `neferos` | `neferos-gnome` |
 
-Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di installare.
+Non sai quale desktop prendere? **KDE**: è quello su cui NeferOS è nata ed è il più provato. [GNOME](gnome.md) è appena arrivata.
 
-## Scaricarla
+Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di installare. I processori AMD e Intel usano la stessa immagine.
 
-Le ISO pesano 7-9 GB e GitHub le tiene per 14 giorni. Serve un account GitHub.
+## Scaricare la ISO
 
-1. Entra in GitHub e apri [Costruisci le ISO](https://github.com/Neferion/neferos/actions/workflows/iso.yml).
-2. Apri la riga più recente con la spunta verde.
-3. In fondo alla pagina, sotto *Artifacts*, clicca sul nome della ISO.
+Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 14 giorni.
 
-La spunta verde vuol dire che GitHub l'ha provata davvero: in un PC virtuale con Secure Boot acceso l'ha installata, ha riavviato ed è entrato nel desktop.
+1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino al 9 gennaio 2027:
+   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/51878790259)
+   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/51878799243)
+   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/51878497295)
+2. In fondo alla pagina, sotto *Artifacts*, clicca sul nome che finisce con `.iso`.
 
-**Farne una nuova.** Nella stessa pagina, chi può modificare il progetto preme **Run workflow** e sceglie quale ISO e quale canale. Costruzione e prova insieme durano da una a due ore.
+Sono del 26 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
+
+Accanto al nome c'è l'impronta SHA-256. Per controllare che il file sia arrivato intero, in PowerShell: `Get-FileHash` seguito dal nome del file.
+
+La spunta verde accanto al titolo vuol dire che GitHub l'ha provata davvero: in un PC virtuale con Secure Boot acceso l'ha installata, ha riavviato ed è entrato nel desktop.
+
+**Manca la tua, o è scaduta?** Chi può modificare il progetto ne fa una nuova da [Costruisci le ISO](https://github.com/Neferion/neferos/actions/workflows/iso.yml), con **Run workflow**. Costruzione e prova insieme durano da una a due ore, e la nuova compare nell'elenco con il suo nome.
 
 ## Preparare la chiavetta
 
@@ -47,6 +57,8 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 ## Installare su un PC
 
 > L'installazione cancella **tutto** il disco che scegli. Prima fai una copia dei dati. Se puoi, scollega gli altri dischi, per esempio quello di Windows: così non si può sbagliare.
+
+**Se su quel PC c'è Windows con BitLocker**, salva prima la chiave di ripristino: cambiare Secure Boot o l'ordine di avvio può farla chiedere. Per saperlo, in un terminale di Windows avviato come amministratore: `manage-bde -status`.
 
 1. Accendi il PC dalla chiavetta. Il tasto per scegliere da dove partire cambia con la scheda madre: di solito è F8, F11 o F12.
 2. Scegli **Avvia NeferOS**. Se lo schermo resta nero, riprova con **Avvia NeferOS con la grafica di base**.
@@ -63,23 +75,55 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 
 Se premi *Continue boot* per sbaglio e poi NeferOS non parte, spegni Secure Boot nelle impostazioni UEFI, avvia NeferOS e lancia `ujust enroll-secure-boot-key`. Al riavvio ritrovi la schermata blu: fai i passi giusti, poi riaccendi Secure Boot.
 
-## In una macchina virtuale
-
-Usa sempre la ISO senza `nvidia` nel nome, anche se il PC che la ospita ha una Nvidia. Le impostazioni per VMware sono nella [guida](README.md#prova-in-una-macchina-virtuale): contano UEFI, disco SCSI e almeno 8 GB di memoria. Poi i passi sono gli stessi, con la ISO nel lettore CD al posto della chiavetta.
-
 ## Dopo l'installazione
 
-- **Aggiornamenti:** arrivano da soli, dal canale scelto quando la ISO è stata costruita. Per passare da quello di prova, `testing`, a quello stabile basta un comando, con il nome dell'immagine del PC:
-  ```bash
-  sudo bootc switch ghcr.io/neferion/neferos-nvidia:latest
-  ```
-  La versione GNOME per ora è solo in `testing`.
+Per cominciare a giocare ci sono i [primi passi](README.md#primi-passi).
+
 - **Scegliere tra NeferOS e Windows:** dal menu di avvio della scheda madre, lo stesso che hai usato per la chiavetta. Lì NeferOS si chiama *Bazzite*, perché l'avvio è il suo.
+- **Accendere Secure Boot più tardi:** registra prima la chiave di Bazzite con `ujust enroll-secure-boot-key`, altrimenti il sistema non parte. La password chiesta al riavvio è `universalblue`.
 - **Windows su un altro disco segna l'ora sbagliata:** `timedatectl set-local-rtc 1` in NeferOS, poi riavvia.
 - **NeferOS non compare più all'avvio:** riparti dalla chiavetta e scegli **Ripara l'avvio**. È uno strumento di Bazzite ancora in prova.
 
-## Come è fatta
+## Da Bazzite, senza reinstallare
 
-La costruzione è in `.github/workflows/iso.yml` e i pezzi sono nella cartella `iso/`. Il workflow scarica l'installatore di Bazzite a una versione fissa, `iso/adatta.py` ci mette nomi, testi in italiano e colori, poi `iso/prova.py` lo usa come farebbe una persona: guarda lo schermo, clicca e scrive. Se Bazzite cambia uno dei pezzi da adattare, la costruzione si ferma invece di fare una ISO a metà.
+Chi ha già [Bazzite](https://bazzite.gg) con lo stesso desktop può passare a NeferOS con un comando. I tuoi file, i programmi e le impostazioni restano al loro posto. Qui sotto c'è la versione KDE; per GNOME i passi sono [nella sua pagina](gnome.md#da-bazzite-gnome).
 
-Le immagini di NeferOS non vengono toccate: la ISO prende quelle già pubblicate.
+1. Blocca Bazzite, così resta nel menu di avvio anche dopo gli aggiornamenti:
+   ```bash
+   sudo ostree admin pin booted
+   ```
+2. Passa a NeferOS e riavvia. Al posto di `neferos-nvidia` va scritto il nome giusto per la tua scheda, dalla [tabella](#quale-scegliere):
+   ```bash
+   sudo bootc switch ghcr.io/neferion/neferos-nvidia:testing
+   systemctl reboot
+   ```
+3. Applica l'aspetto, poi esci dalla sessione e rientra:
+   ```bash
+   ujust neferos-aspetto
+   ```
+
+`testing` è il canale di prova, e per ora è l'unico aggiornato. In `latest` c'è ancora la prima versione, senza Gaming Center e senza guida ai giochi: arriverà il resto dopo la prova su un PC vero.
+
+## Tornare indietro
+
+I file personali restano dove sono, in tutti i casi.
+
+**Alla versione di prima, se un aggiornamento va storto.** Dopo ogni aggiornamento la versione precedente resta nel menu di avvio.
+
+1. Riavvia. L'elenco dei sistemi resta sullo schermo **un secondo solo**: appena compare premi la freccia in giù, e si ferma.
+2. Scegli la voce che finisce con `(ostree:1)`.
+3. Se è quella buona, rendila la principale, altrimenti al prossimo riavvio torna l'altra:
+   ```bash
+   rpm-ostree rollback
+   ```
+
+**A Bazzite, per una volta.** Nello stesso elenco c'è la sua voce, se l'hai bloccata prima di passare a NeferOS. Senza blocco sparisce dopo un paio di aggiornamenti.
+
+**A Bazzite, per sempre.**
+
+```bash
+sudo bootc switch ghcr.io/ublue-os/bazzite:stable
+systemctl reboot
+```
+
+Con una Nvidia, al posto di `bazzite` va scritto `bazzite-nvidia-open` (GTX 16xx e RTX) oppure `bazzite-nvidia` (GTX 900 e GTX 10xx).

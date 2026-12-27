@@ -1,6 +1,6 @@
 # NeferOS GNOME
 
-La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni sono separate in tutto: immagini, costruzione, impostazioni e aggiornamenti. In comune hanno solo i pezzi che non parlano di un desktop, come Gaming Center, macchine virtuali, icone e sfondi.
+La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni sono separate in tutto: immagini, costruzione, impostazioni e aggiornamenti. In comune hanno i pezzi che non parlano di un desktop: Gaming Center, guida ai giochi, macchine virtuali, icone e sfondi. Per quelli vale la [guida generale](README.md).
 
 ![Il desktop di NeferOS GNOME, versione Notte: File, terminale con il logo, barra in alto e dock sullo sfondo Dune](gnome.jpg)
 
@@ -18,21 +18,19 @@ In una macchina virtuale va usata sempre la prima, anche se il PC che la ospita 
 
 ## Provarla
 
-Serve una macchina virtuale nuova, o un disco nuovo. **Non passare a GNOME da un'installazione KDE**, nemmeno da NeferOS KDE: le impostazioni dei due desktop si mescolano nella cartella personale, e Bazzite lo sconsiglia.
+Si installa con la sua [ISO](iso.md), su un disco nuovo o in una [macchina virtuale](macchina-virtuale.md) nuova. L'aspetto è già pronto al primo accesso.
 
-Crea la macchina virtuale con le stesse impostazioni della [guida](README.md#prova-in-una-macchina-virtuale), poi installa con la [ISO](iso.md) `neferos-gnome`. L'aspetto è già pronto al primo accesso, senza altri comandi.
+**Non passare a GNOME da un'installazione KDE**, nemmeno da NeferOS KDE: le impostazioni dei due desktop si mescolano nella cartella personale, e Bazzite lo sconsiglia.
 
-Per arrivarci invece da Bazzite:
+### Da Bazzite GNOME
 
-1. Installa Bazzite scegliendo **GNOME** come desktop, GPU AMD/Intel, senza Steam Gaming Mode.
-2. Se al riavvio appare una schermata blu, scegli **Enroll MOK → Continue → Yes**. La password è `universalblue`.
-3. Spegni e crea uno snapshot.
-4. Blocca Bazzite, così resta nel menu di avvio, passa a NeferOS GNOME e riavvia:
-   ```bash
-   sudo ostree admin pin booted
-   sudo bootc switch ghcr.io/neferion/neferos-gnome:testing
-   systemctl reboot
-   ```
+Chi ha già Bazzite con il desktop **GNOME** può passare senza reinstallare. Questi comandi bloccano Bazzite, così resta nel menu di avvio, poi passano a NeferOS e riavviano. Il nome dell'immagine va preso dalla tabella qui sopra.
+
+```bash
+sudo ostree admin pin booted
+sudo bootc switch ghcr.io/neferion/neferos-gnome:testing
+systemctl reboot
+```
 
 ## Aspetto
 
@@ -46,7 +44,7 @@ Per rimettere tutto com'era all'inizio: `ujust neferos-aspetto iniziale`.
 
 ## Comandi
 
-Sono gli stessi della [versione KDE](README.md#comandi). Cambia solo questo:
+Sono gli stessi della [guida generale](README.md#comandi). Cambia solo questo:
 
 | Comando | Cosa fa |
 |---|---|
