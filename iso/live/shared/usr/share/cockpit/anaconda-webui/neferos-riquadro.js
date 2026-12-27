@@ -49,6 +49,7 @@ function mostra(nuovi) {
     pezzo("barra").firstElementChild.style.inlineSize = `${quanto}%`;
     pezzo("barra").setAttribute("aria-valuenow", Math.floor(quanto));
     document.body.dataset.stato = dati.stato ?? "corso";
+    document.body.dataset.avviso = Boolean(dati.avviso);
     const passi = dati.passi ?? [];
     pezzo("passi").hidden = !passi.length;
     pezzo("passi").replaceChildren(...passi.map((testo) => {

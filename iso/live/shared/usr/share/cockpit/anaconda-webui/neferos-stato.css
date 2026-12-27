@@ -133,7 +133,8 @@ button:hover { border-color: #35468f; background: #1d2547; color: #fff; }
 #guida[hidden] { display: none; }
 #guida img { inline-size: 104px; block-size: 104px; border-radius: 6px; }
 
-[data-stato="fermo"] h1 { color: #f5d67b; }
+/* Qualcosa non va, ma si va avanti */
+[data-avviso="true"] :is(h1, #spiega) { color: #f5d67b; }
 
 /* Rotta: il riquadro prende tutta la finestra, prima il perche' e poi la console */
 [data-stato="errore"] {
