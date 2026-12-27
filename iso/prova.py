@@ -272,7 +272,9 @@ def installa(pc):
     pc.aspetta("Cifra i miei dati", 90)
     if pc.cifrato:
         pc.premi("Cifra i miei dati")
+        # Qui l'etichetta non porta nel campo, che è il prossimo passo di Tab
         pc.premi(r"^Password\b")
+        pc.tasto("tab")
         pc.scrivi_due_volte(FRASE)
     pc.schermo("cifratura")
     pc.premi(r"\bAvanti\b")
