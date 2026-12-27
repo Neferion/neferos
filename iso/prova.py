@@ -9,7 +9,7 @@ passo. IMMAGINE è quella che il sistema installato deve seguire per gli aggiorn
 
 Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavetta USB, dischi NVMe e, accanto a quello
 vuoto, uno con Windows che l'installazione non deve toccare. Le altre trovano quello che c'è in una macchina VMware:
-lettore CD e un disco SCSI solo.
+lettore CD e un disco SCSI solo. Con queste si prova anche il disco cifrato: la password si scrive nella schermata di avvio.
 """
 import csv
 import json
@@ -29,6 +29,8 @@ ISO, CARTELLA, IMMAGINE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve
 LARGO, ALTO = 1280, 800
 OVMF = Path("/usr/share/OVMF")
 UTENTE, PASSWORD = "prova", "diamante2026"
+# Il trattino sulla tastiera americana sta altrove: se all'avvio la tastiera non fosse quella scelta, il disco non si aprirebbe
+FRASE = "eclisse-totale-2026"
 CARTELLA.mkdir(parents=True, exist_ok=True)
 
 
@@ -49,6 +51,7 @@ class PC:
     def __init__(self):
         self.disco, self.variabili, self.passo = CARTELLA / "disco.qcow2", CARTELLA / "variabili.fd", 0
         self.vero, self.windows = "nvidia" in ISO.name, CARTELLA / "windows.raw"
+        self.cifrato = not self.vero
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, "80G"], check=True)
         shutil.copyfile(OVMF / "OVMF_VARS_4M.ms.fd", self.variabili)
         if self.vero:
@@ -214,6 +217,15 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
         for lettera in testo:
             self.tasto(*SEGNI.get(lettera, ("shift", lettera.lower()) if lettera.isupper() else (lettera,)))
 
+    def scrivi_due_volte(self, password):
+        """La password e la conferma. Fra i due campi c'è il pulsante che la mostra."""
+        self.scrivi(password)
+        self.tasto("tab")
+        self.tasto("tab")
+        self.scrivi(password)
+        self.tasto("tab")
+        time.sleep(2)
+
     def diagnosi(self):
         """Dalla chiavetta si entra come root senza password: quello che non va finisce in seriale.txt."""
         self.tasto("ctrl", "alt", "f3")
@@ -258,17 +270,18 @@ def installa(pc):
     pc.schermo("intero-disco")
     pc.premi(r"\bAvanti\b")
     pc.aspetta("Cifra i miei dati", 90)
+    if pc.cifrato:
+        pc.premi("Cifra i miei dati")
+        pc.premi(r"^Password\b")
+        pc.scrivi_due_volte(FRASE)
     pc.schermo("cifratura")
     pc.premi(r"\bAvanti\b")
-    # Un clic sull'etichetta porta il cursore nel suo campo. Dopo ogni password c'è il pulsante che la mostra
+    # Un clic sull'etichetta porta il cursore nel suo campo
     pc.premi("Nome utente", 90)
     pc.schermo("utente")
     pc.scrivi(UTENTE)
-    for _ in range(2):
-        pc.tasto("tab")
-        pc.scrivi(PASSWORD)
-        pc.tasto("tab")
-    time.sleep(2)
+    pc.tasto("tab")
+    pc.scrivi_due_volte(PASSWORD)
     pc.schermo("utente-scritto")
     pc.premi(r"\bAvanti\b")
     pc.aspetta("Tipo di installazione", 90)
@@ -298,8 +311,10 @@ def controlla_disco(pc):
     script = r"""
 set -eu
 modprobe nbd max_part=8; qemu-nbd -c /dev/nbd0 "$1"
-trap 'cd /; umount -R /tmp/dentro 2>/dev/null; qemu-nbd -d /dev/nbd0 >/dev/null; while pgrep -x qemu-nbd >/dev/null; do sleep 0.3; done' EXIT
+trap 'cd /; umount -R /tmp/dentro 2>/dev/null || true; cryptsetup close aperto 2>/dev/null || true; qemu-nbd -d /dev/nbd0 >/dev/null; while pgrep -x qemu-nbd >/dev/null; do sleep 0.3; done' EXIT
 udevadm settle; sleep 2; mkdir -p /tmp/dentro
+cifrato=$(lsblk -rno PATH,FSTYPE /dev/nbd0 | awk '$2 == "crypto_LUKS" {print $1}')
+if [ -n "$2" ]; then printf %s "$2" | cryptsetup open --key-file - "$cifrato" aperto; udevadm settle; else [ -z "$cifrato" ]; fi
 lsblk -o NAME,FSTYPE,LABEL,SIZE /dev/nbd0
 radice=$(lsblk -rno PATH,FSTYPE /dev/nbd0 | awk '$2 == "btrfs" {print $1}' | tail -1)
 mount -o subvol=root "$radice" /tmp/dentro
@@ -317,7 +332,7 @@ FINE
 mkdir -p multi-user.target.wants; ln -sf ../prova-rapporto.service multi-user.target.wants/
 setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 prova-rapporto.service multi-user.target.wants/prova-rapporto.service
 """
-    esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco], capture_output=True, text=True)
+    esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco, FRASE if pc.cifrato else ""], capture_output=True, text=True)
     print(esito.stdout, esito.stderr, flush=True)
     if esito.returncode or IMMAGINE not in esito.stdout:
         raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
@@ -344,6 +359,20 @@ def primo_avvio(pc):
     pc.aspetta("Reboot", 30)
     pc.tasto("ret")
     dice("Chiave accettata, aspetto la schermata di accesso")
+    # La prima volta Bazzite prepara il PC e lo riavvia, quindi la password del disco si scrive più di una volta
+    disco = "password del disco"
+    while pc.cifrato:
+        pc.aspetta(rf"\b{UTENTE}\b|{disco}|Riprova", 420)
+        if pc.cerca("Riprova"):
+            pc.schermo("RIFIUTATA")
+            raise SystemExit("la password del disco non è stata accettata")
+        if not pc.cerca(disco):
+            break
+        pc.schermo("disco")
+        pc.scrivi(FRASE)
+        pc.schermo("disco-scritta")
+        pc.tasto("ret")
+        time.sleep(12)
     pc.aspetta(rf"\b{UTENTE}\b", 420)
     time.sleep(8)
     pc.schermo("accesso")

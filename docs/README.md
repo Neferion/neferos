@@ -247,6 +247,7 @@ Si scrivono nel terminale, l'icona con `>` nel dock. Nessuno è indispensabile. 
 - **Un gioco non parte:** apri la sua scheda nella [guida ai giochi](#guida-ai-giochi). In fondo, *Se non parte* elenca cosa provare, in ordine.
 - **Qualcosa si è rotto dopo un aggiornamento:** [torna alla versione di prima](iso.md#tornare-indietro). I tuoi file restano dove sono.
 - **All'accensione resta tutto nero, o il disegno è rovinato:** nel [menu di avvio](iso.md#tornare-indietro) premi `e`, aggiungi ` plymouth.enable=0` in fondo alla riga che comincia con `linux` e premi `F10`: il PC parte senza disegno. Se era quello, lo spegni per sempre con `sudo rpm-ostree kargs --append=plymouth.enable=0`.
+- **La luce fa il giro ma il desktop non arriva:** premi `Esc`. Al posto del disegno compaiono i messaggi del sistema, e l'ultima riga dice che cosa sta aspettando.
 - **Barra, dock o colori sono sbagliati:** `ujust neferos-aspetto` rimette tutto a posto.
 - **Il menu globale non compare in alcune app:** funziona con le app KDE e Qt, mentre molte app GTK ed Electron non lo supportano.
 - **Un'app Flatpak ha un aspetto diverso:** quelle fatte con le librerie recenti di GNOME prendono colori e pulsanti di NeferOS. Quelle KDE prendono i colori e non la forma dei pulsanti.

@@ -1,7 +1,7 @@
 ---
 name: Costruisci le ISO
 # Nell'elenco delle esecuzioni si legge subito quale ISO c'e' dentro
-run-name: ISO ${{ inputs.quali }} (${{ inputs.canale }})
+run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }})
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
 # le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
@@ -28,9 +28,13 @@ on:
         options:
           - testing
           - latest
+      esecuzione:
+        description: Per riprovare una ISO gia' fatta, il numero della sua esecuzione. Vuoto per farne una nuova
+        type: string
+        default: ''
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}
+  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}
   cancel-in-progress: true
 
 permissions:
@@ -57,6 +61,7 @@ jobs:
   iso:
     name: ISO ${{ matrix.nome }}
     needs: quali
+    if: ${{ !inputs.esecuzione }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -168,7 +173,7 @@ jobs:
       - name: Prepara il PC virtuale
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g attr
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g attr cryptsetup-bin
           sudo chmod 666 /dev/kvm
           sudo mkdir -p /mnt/prova
           sudo chown "$(id -u)" /mnt/prova
@@ -180,6 +185,8 @@ jobs:
           pattern: ${{ matrix.nome }}-${{ env.CANALE }}-*
           path: /mnt/prova/iso
           merge-multiple: true
+          run-id: ${{ inputs.esecuzione || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Installa, riavvia ed entra
         env:
