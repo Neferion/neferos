@@ -204,4 +204,5 @@ jobs:
           path: |
             /mnt/prova/foto/*.png
             /mnt/prova/foto/seriale.txt
+            /mnt/prova/foto/diari.tgz
           retention-days: 14

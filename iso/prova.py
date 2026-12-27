@@ -11,6 +11,7 @@ Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavett
 vuoto, uno con Windows che l'installazione non deve toccare. Le altre trovano quello che c'è in una macchina VMware:
 lettore CD e un disco SCSI solo. Con queste si prova anche il disco cifrato: la password si scrive nella schermata di avvio.
 """
+import base64
 import csv
 import json
 import re
@@ -226,16 +227,32 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
         self.tasto("tab")
         time.sleep(2)
 
-    def diagnosi(self):
-        """Dalla chiavetta si entra come root senza password: quello che non va finisce in seriale.txt."""
+    def da_root(self, *comandi):
+        """Dalla chiavetta si entra come root senza password, da un'altra console. Quello che si manda a ttyS0 finisce in seriale.txt."""
         self.tasto("ctrl", "alt", "f3")
         time.sleep(4)
-        for comando in ("root", "journalctl -b -p 4 --no-pager -n 150 > /dev/ttyS0", "systemctl --failed --no-pager > /dev/ttyS0",
-                        "loginctl --no-pager > /dev/ttyS0", "ps -eo pid,user,args > /dev/ttyS0", "tail -n 80 /tmp/anaconda.log > /dev/ttyS0"):
+        for comando in ("root", *comandi):
             self.scrivi(comando)
             self.tasto("ret")
             time.sleep(4)
+
+    def diagnosi(self):
+        self.da_root("journalctl -b -p 4 --no-pager -n 150 > /dev/ttyS0", "systemctl --failed --no-pager > /dev/ttyS0",
+                     "loginctl --no-pager > /dev/ttyS0", "ps -eo pid,user,args > /dev/ttyS0", "tail -n 80 /tmp/anaconda.log > /dev/ttyS0")
         self.schermo("diagnosi")
+
+    def diari(self):
+        """I diari dell'installazione, in diari.tgz: servono a capire com'è andata senza rifarla."""
+        self.da_root("journalctl -b --no-pager -o short-iso-precise > /tmp/diario.log",
+                     "tar cz /tmp/*.log /tmp/anacoda_custom_logs | base64 > /dev/ttyS0; echo finito > /dev/ttyS0")
+        for _ in range(60):
+            time.sleep(2)
+            scritto = (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", "")
+            if "\nfinito\n" in scritto:
+                break
+        codice = re.findall(r"^H4sI[A-Za-z0-9+/=\n]+", scritto, re.M)
+        if codice:
+            (CARTELLA / "diari.tgz").write_bytes(base64.b64decode("".join(codice[-1].split()).partition("finito")[0]))
 
 
 def installa(pc):
@@ -303,6 +320,7 @@ def installa(pc):
         pc.premi(r"Ho capito|\bOk\b", 30, ultima=True)
     pc.aspetta("Installazione riuscita", 300)
     pc.schermo("installata")
+    pc.diari()
     pc.spegni()
 
 
