@@ -67,7 +67,7 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 4. **Benvenuto:** lingua e tastiera sono già in italiano.
 5. **Data e ora:** con la rete collegata il fuso orario giusto si trova da solo. Se no, si sceglie *Europe* e *Rome*.
 6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello che vuoi cancellare: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto.
-7. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione. È facoltativo, e se la dimentichi i dati sono persi.
+7. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione, dentro l'eclisse. Il primo avvio la chiede due volte, perché il PC si prepara e riparte da solo. È facoltativo, e se la dimentichi i dati sono persi.
 8. **Creare account:** nome utente e password.
 9. **Verifica e installa:** ricontrolla il disco, poi premi **Cancella i dati e installa**. Può volerci anche più di mezz'ora, e per quasi tutto il tempo la scritta con i GB resta ferma: non si è bloccata.
 10. Verso la fine compare una finestra che spiega la schermata blu: premi **Ho capito**, o l'installazione resta lì ad aspettare. Poi **Riavvio**, e togli la chiavetta.
