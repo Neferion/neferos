@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
 
-    prova.py ISO CARTELLA IMMAGINE
+    prova.py ISO CARTELLA IMMAGINE [GUASTO]
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
@@ -10,6 +10,9 @@ passo. IMMAGINE è quella che il sistema installato deve seguire per gli aggiorn
 Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavetta USB, dischi NVMe e, accanto a quello
 vuoto, uno con Windows che l'installazione non deve toccare. Le altre trovano quello che c'è in una macchina VMware:
 lettore CD e un disco SCSI solo. Con queste si prova anche il disco cifrato: la password si scrive nella schermata di avvio.
+
+Con GUASTO si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non scrive
+più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installazione si ferma e lo dice.
 """
 import base64
 import csv
@@ -27,6 +30,7 @@ import numpy as np
 from PIL import Image
 
 ISO, CARTELLA, IMMAGINE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3]
+GUASTO = sys.argv[4] if len(sys.argv) > 4 else ""
 LARGO, ALTO = 1280, 800
 OVMF = Path("/usr/share/OVMF")
 UTENTE, PASSWORD = "prova", "diamante2026"
@@ -53,7 +57,19 @@ class PC:
         self.disco, self.variabili, self.passo = CARTELLA / "disco.qcow2", CARTELLA / "variabili.fd", 0
         self.vero, self.windows = "nvidia" in ISO.name, CARTELLA / "windows.raw"
         self.cifrato = not self.vero
-        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, "80G"], check=True)
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, "14G" if GUASTO == "spazio" else "80G"], check=True)
+        self.file_disco = self.disco
+        if GUASTO == "disco":
+            # Il file cresce mentre si scrive: quando arriva a 5 GB, da lì in poi quel punto risponde con un errore
+            regole = CARTELLA / "guasto.conf"
+            regole.write_text("".join(f'[inject-error]\nevent = "{quando}"\nerrno = "5"\nsector = "{5 * 2**30 // 512}"\n'
+                                      for quando in ("write_aio", "pwritev")))
+            self.file_disco = f"blkdebug:{regole}:{self.disco}"
+        if GUASTO == "chiavetta":
+            with open(ISO, "r+b") as copia:
+                for giga in (3.5, 4.5, 5.5, 6.5):
+                    copia.seek(int(giga * 2**30))
+                    copia.write(bytes(65536))
         shutil.copyfile(OVMF / "OVMF_VARS_4M.ms.fd", self.variabili)
         if self.vero:
             script = r"""
@@ -77,7 +93,7 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
             "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={OVMF}/OVMF_CODE_4M.ms.fd",
             "-drive", f"if=pflash,format=raw,unit=1,file={self.variabili}",
             "-device", f"virtio-vga,xres={LARGO},yres={ALTO}", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
-            "-drive", f"if=none,id=d,file={self.disco},cache=unsafe,discard=unmap",
+            "-drive", f"if=none,id=d,format=qcow2,file={self.file_disco},cache=unsafe,discard=unmap",
             "-nic", "user,model=virtio-net-pci", "-device", "virtio-rng-pci", "-rtc", "base=utc",
             "-qmp", f"unix:{spina},server=on,wait=off", "-serial", f"file:{CARTELLA}/seriale.txt",
         ]
@@ -311,6 +327,14 @@ def installa(pc):
     pc.premi("Cancella i dati e installa|Installa$", ultima=True)
     time.sleep(15)
     pc.schermo("installa")
+    if GUASTO:
+        pc.aspetta("non è riuscita|non riuscita|fallita|si è fermata", 3600)
+        time.sleep(15)
+        pc.schermo("rotta")
+        pc.diari()
+        pc.schermo("dopo")
+        pc.qmp("quit")
+        return
     inizio = time.time()
     # Finisce solo quando si chiude la finestra che spiega la schermata blu
     pc.aspetta("schermata blu|Installazione riuscita", 4500)
@@ -422,12 +446,13 @@ def primo_avvio(pc):
 pc = PC()
 try:
     installa(pc)
-    controlla_disco(pc)
-    primo_avvio(pc)
+    if not GUASTO:
+        controlla_disco(pc)
+        primo_avvio(pc)
 finally:
     if pc.qemu.poll() is None:
         pc.schermo("fine")
         pc.qmp("quit")
     for avanzo in ("disco.qcow2", "windows.raw", "schermo.png", "lettura.png", "variabili.fd"):
         (CARTELLA / avanzo).unlink(missing_ok=True)
-dice("Tutto a posto: installata, riavviata, dentro")
+dice("Si è fermata, e lo ha detto" if GUASTO else "Tutto a posto: installata, riavviata, dentro")

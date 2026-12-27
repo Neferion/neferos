@@ -1,7 +1,7 @@
 ---
 name: Costruisci le ISO
 # Nell'elenco delle esecuzioni si legge subito quale ISO c'e' dentro
-run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }})
+run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }})${{ inputs.guasto != 'nessuno' && format(', guasto {0}', inputs.guasto) || '' }}
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
 # le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
@@ -32,9 +32,18 @@ on:
         description: Per riprovare una ISO gia' fatta, il numero della sua esecuzione. Vuoto per farne una nuova
         type: string
         default: ''
+      guasto:
+        description: Solo quando si riprova una ISO, guarda come si comporta con un guasto
+        type: choice
+        default: nessuno
+        options:
+          - nessuno
+          - disco
+          - chiavetta
+          - spazio
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}
+  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}-${{ inputs.guasto }}
   cancel-in-progress: true
 
 permissions:
@@ -192,9 +201,10 @@ jobs:
         env:
           NOME: ${{ matrix.nome }}
           PROPRIETARIO: ${{ github.repository_owner }}
+          GUASTO: ${{ inputs.guasto != 'nessuno' && inputs.guasto || '' }}
         run: >-
           python3 iso/prova.py "$(find /mnt/prova/iso -name '*.iso' | head -1)" /mnt/prova/foto
-          "ghcr.io/${PROPRIETARIO,,}/${NOME}:${CANALE}"
+          "ghcr.io/${PROPRIETARIO,,}/${NOME}:${CANALE}" ${GUASTO:+"${GUASTO}"}
 
       - name: Conserva le schermate
         if: always()
