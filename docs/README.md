@@ -25,6 +25,8 @@ Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la su
 6. **Per tutti gli altri programmi c'è Bazaar**, il banco del mercato nel dock. Cerchi il nome e premi installa, senza scaricare niente dai siti.
 7. **Riavvia ogni tanto.** Gli aggiornamenti si preparano da soli e diventano attivi al riavvio.
 
+![Due avvisi mentre Steam scarica: a The Elder Scrolls Online serve GE-Proton, e c'è il pulsante Prepara; Apex Legends su Linux non si può giocare](avvisi.jpg)
+
 ## Se vieni da Windows
 
 Molte scorciatoie sono le stesse.
@@ -101,6 +103,7 @@ Non può garantire che un gioco parta: dice cosa ha funzionato agli altri.
 Quando a un gioco che hai su questo PC serve qualcosa, lo imposta NeferOS: installa GE-Proton se manca, chiude Steam, scrive Proton e opzioni di avvio e lo riapre sul gioco. Lo trovi nella scheda, in cima alla pagina per tutti i giochi insieme, e nell'avviso che compare mentre ne scarichi uno.
 
 - Chiude Steam solo dopo averlo chiesto, e mai con un gioco aperto.
+- L'avviso resta sullo schermo finché non rispondi, al massimo dieci minuti. Se hai già scelto tu un Proton per quel gioco, non compare.
 - Le opzioni di avvio che avevi scritto tu restano. Aggiunge quelle che mancano.
 - Per tornare indietro apri la scheda del gioco, *Se non parte*, *Rimetti*.
 - Con l'interruttore *Prepara da solo i giochi nuovi* non chiede più: lo fa quando Steam è chiuso, e solo per i giochi mai aperti in cui non hai già scelto tu. All'inizio è spento.

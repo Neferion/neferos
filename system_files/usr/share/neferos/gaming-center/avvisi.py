@@ -25,6 +25,7 @@ NOTIFICHE = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", 
 VISTI = Path(GLib.get_user_data_dir()) / "neferos/giochi-visti.json"
 SERVIZI = Path(GLib.get_user_config_dir()) / "systemd/user"
 PAUSA, PAZIENZA = 15, 600  # secondi fra uno sguardo e l'altro, e secondi per cui si aspetta un clic
+GUAI = ("blocco", "no", "solo", "capricci")
 
 
 def giochi_nuovi():
@@ -90,22 +91,27 @@ class Avvisi:
         return True
 
     def _da_preparare(self, giochi, **altro):
-        """{numero: prepara.Lavoro}, niente se la guida non c'è."""
+        """({numero: prepara.Lavoro}, {numeri di quelli già a posto}), niente se la guida non c'è."""
         self.guida = self.guida or guida.leggi()
-        return prepara.da_preparare(giochi, self.guida, prepara.marca(), steam.scelte(), prepara.fatti(), **altro)[0] if self.guida else {}
+        return prepara.da_preparare(giochi, self.guida, prepara.marca(), steam.scelte(), prepara.fatti(), **altro) if self.guida else ({}, set())
 
     def _avvisa(self, numero, gioco):
-        si_prepara = self._da_preparare({numero: gioco})
+        si_prepara, a_posto = self._da_preparare({numero: gioco})
         if not self.guida:
             return
-        avviso = guida.avviso({**self.guida.voce(numero), "t": gioco.nome}, self.guida, prepara.marca())
+        voce, scelte = {**self.guida.voce(numero), "t": gioco.nome}, steam.scelte()
+        # Se il gioco ha già tutto, o la persona ha scelto per conto suo, si tace. I guai invece si dicono sempre
+        deciso = numero in scelte.proton or numero in scelte.opzioni or "no" in prepara.fatti().get(numero, {})
+        zitto = (numero in a_posto or (deciso and not si_prepara)) and voce["e"] not in GUAI
+        avviso = None if zitto else guida.avviso(voce, self.guida, prepara.marca())
         print(f"{gioco.nome}: {avviso[0] if avviso else 'niente da dire'}", flush=True)
         if avviso:
-            self._manda(numero, *avviso, *(["prepara", "Prepara"] if si_prepara else []))
+            # KDE lo toglierebbe dopo cinque secondi, e con lui i pulsanti: resta finché qualcuno risponde
+            self._manda(numero, *avviso, *(["prepara", "Prepara"] if si_prepara else []), durata=PAZIENZA * 1000)
 
     def _prepara_da_solo(self):
         """Imposta i giochi mai aperti a cui manca qualcosa. Se Steam è aperto se ne riparla quando si chiude."""
-        lavori = {} if self.provato or steam.aperto() else self._da_preparare(guida.di_steam(), solo_nuovi=True)
+        lavori = {} if self.provato or steam.aperto() else self._da_preparare(guida.di_steam(), solo_nuovi=True)[0]
         if not lavori:
             return
         import sistema
@@ -122,9 +128,9 @@ class Avvisi:
         self._manda(next(iter(lavori)), f"{nomi[0]} è pronto" if len(nomi) == 1 else f"{len(nomi)} giochi sono pronti",
                     "Nella guida vedi cosa ho impostato in Steam, e puoi tornare indietro.")
 
-    def _manda(self, numero, titolo, testo, *pulsanti):
+    def _manda(self, numero, titolo, testo, *pulsanti, durata=-1):
         contenuto = ("Gaming Center", 0, ICONA, titolo, testo, ["default", "Apri la guida", *pulsanti, "apri", "Apri la guida"],
-                     {"desktop-entry": GLib.Variant("s", ICONA)}, -1)
+                     {"desktop-entry": GLib.Variant("s", ICONA)}, durata)
         risposta = self.posta.call_sync(*NOTIFICHE, "Notify", GLib.Variant("(susssasa{sv}i)", contenuto), GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000)
         self.aperti[risposta.unpack()[0]] = numero
 

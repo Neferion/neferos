@@ -1,7 +1,8 @@
 """Controlli sul Gaming Center, da usare durante la build.
 
   catalogo   ogni voce è completa e la sua icona esiste
-  steam      Proton e opzioni di avvio si scrivono nei file di Steam senza cambiare altro, e si torna indietro
+  steam      Proton e opzioni di avvio si scrivono nei file di Steam senza cambiare altro, e si torna indietro. Mentre
+             un gioco si scarica avvisa solo se c'è qualcosa da fare o da sapere
   finestra   la finestra si apre, si gira tutte le sezioni, cerca, apre le schede dei giochi e li prepara, senza errori
              (serve uno schermo, anche finto). La guida è quella piccola in guida-prova.json, così non dipende dalla rete
   rete       i programmi del catalogo si trovano ancora dove li cerca, GE-Proton, XLM, Claude e ChatGPT compresi, e la
@@ -113,6 +114,7 @@ def controlla_steam():
     problemi = []
     with tempfile.TemporaryDirectory() as casa:
         os.environ |= {"HOME": casa, "XDG_DATA_HOME": f"{casa}/dati", "XDG_CONFIG_HOME": f"{casa}/config", "XDG_CACHE_HOME": f"{casa}/cache"}
+        import avvisi
         import guida
         import prepara
         import steam
@@ -124,13 +126,26 @@ def controlla_steam():
         def scelte():
             return steam.scelte().proton, steam.scelte().opzioni
 
+        def avvisati():
+            """{numero: l'avviso ha il pulsante Prepara}, se quei giochi arrivassero adesso. Senza la posta, che qui non c'è."""
+            trovati, chi_avvisa = {}, avvisi.Avvisi.__new__(avvisi.Avvisi)
+            chi_avvisa.guida = letta
+            chi_avvisa._manda = lambda numero, *altro, durata: trovati.update({numero: "prepara" in altro})
+            for numero, gioco in guida.di_steam().items():
+                chi_avvisa._avvisa(numero, gioco)
+            return trovati
+
         letta = guida_di_prova()
         finto_steam()
         file = [steam.CONFIG, steam._opzioni_di("22202"), steam._opzioni_di("5")]
         prima = [f.read_text() for f in file]
         lavori, _a_posto = prepara.da_preparare(guida.di_steam(), letta, "nvidia", steam.scelte(), {})
         aspetto("giochi da preparare", set(lavori), {"244210", "2183900", "292030", "250900"})
+        # Honkai vuole un Proton che va installato a mano, Apex è bloccato
+        senza_pulsante = {"1671200": False, "1172470": False}
+        aspetto("avvisi di giochi nuovi", avvisati(), dict.fromkeys(lavori, True) | senza_pulsante)
         prepara.scrivi(lavori)
+        aspetto("avvisi di giochi già preparati", avvisati(), senza_pulsante)
         aspetto("preparati", scelte(), PREPARATI)
         aspetto("restano da preparare", prepara.da_preparare(guida.di_steam(), letta, "nvidia", steam.scelte(), prepara.fatti())[0], {})
         prepara.scrivi({"1091500": prepara.Lavoro("Cyberpunk 2077", None, (("prima", "SteamDeck=1"), ("dopo", "-dx11")))})
