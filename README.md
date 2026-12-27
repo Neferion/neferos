@@ -51,7 +51,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 
 ## Cosa manca
 
-- La prova su un PC vero, con schede Nvidia e AMD
+- La prova su un PC vero, con schede Nvidia e AMD (primo test intensivo 28/12/2026)
 - La firma delle immagini
 - Le altre lingue: Portale, Gaming Center, guida ai giochi e comandi di NeferOS parlano solo italiano
 - Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur
