@@ -4,7 +4,7 @@
 # modifiche: se cambia anche di un byte, la build fallisce.
 # Gli argomenti sono i passi da fare, in ordine. Senza argomenti fa la versione KDE.
 set -euo pipefail
-(($# > 0)) || set -- 10-virtualizzazione 20-aspetto 30-sistema 90-verifica
+(($# > 0)) || set -- 10-virtualizzazione 20-aspetto 30-sistema 40-avvio 90-verifica
 
 impronta_kernel() {
     find /usr/lib/modules -type f \( -name vmlinuz -o -name '*.ko' -o -name '*.ko.*' \) -print0 |

@@ -44,3 +44,11 @@ hot-keys=false
 
 [org.gnome.login-screen]
 logo='/usr/share/neferos/accesso.svg'
+
+# Tre scorciatoie di Windows, che GNOME lascia libere: file, impostazioni e cattura di una parte dello schermo. Stamp resta
+[org.gnome.settings-daemon.plugins.media-keys]
+home=['<Super>e']
+control-center=['<Super>i']
+
+[org.gnome.shell.keybindings]
+show-screenshot-ui=['Print', '<Shift><Super>s']

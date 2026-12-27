@@ -6,6 +6,7 @@ Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la su
 
 - [Primi passi](#primi-passi)
 - [Se vieni da Windows](#se-vieni-da-windows)
+- [Portale NeferOS](#portale-neferos)
 - [Gaming Center](#gaming-center)
 - [Guida ai giochi](#guida-ai-giochi)
 - [Final Fantasy XIV con le mod](#final-fantasy-xiv-con-le-mod)
@@ -18,10 +19,10 @@ Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la su
 ## Primi passi
 
 1. **Collegati a Internet.** Il Wi-Fi si sceglie in alto a destra.
-2. **Apri il Gaming Center**, l'icona viola nel dock. Sotto *Cosa giochi oggi?* c'è scritto se la tua scheda video è pronta.
+2. **Guarda il [Portale NeferOS](#portale-neferos).** Si apre da solo al primo accesso: scegli il tema, installi i programmi che usi, e in cima c'è scritto se la scheda video è pronta. Poi lo ritrovi nel menu.
 3. **Apri Steam** ed entra con il tuo account. I giochi per Windows si scaricano e si avviano come gli altri.
 4. **Se compare un avviso, premi Prepara.** Mentre scarichi un gioco, NeferOS controlla se gli serve qualcosa. Di solito non serve niente e non vedi nulla.
-5. **Giochi anche fuori da Steam?** Epic, GOG, Battle.net, EA, Ubisoft e gli altri si installano dal [Gaming Center](#gaming-center).
+5. **Giochi anche fuori da Steam?** Epic, GOG, Battle.net, EA, Ubisoft e gli altri si installano dal [Gaming Center](#gaming-center), l'icona viola nel dock.
 6. **Per tutti gli altri programmi c'è Bazaar**, il banco del mercato nel dock. Cerchi il nome e premi installa, senza scaricare niente dai siti.
 7. **Riavvia ogni tanto.** Gli aggiornamenti si preparano da soli e diventano attivi al riavvio.
 
@@ -46,6 +47,31 @@ Molte scorciatoie sono le stesse.
 | Un file `.exe` | Dal Gaming Center: Faugus Launcher per un gioco, Bottles per un programma |
 
 **Se un gioco si blocca:** premi `Windows + Ctrl + Esc` e fai clic sul gioco. Si chiude subito.
+
+## Portale NeferOS
+
+Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra quello che si può fare con questo PC, spiegato in italiano. Se non sai dove cercare scrivilo in alto: «cuffie», «office» o «ssh» portano al punto giusto.
+
+![Il Portale NeferOS alla prima pagina: scelta del tema, negozi di giochi e programmi di tutti i giorni](portale.jpg)
+
+| Sezione | Cosa c'è |
+|---|---|
+| **Aspetto** | Notte, Giorno o automatico, e lo sfondo |
+| **Giochi** | Quello che sta intorno al Gaming Center: DLSS e FSR per tutti i giochi, plugin per Steam a tutto schermo, gioco da un altro schermo |
+| **Programmi** | Browser, chat, ufficio, foto e video, già scelti. Tutti gli altri sono in Bazaar |
+| **Film e musica** | Netflix, RaiPlay, DAZN, Spotify e gli altri, ognuno nella sua finestra |
+| **Dispositivi** | Luci, mouse, controller, cuffie, TV e dischi |
+| **Sistema** | Versione e canale, energia, macchine virtuali, menu di avvio |
+| **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. E la tabella per chi viene da Windows |
+
+<details>
+<summary><b>E il Portale di Bazzite?</b></summary>
+
+Resta nel menu, com'era. Molte voci del nostro usano proprio i suoi comandi, e li leggono dal suo file a ogni apertura: se Bazzite ne cambia uno cambia anche qui, e se ne aggiunge uno compare sotto *Novità di Bazzite*. Mancano apposta quelle che riporterebbero il PC a Bazzite: al loro posto ci sono il canale e la versione di prima di NeferOS.
+
+Quando serve la password la chiede il Portale. Le poche voci che fanno domande in inglese si aprono nel terminale.
+
+</details>
 
 ## Gaming Center
 
@@ -188,11 +214,15 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 
 ## Aspetto
 
-NeferOS ha due temi: **Notte**, blu notte e oro, e **Giorno**, sabbia e oro. Si cambiano in *Impostazioni di sistema → Impostazioni rapide*. Con **Automatico** KDE passa dall'uno all'altro all'alba e al tramonto.
+NeferOS ha due temi: **Notte**, blu notte e oro, e **Giorno**, sabbia e oro. Si cambiano dal Portale NeferOS, o in *Impostazioni di sistema → Impostazioni rapide*. Con **Automatico** KDE passa dall'uno all'altro all'alba e al tramonto.
 
 ![NeferOS Notte: gestore file e terminale scuri sullo sfondo Dune al crepuscolo](desktop-notte.jpg)
 
 ![NeferOS Giorno: le stesse finestre, chiare, sullo sfondo Dune di giorno](desktop-giorno.jpg)
+
+Mentre il PC parte si accende l'eclisse della schermata di accesso, e quando l'anello è chiuso sei arrivato. Se il disco è cifrato, la password si scrive lì dentro. Quando spegni, l'ultimo a restare acceso è il diamante.
+
+![Tre momenti dell'accensione: solo il diamante, mezzo anello, l'eclisse intera](avvio.jpg)
 
 - **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire.
 - **Terminale:** segue il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
@@ -216,6 +246,7 @@ Si scrivono nel terminale, l'icona con `>` nel dock. Nessuno è indispensabile. 
 
 - **Un gioco non parte:** apri la sua scheda nella [guida ai giochi](#guida-ai-giochi). In fondo, *Se non parte* elenca cosa provare, in ordine.
 - **Qualcosa si è rotto dopo un aggiornamento:** [torna alla versione di prima](iso.md#tornare-indietro). I tuoi file restano dove sono.
+- **All'accensione resta tutto nero, o il disegno è rovinato:** nel [menu di avvio](iso.md#tornare-indietro) premi `e`, aggiungi ` plymouth.enable=0` in fondo alla riga che comincia con `linux` e premi `F10`: il PC parte senza disegno. Se era quello, lo spegni per sempre con `sudo rpm-ostree kargs --append=plymouth.enable=0`.
 - **Barra, dock o colori sono sbagliati:** `ujust neferos-aspetto` rimette tutto a posto.
 - **Il menu globale non compare in alcune app:** funziona con le app KDE e Qt, mentre molte app GTK ed Electron non lo supportano.
 - **Un'app Flatpak ha un aspetto diverso:** quelle fatte con le librerie recenti di GNOME prendono colori e pulsanti di NeferOS. Quelle KDE prendono i colori e non la forma dei pulsanti.

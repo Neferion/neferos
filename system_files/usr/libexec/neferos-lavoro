@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+# Un comando di Bazzite che fa domande, o che mostra qualcosa da leggere. Lo apre il Portale in un terminale:
+#   neferos-lavoro TITOLO COMANDO
+oro=$'\e[38;2;240;180;85m' chiaro=$'\e[1m' grigio=$'\e[2m' via=$'\e[0m'
+printf '\n  %s◆%s  %s%s%s\n\n' "${oro}" "${via}" "${chiaro}" "$1" "${via}"
+printf '  %sSe chiede la password è quella con cui accedi. Mentre la scrivi non si vede niente: è normale.%s\n\n' "${grigio}" "${via}"
+
+bash --noprofile --norc -lc "$2"
+esito=$?
+
+if ((esito == 0)); then
+    printf '\n  %s◆%s  Finito.' "${oro}" "${via}"
+else
+    printf '\n  %s◆%s  Non è andata a buon fine. Qui sopra c'\''è scritto perché, spesso in inglese.' "${oro}" "${via}"
+fi
+read -rp " Premi Invio per chiudere. " _
+exit "${esito}"

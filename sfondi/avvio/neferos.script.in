@@ -1,0 +1,232 @@
+# NeferOS: l'eclisse della schermata di accesso si accende mentre il PC si avvia.
+#
+# Qui non c'e' ancora la scheda video, e ogni fotogramma lo disegna il processore. Per questo il disegno e' a quadretti, 16 x 9:
+# si ridisegna solo dove passa la luce. E per questo e' gia' pronto in tre misure (cartelle 1080, 1440 e 2160): Plymouth le
+# immagini a grandezza naturale le copia e basta. Sugli schermi con quelle misure l'eclisse combacia con lo sfondo di accesso.
+# Le immagini e la lista dei quadretti le scrive sfondi/avvio.c.
+
+modo = Plymouth.GetMode();
+spegne = modo == "shutdown" || modo == "reboot";
+
+# quadretto numero n, che arriva allo stato s (1: il diamante, 13: anello chiuso) cambiando di d
+qn = []; qs = []; qd = []; tanti = 0; ultimo = [];
+fun q(n, s, d) { qn[tanti] = n; qs[tanti] = s; qd[tanti] = d; ultimo[n] = tanti + 1; global.tanti++; }
+@CAMBI@
+
+larga = 0; alta = 0; s = 1; ox = 0; oy = 0; misura = 1080; lato = 120; conta = 0;
+vera = 0; tempo = 0; battito = 0; luce = 0; meta = 0; fretta = 0; dato = -1;
+caricato = 0; primo = 0; img = []; fermo = []; ora = []; vista = []; pezzi = []; riga = [];
+Window.SetBackgroundTopColor(0.005, 0.015, 0.06);
+Window.SetBackgroundBottomColor(0.005, 0.015, 0.06);
+
+fun X(x) { return Math.Int(ox + x * s + 4096) - 4096; }      # misure del disegno, 1920x1080, in punti dello schermo
+fun Y(y) { return Math.Int(oy + y * s + 4096) - 4096; }
+fun disegno(nome) { return Image(misura + "/" + nome); }
+
+# --- La luce ---
+
+fun quadretto(i)
+{
+  local.n = qn[i]; local.c = n % 16; local.p = Sprite(disegno(n + "-" + qs[i] + ".bmp"));
+  p.SetPosition(ox + c * lato, oy + (n - c) / 16 * lato, i + 1);
+  return p;
+}
+
+fun accendi(momento)
+{
+  # momento 0: buio. 1: il diamante e' acceso. 13: anello chiuso. Le immagini del passo dopo si preparano prima, poche alla volta
+  local.i; local.o; local.k;
+  for (k = 0; k < 8 && caricato < tanti && qs[caricato] < momento + 2; k++)
+  { img[caricato] = quadretto(caricato); img[caricato].SetOpacity(0); vista[caricato] = 0; global.caricato++; }
+  for (i = primo; i < tanti && qs[i] - 1 < momento; i++)
+  {
+    if (i >= caricato) { img[i] = quadretto(i); vista[i] = 0; global.caricato = i + 1; }
+    o = momento - qs[i] + 1;
+    if (o >= 1)
+    {
+      img[i].SetOpacity(1); fermo[qn[i]] = img[i]; ora[qn[i]] = i + 1; img[i] = NULL;      # quello di prima e' coperto, e se ne va
+      global.primo = i + 1;
+    }
+    else if ((o - vista[i]) * qd[i] >= 1) { img[i].SetOpacity(o); vista[i] = o; }
+  }
+}
+
+fun punta()
+{
+  # sta dove finisce il filo acceso. 1.05 e -50 gradi sono quelli del disegno
+  local.dove = luce * (6.28319 + 1.05) - 0.42; if (dove < 0) dove = 0;
+  local.g = dove - 0.87266; local.r = 212.76 * s; local.m = 60 * s;
+  scia.SetPosition(Math.Int(ox + 960 * s + r * Math.Cos(g) - m), Math.Int(oy + 552.96 * s + r * Math.Sin(g) - m), 1001);
+  local.forza = luce * 12; if (forza > 1) forza = 1;
+  if (dove > 5.8) forza = (6.2 - dove) / 0.4;
+  if (forza < 0) forza = 0;
+  scia.SetOpacity(forza);
+}
+
+fun brilla(quanto) { stella.SetOpacity(Math.Int(quanto * 24 + 0.5) / 24); }
+
+fun spegni()
+{
+  # la schermata di accesso che si spegne. Il diamante va via per ultimo
+  local.o = 1 - (tempo - 0.3) / 1.2; if (o > 1) o = 1; if (o < 0) o = 0;
+  o = o * o * (3 - 2 * o);
+  if (conta % 2 == 0 && (dato - o > 0.008 || (o == 0 && dato > 0)))
+  {
+    for (i = 0; i < 144; i++) if (fermo[i]) fermo[i].SetOpacity(o);
+    global.dato = o;
+  }
+  brilla(0.3 + 0.7 * o);
+}
+
+# --- Tutto quello che dipende dallo schermo ---
+
+fun prepara()
+{
+  local.L = Window.GetWidth(); local.A = Window.GetHeight(); local.i;
+  if (L < 1 || A < 1) return;            # fra un driver video e l'altro, per un attimo, non c'e' nessuno schermo
+  if (L == larga && A == alta) return;
+  global.larga = L; global.alta = A;
+  # la misura piu' piccola che riempie lo schermo
+  global.misura = 1080; if (L > 1920 || A > 1080) global.misura = 1440; if (L > 2560 || A > 1440) global.misura = 2160;
+  global.s = misura / 1080; global.lato = misura / 9;
+  global.ox = Math.Int(Window.GetX() + (L - 1920 * s) / 2); global.oy = Math.Int(Window.GetY() + (A - 1080 * s) / 2);
+
+  global.fondo = Sprite(disegno("buio.bmp")); fondo.SetPosition(ox, oy, 0);
+  for (i = 0; i < 144; i++)
+  {
+    if (spegne) { if (ultimo[i]) fermo[i] = quadretto(ultimo[i] - 1); }
+    else if (ora[i]) fermo[i] = quadretto(ora[i] - 1);
+  }
+  for (i = primo; i < caricato; i++) { img[i] = quadretto(i); img[i].SetOpacity(vista[i]); }
+  global.dato = 1.1;
+  global.scia = Sprite(disegno("punta.png")); scia.SetOpacity(0);
+  global.stella = Sprite(disegno("stella.png")); stella.SetPosition(X(1096.76 - 110), Y(389.98 - 110), 1000); stella.SetOpacity(0);
+  scritte();
+}
+Plymouth.SetDisplayHotplugFunction(prepara);
+
+# --- Scritte: password del disco, messaggi, aggiornamenti ---
+
+chiede = 0; domanda = ""; chiesta = ""; sbagliata = 0; risposta = ""; pallini = 0; messaggio = ""; titolo = ""; quanto = ""; visti = "";
+if (modo == "updates" || modo == "system-upgrade") titolo = "Aggiorno il sistema";
+if (modo == "firmware-upgrade") titolo = "Aggiorno il firmware";
+if (modo == "system-reset") titolo = "Ripristino il sistema";
+
+fun scritta(chi, testo, y, grande, forza)
+{
+  # una riga in mezzo allo schermo. y si conta dal centro del disco, in misure del disegno
+  if (testo == "") { riga[chi] = NULL; return; }
+  local.t = Image.Text(testo, 1, 1, 1, forza, "Sans " + Math.Int(grande * s + 0.5) + "px", "center");
+  riga[chi] = Sprite(t);
+  riga[chi].SetPosition(Math.Int(ox + 960 * s - t.GetWidth() / 2), Math.Int(oy + (552.96 + y) * s - t.GetHeight() / 2), 1010);
+}
+
+fun scritte()
+{
+  local.avviso = ""; if (titolo != "") avviso = "Non spegnere il PC";
+  scritta("messaggio", messaggio, (Window.GetY() + alta - oy) / s - 552.96 - 64, 18, 0.8);
+  scritta("titolo", titolo, -46, 20, 0.92);
+  scritta("quanto", quanto, 8, 46, 0.95);
+  scritta("avviso", avviso, 66, 14, 0.6);
+  campo();
+}
+
+fun campo()
+{
+  for (i = 0; i < 18; i++) pezzi[i] = NULL;
+  scritta("domanda", "", 0, 0, 0); scritta("risposta", "", 0, 0, 0); scritta("tasti", "", 0, 0, 0); global.visti = "";
+  if (!chiede) return;
+  pezzi[0] = Sprite(disegno("lucchetto.png")); pezzi[0].SetPosition(X(960 - 28), Y(552.96 - 92), 1010);
+  pezzi[1] = Sprite(disegno("campo.png")); pezzi[1].SetPosition(X(960 - 140), Y(552.96 - 10), 1010);
+  if (chiede == 1 && pallini > 0)
+  {
+    local.n = pallini; if (n > 15) n = 15;
+    local.uno = disegno("pallino.png");
+    for (i = 0; i < n; i++) { pezzi[i + 2] = Sprite(uno); pezzi[i + 2].SetPosition(X(960 - 5 + (i - (n - 1) / 2) * 17), Y(552.96 + 7), 1011); }
+  }
+  if (chiede == 2) scritta("risposta", risposta, 12, 17, 0.95);
+  scritta("domanda", domanda, 262, 15, 0.75);
+  tasti();
+}
+
+tastiera = 0;
+fun tasto(quale) { global.tastiera = 1; }
+Plymouth.SetKeyboardInputFunction(tasto);
+
+fun tasti()
+{
+  # Si chiede solo dopo il primo tasto: se la tastiera non c'e' ancora, a questa domanda Plymouth si chiude di colpo
+  local.testo = ""; if (tastiera) { if (Plymouth.GetCapslockState()) testo = "Maiuscole attive"; }
+  if (testo == visti) return;
+  scritta("tasti", testo, 58, 14, 0.8); global.visti = testo;
+}
+
+fun password(testo, quante)
+{
+  # se la stessa domanda torna, quella di prima era sbagliata. Lo si dice finche' non si ricomincia a scrivere
+  if (!chiede) { global.sbagliata = testo == chiesta; global.chiesta = testo; }
+  if (String(testo).SubString(0, 32) == "Please enter passphrase for disk") testo = "Scrivi la password del disco";
+  if (sbagliata && quante == 0) testo = "Non era quella giusta. Riprova";
+  global.chiede = 1; global.domanda = testo; global.pallini = quante; campo();
+}
+fun chiedi(testo, scritto) { global.chiede = 2; global.domanda = testo; global.risposta = scritto; campo(); }
+fun normale() { if (chiede) { global.chiede = 0; campo(); } }
+Plymouth.SetDisplayPasswordFunction(password);
+Plymouth.SetDisplayQuestionFunction(chiedi);
+Plymouth.SetDisplayNormalFunction(normale);
+
+fun dici(testo)
+{
+  # quello che Bazzite dice la prima volta, quando prepara il PC
+  if (testo == "Preparing System - Please wait, this may take a while") testo = "Preparo il PC. Ci vuole qualche minuto, poi si riavvia da solo.";
+  global.messaggio = testo; scritte();
+}
+fun zitto(testo) { global.messaggio = ""; scritte(); }
+Plymouth.SetDisplayMessageFunction(dici);
+Plymouth.SetHideMessageFunction(zitto);
+
+fun aggiorna(percento) { global.quanto = percento + "%"; global.meta = percento / 100; global.fretta = 1; scritte(); }
+Plymouth.SetSystemUpdateFunction(aggiorna);
+
+# --- Quanto manca ---
+
+fun almeno(x) { if (x > meta) global.meta = x; }
+
+fun stato(cosa)
+{
+  # i servizi che partono all'avvio, in ordine: con questi si sa a che punto e' davvero
+  if (titolo != "") return;
+  if (cosa == "sysroot.mount") almeno(0.30);
+  if (cosa == "systemd-tmpfiles-setup.service") almeno(0.50);
+  if (cosa == "dbus-broker.service") almeno(0.72);
+  if (cosa == "firewalld.service" || cosa == "systemd-user-sessions.service") { almeno(1); global.fretta = 1; }
+}
+Plymouth.SetUpdateStatusFunction(stato);
+
+fun avanza(durata, fatto) { global.vera = durata; if (titolo == "") almeno(fatto * 0.97); }
+Plymouth.SetBootProgressFunction(avanza);
+
+# --- Ogni fotogramma ---
+
+fun giro()
+{
+  if (larga == 0) return;
+  # un orologio liscio che segue quello vero anche quando un fotogramma tarda
+  local.passo = 0.02; if (vera > 0) passo = 0.02 + (vera - battito) * 0.05;
+  if (passo < 0) passo = 0; if (passo > 0.1) passo = 0.1;
+  global.battito += passo; global.conta++;
+  if (!chiede) global.tempo += passo; else tasti();      # mentre aspetta la password, la luce aspetta
+  if (spegne) { spegni(); return; }
+
+  # anche senza notizie la luce va avanti, sempre piu' piano: chi guarda sa che il PC lavora
+  if (titolo == "") almeno(0.88 * tempo / (7 + tempo));
+  local.d = (meta - luce) * passo * (1.6 + 5 * fretta); local.m = passo * (0.45 + 0.9 * fretta);
+  if (d > m) d = m; if (d < 0) d = 0;
+  if (tempo > 0.9 && !chiede) global.luce += d;
+  if (misura == 1080 || conta % 2 == 0) { if (tempo < 1) accendi((tempo - 0.1) / 0.9); else accendi(1 + luce * 12); }
+  punta();
+  local.o = (tempo - 0.5) / 0.8; if (o > 1) o = 1; if (o < 0) o = 0;
+  brilla(o * (0.5 - 0.5 * Math.Cos(battito * 2.1)));
+}
+Plymouth.SetRefreshFunction(giro);
+prepara();

@@ -83,14 +83,16 @@ def semplice(testo):
 class Guida:
     def __init__(self, dati):
         self.dati = dati
-        self.nomi = [(semplice(voce["t"]), voce.get("u", 0), chiave) for dove in ("altri", "steam") for chiave, voce in dati[dove].items()]
+        # Quelli fuori da Steam non hanno segnalazioni da contare, ma sono giochi online come Fortnite: valgono come uno conosciuto
+        self.nomi = [(semplice(voce["t"]), voce.get("u", 0 if dove == "steam" else 30), chiave) for dove in ("altri", "steam") for chiave, voce in dati[dove].items()]
 
     def voce(self, chiave, nome=""):
         """Quello che si sa di un gioco: la chiave è il numero su Steam, o il nome semplificato per gli altri."""
         return self.dati["steam"].get(chiave) or self.dati["altri"].get(chiave) or {"t": nome, "e": "poche", "p": "valve" if chiave.isdigit() else ""}
 
     def cerca(self, testo, quanti=9):
-        """Le chiavi dei giochi che corrispondono: prima chi comincia così, poi i più giocati."""
+        """Le chiavi dei giochi che corrispondono, dai più giocati. Chi comincia così vale di più, ma non abbastanza da mettere
+        un gioco che conoscono in tre davanti a quello che cercano tutti: con "cyber" il primo è Cyberpunk 2077."""
         testo = semplice(testo)
         testo = self.dati["alias"].get(testo) or " ".join(self.dati["alias"].get(p, p) for p in testo.split())
         parole = testo.split()
@@ -99,7 +101,9 @@ class Guida:
         trovati = []
         for nome, quante, chiave in self.nomi:
             if all(p in nome for p in parole) and not PER_ADULTI.search(nome):
-                trovati.append((nome != testo, not f"{nome} ".startswith(f"{testo} "), not nome.startswith(testo), -quante, nome, chiave))
+                intero, dentro = f" {nome} ", all(f" {p}" in f" {nome}" for p in parole)
+                peso = 8 if intero.startswith(f" {testo} ") else 4 if nome.startswith(testo) else 2 if f" {testo} " in intero else 1 if dentro else 0.05
+                trovati.append((nome != testo, -(quante + 1) * peso, nome, chiave))
         # Su Steam lo stesso titolo può avere più numeri, per le prove e le edizioni: basta quello con cui giocano tutti
         per_nome = {}
         for *_ordine, nome, chiave in sorted(trovati):

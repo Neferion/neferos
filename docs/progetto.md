@@ -12,7 +12,7 @@ Per chi vuole guardarci dentro, provarla a fondo o farne una versione propria. P
 
 ## Immagini e canali
 
-NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sopra quella di Bazzite. GitHub Actions costruisce le immagini a ogni modifica e due volte a settimana, per seguire gli aggiornamenti di Bazzite. La build si ferma se cambia il kernel, se un'app di Bazzite viene tolta o cambiata, se manca un pezzo del tema o se un carattere non è quello previsto.
+NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sopra quella di Bazzite. GitHub Actions costruisce le immagini a ogni modifica e due volte a settimana, per seguire gli aggiornamenti di Bazzite. La build si ferma se cambia il kernel, se un'app di Bazzite viene tolta o cambiata, se manca un pezzo del tema, se un carattere non è quello previsto o se una delle nostre finestre non si apre.
 
 | Canale | Chi lo aggiorna | A chi serve |
 |---|---|---|
@@ -31,13 +31,15 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `Containerfile` | Punto di partenza della build |
 | `build_files/` | Script eseguiti durante la build |
 | `build_files/native.py` | Controlla che le app di Bazzite restino com'erano, ed elenca le poche eccezioni |
+| `build_files/40-avvio.sh` | Mette la schermata di avvio. Il file di avvio di Bazzite, l'initramfs, resta com'è: il nostro pezzo si aggiunge in fondo |
 | `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
+| `system_files/usr/share/neferos/portale/` | Il Portale NeferOS: testi in `voci.py`, comandi di Bazzite in `bazzite.py`, differenze fra KDE e GNOME in `pc.py` |
 | `gnome/` | Tutto quello che è solo della [versione GNOME](gnome.md#come-viene-costruita) |
 | `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
 | `iso/` | I pezzi della ISO |
-| `sfondi/` | Codice che disegna gli sfondi |
+| `sfondi/` | Codice che disegna gli sfondi e la schermata di avvio |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
 | `.github/workflows/build.yml` | Elenco delle immagini KDE e pubblicazione in `testing` |
@@ -74,7 +76,9 @@ Quando si prova una versione nuova:
 - [ ] Barra in alto, dock e menu globale
 - [ ] Temi Notte, Giorno e Automatico, anche in Dischi, Bazaar e in un'app Flatpak
 - [ ] Pulsanti delle finestre a sinistra: chiudi, riduci, ingrandisci
-- [ ] Un nuovo utente trova barra e dock già pronti
+- [ ] Accensione e spegnimento: l'eclisse si vede, e fra l'anello chiuso e la schermata di accesso non ci sono salti
+- [ ] Un nuovo utente trova barra e dock già pronti, e il Portale NeferOS si apre da solo la prima volta e poi basta
+- [ ] Portale: cambia il tema, installa un programma, accende e spegne un interruttore che chiede la password
 - [ ] Gaming Center: installa, avvia e disinstalla un programma
 - [ ] Guida ai giochi: *Prepara* su un gioco che ne ha bisogno, per esempio The Elder Scrolls Online. Steam si chiude e si riapre, e nelle proprietà del gioco, alla voce Compatibilità, c'è *GE-Proton (sempre l'ultimo)*
 - [ ] `Ctrl + Maiusc + Esc` apre la gestione attività, anche sopra un gioco a tutto schermo
@@ -90,6 +94,7 @@ Solo su un PC vero:
 - [ ] GeForce NOW si apre, Shadow PC mostra il video, Battle.net si installa da Lutris, il controller funziona in Xbox Cloud Gaming
 - [ ] Final Fantasy XIV con XIVLauncher, TexTools e ReShade
 - [ ] Una macchina virtuale Windows 11 e una Linux
+- [ ] Con il disco cifrato, la password si scrive dentro l'eclisse
 
 ## Prima di distribuirla
 

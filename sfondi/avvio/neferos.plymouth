@@ -1,0 +1,9 @@
+[Plymouth Theme]
+Name=NeferOS
+Description=L'eclisse di NeferOS si accende mentre il PC si avvia
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/neferos
+ScriptFile=/usr/share/plymouth/themes/neferos/neferos.script
+ConsoleLogBackgroundColor=0x03071a

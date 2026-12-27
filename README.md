@@ -27,7 +27,10 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 
 ## Per tutto il resto
 
-- **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi e icone di sistema sono originali.
+![Il Portale NeferOS alla prima pagina: scelta del tema, negozi di giochi e programmi di tutti i giorni](docs/portale.jpg)
+
+- **Un portale per cominciare:** al primo accesso si apre il *Portale NeferOS*. Tema, programmi, film, dispositivi, aggiornamenti e aiuto stanno lì, spiegati in italiano. Quello di Bazzite resta nel menu.
+- **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi, icone di sistema e schermata di avvio sono originali.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non apri il Gestore macchine virtuali e rispondi di sì.
 - **Assistenti AI:** Claude, ChatGPT e Gemini, dal Gaming Center.
 - **Si torna indietro:** dopo un aggiornamento la versione precedente resta nel menu di avvio. Se qualcosa va storto, riparti da quella.
@@ -50,8 +53,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 
 - La prova su un PC vero, con schede Nvidia e AMD
 - La firma delle immagini
-- Le altre lingue: Gaming Center, guida ai giochi e comandi di NeferOS parlano solo italiano
-- Logo di avvio e benvenuto al posto di quelli di Bazzite
+- Le altre lingue: Portale, Gaming Center, guida ai giochi e comandi di NeferOS parlano solo italiano
 - Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur
 - La configurazione per dare una GPU intera a una macchina virtuale
 
@@ -62,7 +64,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 - Versione GNOME: i colori nascono dai fogli di stile di [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) e [Dash to Dock](https://github.com/micheleg/dash-to-dock), GPL-2.0-or-later, di [Blur my Shell](https://github.com/aunetx/blur-my-shell), GPL-3.0, e di [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), LGPL-2.1. Li riscrive `gnome/build_files/tema.py`, GPL-3.0-or-later
 - Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1
 - Guida ai giochi: contiene informazioni di [ProtonDB](https://www.protondb.com), rese disponibili con licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Anti-cheat da [AreWeAntiCheatYet](https://areweanticheatyet.com), MIT, e correzioni da [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes), BSD-2-Clause. Il file pubblicato nel ramo `guida` ha la stessa licenza dei dati di ProtonDB
-- Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi è in `sfondi/`
+- Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi e la schermata di avvio è in `sfondi/`
 
 Dove non è indicato altro, i file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze.
 

@@ -1,0 +1,9 @@
+# Il benvenuto: si apre da solo al primo accesso e poi mai piu' (vedi neferos-portale)
+[Desktop Entry]
+Type=Application
+Name=NeferOS Portal
+Name[it]=Portale NeferOS
+Exec=neferos-portale --benvenuto
+Icon=org.neferos.Portale
+NoDisplay=true
+OnlyShowIn=KDE;GNOME;

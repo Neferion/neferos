@@ -49,6 +49,8 @@ PNG = b"\x89PNG"
 ICONE_FLATHUB = "https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/"
 VERSIONE_GE = ".neferos"  # il file, dentro la sua cartella, in cui scriviamo quale versione è
 GE = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest"
+# Chi apre i servizi messi nel menu, e dove sono i nostri disegni. Il Portale, che usa questo modulo, ci mette i suoi
+APRE, ICONE = "neferos-gaming-center", [CARTELLA]
 XLM = "https://github.com/Blooym/xlm/releases/latest/download/xlm-x86_64-unknown-linux-gnu"
 
 
@@ -300,7 +302,8 @@ def installa_web(compito, voce):
     # È il nome che il browser dà alla finestra: serve a mostrare nel dock l'icona del servizio e non la sua
     marca = {"com.microsoft.Edge": "msedge", "com.brave.Browser": "brave"}.get(browser, "chrome")
     classe = f"{marca}-{indirizzo.netloc}_{indirizzo.path.replace('/', '_')}-Default"
-    icona = CARTELLA / f"icone/{voce.icona}.svg"
+    # Un disegno nostro, oppure il nome di un'icona del tema
+    icona = next((c / f"icone/{voce.icona}.svg" for c in ICONE if (c / f"icone/{voce.icona}.svg").exists()), voce.icona)
     if voce.logo and (logo := logo_ufficiale(voce)):
         icona = _logo_nel_menu(voce)
         icona.parent.mkdir(parents=True, exist_ok=True)
@@ -310,7 +313,7 @@ def installa_web(compito, voce):
     file.write_text(
         "[Desktop Entry]\nType=Application\n"
         f"Name={voce.nome}{' nel browser' if voce.browser else ''}\nComment={voce.testo}\n"
-        f"Exec=neferos-gaming-center --browser {voce.id}\n"
+        f"Exec={APRE} --browser {voce.id}\n"
         f"Icon={icona}\n"
         f"Categories={voce.menu};\nStartupWMClass={classe}\n"
     )

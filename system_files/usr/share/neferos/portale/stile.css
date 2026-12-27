@@ -1,0 +1,17 @@
+/* Quello che il Portale ha in più del Gaming Center, da cui prende tutto il resto */
+
+.testata.portale { min-height: 236px; }
+.testata.portale .titolo { font-size: 32px; }
+.testata.portale .velo { background-image: linear-gradient(to right, alpha(#050a20, .78), alpha(#050a20, .38) 45%, alpha(#050a20, 0) 72%); }
+
+/* Di giorno l'eclisse e' di porcellana: ci si scrive sopra in blu */
+.testata.portale.giorno .velo { background-image: none; }
+.testata.portale.giorno .titolo { color: #1b2450; }
+.testata.portale.giorno .riga { color: #4a5278; }
+
+.scelta { padding: 8px 8px 10px; border-radius: 16px; }
+.scelta .anteprima { border-radius: 10px; }
+.scelta .nome { font-size: 13px; font-weight: 600; }
+.scelta:checked { background-color: alpha(var(--accent-bg-color), .20); box-shadow: inset 0 0 0 2px var(--accent-bg-color); }
+
+.rapporto { font-family: monospace; font-size: 13px; padding: 6px 22px 22px; }

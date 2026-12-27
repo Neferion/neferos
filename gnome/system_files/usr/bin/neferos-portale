@@ -1,0 +1,13 @@
+#!/usr/bin/python3 -I
+"""Apre il Portale NeferOS. Il programma sta in /usr/share/neferos/portale, e usa anche i pezzi del Gaming Center."""
+import os
+import sys
+
+if sys.argv[1:] == ["--benvenuto"] and os.path.exists(os.path.expanduser("~/.config/neferos/portale-visto")):
+    sys.exit(0)  # succede a ogni accesso dopo il primo: meglio saperlo prima di caricare tutto
+
+sys.path[:0] = ["/usr/share/neferos/portale", "/usr/share/neferos/gaming-center"]
+import gnome  # noqa: E402,F401
+from portale import main  # noqa: E402
+
+sys.exit(main(sys.argv))

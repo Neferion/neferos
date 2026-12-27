@@ -1,0 +1,204 @@
+"""Com'è messo questo PC, e quello che cambia fra KDE e GNOME: aspetto, sfondi, programmi da aprire, riavvio."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+from gi.repository import Gio, GLib
+
+import sistema
+
+GNOME = shutil.which("plasmashell") is None
+SFONDI = Path("/usr/share/wallpapers")
+TEMI = {"notte": "org.neferos.desktop", "giorno": "org.neferos.giorno.desktop"}
+MESI = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
+CANALI = {"latest": "Stabile", "testing": "Di prova"}
+
+APRI = {
+    "file": ("org.kde.dolphin", "org.gnome.Nautilus"), "impostazioni": ("systemsettings", "org.gnome.Settings"),
+    "attivita": ("org.neferos.Attivita",) * 2, "bazaar": ("io.github.kolunmi.Bazaar",) * 2, "gaming-center": ("org.neferos.GamingCenter",) * 2,
+    "aggiorna": ("io.github.rfrench3.bazzite-updater",) * 2, "virt-manager": ("virt-manager",) * 2, "portale-bazzite": ("io.github.ublue_os.yafti_gtk",) * 2,
+}
+
+
+def apri(cosa, gettone=None):
+    sistema._apri(APRI[cosa][GNOME], None, gettone)
+
+
+def _leggi(*comando, tempo=10):
+    try:
+        return subprocess.run(comando, capture_output=True, text=True, timeout=tempo).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+# --- Aspetto -----------------------------------------------------------------------------------
+
+
+def _interfaccia():
+    return Gio.Settings.new("org.gnome.desktop.interface")
+
+
+def temi():
+    """I modi fra cui scegliere. L'automatico, che segue il sole, per ora ce l'ha solo KDE."""
+    return ("notte", "giorno") if GNOME else ("notte", "giorno", "auto")
+
+
+def tema():
+    if GNOME:
+        return "notte" if _interfaccia().get_string("color-scheme") == "prefer-dark" else "giorno"
+    if _leggi("kreadconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "AutomaticLookAndFeel") == "true":
+        return "auto"
+    ora = _leggi("kreadconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "LookAndFeelPackage")
+    return next((nome for nome, pacchetto in TEMI.items() if pacchetto == ora), "")
+
+
+def metti_tema(quale):
+    if GNOME:
+        _interfaccia().set_string("color-scheme", "prefer-dark" if quale == "notte" else "default")
+        Gio.Settings.sync()
+        return
+    scrivi = ("kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "KDE", "--key", "AutomaticLookAndFeel", "--type", "bool")
+    subprocess.run([*scrivi, "true" if quale == "auto" else "false"], check=True, timeout=20)
+    if quale != "auto":
+        # Su un PC lento può volerci parecchio, e fermarlo a metà lascerebbe mezzo desktop di un colore e mezzo di un altro
+        subprocess.run(["plasma-apply-lookandfeel", "--apply", TEMI[quale]], check=True, capture_output=True, timeout=900)
+
+
+def sfondi():
+    """[(nome, anteprima, cartella)] degli sfondi NeferOS."""
+    trovati = []
+    for cartella in sorted(SFONDI.glob("NeferOS-*")):
+        nome = json.loads((cartella / "metadata.json").read_text(encoding="utf-8"))["KPlugin"]["Name"]
+        trovati.append((nome.removeprefix("NeferOS").strip(" -:") or nome, cartella / "contents/screenshot.jpg", cartella))
+    return trovati
+
+
+def sfondo():
+    """La cartella dello sfondo in uso, se è uno dei nostri."""
+    if GNOME:
+        ora = Gio.Settings.new("org.gnome.desktop.background").get_string("picture-uri-dark" if tema() == "notte" else "picture-uri")
+    else:
+        try:
+            ora = " ".join(re.findall(r"^Image=(.*)$", (sistema.CONFIG / "plasma-org.kde.plasma.desktop-appletsrc").read_text(encoding="utf-8"), re.M))
+        except OSError:
+            ora = ""
+    trovato = re.search(r"/wallpapers/(NeferOS-\w+)", ora)
+    return SFONDI / trovato[1] if trovato else SFONDI / "NeferOS-Dune" if not ora else None
+
+
+def metti_sfondo(cartella):
+    if not GNOME:
+        subprocess.run(["plasma-apply-wallpaperimage", str(cartella)], check=True, capture_output=True, timeout=120)
+        return
+    chiaro = cartella / "contents/images/3840x2160.jxl"
+    scuro = cartella / "contents/images_dark/3840x2160.jxl"
+    impostazioni = Gio.Settings.new("org.gnome.desktop.background")
+    impostazioni.set_string("picture-uri", chiaro.as_uri())
+    impostazioni.set_string("picture-uri-dark", (scuro if scuro.exists() else chiaro).as_uri())
+    Gio.Settings.sync()
+
+
+def altre_impostazioni():
+    comando = ["gnome-control-center", "background"] if GNOME else ["systemsettings", "kcm_lookandfeel"]
+    subprocess.Popen(comando, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# --- Versione e canale -------------------------------------------------------------------------
+
+
+def _giorno(secondi):
+    quando = time.localtime(secondi)
+    return f"{quando.tm_mday} {MESI[quando.tm_mon - 1]}{'' if quando.tm_year == time.localtime().tm_year else f' {quando.tm_year}'}"
+
+
+def versione(testo=None):
+    """{"immagine", "canale", "data", "pronta", "prima"}: cosa c'è acceso, la data di quella che aspetta il riavvio e di quella di prima."""
+    if testo is None:
+        testo = _leggi("rpm-ostree", "status", "--json", tempo=30)
+    try:
+        elenco = json.loads(testo)["deployments"]
+        accesa = next(d for d in elenco if d["booted"])
+    except (ValueError, KeyError, StopIteration, TypeError):
+        return None
+    dove = re.search(r"([\w.-]+(?:/[\w.-]+)+):([\w.-]+)$", accesa.get("container-image-reference") or "")
+    posto = elenco.index(accesa)
+    pronta = next((d for d in elenco[:posto]), None)
+    prima = next((d for d in elenco[posto + 1:]), None)
+    return {"immagine": dove[1] if dove else "", "canale": dove[2] if dove else "", "data": _giorno(accesa["timestamp"]),
+            "pronta": _giorno(pronta["timestamp"]) if pronta else "", "prima": _giorno(prima["timestamp"]) if prima else ""}
+
+
+def nome_edizione():
+    return "NeferOS con GNOME" if GNOME else "NeferOS con KDE"
+
+
+def _con_permesso(compito, *comando):
+    codice, testo = sistema._comando(compito, *comando)
+    if codice in (126, 127) or "not authorized" in testo.lower():
+        raise sistema.Problema("Serve la password di un amministratore, e non è arrivata.")
+    if codice:
+        raise OSError(testo[-600:])
+
+
+def cambia_canale(compito, immagine, canale):
+    compito.avanti(None, "Scarico l'altra versione")
+    _con_permesso(compito, "pkexec", "bootc", "switch", f"{immagine}:{canale}")
+
+
+def torna_indietro(compito):
+    compito.avanti(None, "Preparo la versione di prima")
+    _con_permesso(compito, "rpm-ostree", "rollback")
+
+
+def riavvia():
+    """Passa dal desktop, che chiude i programmi e fa salvare quello che è aperto."""
+    chi, dove, cosa, valori = ("org.gnome.SessionManager", "/org/gnome/SessionManager", "Reboot", None) if GNOME else ("org.kde.Shutdown", "/Shutdown", "logoutAndReboot", None)
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(chi, dove, chi, cosa, valori, None, Gio.DBusCallFlags.NONE, 120000)
+    except GLib.Error:
+        subprocess.run(["systemctl", "reboot"], check=False)
+
+
+# --- Interruttori nostri -----------------------------------------------------------------------
+
+
+def macchine_virtuali():
+    return _leggi("systemctl", "is-enabled", "virtqemud.socket") == "enabled"
+
+
+def accendi_macchine(compito, acceso):
+    _con_permesso(compito, "pkexec", "/usr/libexec/neferos-virt", "on" if acceso else "off")
+
+
+STEAM = Path("/usr/share/neferos/autostart/steam.desktop")
+
+
+def steam_all_avvio(acceso=None):
+    file = sistema.CONFIG / "autostart/steam.desktop"
+    if acceso:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(STEAM, file)
+    elif acceso is False:
+        file.unlink(missing_ok=True)
+    return file.exists()
+
+
+def rapporto():
+    return _leggi("ujust", "neferos-rapporto", tempo=60)
+
+
+def come_ti_chiami():
+    nome = GLib.get_real_name()
+    if not nome or nome == "Unknown":
+        nome = GLib.get_user_name()
+    return nome.split()[0].capitalize() if nome.islower() else nome.split()[0]
+
+
+def dal_vivo():
+    """Sulla chiavetta, prima di installare, il benvenuto lo dà già l'installatore."""
+    return GLib.get_user_name() == "liveuser" or os.path.exists("/run/initramfs/live")

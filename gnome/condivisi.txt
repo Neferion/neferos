@@ -1,14 +1,19 @@
 # File di system_files che la NeferOS GNOME prende tali e quali dalla KDE. Una riga per file o cartella.
+etc/xdg/autostart
 usr/bin
 usr/lib/systemd
 usr/libexec/neferos-aggiorna-ora
+usr/libexec/neferos-lavoro
+usr/libexec/neferos-password
 usr/libexec/neferos-vcache
 usr/libexec/neferos-virt
 usr/libexec/neferos-saluto
 usr/share/applications/org.neferos.GamingCenter.desktop
+usr/share/applications/org.neferos.Portale.desktop
 usr/share/fontconfig
 usr/share/icons
 usr/share/neferos/gaming-center
+usr/share/neferos/portale
 usr/share/neferos/fastfetch-notte.jsonc
 usr/share/neferos/logo-giorno.txt
 usr/share/neferos/logo-notte.txt

@@ -2,16 +2,17 @@
 # Comandi nostri, avvio piu' leggero e nome del sistema. Uguale per KDE e per GNOME.
 set -euo pipefail
 
-chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,gamemoderun} /usr/libexec/neferos-*
+chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,neferos-portale,gamemoderun} /usr/libexec/neferos-*
 systemctl enable neferos-vcache.service
 
-# Gaming Center: si compila adesso, perche' nel sistema acceso /usr non si puo' scrivere. Python di
-# solito controlla la data dei file, e qui e' sempre la stessa: gli si dice di non guardarla.
-python3 -m compileall -q --invalidation-mode unchecked-hash /usr/share/neferos/gaming-center
+# Gaming Center e Portale: si compilano adesso, perche' nel sistema acceso /usr non si puo' scrivere.
+# Python di solito controlla la data dei file, e qui e' sempre la stessa: gli si dice di non guardarla.
+python3 -m compileall -q --invalidation-mode unchecked-hash /usr/share/neferos/gaming-center /usr/share/neferos/portale
 
 echo 'import "/usr/share/ublue-os/just/95-neferos.just"' >>/usr/share/ublue-os/justfile
 
-# Nei nuovi utenti Steam e il Portale di Bazzite non partono piu' da soli a ogni accesso.
+# Nei nuovi utenti Steam e il Portale di Bazzite non partono piu' da soli a ogni accesso: al primo si apre
+# il Portale NeferOS, e poi basta.
 # Restano nel menu, e "ujust neferos-avvio completo" li rimette all'avvio.
 mkdir -p /usr/share/neferos/autostart
 for voce in steam bazzite-portal; do

@@ -342,6 +342,8 @@ class Finestra(Adw.ApplicationWindow):
         self.pagine.get_child_by_name("guida").arrivata()
         if letta:
             self.guarda_i_giochi()
+            if self.cerca.get_text():
+                self._cercato(self.cerca)  # chi ha già scritto qualcosa aspettava anche i giochi
 
     def guarda_i_giochi(self):
         """Rilegge i giochi di Steam su questo PC e quello che hanno impostato."""
@@ -957,6 +959,11 @@ class App(Adw.Application):
             self.finestra.vai("guida")
             self.finestra.mostra_gioco(argomenti[1], subito=argomenti[0] == "--prepara")
         self.finestra.present()
+        if len(argomenti) == 2 and argomenti[0] == "--cerca":
+            # Dopo che la finestra è comparsa: appena si apre sceglie la prima sezione, e la scelta svuota la ricerca
+            self.finestra.cerca.grab_focus()
+            self.finestra.cerca.set_text(argomenti[1])
+            self.finestra.cerca.set_position(-1)
         return 0
 
 

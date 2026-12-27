@@ -78,17 +78,43 @@ controlla "Gaming Center: si accorge dei giochi nuovi di Steam" bash -c '
     XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-guida.service neferos-guida.path'
 controlla "Gaming Center: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.GamingCenter.desktop
 controlla "Gaming Center: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.GamingCenter.svg
-# Si apre davvero, su uno schermo finto: un aggiornamento di GTK potrebbe romperlo senza avvisare
+# Si aprono davvero, su uno schermo finto: un aggiornamento di GTK potrebbe romperli senza avvisare
 finestra_di_prova() (
     casa=$(mktemp -d)
     export HOME="${casa}" XDG_RUNTIME_DIR="${casa}" BROADWAY_DISPLAY=:9 GDK_BACKEND=broadway GTK_A11Y=none ADW_DISABLE_PORTAL=1
     gtk4-broadwayd :9 &
     trap 'kill "$!"; rm -r "${casa}"' EXIT
     sleep 1
-    timeout 60 dbus-run-session -- python3 /ctx/gaming-center.py finestra
+    timeout 60 dbus-run-session -- python3 "/ctx/$1.py" finestra
 )
-controlla "Gaming Center: la finestra si apre" finestra_di_prova
+controlla "Gaming Center: la finestra si apre" finestra_di_prova gaming-center
 avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /ctx/gaming-center.py rete
+controlla "Portale: voci e password" python3 /ctx/portale.py voci
+controlla "Portale: la finestra si apre" finestra_di_prova portale
+avvisa "Portale: i programmi si trovano ancora su Flathub" python3 /ctx/portale.py rete
+controlla "Portale: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Portale.desktop
+controlla "Portale: benvenuto al primo accesso" desktop-file-validate /etc/xdg/autostart/org.neferos.Portale.desktop
+controlla "Portale: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.Portale.svg
+# Schermata di avvio. Quella di Bazzite resta solo se di Plymouth non si trova il modulo giusto: vedi 40-avvio.sh
+if grep -q '^Theme=neferos$' /usr/share/plymouth/plymouthd.defaults; then
+    controlla "avvio: tutti i disegni, nelle tre misure" bash -c '
+        cd /usr/share/plymouth/themes/neferos && test -s neferos.plymouth && test -s neferos.script &&
+        for misura in 1080 1440 2160; do
+            [[ $(find "${misura}" -name "*-*.bmp" | wc -l) == $(grep -o "q([0-9, ]*);" neferos.script | wc -l) ]] || exit 1
+            for file in buio.bmp punta.png stella.png lucchetto.png campo.png pallino.png; do test -s "${misura}/${file}" || exit 1; done
+        done'
+    controlla "avvio: il modulo di Plymouth si carica" python3 -I -c "
+import ctypes, os
+for libreria in ('libply.so.5', 'libply-splash-core.so.5', 'libply-splash-graphics.so.5'):
+    ctypes.CDLL(libreria, os.RTLD_GLOBAL | os.RTLD_NOW)
+ctypes.CDLL('/usr/lib64/plymouth/script.so', os.RTLD_NOW).ply_boot_splash_plugin_get_interface"
+    if [[ -f /usr/lib/systemd/system/plasmalogin.service ]]; then
+        controlla "avvio: la schermata di accesso prende il posto dell'eclisse" \
+            systemd-analyze verify --man=no --recursive-errors=no plasmalogin.service neferos-fine-avvio.service
+    fi
+else
+    echo "::warning::schermata di avvio: e' rimasta quella di Bazzite"
+fi
 controlla "gamemoderun avvia il gioco" bash -c '[[ "$(gamemoderun echo "due parole")" == "due parole" ]]'
 controlla "utente qemu" getent passwd qemu
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release

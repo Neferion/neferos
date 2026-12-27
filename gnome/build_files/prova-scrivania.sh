@@ -5,7 +5,8 @@
 set -euo pipefail
 
 prova=$(mktemp -d)
-trap 'rm -rf "${prova}"' EXIT
+# Un servizio del desktop puo' scrivere un'ultima cosa proprio mentre si pulisce: si riprova, e non e' un guasto
+trap 'rm -rf "${prova}" || { sleep 2; rm -rf "${prova}"; } || true' EXIT
 export HOME="${prova}" XDG_RUNTIME_DIR="${prova}/run" XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME LANG=C.UTF-8
 export PROVA="${prova}" FOTO="${1:-}"
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME DBUS_SESSION_BUS_ADDRESS

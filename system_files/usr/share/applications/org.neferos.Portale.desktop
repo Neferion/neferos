@@ -1,0 +1,36 @@
+[Desktop Entry]
+Type=Application
+Name=NeferOS Portal
+Name[it]=Portale NeferOS
+GenericName=Everything about this PC
+GenericName[it]=Tutto quello che puoi fare con questo PC
+Comment=Look, games, apps, movies, devices, updates and help
+Comment[it]=Aspetto, giochi, programmi, film, dispositivi, aggiornamenti e aiuto
+Exec=neferos-portale
+Icon=org.neferos.Portale
+Categories=System;
+Keywords=welcome;setup;apps;install;theme;update;help;streaming;netflix;channel;rollback;
+Keywords[it]=benvenuto;primi passi;programmi;installa;tema;notte;giorno;sfondo;aggiorna;aiuto;problemi;netflix;film;canale;windows;
+StartupNotify=true
+StartupWMClass=org.neferos.Portale
+Actions=programmi;film;sistema;aiuto;
+
+[Desktop Action programmi]
+Name=Apps
+Name[it]=Programmi
+Exec=neferos-portale --sezione programmi
+
+[Desktop Action film]
+Name=Movies and music
+Name[it]=Film e musica
+Exec=neferos-portale --sezione film
+
+[Desktop Action sistema]
+Name=System
+Name[it]=Sistema
+Exec=neferos-portale --sezione sistema
+
+[Desktop Action aiuto]
+Name=Help
+Name[it]=Aiuto
+Exec=neferos-portale --sezione aiuto

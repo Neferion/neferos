@@ -1,6 +1,6 @@
 # NeferOS GNOME
 
-La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni sono separate in tutto: immagini, costruzione, impostazioni e aggiornamenti. In comune hanno i pezzi che non parlano di un desktop: Gaming Center, guida ai giochi, macchine virtuali, icone e sfondi. Per quelli vale la [guida generale](README.md).
+La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni sono separate in tutto: immagini, costruzione, impostazioni e aggiornamenti. In comune hanno i pezzi che non parlano di un desktop: Portale NeferOS, Gaming Center, guida ai giochi, macchine virtuali, icone, sfondi e schermata di avvio. Per quelli vale la [guida generale](README.md).
 
 ![Il desktop di NeferOS GNOME, versione Notte: File, terminale con il logo, barra in alto e dock sullo sfondo Dune](gnome.jpg)
 
@@ -38,7 +38,7 @@ systemctl reboot
 - **Dock:** in basso, si nasconde quando una finestra ha bisogno dello spazio. Un diamante d'oro segna le app aperte. L'ultima icona a destra apre la griglia di tutte le app.
 - **Notte e Giorno:** si cambiano dalle impostazioni rapide, in alto a destra, con **Stile scuro**. Cambiano insieme barra, menu, app, terminale, icone e sfondo.
 - **Colore in risalto:** in *Impostazioni → Aspetto* il giallo è l'oro di NeferOS. Con un altro colore si usa quello di GNOME.
-- **Panoramica:** tasto Windows, oppure *Attività* nel menu del logo.
+- **Panoramica:** tasto Windows, oppure *Attività* nel menu del logo. Per cercare basta premerlo e scrivere.
 
 Per rimettere tutto com'era all'inizio: `ujust neferos-aspetto iniziale`.
 
@@ -50,6 +50,8 @@ Sono gli stessi della [guida generale](README.md#comandi). Cambia solo questo:
 |---|---|
 | `ujust neferos-aspetto notte` | Passa alla versione scura (`giorno` per quella chiara, `iniziale` per rimettere barra, dock, colori e sfondo di partenza) |
 
+**Scorciatoie di Windows:** `Windows + E` apre i file, `Windows + I` le impostazioni e `Windows + Maiusc + S` cattura una parte dello schermo. Per chiudere un gioco bloccato c'è *Forza chiusura applicazione*, nel menu del logo.
+
 **Gestione attività:** `Ctrl + Maiusc + Esc` apre Mission Center, ed è una scorciatoia di Bazzite. Se non succede niente, Mission Center non è installato: apri **Gestione attività** dalla griglia delle app e si installa da solo.
 
 ## Cosa cambia rispetto a Bazzite GNOME
@@ -57,6 +59,7 @@ Sono gli stessi della [guida generale](README.md#comandi). Cambia solo questo:
 Le app, le estensioni e le scorciatoie di Bazzite restano tutte, e la costruzione si ferma se ne manca una. Di partenza cambia solo questo:
 
 - Si accendono due estensioni in più: la nostra, `NeferOS`, e Dash to Dock.
+- Tre scorciatoie che GNOME lascia libere aprono file, impostazioni e cattura dello schermo, come in Windows.
 - **Hot Edge** è installata ma spenta: apre la panoramica quando si tocca il bordo in basso, proprio dove c'è il dock. Si riaccende dal Gestore di estensioni.
 - Steam e il Portale di Bazzite non si aprono più da soli per gli utenti creati su NeferOS. Se il tuo l'hai creato con Bazzite, si spengono con `ujust neferos-avvio leggero` e si rimettono con `ujust neferos-avvio completo`.
 - Se prima di passare a NeferOS hai già cambiato estensioni o icone del dock, al primo accesso le nostre si aggiungono alle tue. Succede una volta sola: poi decidi tu.
