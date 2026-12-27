@@ -40,7 +40,7 @@ fun accendi(momento)
   { img[caricato] = quadretto(caricato); img[caricato].SetOpacity(0); vista[caricato] = 0; global.caricato++; }
   for (i = primo; i < tanti && qs[i] - 1 < momento; i++)
   {
-    if (i >= caricato) { img[i] = quadretto(i); vista[i] = 0; global.caricato = i + 1; }
+    if (i >= caricato) { img[i] = quadretto(i); img[i].SetOpacity(0); vista[i] = 0; global.caricato = i + 1; }
     o = momento - qs[i] + 1;
     if (o >= 1)
     {
