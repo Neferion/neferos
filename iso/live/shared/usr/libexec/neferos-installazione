@@ -193,16 +193,20 @@ class Racconto:
             pesi = {"pezzi": {}, "app": 0}
         self.pezzi, self.peso_app = pesi["pezzi"], pesi["app"]
         self.peso_pezzi = sum(pezzo[2] for pezzo in self.pezzi.values())
-        self.tappa, self.entrata, self.quota = "disco", {"disco": adesso()}, 0
-        self.ora_inizio, self.visto = time.time(), False
+        self.chiavetta = catena("/run/initramfs/live")
+        self.vita, self.ultima = (0, adesso()), adesso()
+        self.visto = False
+        self.da_capo(adesso(), time.time())
+
+    def da_capo(self, quando, ora):
+        """Comincia un'installazione. Nel diario può esserci anche un tentativo di prima, che non conta più."""
+        self.tappa, self.entrata, self.quota, self.ora_inizio = "disco", {"disco": quando}, 0, ora
         self.arrivati, self.byte, self.presi, self.scritti = set(), 0, 0, 0
         self.storia = deque(maxlen=60)
         # Quanto ci mette questo PC rispetto alla prova: si sa solo quando ha copiato un po'
         self.passo, self.percento, self.resta, self.numeri = None, 0, None, ""
         self.console, self.nuove, self.dette = RACCONTO.open("w"), [], deque(maxlen=100)
-        self.muti, self.detto, self.guasti = {}, 0, []
-        self.chiavetta, self.disco = catena("/run/initramfs/live"), set()
-        self.vita, self.ultima = (0, adesso()), adesso()
+        self.muti, self.detto, self.guasti, self.disco = {}, 0, [], set()
 
     # La console
 
@@ -270,23 +274,25 @@ class Racconto:
     def guasto(self, testo, ora):
         """Di chi è: della chiavetta, del disco dove si installa, o di un altro che qui non c'entra."""
         self.disco = self.disco or catena("/mnt/sysimage")
-        dove = re.search(r"\b(?:dev(?:ice)? )?(loop\d+|sr\d+|sd[a-z]+|nvme\d+n\d+|mmcblk\d+|dm-\d+)", testo)
+        dove = re.search(r"\b(loop\d+|sr\d+|sd[a-z]+|nvme\d+(?:n\d+)?|mmcblk\d+|dm-\d+)", testo.replace("nvme nvme", "nvme"))
         nome = dove[1] if dove else ""
         if "SQUASHFS" in testo or nome.startswith("loop") or nome in self.chiavetta:
             di_chi = "chiavetta"
         elif "Out of memory" in testo:
             di_chi = "memoria"
         else:
-            di_chi = "disco" if nome in self.disco or not nome else "altro"
+            di_chi = "disco" if not nome or any(uno.startswith(nome) for uno in self.disco) else "altro"
         self.guasti.append(di_chi)
-        self.scrive(testo, "avviso" if di_chi == "altro" else "errore", ora)
+        if len(self.guasti) < 100:
+            self.scrive(testo, "avviso" if di_chi == "altro" else "errore", ora)
 
     # Quanto manca
 
     def entra(self, tappa, quando, ora=None):
-        """Si passa a una tappa, mai a una di prima. La prima vuol dire che l'installazione è cominciata adesso."""
+        """Si passa a una tappa, mai a una di prima. La prima apre un'installazione nuova."""
         if tappa == "disco":
-            self.visto, self.ora_inizio, self.entrata = True, ora, {"disco": quando}
+            self.visto = True
+            self.da_capo(quando, ora)
         elif ORDINE.index(tappa) <= ORDINE.index(self.tappa):
             return
         self.tappa, self.entrata[tappa], self.quota = tappa, quando, 0
@@ -328,7 +334,8 @@ class Racconto:
         self.avanza(ora, self.byte + dentro, self.peso_pezzi, f"{len(self.arrivati)} pezz{'o' if len(self.arrivati) == 1 else 'i'} su {len(self.pezzi)}")
 
     def app(self, ora):
-        if (SCRIPT / "restore-selinux-labels.log").exists():
+        dopo = SCRIPT / "restore-selinux-labels.log"
+        if dopo.exists() and dopo.stat().st_mtime > self.ora_inizio:
             self.entra("ritocchi", ora)
         elif self.peso_app:
             self.avanza(ora, scritti(b"rsync", APP.encode()), self.peso_app, "")
@@ -402,7 +409,7 @@ class Racconto:
     def finita(self, stato, messaggio):
         if stato == "succeeded":
             self.scrive("Fatto: NeferOS è installata", "fase")
-            chiave = subprocess.run(["mokutil", "-t", "/usr/share/ublue-os/sb_pubkey.der"], capture_output=True, text=True,
+            chiave = subprocess.run(["sh", "-c", "mokutil -t /usr/share/ublue-os/sb_pubkey.der"], capture_output=True, text=True,
                                     env={"LC_ALL": "C", "PATH": "/usr/bin"}).stdout
             passi = ["Premi Riavvio e, quando lo schermo si spegne, togli la chiavetta."]
             if blu := "enrollment request" in chiave:
@@ -427,6 +434,7 @@ class Racconto:
         return ora - self.vita[1]
 
     def racconta(self):
+        zitto = 0
         while True:
             for _ in range(20000):
                 try:
@@ -435,6 +443,9 @@ class Racconto:
                     break
             ora = adesso()
             stato, messaggio = self.anaconda.stato()
+            zitto = 0 if stato else zitto + 1
+            if zitto > 20:
+                stato, messaggio = "failed", "L'installatore si è chiuso da solo."
             if stato in ("succeeded", "failed"):
                 fine = self.finita(stato, messaggio)
                 break
@@ -455,7 +466,7 @@ class Racconto:
             time.sleep(1)
         while True:  # la finestra resta aperta finché non si riavvia
             self.dice(**fine)
-            time.sleep(5)
+            time.sleep(2)
 
     def dice(self, **dati):
         print(json.dumps({**dati, "righe": self.nuove[-1500:]}, ensure_ascii=False), flush=True)

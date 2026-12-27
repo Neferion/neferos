@@ -39,6 +39,11 @@ function mostra(nuovi) {
     ultimo = Date.now();
     for (const nome of ["titolo", "spiega", "resta", "numeri", "orario"])
         pezzo(nome).textContent = dati[nome] ?? "";
+    // Si puo' rompere la finestra dell'installatore mentre l'installazione, sotto, continua: si dice com'e'
+    const finita = dati.stato === "errore" || dati.stato === "fatto";
+    if (window.neferos.guasto && !finita)
+        pezzo("spiega").textContent = "La finestra dell'installatore ha avuto un problema, ma l'installazione continua. Lasciala finire.";
+    pezzo("fondo").hidden = !(window.neferos.guasto && finita);
     const quanto = Math.max(0, Math.min(100, dati.percento ?? 0));
     pezzo("percento").textContent = dati.stato === "errore" ? "" : `${Math.floor(quanto)}%`;
     pezzo("barra").firstElementChild.style.inlineSize = `${quanto}%`;
@@ -99,12 +104,6 @@ function ascolta() {
 setInterval(() => {
     if (Date.now() - ultimo > 20000)
         window.neferos.vivo = false;
-    // Si puo' rompere la finestra dell'installatore mentre l'installazione, sotto, continua: si dice com'e'
-    const { guasto } = window.neferos;
-    const rotta = dati.stato === "errore";
-    pezzo("fondo").hidden = !guasto || !(rotta || dati.stato === "fatto");
-    if (guasto && !rotta && dati.stato !== "fatto")
-        pezzo("spiega").textContent = "La finestra dell'installatore ha avuto un problema, ma l'installazione continua. Lasciala finire.";
-}, 700);
+}, 1000);
 
 ascolta();

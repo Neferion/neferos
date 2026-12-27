@@ -135,7 +135,7 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
             comando += ["-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
                         "-device", ("usb-storage,removable=on" if self.vero else "ide-cd") + ",drive=c,bootindex=2"]
         if iso and scelte.aggiorna:
-            comando += ["-drive", f"if=none,id=a,readonly=on,format=raw,file={prepara_aggiunta()}", "-device", "ide-cd,drive=a"]
+            comando += ["-drive", f"if=none,id=a,readonly=on,format=raw,file={prepara_aggiunta()}", "-device", "ide-cd,drive=a,bus=ide.1"]
         self.qemu = subprocess.Popen(comando)
         for _ in range(100):
             time.sleep(0.2)
