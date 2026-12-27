@@ -440,10 +440,9 @@ class Racconto:
         for riga in messaggio.splitlines():
             if riga.strip() and riga.strip()[:500] not in self.dette:
                 self.scrive(riga.strip(), "errore")
-        motivo = self.perche(messaggio)
-        breve, spiega, passi = MOTIVI[motivo]
+        breve, spiega, passi = MOTIVI[self.perche(messaggio)]
         if self.tappa != "disco":
-            spiega += f" {'È' if motivo == 'disco' else 'Il disco scelto è'} già stato cancellato, gli altri dischi del PC non sono stati toccati."
+            spiega += " Lo spazio che avevi scelto è già stato cancellato, il resto del PC non è stato toccato."
         return {"stato": "errore", "titolo": "L'installazione si è fermata" + (f": {breve}" if breve else ""),
                 "spiega": spiega, "passi": passi}
 

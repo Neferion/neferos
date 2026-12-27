@@ -135,11 +135,25 @@ jobs:
             --build-arg FLATPAK="${flatpak}" \
             -t localhost/chiavetta:latest iso/
 
+      - name: Scarica Titanoboa, che fa le ISO di Bazzite
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ublue-os/titanoboa
+          ref: cb43b4bd9a015fa70dd12a92668fb8d928128416
+          path: titanoboa
+          persist-credentials: false
+
+      # Titanoboa scrive "-comp zstd" dopo i file da escludere, e mksquashfs lo prende per un altro file da escludere: la
+      # ISO usciva compressa con gzip, piu' grande e piu' lenta da leggere. Con l'ordine giusto si installa prima
       - name: Fai la ISO
         id: iso
-        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416
-        with:
-          image-ref: localhost/chiavetta:latest
+        run: |
+          vecchio='-all-root -noappend -e sysroot -e ostree -comp zstd -Xcompression-level 19'
+          [[ "$(grep -c -- "${vecchio}" titanoboa/build_iso.sh)" == 1 ]]
+          sed -i "s|${vecchio}|-comp zstd -Xcompression-level 15 -all-root -noappend -e sysroot ostree|" titanoboa/build_iso.sh
+          iso="$(TITANOBOA_CTR_IMAGE=localhost/chiavetta:latest titanoboa/main.sh)"
+          sudo chown "$(id -u):$(id -g)" "${iso}"
+          echo "iso-dest=${iso}" >> "${GITHUB_OUTPUT}"
 
       - name: Dalle il suo nome
         id: nome
