@@ -23,6 +23,9 @@ APRI = {
     "file": ("org.kde.dolphin", "org.gnome.Nautilus"), "impostazioni": ("systemsettings", "org.gnome.Settings"),
     "attivita": ("org.neferos.Attivita",) * 2, "bazaar": ("io.github.kolunmi.Bazaar",) * 2, "gaming-center": ("org.neferos.GamingCenter",) * 2,
     "aggiorna": ("io.github.rfrench3.bazzite-updater",) * 2, "virt-manager": ("virt-manager",) * 2, "portale-bazzite": ("io.github.ublue_os.yafti_gtk",) * 2,
+    # Pagine delle impostazioni
+    "bluetooth": ("kcm_bluetooth", "gnome-bluetooth-panel"), "schermo": ("kcm_kscreen", "gnome-display-panel"),
+    "suono": ("kcm_pulseaudio", "gnome-sound-panel"), "stampanti": ("kcm_printer_manager", "gnome-printers-panel"),
 }
 
 

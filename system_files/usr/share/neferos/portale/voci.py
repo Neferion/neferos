@@ -105,6 +105,12 @@ SVILUPPO = (
 )
 
 DISPOSITIVI = (
+    Gruppo("Per cominciare", (
+        Nostra("bluetooth", "Bluetooth", "Controller, cuffie, mouse e tastiere senza filo.", "Apri", "joystick pad xbox playstation auricolari abbina"),
+        Nostra("schermo", "Schermo", "Risoluzione, frequenza, HDR e grandezza di testi e finestre.", "Apri", "monitor 4k 1440p hz hertz 144 vrr g-sync gsync freesync sdr scala"),
+        Nostra("suono", "Suono", "Da dove esce, e quale microfono si usa.", "Apri", "audio casse cuffie volume"),
+        Nostra("stampanti", "Stampanti", "Aggiungi una stampante, o guarda cosa sta stampando.", "Apri", "stampa"),
+    )),
     Gruppo("Mouse, tastiere e luci", (
         Bazzite("openrgb", "OpenRGB", "Le luci di scheda madre, RAM, ventole e tastiere di ogni marca.", cerca="rgb led asus aura msi corsair"),
         Bazzite("openrazer", "Dispositivi Razer", "Il driver, e un programma per luci e tasti.", cerca="synapse rgb mouse", riavvio=True, opzioni={

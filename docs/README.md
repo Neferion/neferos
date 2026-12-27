@@ -60,7 +60,7 @@ Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra 
 | **Giochi** | Quello che sta intorno al Gaming Center: DLSS e FSR per tutti i giochi, plugin per Steam a tutto schermo, gioco da un altro schermo |
 | **Programmi** | Browser, chat, ufficio, foto e video, già scelti. Tutti gli altri sono in Bazaar |
 | **Film e musica** | Netflix, RaiPlay, DAZN, Spotify e gli altri, ognuno nella sua finestra |
-| **Dispositivi** | Luci, mouse, controller, cuffie, TV e dischi |
+| **Dispositivi** | Bluetooth, schermo e HDR, luci, mouse, controller, cuffie, TV e dischi |
 | **Sistema** | Versione e canale, energia, macchine virtuali, menu di avvio |
 | **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. E la tabella per chi viene da Windows |
 
