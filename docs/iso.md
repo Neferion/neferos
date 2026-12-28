@@ -30,14 +30,14 @@ Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di 
 
 Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 14 giorni.
 
-1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino al 10 gennaio 2027:
-   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52157871111)
-   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52157880056)
-   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52157889280)
-   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52157897849)
+1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino all'11 gennaio 2027:
+   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52215084032)
+   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52204827992)
+   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52215089512)
+   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52215094553)
 2. In fondo alla pagina, sotto *Artifacts*, clicca sul nome che finisce con `.iso`.
 
-Sono del 27 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
+Sono del 28 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
 
 Accanto al nome c'è l'impronta SHA-256. Per controllare che il file sia arrivato intero, in PowerShell: `Get-FileHash` seguito dal nome del file.
 
@@ -59,6 +59,8 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 
 > L'installazione cancella **tutto** il disco che scegli. Prima fai una copia dei dati. Se puoi, scollega gli altri dischi, per esempio quello di Windows: così non si può sbagliare.
 
+Serve un disco da almeno 64 GB, e per giocare molto di più. Se lo spazio non basta l'installatore lo dice subito, prima di cancellare qualcosa.
+
 **Se su quel PC c'è Windows con BitLocker**, salva prima la chiave di ripristino: cambiare Secure Boot o l'ordine di avvio può farla chiedere. Per saperlo, in un terminale di Windows avviato come amministratore: `manage-bde -status`.
 
 1. Accendi il PC dalla chiavetta. Il tasto per scegliere da dove partire cambia con la scheda madre: di solito è F8, F11 o F12.
@@ -69,10 +71,21 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello che vuoi cancellare: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto.
 7. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione, dentro l'eclisse. Il primo avvio la chiede due volte, perché il PC si prepara e riparte da solo. È facoltativo, e se la dimentichi i dati sono persi.
 8. **Creare account:** nome utente e password.
-9. **Verifica e installa:** ricontrolla il disco, poi premi **Cancella i dati e installa**. Può volerci anche più di mezz'ora, e per quasi tutto il tempo la scritta con i GB resta ferma: non si è bloccata.
-10. Verso la fine compare una finestra che spiega la schermata blu: premi **Ho capito**, o l'installazione resta lì ad aspettare. Poi **Riavvio**, e togli la chiavetta.
+9. **Verifica e installa:** ricontrolla il disco, poi premi **Cancella i dati e installa**. In fondo alla finestra vedi che cosa sta facendo, quanto manca e la console con tutto quello che succede. Può volerci anche più di mezz'ora: fa tutto da sola.
+10. Quando ha finito premi **Riavvio**, e togli la chiavetta quando lo schermo si spegne.
 
-**La schermata blu al riavvio è normale.** Il PC chiede se ti fidi della chiave di Bazzite, che serve a partire con Secure Boot. Con le frecce scendi su **Enroll MOK**, poi **Continue**, poi **Yes**. Scrivi la password `universalblue` e scegli **Reboot**. Compare una volta sola.
+![L'installatore mentre copia NeferOS: la percentuale, il tempo che manca e la console](installazione.jpg)
+
+**Se si ferma**, lo stesso riquadro dice che cosa è successo e che cosa fare. *Copia tutto* copia la console, da incollare quando chiedi aiuto.
+
+### La schermata blu
+
+Al primo riavvio compare una schermata blu, ed **è normale**: il PC chiede se ti fidi della chiave di Bazzite, che serve a partire con Secure Boot. Succede una volta sola.
+
+1. Con la freccia in giù scegli **Enroll MOK** e premi Invio.
+2. Scegli **Continue**, poi **Yes**.
+3. Scrivi la password `universalblue` e premi Invio. Mentre scrivi non si vede niente: è giusto così.
+4. Scegli **Reboot**.
 
 Se premi *Continue boot* per sbaglio e poi NeferOS non parte, spegni Secure Boot nelle impostazioni UEFI, avvia NeferOS e lancia `ujust enroll-secure-boot-key`. Al riavvio ritrovi la schermata blu: fai i passi giusti, poi riaccendi Secure Boot.
 
