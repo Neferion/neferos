@@ -415,7 +415,8 @@ def installa(pc):
         if pc.qemu.poll() is not None:
             raise SystemExit("finita l'installazione, il PC virtuale è ripartito da solo")
         pc.schermo("attesa")
-    pc.diari()
+    if scelte.aggiorna:
+        pc.diari()
     pc.riavvia()
 
 
