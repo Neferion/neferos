@@ -10,10 +10,12 @@ voce="${XDG_DATA_HOME}/applications/org.neferos.Windows.desktop"
 
 cat >"${prova}/scheda" <<'FINE'
 BootCurrent: 0001
-BootOrder: 0001,000A,0000
-Boot0000* Windows Boot Manager	HD(1,GPT)
-Boot0001* Fedora	HD(1,GPT)
-Boot000A* Windows Boot Manager	HD(2,GPT)/File(\EFI\MICROSOFT\BOOT\BOOTMGFW.EFI)
+Timeout: 1 seconds
+BootOrder: 0001,0002,000A,0000
+Boot0000* Windows Boot Manager	HD(1,GPT)/\EFI\Microsoft\Boot\bootmgfw.efi57494e444f5753
+Boot0001* Fedora	HD(1,GPT,3f1f9b5e-0000-4c1b-9f0e-000000000001,0x800,0x12c000)/\EFI\fedora\shimx64.efi
+Boot0002* Windows Boot Manager	HD(1,GPT,3f1f9b5e-0000-4c1b-9f0e-000000000002,0x800,0x32000)/\EFI\Microsoft\Boot\bootmgfw.efi
+Boot000A* Avvio	VenHw(99e275e7-75a0-4b37-a2e6-c5385e6c00cb)/\EFI\MICROSOFT\BOOT\BOOTMGFW.EFI
 FINE
 cat >"${prova}/efibootmgr" <<'FINE'
 #!/usr/bin/bash
@@ -21,7 +23,7 @@ if (($# > 0)); then echo "$*" >>"${PROVA}/detto"; else cat "${PROVA}/scheda"; fi
 FINE
 chmod +x "${prova}/efibootmgr"
 
-# Due Windows: vale quello che la scheda madre prova per primo
+# Tre Windows. Il primo non c'e' piu', perche' la sua partizione non esiste: vale il secondo che la scheda madre proverebbe
 [[ "$("${nostro}" c-e)" == 000A ]]
 "${nostro}" prossimo
 "${nostro}" prossimo no
@@ -34,7 +36,8 @@ echo NoDisplay=true >>"${voce}" # chi la nasconde non se la ritrova
 "${nostro}" menu
 grep -q '^NoDisplay=true' "${voce}"
 
-sed -i '/Windows/d' "${prova}/scheda"
+# Resta solo quello cancellato
+sed -i '/^Boot000[0A]/d' "${prova}/scheda"
 "${nostro}" menu
 [[ ! -e "${voce}" ]]
 if "${nostro}" c-e; then exit 1; fi

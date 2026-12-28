@@ -8,17 +8,20 @@
 set -euo pipefail
 
 voce() {
-    # Se di Windows ce n'e' piu' d'uno vale quello che la scheda madre prova per primo
-    efibootmgr 2>/dev/null | awk '
-        /^BootOrder:/ { quanti = split($2, ordine, ",") }
-        /^Boot[0-9A-F][0-9A-F][0-9A-F][0-9A-F]/ && (/Windows Boot Manager/ || tolower($0) ~ /bootmgfw\.efi/) {
-            numero = substr($1, 5, 4); windows[numero] = 1; if (primo == "") primo = numero
-        }
-        END {
-            for (n = 1; n <= quanti; n++) if (ordine[n] in windows) { print ordine[n]; exit }
-            if (primo == "") exit 1
-            print primo
-        }'
+    local elenco ordine numero riga
+    elenco=$(efibootmgr 2>/dev/null) || return 1
+    ordine=$(sed -n 's/^BootOrder: *//p' <<<"${elenco}")
+    # Se di Windows ce n'e' piu' d'uno vale quello che la scheda madre prova per primo. Quelli fuori dall'ordine vengono dopo
+    for numero in ${ordine//,/ } $(sed -n 's/^Boot\([0-9A-F]\{4\}\).*/\1/p' <<<"${elenco}"); do
+        riga=$(grep -m1 "^Boot${numero}" <<<"${elenco}") || continue
+        riga=${riga,,}
+        [[ "${riga}" == *"windows boot manager"* || "${riga}" == *bootmgfw.efi* ]] || continue
+        # La scheda madre puo' ricordarsi di un Windows cancellato: vale solo se la sua partizione c'e' ancora
+        [[ ! "${riga}" =~ gpt,([0-9a-f-]{36}) || -e "/dev/disk/by-partuuid/${BASH_REMATCH[1]}" ]] || continue
+        echo "${numero}"
+        return 0
+    done
+    return 1
 }
 
 case "${1:-}" in
