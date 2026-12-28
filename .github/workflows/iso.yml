@@ -151,7 +151,7 @@ jobs:
           vecchio='-all-root -noappend -e sysroot -e ostree -comp zstd -Xcompression-level 19'
           [[ "$(grep -c -- "${vecchio}" titanoboa/build_iso.sh)" == 1 ]]
           sed -i "s|${vecchio}|-comp zstd -Xcompression-level 15 -all-root -noappend -e sysroot ostree|" titanoboa/build_iso.sh
-          iso="$(TITANOBOA_CTR_IMAGE=localhost/chiavetta:latest titanoboa/main.sh)"
+          iso="$(TITANOBOA_CTR_IMAGE=localhost/chiavetta:latest "${PWD}/titanoboa/main.sh")"
           sudo chown "$(id -u):$(id -g)" "${iso}"
           echo "iso-dest=${iso}" >> "${GITHUB_OUTPUT}"
 
