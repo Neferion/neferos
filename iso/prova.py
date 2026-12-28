@@ -615,13 +615,15 @@ def accanto(pc):
     for giro in range(60):
         pc.tasto("down")
         time.sleep(0.4)
-        if giro % 6 == 5 and pc.cerca("Windows Boot Manager|UEFI Firmware"):
+        if giro % 6 == 5 and pc.cerca("GRUB version"):
             break
     pc.schermo("menu-di-avvio")
-    if not pc.cerca("Windows Boot Manager"):
+    # Con questi caratteri la prima lettera non sempre si legge
+    if not pc.cerca("ndows Boot Man"):
         raise SystemExit("nel menu di avvio Windows non c'è")
-    pc.tasto("home")
-    pc.tasto("down")
+    # L'ultima voce apre le impostazioni UEFI, e Windows sta subito sopra
+    pc.tasto("end")
+    pc.tasto("up")
     pc.schermo("menu-windows")
     pc.tasto("ret")
     pc.aspetta("QUESTO E WINDOWS", 60)
