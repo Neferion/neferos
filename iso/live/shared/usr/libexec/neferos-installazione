@@ -32,9 +32,9 @@ RACCONTO = Path("/tmp/ks-script-neferos.log")
 # pesa ogni tappa rispetto alle altre: il tempo che manca si calcola con la velocità di questo PC.
 TAPPE = {
     "disco": ("Preparo il disco", "Creo lo spazio per NeferOS.", 15),
-    "copia": ("Copio NeferOS sul disco", "È la parte più lunga. Fa tutto da sola: puoi anche allontanarti.", 730),
-    "unione": ("Metto i file al loro posto", "I dati ci sono tutti. Ora ogni file viene riletto due volte, per controllarlo e metterlo al suo posto.", 270),
-    "posto": ("Compongo il sistema", "Preparo la versione che userai e tolgo quello che serviva solo alla copia.", 225),
+    "copia": ("Copio NeferOS sul disco", "È la parte più lunga. Fa tutto da sola: puoi anche allontanarti.", 700),
+    "unione": ("Metto i file al loro posto", "I dati ci sono tutti. Ora ogni file viene riletto due volte, per controllarlo e metterlo al suo posto.", 300),
+    "posto": ("Compongo il sistema", "Preparo la versione che userai e tolgo quello che serviva solo alla copia.", 240),
     "avvio": ("Preparo l'avvio del PC", "Da qui in poi il PC saprà partire da questo disco.", 30),
     "sistema": ("Imposto lingua, ora e utente", "Sono le scelte che hai fatto all'inizio.", 5),
     "app": ("Copio le app già pronte", "Browser, video, strumenti: le trovi già installate.", 160),
