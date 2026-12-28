@@ -91,10 +91,11 @@ class PC:
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, "14G" if GUASTO == "spazio" else "80G"], check=True)
         self.file_disco = self.disco
         if GUASTO == "disco":
-            # Il file cresce mentre si scrive: quando arriva a 5 GB, da lì in poi quel punto risponde con un errore
+            # Il file cresce mentre si scrive: da 5 GB in su, un punto ogni 40 MB risponde con un errore. Con un punto solo
+            # capitava che non ci passasse nessuno
             regole = CARTELLA / "guasto.conf"
-            regole.write_text("".join(f'[inject-error]\nevent = "{quando}"\nerrno = "5"\nsector = "{5 * 2**30 // 512}"\n'
-                                      for quando in ("write_aio", "pwritev")))
+            regole.write_text("".join(f'[inject-error]\nevent = "{quando}"\nerrno = "5"\nsector = "{(5 * 2**30 + n * 40 * 10**6) // 512}"\n'
+                                      for quando in ("write_aio", "pwritev") for n in range(25)))
             self.file_disco = f"blkdebug:{regole}:{self.disco}"
         if GUASTO == "chiavetta":
             with open(ISO, "r+b") as copia:
