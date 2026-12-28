@@ -73,6 +73,6 @@ Per giocare va installata: qui mancano Steam e i driver della scheda grafica." \
     --image=neferos-installa --image-on-top --no-escape \
     --button="Installa NeferOS:10" --button="Ripara l'avvio:20" --button="Guardo prima in giro:0"
 case $? in
-10) exec liveinst ;;
+10) exec /usr/libexec/neferos-installa ;;
 20) exec bootloader_restore ;;
 esac

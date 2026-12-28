@@ -71,16 +71,20 @@ def prepara_aggiunta():
     shutil.copytree(Path(__file__).resolve().parent / "installer/system_files", dentro)
     (dentro / "metti.sh").write_text(r"""
 exec >/dev/ttyS0 2>&1; set -x; cd "$(dirname "$0")"
-cp -r shared/. /; if pgrep -x gnome-shell; then cp -r gnome/. /; else cp -r kde/. /; fi; cp -r overrides/. /
-restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/libexec/neferos-installazione
-sed -i '/secureboot-docs.ks/d; s/^%ksappend /%include /' /usr/share/anaconda/interactive-defaults.ks
+pkill -f on_gui_login.sh; pkill -x yad
+metti() { cp -r --remove-destination "$1/." /; }
+metti shared; if pgrep -x gnome-shell; then metti gnome; else metti kde; fi; metti overrides
+restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/libexec/neferos-installa* /usr/bin/on_gui_login.sh
+sed -i '/secureboot-docs.ks/d' /usr/share/anaconda/interactive-defaults.ks
+sed -i 's|^Exec=liveinst$|Exec=/usr/libexec/neferos-installa|' /usr/share/applications/liveinst.desktop
 time /usr/libexec/neferos-installazione --prepara "$(podman images --format '{{ index .Names 0 }}' 'neferos*' | head -1)"
 (while sleep 5; do for p in $(pgrep -f "bootc.*to-filesystem|rsync.*flatpak|restorecon"); do
     echo "$(date +%T) $p $(tr '\0' ' ' </proc/$p/cmdline | cut -c1-40) $(tr '\n' ' ' </proc/$p/io) $(cut -d' ' -f14,15 /proc/$p/stat) $(ls -l /proc/$p/fd | grep -o '/[^ ]*/root/.*' | tail -1)"
 done; done >/tmp/spia.log 2>/dev/null) &
 grep neferos /usr/share/cockpit/anaconda-webui/index.html; ls -lZ /usr/share/cockpit/anaconda-webui/neferos* /usr/share/neferos
 sessione=$(loginctl list-sessions --no-legend | awk '$3 == "liveuser" && $4 == "seat0" {print $1; exit}')
-chvt "$(loginctl show-session "$sessione" -p VTNr --value)"; echo aggiornata
+chvt "$(loginctl show-session "$sessione" -p VTNr --value)"
+runuser -u liveuser -- env XDG_RUNTIME_DIR="/run/user/$(id -u liveuser)" systemd-run --user --quiet --collect on_gui_login.sh; echo aggiornata
 """)
     subprocess.run(["genisoimage", "-quiet", "-R", "-J", "-V", "AGGIUNTA", "-o", disco, dentro], check=True)
     return disco
@@ -377,9 +381,7 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
         (CARTELLA / "diari.tgz").write_bytes(base64.b64decode(codice[:len(codice) // 4 * 4]))
 
 
-def installa(pc):
-    dice("Accendo dalla ISO, con Secure Boot")
-    pc.accendi(ISO)
+def benvenuto(pc):
     # La ISO Nvidia, senza una scheda Nvidia, prima avvisa: è giusto così
     pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 420)
     if pc.cerca("Continua lo stesso"):
@@ -387,6 +389,12 @@ def installa(pc):
         pc.premi("Continua lo stesso")
         pc.aspetta("Benvenuto in NeferOS", 30)
     time.sleep(6)
+
+
+def installa(pc):
+    dice("Accendo dalla ISO, con Secure Boot")
+    pc.accendi(ISO)
+    benvenuto(pc)
     pc.schermo("benvenuto")
     if scelte.aggiorna:
         pc.da_root("mkdir /run/a; mount LABEL=AGGIUNTA /run/a; sh /run/a/metti.sh")
@@ -394,7 +402,7 @@ def installa(pc):
             time.sleep(2)
             if "\naggiornata" in (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", ""):
                 break
-        time.sleep(4)
+        benvenuto(pc)
         pc.schermo("aggiornata")
     if scelte.accanto:
         # Nella scheda madre c'è già la voce di Windows, come in ogni PC dove è installato
@@ -404,9 +412,9 @@ def installa(pc):
         pc.torna("Installa NeferOS")
     pc.premi("Installa NeferOS", ultima=True)
     if scelte.accanto == "bitlocker":
-        pc.aspetta("BitLocker", 120)
+        pc.aspetta("chiave di BitLocker", 60)
         pc.schermo("bitlocker")
-        pc.premi("continua")
+        pc.premi("continua", ultima=True)
     pc.aspetta(r"\bAvanti\b", 240)
     pc.schermo("lingua")
     for _ in range(4):

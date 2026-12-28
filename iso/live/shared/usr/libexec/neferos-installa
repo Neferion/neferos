@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# Apre l'installatore. Se sul PC c'è Windows protetto con BitLocker, prima ricorda di salvare la chiave di ripristino.
+# Bazzite ha un avviso simile dentro l'installatore, ma dalla chiavetta non parte, e starebbe nascosto dietro la finestra.
+
+if lsblk -rno FSTYPE | grep -qx BitLocker; then
+    codice=$(mktemp --suffix=.png)
+    qrencode -s 6 -m 2 -o "${codice}" "https://aka.ms/myrecoverykey"
+    # Con il nome di liveinst sta sotto l'icona dell'installatore nel dock
+    (exec -a liveinst yad --title="NeferOS" --window-icon=neferos-installa --center --on-top --borders=26 --width=560 \
+        --timeout=0 --text-align=center --buttons-layout=center --image="${codice}" --image-on-top \
+        --button="Annulla:10" --button="Ce l'ho, continua:0" --text="<big><b>Hai la chiave di BitLocker?</b></big>
+
+Windows su questo PC è protetto con BitLocker. Puoi installare NeferOS lo stesso,
+ma prima salva la <b>chiave di ripristino</b>: Windows può chiederla al prossimo avvio.
+
+Di solito è nel tuo account Microsoft: inquadra il codice con il telefono,
+oppure apri <b>aka.ms/myrecoverykey</b>. Se il PC è dell'azienda, ce l'ha chi lo gestisce.
+")
+    esito=$?
+    rm -f "${codice}"
+    # 252 è la finestra chiusa con la croce. Se invece non si è proprio aperta, l'installatore parte lo stesso
+    ((esito != 10 && esito != 252)) || exit 0
+fi
+exec liveinst "$@"

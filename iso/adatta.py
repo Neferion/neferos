@@ -34,8 +34,7 @@ def cambia(nome, *coppie):
 
 
 # Le finestre degli script dell'installatore: titolo, icona e posto nel dock sono quelli di NeferOS
-FINESTRA = ("runuser -u liveuser -- env XDG_RUNTIME_DIR=/run/user/$(id -u liveuser) systemd-run --user --quiet --wait --collect --pipe "
-            """bash -c 'exec -a liveinst yad --title=NeferOS --window-icon=neferos-installa --center "$@"' _""")
+FINESTRA = """run0 --user=liveuser bash -c 'exec -a liveinst yad --title=NeferOS --window-icon=neferos-installa --center "$@"' _"""
 
 
 def pezzo(inizio, fine):
@@ -66,8 +65,8 @@ grep -q '^NAME="NeferOS"$' /usr/lib/os-release
     # La schermata blu del riavvio la spiega il riquadro in fondo all'installatore (neferos-stato.html). La finestra di
     # Bazzite fermava l'installazione finché non la si chiudeva, e su KDE non si apriva
     ("%include /usr/share/anaconda/post-scripts/secureboot-docs.ks\n", ""),
-    # %ksappend lo capisce solo chi installa dalla rete: dalla chiavetta la riga si salta, e di BitLocker non avvisava nessuno
-    ("%ksappend /usr/share/anaconda/pre-scripts/detect-bitlocker.ks\n", "%include /usr/share/anaconda/pre-scripts/detect-bitlocker.ks\n"),
+    # Di BitLocker avvisa neferos-installa, prima di aprire l'installatore
+    (pezzo("# Check if there is a BitLocker partition", "%ksappend /usr/share/anaconda/pre-scripts/detect-bitlocker.ks"), ""),
     # Il riquadro con i dati del PC sulla scrivania e lo sfondo di Bazzite
     (pezzo("# Install conky to display", "fi"), ""),
     (pezzo("(\n    wallpaper_url=", ")"), ""),
@@ -93,8 +92,9 @@ fi
 /usr/libexec/neferos-installazione --prepara "$imageref:$imagetag"
 
 # L'installatore si chiama con il nome giusto
-sed -i -E '/^(Name|Comment)\\[/d; s/^Name=.*/Name=Installa NeferOS/; s/^Comment=.*/Comment=Installa NeferOS su questo PC/; s/^Icon=.*/Icon=neferos-installa/' \\
+sed -i -E '/^(Name|Comment)\\[/d; s/^Name=.*/Name=Installa NeferOS/; s/^Comment=.*/Comment=Installa NeferOS su questo PC/; s/^Icon=.*/Icon=neferos-installa/; s|^Exec=liveinst$|Exec=/usr/libexec/neferos-installa|' \\
     /usr/share/applications/liveinst.desktop
+grep -qx 'Exec=/usr/libexec/neferos-installa' /usr/share/applications/liveinst.desktop
 
 # Italiano da subito. La lingua del sistema installato si sceglie nella prima pagina dell'installatore
 echo 'LANG=it_IT.UTF-8' >/etc/locale.conf
@@ -142,26 +142,6 @@ cambia(
     # L'ora giusta gia' dalla chiavetta. Quella del sistema installato si sceglie nell'installatore
     ("# Set the timezone to UTC\n", ""),
     ("systemd-firstboot --timezone UTC", "systemd-firstboot --timezone Europe/Rome"),
-)
-cambia(
-    "system_files/shared/usr/share/anaconda/pre-scripts/detect-bitlocker.ks",
-    ("run0 --user=liveuser yad ", FINESTRA + " "),
-    (
-        pezzo('<span size="x-large">Windows Bitlocker', "Do you wish to continue?"),
-        """<span size="x-large">Qui c'è Windows, protetto con BitLocker</span>
-
-Puoi installare NeferOS lo stesso. I file di Windows restano dove sono,
-se non scegli di cancellare il suo disco.
-
-Prima salva la <b>chiave di ripristino</b>: Windows può chiederla al
-prossimo avvio. Di solito è nel tuo account Microsoft: inquadra il
-codice con il telefono.
-""",
-    ),
-    # Bazzite mandava a una pagina su come spegnere BitLocker, e la finestra spariva dopo dieci secondi
-    ("https://www.wikihow.com/Turn-Off-BitLocker", "https://aka.ms/myrecoverykey"),
-    ("--timeout=10 ", "--timeout=300 "),
-    ('--button="Yes, I\'m aware, continue":0 --button="Cancel installation":10', '--button="Ce l\'ho, continua":0 --button="Annulla":10'),
 )
 cambia(
     "system_files/shared/usr/bin/bootloader_restore",
