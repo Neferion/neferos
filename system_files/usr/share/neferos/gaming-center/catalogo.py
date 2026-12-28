@@ -12,9 +12,13 @@ Tipi:
             rif = "deb o rpm, e il suo deposito firmato|nome del pacchetto|nome del file .desktop che ha dentro".
             La chiave del produttore sta in chiavi/ID.gpg, e la sua impronta in CHIAVI qui sotto
   ffxiv     file che vanno nella cartella di Final Fantasy XIV: vedi ffxiv.py
+  portale   lo installa il Portale NeferOS; rif = cosa cercare lì, avvio = il file .desktop che compare quando c'è
+  pagina    si fa da un'altra parte, per esempio dentro il gioco; rif = la pagina con i passi
 """
 
 from dataclasses import dataclass
+
+from lingua import ITALIANO, dico
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,13 @@ class Voce:
     menu: str = "Game"   # categoria nel menu, per i servizi nel browser
     avvio: str = ""      # nome del file .desktop da aprire, se non è quello del programma
 
+    def __post_init__(self):
+        for campo in ("nome", "testo"):
+            object.__setattr__(self, campo, dico(getattr(self, campo)))
+        if not ITALIANO:
+            # In inglese si cerca con le parole inglesi, e quelle italiane restano buone
+            object.__setattr__(self, "cerca", f"{self.cerca} {dico(self.cerca)}")
+
 
 @dataclass(frozen=True)
 class Gruppo:
@@ -41,9 +52,17 @@ class Gruppo:
     voci: tuple
     testo: str = ""
 
+    def __post_init__(self):
+        for campo in ("titolo", "testo"):
+            object.__setattr__(self, campo, dico(getattr(self, campo)))
+
 
 # Produttori che non pubblicano su Flathub ma hanno un deposito loro, con lo stesso nome che usano nelle istruzioni
-DEPOSITI = {"GeForceNOW": "https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo"}
+DEPOSITI = {
+    "GeForceNOW": "https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo",
+    "modmanager-origin": "https://chrisdkn.github.io/Amethyst-Mod-Manager/amethyst.flatpakrepo",
+    "dlss-updater": "https://recol.github.io/dlss-updater-flatpak/dlss-updater.flatpakrepo",
+}
 
 # Chi firma i pacchetti. Anthropic pubblica la sua impronta su code.claude.com/docs/en/desktop-linux,
 # OpenAI mette la chiave dentro il pacchetto ufficiale per Fedora
@@ -72,21 +91,9 @@ NEGOZI = (
         Voce("itch", "itch", "Giochi indipendenti, tanti gratuiti.",
              "flatpak", "io.itch.itch", cerca="indie indipendenti gratis", sito="https://itch.io"),
     )),
-    Gruppo("Final Fantasy XIV", (
+    Gruppo("Giochi con un launcher tutto loro", (
         Voce("ffxiv", "Final Fantasy XIV", "Il launcher ufficiale, per chi non l'ha comprato su Steam. Lo installa Lutris.",
              "lutris", "final-fantasy-xiv-online-official|final-fantasy-xiv-online", icona="gc-gioco", cerca="ffxiv ff14 square enix", sito="https://www.finalfantasyxiv.com"),
-        Voce("xivlauncher", "XIVLauncher", "Accesso rapido e plugin, con Dalamud. Non è ufficiale.",
-             "flatpak", "dev.goats.xivlauncher", cerca="final fantasy xiv ffxiv ff14 dalamud penumbra", sito="https://goatcorp.github.io"),
-        Voce("xlcore", "XIVLauncher per Steam", "La versione per chi ha comprato il gioco su Steam. Non è ufficiale.",
-             "steam", "XLM", icona="gc-gioco", cerca="final fantasy xiv ffxiv ff14 xlcore xlm dalamud", sito="https://goatcorp.github.io/faq/steamdeck"),
-        Voce("textools", "TexTools", "Le mod per l'aspetto di personaggi e oggetti. Trova da solo il gioco di XIVLauncher. Lo installa Lutris.",
-             "lutris", "ffxiv-textools-v3100|textools", icona="gc-strumento", cerca="final fantasy xiv ffxiv ff14 tex tools mod modpack ttmp penumbra",
-             sito="https://github.com/TexTools/FFXIV_TexTools_UI"),
-        Voce("gposingway", "ReShade per FFXIV", "Filtri grafici e preset, anche quelli nati per GShade. Lavora con XIVLauncher. Scarica 500 MB.",
-             "ffxiv", "gposingway", icona="gc-strumento", cerca="final fantasy xiv ffxiv ff14 gshade reshade gposingway filtri preset shader foto gpose",
-             sito="https://github.com/gposingway/gposingway"),
-    ), "Lavorano tutti sulla stessa cartella del gioco, quindi vanno d'accordo. Square Enix però vieta i programmi non suoi: può sospendere chi li usa."),
-    Gruppo("Giochi con un launcher tutto loro", (
         Voce("prism", "Prism Launcher", "Minecraft Java, con mod e modpack.",
              "flatpak", "org.prismlauncher.PrismLauncher", cerca="minecraft java forge fabric modpack curseforge", sito="https://prismlauncher.org"),
         Voce("sober", "Sober", "Per giocare a Roblox.",
@@ -102,6 +109,45 @@ NEGOZI = (
         Voce("bottles", "Bottles", "Ogni programma per Windows nel suo spazio separato.",
              "flatpak", "com.usebottles.bottles", cerca="windows exe wine programmi", sito="https://usebottles.com"),
     )),
+)
+
+MOD = (
+    Gruppo("Final Fantasy XIV", (
+        Voce("xivlauncher", "XIVLauncher", "Accesso rapido e plugin, con Dalamud. Non è ufficiale.",
+             "flatpak", "dev.goats.xivlauncher", cerca="final fantasy xiv ffxiv ff14 dalamud penumbra", sito="https://goatcorp.github.io"),
+        Voce("xlcore", "XIVLauncher per Steam", "La versione per chi ha comprato il gioco su Steam. Non è ufficiale.",
+             "steam", "XLM", icona="gc-gioco", cerca="final fantasy xiv ffxiv ff14 xlcore xlm dalamud", sito="https://goatcorp.github.io/faq/steamdeck"),
+        Voce("textools", "TexTools", "Le mod per l'aspetto di personaggi e oggetti. Trova da solo il gioco di XIVLauncher. Lo installa Lutris.",
+             "lutris", "ffxiv-textools-v3100|textools", icona="gc-strumento", cerca="final fantasy xiv ffxiv ff14 tex tools mod modpack ttmp penumbra",
+             sito="https://github.com/TexTools/FFXIV_TexTools_UI"),
+        Voce("gposingway", "ReShade per FFXIV", "Filtri grafici e preset, anche quelli nati per GShade. Lavora con XIVLauncher. Scarica 500 MB.",
+             "ffxiv", "gposingway", icona="gc-strumento", cerca="final fantasy xiv ffxiv ff14 gshade reshade gposingway filtri preset shader foto gpose",
+             sito="https://github.com/gposingway/gposingway"),
+        Voce("iinact", "IINACT", "Misura danni e cure, al posto di ACT. È un plugin: si aggiunge dal gioco, aperto con XIVLauncher.",
+             "pagina", "https://www.iinact.com/installation/", icona="gc-strumento", cerca="final fantasy xiv ffxiv ff14 act advanced combat tracker dps meter danni parser dalamud overlay cactbot",
+             sito="https://github.com/marzent/IINACT"),
+    ), "Lavorano tutti sulla stessa cartella del gioco, quindi vanno d'accordo. Square Enix però vieta i programmi non suoi: può sospendere chi li usa."),
+    Gruppo("World of Warcraft", (
+        Voce("wowupcf", "WowUp (CurseForge)", "Gli addon di CurseForge, in un programma a codice aperto fatto solo per WoW.",
+             "appimage", "https://github.com/WowUp/WowUp.CF/releases/latest/download/latest-linux.yml|wowup-cf", icona="gc-mod",
+             cerca="wow world of warcraft addon curseforge weakauras dbm", sito="https://wowup.io", logo="https://wowup.io/assets/icons/apple-touch-icon.png"),
+        Voce("wowup", "WowUp (Wago)", "Lo stesso programma, ma con gli addon di Wago, TukUI e GitHub. Fa a meno di CurseForge.",
+             "appimage", "https://github.com/WowUp/WowUp/releases/latest/download/latest-linux.yml|wowup", icona="gc-mod",
+             cerca="wow world of warcraft addon wago elvui tukui weakauras", sito="https://wowup.io", logo="https://wowup.io/assets/icons/apple-touch-icon.png"),
+    ), "Gli addon qui sono ammessi: Blizzard ha regole apposta per chi li fa. La prima volta WowUp chiede dov'è il gioco: "
+       "con Battle.net installato da qui è in Games/battlenet/drive_c/Program Files (x86)/World of Warcraft."),
+    Gruppo("AION 2", (
+        Voce("aion2hub", "AION2 Hub", "Orari degli eventi, mappe, oggetti e build. Si apre nel browser, in inglese.",
+             "web", "https://aion2hub.me/en", icona="gc-gioco", cerca="aion 2 ncsoft mappa build database timer fratture boss",
+             sito="https://aion2hub.me/en", logo="https://aion2hub.me/api/og/icon.png"),
+    ), "Il gioco si installa da Steam. Per i tuoi danni ha già un misuratore: Ctrl+X. Quelli esterni su Linux non funzionano, perché leggono la rete con un driver di Windows."),
+    Gruppo("Giochi in solitaria", (
+        Voce("amethyst", "Amethyst Mod Manager", "Le mod di Nexus Mods e Thunderstore per un centinaio di giochi. Fa su Linux quello che fa Vortex.",
+             "flatpak", "io.github.Amethyst.ModManager", icona="gc-mod",
+             cerca="vortex mod organizer nexus mods nexusmods thunderstore skyrim fallout witcher cyberpunk stardew baldurs gate valheim lethal company",
+             sito="https://github.com/ChrisDKN/Amethyst-Mod-Manager", logo="https://chrisdkn.github.io/Amethyst-Mod-Manager/icon.png",
+             remoto="modmanager-origin"),
+    ), "Online le mod possono costarti l'account: usale solo nei giochi in solitaria."),
 )
 
 PROTON = (
@@ -134,12 +180,26 @@ STRUMENTI = (
              "flatpak", "io.github.radiolamp.mangojuice", cerca="mangohud fps contatore overlay temperature", sito="https://github.com/radiolamp/mangojuice"),
         Voce("lact", "LACT", "Ventole, consumi e frequenze della scheda video.",
              "flatpak", "io.github.ilya_zlobintsev.LACT", cerca="overclock undervolt ventole gpu afterburner", sito="https://github.com/ilya-zlobintsev/LACT"),
+        Voce("coolercontrol", "CoolerControl", "Temperature e curve delle ventole, anche dei dissipatori a liquido.",
+             "portale", "CoolerControl", avvio="org.coolercontrol.CoolerControl", icona="gc-strumento", cerca="ventole dissipatore temperature pompa corsair icue nzxt hwinfo", sito="https://docs.coolercontrol.org"),
     )),
+    Gruppo("DLSS, FSR e XeSS", (
+        Voce("dlssupdater", "DLSS Updater", "Porta DLSS, FSR e XeSS all'ultima versione in tutti i giochi insieme, dopo averne fatto una copia.",
+             "flatpak", "io.github.recol.dlss-updater", icona="gc-strumento", cerca="dlss fsr xess dll aggiornare upscaling frame generation nvidia rtx dlss swapper",
+             sito="https://github.com/Recol/DLSS-Updater", logo="https://raw.githubusercontent.com/Recol/DLSS-Updater/main/dlss_updater/icons/dlss_updater.png",
+             remoto="dlss-updater", ramo="master"),
+    ), "Cambia i file dentro i giochi. Fallo solo in quelli in solitaria: online un anti-cheat può bloccarti l'account."),
+    Gruppo("VPN", (
+        Voce("protonvpn", "Proton VPN", "A codice aperto, con un piano gratuito senza limiti di traffico. Pacchetto non ufficiale.",
+             "flatpak", "com.protonvpn.www", cerca="protonvpn privacy rete gratis nordvpn", sito="https://protonvpn.com/it"),
+    ), "Protegge la connessione, ma di solito alza un po' il ping."),
     Gruppo("Controller, mouse, volanti e luci", (
         Voce("rimappa", "Cambia tasti", "Riassegna i tasti di tastiera, mouse e controller.",
              "sistema", "input-remapper-gtk", icona="gc-strumento", cerca="input remapper rimappa macro controller"),
         Voce("piper", "Piper", "Tasti, DPI e luci dei mouse da gioco, Logitech soprattutto.",
              "flatpak", "org.freedesktop.Piper", cerca="logitech mouse dpi g hub", sito="https://github.com/libratbag/piper"),
+        Voce("solaar", "Solaar", "Mouse e tastiere Logitech senza fili: batteria, tasti e abbinamento al ricevitore.",
+             "flatpak", "io.github.pwr_solaar.solaar", cerca="logitech g hub options unifying bolt lightspeed batteria ricevitore", sito="https://pwr-solaar.github.io/Solaar"),
         Voce("polychromatic", "Polychromatic", "Luci ed effetti dei dispositivi Razer.",
              "flatpak", "app.polychromatic.controller", cerca="razer synapse rgb luci", sito="https://polychromatic.app"),
         Voce("openrgb", "OpenRGB", "Le luci di scheda madre, RAM e ventole, di ogni marca.",
@@ -184,6 +244,8 @@ CLOUD = (
              cerca="shadowpc shadow tech cloud pc windows", sito="https://shadow.tech", browser="https://pc.shadow.tech/"),
     ), "Il gioco gira su un computer lontano e qui arriva il video. Servono un account e una connessione stabile, meglio se via cavo."),
     Gruppo("Dal tuo PC o dalla tua console", (
+        Voce("sunshine", "Sunshine", "Porta i giochi di questo PC sul telefono, sulla TV e su altri computer, che li ricevono con Moonlight.",
+             "portale", "Sunshine", avvio="dev.lizardbyte.app.Sunshine", icona="gc-nube-arancio", cerca="moonlight gamestream streaming locale tv telefono", sito="https://app.lizardbyte.dev/Sunshine"),
         Voce("moonlight", "Moonlight", "Gioca qui con un altro PC di casa che ha Sunshine.",
              "flatpak", "com.moonlight_stream.Moonlight", cerca="sunshine gamestream streaming locale", sito="https://moonlight-stream.org"),
         Voce("steamlink", "Steam Link", "I giochi di Steam di un altro PC, su questo schermo.",
@@ -209,19 +271,24 @@ AI = (
              "web", "https://gemini.google.com/app", icona="gc-ai",
              cerca="google bard ai intelligenza artificiale assistente chat", sito="https://gemini.google.com",
              logo="https://gemini.google.com/app", menu="Network"),
+        Voce("copilot", "Copilot", "L'assistente di Microsoft. Per Linux non c'è un client: si apre nel browser, in una finestra sua.",
+             "web", "https://copilot.microsoft.com/", icona="gc-ai",
+             cerca="microsoft bing ai intelligenza artificiale assistente chat", sito="https://copilot.microsoft.com",
+             logo="https://copilot.microsoft.com/", menu="Network"),
     ), "Serve un account. Quello che scrivi va sui server di chi li fa."),
 )
 
 # Nome, titolo, simbolo, riga sotto il titolo, gruppi
 SEZIONI = (
-    ("guida", "Guida ai giochi", "gc-guida-symbolic", "", ()),
-    ("negozi", "Negozi e launcher", "gc-negozi-symbolic", "Installa quello dove hai i giochi. Poi lo apri da qui o dal menu.", NEGOZI),
-    ("proton", "Proton", "gc-proton-symbolic", "È il pezzo che fa girare i giochi per Windows su Linux.", PROTON),
-    ("strumenti", "Strumenti", "gc-strumenti-symbolic", "Amici, dirette, prestazioni e periferiche.", STRUMENTI),
-    ("emulatori", "Emulatori", "gc-emulatori-symbolic", "Le console di una volta.", EMULATORI),
-    ("ottimizza", "Ottimizzazioni", "gc-ottimizza-symbolic", "Cosa è già acceso e cosa puoi accendere tu.", ()),
-    ("cloud", "Cloud gaming", "gc-cloud-symbolic", "Giochi in streaming, dal cloud o da casa tua.", CLOUD),
-    ("ai", "Assistenti AI", "gc-ai-symbolic", "Claude, ChatGPT e Gemini, ognuno nella sua finestra.", AI),
+    ("guida", dico("Guida ai giochi"), "gc-guida-symbolic", "", ()),
+    ("negozi", dico("Negozi e launcher"), "gc-negozi-symbolic", dico("Installa quello dove hai i giochi. Poi lo apri da qui o dal menu."), NEGOZI),
+    ("mod", dico("Mod e addon"), "gc-mod-symbolic", dico("Quello che si aggiunge ai giochi. Se l'account corre un rischio, lo trovi scritto."), MOD),
+    ("proton", "Proton", "gc-proton-symbolic", dico("È il pezzo che fa girare i giochi per Windows su Linux."), PROTON),
+    ("strumenti", dico("Strumenti"), "gc-strumenti-symbolic", dico("Amici, dirette, prestazioni, rete e periferiche."), STRUMENTI),
+    ("emulatori", dico("Emulatori"), "gc-emulatori-symbolic", dico("Le console di una volta."), EMULATORI),
+    ("ottimizza", dico("Ottimizzazioni"), "gc-ottimizza-symbolic", dico("Cosa è già acceso e cosa puoi accendere tu."), ()),
+    ("cloud", "Cloud gaming", "gc-cloud-symbolic", dico("Giochi in streaming, dal cloud o da casa tua."), CLOUD),
+    ("ai", dico("Assistenti AI"), "gc-ai-symbolic", dico("Claude, ChatGPT, Gemini e Copilot, ognuno nella sua finestra."), AI),
 )
 
 # In un browser qualsiasi della famiglia di Chrome i servizi cloud funzionano; Firefox a Luna non basta

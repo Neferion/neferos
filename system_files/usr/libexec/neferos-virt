@@ -3,10 +3,11 @@
 #   neferos-virt on UTENTE | neferos-virt off
 # Lo usano "ujust neferos-virt" e la domanda che appare aprendo il Gestore macchine virtuali.
 set -euo pipefail
+source /usr/share/neferos/lingua.sh
 # Messaggi in inglese: in italiano i controlli sul testo di virsh non troverebbero nulla
 export LC_ALL=C.UTF-8 PATH=/usr/bin:/usr/sbin
 
-((EUID == 0)) || { echo "neferos-virt: serve l'amministratore" >&2; exit 1; }
+((EUID == 0)) || { dico "neferos-virt: serve l'amministratore" "neferos-virt: this needs an administrator" >&2; exit 1; }
 
 # libvirt e' diviso in tanti piccoli servizi: si accendono le "prese", e ogni servizio
 # parte solo quando qualcuno lo usa
@@ -36,14 +37,14 @@ case "${1:-}" in
         virsh -c qemu:///system net-autostart default || true
         if ! grep -qE '^Active: +yes' <<<"$(virsh -c qemu:///system net-info default 2>/dev/null)"; then
             virsh -c qemu:///system net-start default ||
-                echo "La rete delle macchine virtuali non e' partita. Riavvia il PC e riprova." >&2
+                dico "La rete delle macchine virtuali non e' partita. Riavvia il PC e riprova." "The virtual machines' network didn't start. Restart the PC and try again." >&2
         fi
         ;;
     off)
         systemctl disable --now virtqemud.service "${prese[@]}"
         ;;
     *)
-        echo "Uso: neferos-virt on UTENTE | off" >&2
+        dico "Uso: neferos-virt on UTENTE | off" "Usage: neferos-virt on USER | off" >&2
         exit 2
         ;;
 esac

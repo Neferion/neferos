@@ -39,6 +39,7 @@ systemctl reboot
 - **Notte e Giorno:** si cambiano dalle impostazioni rapide, in alto a destra, con **Stile scuro**. Cambiano insieme barra, menu, app, terminale, icone e sfondo.
 - **Colore in risalto:** in *Impostazioni → Aspetto* il giallo è l'oro di NeferOS. Con un altro colore si usa quello di GNOME.
 - **Panoramica:** tasto Windows, oppure *Attività* nel menu del logo. Per cercare basta premerlo e scrivere.
+- **Lingua:** *Impostazioni → Sistema → Regione e lingua*. NeferOS la segue in italiano e in inglese.
 
 Per rimettere tutto com'era all'inizio: `ujust neferos-aspetto iniziale`.
 

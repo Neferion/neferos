@@ -12,6 +12,15 @@ from dataclasses import dataclass, field
 
 from catalogo import Gruppo as GruppoProgrammi
 from catalogo import Voce
+from lingua import ITALIANO, dico
+
+
+def _traduci(voce, *campi):
+    """Mette nella lingua di questo PC i campi che una persona legge. In inglese si cerca con le parole inglesi, e quelle italiane restano buone."""
+    for campo in campi:
+        object.__setattr__(voce, campo, dico(getattr(voce, campo)))
+    if hasattr(voce, "cerca") and not ITALIANO:
+        object.__setattr__(voce, "cerca", f"{voce.cerca} {dico(voce.cerca)}")
 
 
 @dataclass(frozen=True)
@@ -27,6 +36,10 @@ class Bazzite:
     cerca: str = ""
     scheda: str = ""         # serve solo con una scheda video di questa marca
 
+    def __post_init__(self):
+        _traduci(self, "nome", "testo", "pulsante", "chiedi")
+        object.__setattr__(self, "opzioni", {scelta: dico(scritta) for scelta, scritta in self.opzioni.items()})
+
 
 @dataclass(frozen=True)
 class Nostra:
@@ -36,6 +49,9 @@ class Nostra:
     pulsante: str = ""
     cerca: str = ""
 
+    def __post_init__(self):
+        _traduci(self, "nome", "testo", "pulsante")
+
 
 @dataclass(frozen=True)
 class Gruppo:
@@ -43,8 +59,11 @@ class Gruppo:
     voci: tuple
     testo: str = ""
 
+    def __post_init__(self):
+        _traduci(self, "titolo", "testo")
 
-SOLITE = {"enable": "Accendi", "disable": "Spegni", "install": "Installa", "uninstall": "Togli", "update": "Aggiorna"}
+
+SOLITE = {"enable": dico("Accendi"), "disable": dico("Spegni"), "install": dico("Installa"), "uninstall": dico("Togli"), "update": dico("Aggiorna")}
 
 GIOCHI = (
     Gruppo("Per cominciare", (
@@ -149,6 +168,9 @@ SISTEMA = (
     Gruppo("Processore ed energia", (
         Nostra("energia", "Profilo di energia", "Prestazioni tiene alte le frequenze. Consuma e scalda di più.", cerca="prestazioni risparmio batteria"),
         Nostra("vcache", "Giochi sui core con la 3D V-Cache", "", cerca="x3d ryzen 7950x3d 9950x3d"),
+    )),
+    Gruppo("Lingua", (
+        Nostra("lingua", "Lingua di menu e programmi", "Le finestre di NeferOS parlano italiano e inglese. Vale dal prossimo accesso.", "Apri", "language english italiano inglese traduzione"),
     )),
     Gruppo("Macchine virtuali", (
         Nostra("virtuali", "Macchine virtuali", "Per usare Windows o altri sistemi dentro una finestra. Spente, non pesano.", cerca="virtualbox vmware qemu kvm windows"),
@@ -328,13 +350,13 @@ FATTE_DA_NOI = {
 
 # Nome, titolo, simbolo, riga sotto il titolo, gruppi
 SEZIONI = (
-    ("aspetto", "Aspetto", "np-aspetto-symbolic", "Notte, giorno e sfondo.", ()),
-    ("giochi", "Giochi", "gc-emulatori-symbolic", "Per installare e avviare c'è il Gaming Center. Qui c'è quello che gli sta intorno.", GIOCHI),
-    ("programmi", "Programmi", "gc-negozi-symbolic", "I più usati, già scelti. Tutti gli altri sono in Bazaar.", PROGRAMMI),
-    ("film", "Film e musica", "np-schermo-symbolic", "Ogni servizio nella sua finestra, e nel menu.", FILM),
-    ("dispositivi", "Dispositivi", "np-mouse-symbolic", "Quello che colleghi al PC.", DISPOSITIVI),
-    ("sistema", "Sistema", "np-sistema-symbolic", "Aggiornamenti, energia, macchine virtuali e avvio.", SISTEMA),
-    ("aiuto", "Aiuto", "np-aiuto-symbolic", "Quando qualcosa non va, o quando arrivi da Windows.", AIUTO),
+    ("aspetto", dico("Aspetto"), "np-aspetto-symbolic", dico("Notte, giorno e sfondo."), ()),
+    ("giochi", dico("Giochi"), "gc-emulatori-symbolic", dico("Per installare e avviare c'è il Gaming Center. Qui c'è quello che gli sta intorno."), GIOCHI),
+    ("programmi", dico("Programmi"), "gc-negozi-symbolic", dico("I più usati, già scelti. Tutti gli altri sono in Bazaar."), PROGRAMMI),
+    ("film", dico("Film e musica"), "np-schermo-symbolic", dico("Ogni servizio nella sua finestra, e nel menu."), FILM),
+    ("dispositivi", dico("Dispositivi"), "np-mouse-symbolic", dico("Quello che colleghi al PC."), DISPOSITIVI),
+    ("sistema", dico("Sistema"), "np-sistema-symbolic", dico("Aggiornamenti, energia, macchine virtuali e avvio."), SISTEMA),
+    ("aiuto", dico("Aiuto"), "np-aiuto-symbolic", dico("Quando qualcosa non va, o quando arrivi da Windows."), AIUTO),
 )
 
 BAZAAR = Nostra("bazaar", "Bazaar", "Il negozio dei programmi: migliaia, quasi tutti gratis. Lo trovi anche nel dock.", "Apri", "app store negozio installa")

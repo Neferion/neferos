@@ -14,7 +14,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 
 - **Sai prima se un gioco parte.** La *Guida ai giochi* ne conosce circa 35.000 e si aggiorna ogni giorno: dice se il gioco gira, con quale Proton, e se il suo anti-cheat blocca Linux. Se da Steam ne scarichi uno che non partirebbe, te lo dice subito.
 - **Le impostazioni le mette un pulsante.** Quando a un gioco serve qualcosa premi *Prepara*, e NeferOS sceglie Proton e opzioni di avvio in Steam al posto tuo.
-- **Negozi e launcher in una finestra sola.** Steam c'è già. Epic, GOG, Battle.net, EA, Ubisoft, emulatori, strumenti e cloud gaming si installano e si avviano dal *Gaming Center*.
+- **Negozi e launcher in una finestra sola.** Steam c'è già. Epic, GOG, Battle.net, EA, Ubisoft, mod, emulatori, strumenti e cloud gaming si installano e si avviano dal *Gaming Center*.
 - **Gli aggiornamenti non disturbano.** Partono da soli, e se stai giocando aspettano.
 - **La gestione attività si apre con `Ctrl + Maiusc + Esc`**, come in Windows, anche sopra un gioco a tutto schermo.
 - **Sui Ryzen X3D con due blocchi di core**, i giochi usano da soli quelli con la 3D V-Cache.
@@ -29,11 +29,12 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 
 ![Il Portale NeferOS alla prima pagina: scelta del tema, negozi di giochi e programmi di tutti i giorni](docs/portale.jpg)
 
-- **Un portale per cominciare:** al primo accesso si apre il *Portale NeferOS*. Tema, programmi, film, dispositivi, aggiornamenti e aiuto stanno lì, spiegati in italiano. Quello di Bazzite resta nel menu.
+- **Un portale per cominciare:** al primo accesso si apre il *Portale NeferOS*. Tema, programmi, film, dispositivi, aggiornamenti e aiuto stanno lì, spiegati con parole semplici. Quello di Bazzite resta nel menu.
 - **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi, icone di sistema e schermata di avvio sono originali.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non apri il Gestore macchine virtuali e rispondi di sì.
 - **Accanto a Windows:** possono stare sullo stesso PC, anche sullo stesso disco. Per tornare in Windows c'è *Riavvia in Windows*, fra i programmi. [Come si fa](docs/iso.md#accanto-a-windows)
-- **Assistenti AI:** Claude, ChatGPT e Gemini, dal Gaming Center.
+- **Assistenti AI:** Claude, ChatGPT, Gemini e Copilot, dal Gaming Center.
+- **In italiano e in inglese:** Portale, Gaming Center, guida ai giochi e comandi seguono la lingua del sistema.
 - **Si torna indietro:** dopo un aggiornamento la versione precedente resta nel menu di avvio. Se qualcosa va storto, riparti da quella.
 
 ## Provarla
@@ -54,7 +55,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 
 - La prova su altri PC veri, soprattutto con schede AMD (primo test intensivo 28/12/2026, su una RTX 4090)
 - La firma delle immagini
-- Le altre lingue: Portale, Gaming Center, guida ai giochi e comandi di NeferOS parlano solo italiano
+- L'installatore in inglese, e le lingue oltre a queste due
 - Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur
 - La configurazione per dare una GPU intera a una macchina virtuale
 

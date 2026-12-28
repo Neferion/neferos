@@ -11,7 +11,8 @@
         "Description[it]": "Desktop chiaro, sabbia e oro, con barra dei menu in alto e dock. Basato sul tema WhiteSur di Vince Liuice",
         "Id": "org.neferos.giorno.desktop",
         "License": "GPL-3.0-or-later",
-        "Name": "NeferOS Giorno",
+        "Name": "NeferOS Day",
+        "Name[it]": "NeferOS Giorno",
         "Version": "0.3"
     },
     "X-KDE-fallbackPackage": "org.kde.breeze.desktop",

@@ -1,19 +1,20 @@
 #!/usr/bin/bash
 # Gestione attività: apre Mission Center, lo stesso programma che Bazzite apre con Ctrl+Maiusc+Esc.
 # Se non c'è lo installa: la scorciatoia di Bazzite da sola non lo farebbe.
+source /usr/share/neferos/lingua.sh
 app=io.missioncenter.MissionCenter
 
 installato() {
     [[ -e "${XDG_DATA_HOME:-${HOME}/.local/share}/flatpak/app/${app}/current" || -e "/var/lib/flatpak/app/${app}/current" ]]
 }
-avvisa() { notify-send --app-name "Gestione attività" --icon org.neferos.Attivita "$1" "$2"; }
+avvisa() { notify-send --app-name "$(dico "Gestione attività" "Task Manager")" --icon org.neferos.Attivita "$1" "$2"; }
 
 if ! installato; then
     exec 9>"${XDG_RUNTIME_DIR:-/tmp}/neferos-attivita.lock"
     flock -n 9 || exit 0
-    avvisa "Installo Mission Center" "Ci vuole un minuto o due. Si apre da sola appena è pronta."
+    avvisa "$(dico "Installo Mission Center" "Installing Mission Center")" "$(dico "Ci vuole un minuto o due. Si apre da sola appena è pronta." "It takes a minute or two. It opens on its own as soon as it's ready.")"
     if ! errore=$(flatpak install --system --noninteractive --assumeyes flathub "${app}" 2>&1); then
-        avvisa "Mission Center non si è installata" "$(tail -n 1 <<<"${errore}")"
+        avvisa "$(dico "Mission Center non si è installata" "Mission Center wasn't installed")" "$(tail -n 1 <<<"${errore}")"
         exit 1
     fi
     exec 9>&-

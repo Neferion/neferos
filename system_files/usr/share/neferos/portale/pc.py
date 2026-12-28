@@ -13,12 +13,13 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 import sistema
+from lingua import ITALIANO, dico
 
 GNOME = shutil.which("plasmashell") is None
 SFONDI = Path("/usr/share/wallpapers")
 TEMI = {"notte": "org.neferos.desktop", "giorno": "org.neferos.giorno.desktop"}
-MESI = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
-CANALI = {"latest": "Stabile", "testing": "Di prova"}
+MESI = dico("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre").split()
+CANALI = {"latest": dico("Stabile"), "testing": dico("Di prova")}
 
 APRI = {
     "file": ("org.kde.dolphin", "org.gnome.Nautilus"), "impostazioni": ("systemsettings", "org.gnome.Settings"),
@@ -27,6 +28,7 @@ APRI = {
     # Pagine delle impostazioni
     "bluetooth": ("kcm_bluetooth", "gnome-bluetooth-panel"), "schermo": ("kcm_kscreen", "gnome-display-panel"),
     "suono": ("kcm_pulseaudio", "gnome-sound-panel"), "stampanti": ("kcm_printer_manager", "gnome-printers-panel"),
+    "lingua": ("kcm_regionandlang", "gnome-region-panel"),
 }
 
 
@@ -78,7 +80,8 @@ def sfondi():
     """[(nome, anteprima, cartella)] degli sfondi NeferOS."""
     trovati = []
     for cartella in sorted(SFONDI.glob("NeferOS-*")):
-        nome = json.loads((cartella / "metadata.json").read_text(encoding="utf-8"))["KPlugin"]["Name"]
+        dati = json.loads((cartella / "metadata.json").read_text(encoding="utf-8"))["KPlugin"]
+        nome = dati.get("Name[it]", dati["Name"]) if ITALIANO else dati["Name"]
         trovati.append((nome.removeprefix("NeferOS").strip(" -:") or nome, cartella / "contents/screenshot.jpg", cartella))
     return trovati
 
@@ -139,24 +142,24 @@ def versione(testo=None):
 
 
 def nome_edizione():
-    return "NeferOS con GNOME" if GNOME else "NeferOS con KDE"
+    return dico("NeferOS con GNOME") if GNOME else dico("NeferOS con KDE")
 
 
 def _con_permesso(compito, *comando):
     codice, testo = sistema._comando(compito, *comando)
     if codice in (126, 127) or "not authorized" in testo.lower() or "access denied" in testo.lower():
-        raise sistema.Problema("Serve la password di un amministratore, e non è arrivata.")
+        raise sistema.Problema(dico("Serve la password di un amministratore, e non è arrivata."))
     if codice:
         raise OSError(testo[-600:])
 
 
 def cambia_canale(compito, immagine, canale):
-    compito.avanti(None, "Scarico l'altra versione")
+    compito.avanti(None, dico("Scarico l'altra versione"))
     _con_permesso(compito, "pkexec", "bootc", "switch", f"{immagine}:{canale}")
 
 
 def torna_indietro(compito):
-    compito.avanti(None, "Preparo la versione di prima")
+    compito.avanti(None, dico("Preparo la versione di prima"))
     _con_permesso(compito, "rpm-ostree", "rollback")
 
 
@@ -187,7 +190,7 @@ def c_e_windows():
 def riavvia_in_windows():
     detto = subprocess.run(["pkexec", WINDOWS, "prossimo"], capture_output=True, text=True, timeout=300)
     if detto.returncode:
-        raise sistema.Problema("La scheda madre non ha accettato il cambio, e il PC non si è riavviato. Puoi scegliere Windows dal suo menu: accendi il PC e premi subito il tasto giusto, di solito F8, F11 o F12.")
+        raise sistema.Problema(dico("La scheda madre non ha accettato il cambio, e il PC non si è riavviato. Puoi scegliere Windows dal suo menu: accendi il PC e premi subito il tasto giusto, di solito F8, F11 o F12."))
     if not riavvia():
         subprocess.run(["pkexec", WINDOWS, "prossimo", "no"], capture_output=True, timeout=300)
 

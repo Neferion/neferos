@@ -11,6 +11,7 @@ from pathlib import Path
 
 import guida
 import steam
+from lingua import dico
 
 GE = "GE-Proton-NeferOS"  # il GE-Proton che installiamo noi: si aggiorna senza cambiare nome, così i giochi restano sull'ultimo
 FATTI = steam.STEAM.parent / "neferos/giochi-preparati.json"
@@ -216,7 +217,7 @@ def rimetti(numero):
 
 def a_steam_chiuso(compito, lavoro, riapri):
     """Se è aperto lo chiude, fa il lavoro e lo riapre, anche quando qualcosa va storto."""
-    compito.avanti(None, "Chiudo Steam" if steam.aperto() else "Imposto")
+    compito.avanti(None, dico("Chiudo Steam") if steam.aperto() else dico("Imposto"))
     era_aperto = steam.chiudi()
     try:
         compito.controlla()  # l'ultimo momento per ripensarci

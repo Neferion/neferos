@@ -58,7 +58,7 @@ def schema(t, firma):
     righe += [
         # La firma cambia quando cambia una parte qualsiasi del tema: KDE se ne accorge
         # e butta via le immagini del tema che tiene da parte.
-        "[General]", f"ColorScheme={t['nome']}", f"Name={t['titolo']}", f"X-NeferOS-Firma={firma}", "",
+        "[General]", f"ColorScheme={t['nome']}", f"Name={t['inglese']}", f"Name[it]={t['titolo']}", f"X-NeferOS-Firma={firma}", "",
         "[KDE]", "contrast=4", "",
         "[WM]", f"activeBackground={numeri(attiva)}", f"activeBlend={numeri(attiva)}",
         f"activeForeground={numeri(testo_attiva)}", f"inactiveBackground={numeri(ferma)}",
@@ -99,15 +99,15 @@ def sostituisci(schema_ricerca, nuovo, testo, dove):
     return testo
 
 
-def metadati(testo, nome, titolo, versione):
+def metadati(testo, nome, t, versione):
     d = json.loads(testo)
+    for chiave in [k for k in d["KPlugin"] if k.startswith("Name[")]:
+        del d["KPlugin"][chiave]
     d["KPlugin"].update({
-        "Id": nome, "Name": titolo, "Version": versione, "License": "GPL-3.0-or-later",
+        "Id": nome, "Name": t["inglese"], "Name[it]": t["titolo"], "Version": versione, "License": "GPL-3.0-or-later",
         "Description": "Blue and gold theme by Neferion & Claude AI, based on WhiteSur by Vince Liuice",
         "Description[it]": "Tema blu e oro di Neferion & Claude AI, basato su WhiteSur di Vince Liuice",
     })
-    for chiave in [k for k in d["KPlugin"] if k.startswith("Name[")]:
-        del d["KPlugin"][chiave]
     return json.dumps(d, indent=4, ensure_ascii=False, sort_keys=True) + "\n"
 
 
@@ -291,8 +291,8 @@ def crea(t):
     colori = schema(t, firma)
     pezzi[f"color-schemes/{t['nome']}.colors"] = colori
     pezzi[f"{destinazione}/colors"] = colori
-    pezzi[f"{destinazione}/metadata.json"] = metadati(leggi(f"{origine}/metadata.json"), t["nome"], t["titolo"], versione)
-    pezzi[f"{bordo}/metadata.json"] = metadati(leggi(f"{origine_bordo}/metadata.json"), t["bordo"], t["titolo"], versione)
+    pezzi[f"{destinazione}/metadata.json"] = metadati(leggi(f"{origine}/metadata.json"), t["nome"], t, versione)
+    pezzi[f"{bordo}/metadata.json"] = metadati(leggi(f"{origine_bordo}/metadata.json"), t["bordo"], t, versione)
 
     for cartella in (destinazione, bordo):
         shutil.rmtree(f"{SHARE}/{cartella}", ignore_errors=True)

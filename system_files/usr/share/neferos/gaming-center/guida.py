@@ -16,6 +16,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from lingua import dico
+
 INDIRIZZO = "https://raw.githubusercontent.com/Neferion/neferos/guida/guida.json.gz"
 VOTO = "https://www.protondb.com/api/v1/reports/summaries/{}.json"
 FORMATO = 1
@@ -24,14 +26,14 @@ FILE = CACHE / "guida.json.gz"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 STEAM = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Steam"
 
-MESI = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
-PROTON = {"valve": "il Proton di Valve", "ge": "GE-Proton", "exp": "Proton Experimental", "dw": "DW-Proton"}
-DOVE = "In Steam: tasto destro sul gioco, Proprietà, Compatibilità."
+MESI = dico("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre").split()
+PROTON = {"valve": dico("il Proton di Valve"), "ge": "GE-Proton", "exp": "Proton Experimental", "dw": "DW-Proton"}
+DOVE = dico("In Steam: tasto destro sul gioco, Proprietà, Compatibilità.")
 META = 50  # le opzioni che usa almeno questa percentuale di chi ci gioca si accendono da sole. Le altre si vedono, spente
 # Quello che Valve ha sistemato, nelle parole con cui se ne accorge chi gioca
-GUASTI = {"avvio": "l'avvio, che a volte non riusciva", "chiusure": "delle chiusure improvvise", "online": "l'online", "video": "i filmati",
-          "audio": "l'audio", "comandi": "controller, mouse o tastiera", "scatti": "degli scatti", "grafica": "dei difetti nella grafica"}
-VOTI = {"platinum": "Platino", "gold": "Oro", "silver": "Argento", "bronze": "Bronzo", "borked": "Non funziona", "native": "Fatto anche per Linux"}
+GUASTI = {"avvio": dico("l'avvio, che a volte non riusciva"), "chiusure": dico("delle chiusure improvvise"), "online": dico("l'online"), "video": dico("i filmati"),
+          "audio": dico("l'audio"), "comandi": dico("controller, mouse o tastiera"), "scatti": dico("degli scatti"), "grafica": dico("dei difetti nella grafica")}
+VOTI = {"platinum": dico("Platino"), "gold": dico("Oro"), "silver": dico("Argento"), "bronze": dico("Bronzo"), "borked": dico("Non funziona"), "native": dico("Fatto anche per Linux")}
 
 
 # --- Il file -----------------------------------------------------------------------------------
@@ -200,11 +202,11 @@ class Consiglio:
         """Il consiglio in tre parole, per gli elenchi."""
         if self.proton and (self.proton[0] not in ("valve", "linux") or self.forza) and self.stato in ("mano", "nuovo"):
             return self.proton[1]
-        return "Gira quasi sempre" if self.stato == "mano" and not self.serve else BREVI[self.stato]
+        return dico("Gira quasi sempre") if self.stato == "mano" and not self.serve else BREVI[self.stato]
 
 
-BREVI = {"bene": "Gira", "mano": "Con un accorgimento", "capricci": "Fa i capricci", "no": "Di solito non gira", "blocco": "Bloccato dall'anti-cheat",
-         "solo": "Da soli sì, online no", "online": "Online non dovrebbe andare", "nuovo": "Giocabile da poco", "poche": "Se ne sa poco"}
+BREVI = {"bene": dico("Gira"), "mano": dico("Con un accorgimento"), "capricci": dico("Fa i capricci"), "no": dico("Di solito non gira"), "blocco": dico("Bloccato dall'anti-cheat"),
+         "solo": dico("Da soli sì, online no"), "online": dico("Online non dovrebbe andare"), "nuovo": dico("Giocabile da poco"), "poche": dico("Se ne sa poco")}
 
 
 def mese(testo):
@@ -218,14 +220,14 @@ def giorno(testo):
 
 
 def su(coppia):
-    return f"{coppia[0]} su {coppia[1]}"
+    return dico("{0} su {1}", *coppia)
 
 
 def funziona(coppia):
     si, tutti = coppia
     if not si:
-        return f"Non funziona a nessuno dei {tutti} che l'hanno provato."
-    return f"Funziona a {si} giocator{'e' if si == 1 else 'i'} su {tutti}."
+        return dico("Non funziona a nessuno dei {0} che l'hanno provato.", tutti)
+    return dico("Funziona a {0} giocatore su {1}." if si == 1 else "Funziona a {0} giocatori su {1}.", si, tutti)
 
 
 def quota(coppia):
@@ -240,33 +242,34 @@ def consiglio(voce, guida, marca=""):
                   opzioni=_opzioni(voce, guida, marca) if quale else [], sapere=_sapere(voce, guida, marca))
     c.se_no = "exp" if quale == "ge" else "ge"
     c.serve = quale not in ("", "valve", "linux") or c.forza or bool(necessarie(c)) or "nota" in voce or not numeri
-    conti = f"{funziona(numeri)} L'ultima segnalazione è di {mese(voce['q'])}." if numeri else ""
+    conti = dico("{0} L'ultima segnalazione è di {1}.", funziona(numeri), mese(voce['q'])) if numeri else ""
     c.titolo = {
-        "bene": "Gira senza toccare niente" if numeri else "Gira su Linux",
-        "mano": "Gira, con un accorgimento" if c.serve else "Gira, ma non sempre al primo colpo",
-        "capricci": "Fa i capricci",
-        "no": "Di solito non gira",
-        "blocco": "Su Linux non si può giocare",
-        "solo": "Da soli sì, online no",
-        "online": "L'online non dovrebbe andare",
-        "nuovo": "Giocabile da poco",
-        "poche": "Se ne sa poco" if numeri else "Nessuna notizia",
+        "bene": dico("Gira senza toccare niente") if numeri else dico("Gira su Linux"),
+        "mano": dico("Gira, con un accorgimento") if c.serve else dico("Gira, ma non sempre al primo colpo"),
+        "capricci": dico("Fa i capricci"),
+        "no": dico("Di solito non gira"),
+        "blocco": dico("Su Linux non si può giocare"),
+        "solo": dico("Da soli sì, online no"),
+        "online": dico("L'online non dovrebbe andare"),
+        "nuovo": dico("Giocabile da poco"),
+        "poche": dico("Se ne sa poco") if numeri else dico("Nessuna notizia"),
     }[stato]
     anticheat = voce.get("a", ["", "", ""])
     if stato == "blocco":
-        c.testo = f"Il suo anti-cheat {'non accetta' if anticheat[0] == 'denied' else 'non funziona su'} Linux, e nessuna impostazione lo cambia."
+        c.testo = dico("Il suo anti-cheat non accetta Linux, e nessuna impostazione lo cambia.") if anticheat[0] == "denied" else \
+            dico("Il suo anti-cheat non funziona su Linux, e nessuna impostazione lo cambia.")
     elif stato == "solo":
-        c.testo = f"Il suo anti-cheat blocca l'online su Linux. {conti}"
+        c.testo = dico("Il suo anti-cheat blocca l'online su Linux. {0}", conti)
     elif stato == "online":
-        c.testo = "Il suo anti-cheat su Linux non funziona. Se ha una parte da giocare da soli, quella può andare."
+        c.testo = dico("Il suo anti-cheat su Linux non funziona. Se ha una parte da giocare da soli, quella può andare.")
     elif stato == "nuovo":
-        c.testo = f"Valve l'ha sistemato in Proton Experimental, nella versione del {giorno(guida.dati['experimental'])}."
+        c.testo = dico("Valve l'ha sistemato in Proton Experimental, nella versione del {0}.", giorno(guida.dati['experimental']))
     elif stato == "poche":
-        c.testo = (conti or "Nessuno ha raccontato com'è su Linux.") + " Provalo lo stesso: la maggior parte dei giochi parte da sola."
+        c.testo = (conti or dico("Nessuno ha raccontato com'è su Linux.")) + dico(" Provalo lo stesso: la maggior parte dei giochi parte da sola.")
     else:
         c.testo = conti
     if numeri and _mesi_fa(voce["q"]) > 24 and stato in ("capricci", "no"):
-        c.testo += " Da allora Proton è migliorato molto: prova."
+        c.testo += dico(" Da allora Proton è migliorato molto: prova.")
     c.testo = c.testo.strip()
     return c
 
@@ -281,18 +284,21 @@ def _proton(voce, quale):
         return ()
     versioni = voce.get("v", {})
     if quale == "linux":
-        return quale, "La versione per Linux", "C'è, e Steam usa quella da solo."
+        return quale, dico("La versione per Linux"), dico("C'è, e Steam usa quella da solo.")
     if quale == "valve":
         if voce.get("k"):
-            return quale, "Usa Proton", f"Steam sceglierebbe la versione per Linux, che va peggio: funziona a {su(versioni['linux'])}."
-        return quale, "Il Proton di Steam", "Non devi scegliere niente, ci pensa lui."
-    nome = f"Proton {voce['pv']}" if quale == "vecchio" else PROTON[quale]
+            return quale, dico("Usa Proton"), dico("Steam sceglierebbe la versione per Linux, che va peggio: funziona a {0}.", su(versioni['linux']))
+        return quale, dico("Il Proton di Steam"), dico("Non devi scegliere niente, ci pensa lui.")
     testo = ""
     if versioni.get(quale) and versioni.get("valve") and quota(versioni[quale]) > quota(versioni["valve"]) + 0.1:
-        testo = f"Funziona a {su(versioni[quale])}, con quello di Valve a {su(versioni['valve'])}."
+        testo = dico("Funziona a {0}, con quello di Valve a {1}.", su(versioni[quale]), su(versioni['valve']))
     if quale == "dw":
-        testo = f"{testo} È fatto da appassionati per i giochi come questo, e si installa con ProtonPlus.".strip()
-    return quale, f"Usa {nome}", testo
+        testo = dico("{0} È fatto da appassionati per i giochi come questo, e si installa con ProtonPlus.", testo).strip()
+    return quale, dico("Usa {0}", _nome(voce, quale)), testo
+
+
+def _nome(voce, quale):
+    return f"Proton {voce['pv']}" if quale == "vecchio" else PROTON[quale]
 
 
 def _opzioni(voce, guida, marca):
@@ -300,24 +306,24 @@ def _opzioni(voce, guida, marca):
     for numero, scritta, percento in voce.get("o", ()):
         dove, per_marca, titolo, testo = guida.dati["opzioni"][numero]
         if per_marca in ("", marca):
-            elenco.append((dove, scritta, titolo, testo, percento))
-    return elenco + [(*opzione, 0) for opzione in voce.get("mie", ())]
+            elenco.append((dove, scritta, dico(titolo), dico(testo), percento))
+    return elenco + [(dove, scritta, dico(titolo), dico(testo), 0) for dove, scritta, titolo, testo in voce.get("mie", ())]
 
 
 def _sapere(voce, guida, marca):
     righe = []
     if voce.get("c"):
-        righe.append(("Da poco va peggio" if voce["c"] < 0 else "Da poco va meglio", "I consigli guardano solo gli ultimi due mesi.", voce["c"] < 0))
+        righe.append((dico("Da poco va peggio") if voce["c"] < 0 else dico("Da poco va meglio"), dico("I consigli guardano solo gli ultimi due mesi."), voce["c"] < 0))
     if (online := voce.get("l")) and voce["e"] != "blocco":
         bene = quota(online)
-        righe.append(("Online", ("Va bene a" if bene > 0.8 else "Con qualche problema: va bene a" if bene > 0.55 else "Spesso non va: va bene a") + f" {su(online)}.", bene <= 0.55))
+        righe.append((dico("Online"), dico("Va bene a {0}." if bene > 0.8 else "Con qualche problema: va bene a {0}." if bene > 0.55 else "Spesso non va: va bene a {0}.", su(online)), bene <= 0.55))
     stato, nomi, _pagina = voce.get("a", ("", "", ""))
     if testo := {
-        "supported": "Chi fa il gioco ha acceso il supporto per Linux.",
-        "running": "Oggi funziona, ma chi fa il gioco non lo garantisce.",
-        "planned": "Il supporto per Linux è stato annunciato, e non è ancora arrivato.",
-        "denied": "Chi fa il gioco non ha voluto Linux: l'online può non andare.",
-        "broken": "Risulta che su Linux non funzioni: l'online può non andare.",
+        "supported": dico("Chi fa il gioco ha acceso il supporto per Linux."),
+        "running": dico("Oggi funziona, ma chi fa il gioco non lo garantisce."),
+        "planned": dico("Il supporto per Linux è stato annunciato, e non è ancora arrivato."),
+        "denied": dico("Chi fa il gioco non ha voluto Linux: l'online può non andare."),
+        "broken": dico("Risulta che su Linux non funzioni: l'online può non andare."),
     }.get(stato):
         male = stato in ("planned", "denied", "broken")
         # Il blocco è già nel titolo. E se l'online va, o ne parla la nota, l'elenco degli anti-cheat è rimasto indietro
@@ -326,12 +332,12 @@ def _sapere(voce, guida, marca):
     if marche := voce.get("m"):
         peggio = min(marche, key=lambda m: quota(marche[m]))
         nomi = {"nvidia": "NVIDIA", "amd": "AMD"}
-        righe.append((f"Con le schede {nomi[peggio]} va peggio", f"NVIDIA {su(marche['nvidia'])}, AMD {su(marche['amd'])}.", marca == peggio))
+        righe.append((dico("Con le schede {0} va peggio", nomi[peggio]), f"NVIDIA {su(marche['nvidia'])}, AMD {su(marche['amd'])}.", marca == peggio))
     if (novita := [GUASTI[n] for n in voce.get("n", ()) if n in GUASTI]) and voce["e"] not in ("blocco", "nuovo"):
-        righe.append(("Appena sistemato in Proton Experimental", f"Nella versione del {giorno(guida.dati['experimental'])} Valve ha corretto {' e '.join(novita[:2])}. Se ti capita, scegli quello.", False))
+        righe.append((dico("Appena sistemato in Proton Experimental"), dico("Nella versione del {0} Valve ha corretto {1}. Se ti capita, scegli quello.", giorno(guida.dati['experimental']), dico(' e ').join(novita[:2])), False))
     if voce.get("f") and voce["e"] not in ("blocco", "online"):
-        recente = f", ritoccata il {giorno(voce['f'])}" if _mesi_fa(voce["f"]) < 4 else ""
-        righe.append(("GE-Proton lo conosce", f"Ha una correzione fatta apposta per questo gioco{recente}.", False))
+        recente = dico(", ritoccata il {0}", giorno(voce['f'])) if _mesi_fa(voce["f"]) < 4 else ""
+        righe.append((dico("GE-Proton lo conosce"), dico("Ha una correzione fatta apposta per questo gioco{0}.", recente), False))
     return righe
 
 
@@ -345,17 +351,17 @@ def avviso(voce, guida, marca=""):
     c = consiglio(voce, guida, marca)
     nome = voce["t"]
     if c.stato == "blocco":
-        return f"{nome} su Linux non si può giocare", "Lo blocca il suo anti-cheat, e nessuna impostazione lo cambia. Puoi fermare il download."
+        return dico("{0} su Linux non si può giocare", nome), dico("Lo blocca il suo anti-cheat, e nessuna impostazione lo cambia. Puoi fermare il download.")
     if c.stato == "no":
-        return f"{nome} di solito non gira", f"{funziona(voce['g'])} Guarda la guida prima di scaricarlo tutto."
+        return dico("{0} di solito non gira", nome), dico("{0} Guarda la guida prima di scaricarlo tutto.", funziona(voce['g']))
     if c.stato == "solo":
-        return f"{nome}: online bloccato", "Da soli si gioca. L'online no, per il suo anti-cheat."
+        return dico("{0}: online bloccato", nome), dico("Da soli si gioca. L'online no, per il suo anti-cheat.")
     if c.stato == "capricci":
-        return f"{nome} fa i capricci", f"{funziona(voce['g'])} Nella guida c'è cosa provare."
+        return dico("{0} fa i capricci", nome), dico("{0} Nella guida c'è cosa provare.", funziona(voce['g']))
     if c.forza:
-        return f"{nome}: prima di giocare", "Va meglio la versione per Windows. Conviene sceglierla adesso, prima che si scarichi tutto."
+        return dico("{0}: prima di giocare", nome), dico("Va meglio la versione per Windows. Conviene sceglierla adesso, prima che si scarichi tutto.")
     if c.stato in ("mano", "nuovo") and c.proton and c.proton[0] not in ("valve", "linux"):
-        return f"{nome}: prima di giocare", f"Gli serve {c.proton[1].removeprefix('Usa ')} al posto del Proton di Steam."
+        return dico("{0}: prima di giocare", nome), dico("Gli serve {0} al posto del Proton di Steam.", _nome(voce, c.proton[0]))
     if c.stato == "mano" and necessarie(c):
-        return f"{nome}: prima di giocare", "Gli serve un'opzione di avvio."
+        return dico("{0}: prima di giocare", nome), dico("Gli serve un'opzione di avvio.")
     return None

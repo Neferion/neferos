@@ -10,6 +10,7 @@
 # Per avere solo l'elenco dei core:          neferos-game --core
 # Per disattivarlo senza togliere il comando: NEFEROS_PIN=0 neferos-game comando
 set -euo pipefail
+source /usr/share/neferos/lingua.sh
 
 cpu_dir="${NEFEROS_SYSFS:-/sys/devices/system/cpu}"
 
@@ -58,18 +59,20 @@ if [[ "${1:-}" == "--core" ]]; then
 fi
 
 if [[ "${1:-}" == "--info" ]]; then
-    echo "Gruppi di core con L3 propria: ${gruppi}"
+    dico "Gruppi di core con L3 propria: ${gruppi}" "Groups of cores with their own L3: ${gruppi}"
     if ((vincola)); then
-        echo "Core con piu' cache: ${core_migliori} ($((cache_max / 1024)) MB contro $((cache_min / 1024)) MB)"
-        echo "I giochi useranno quei core."
+        dico "Core con piu' cache: ${core_migliori} ($((cache_max / 1024)) MB contro $((cache_min / 1024)) MB)" \
+            "Cores with more cache: ${core_migliori} ($((cache_max / 1024)) MB versus $((cache_min / 1024)) MB)"
+        dico "I giochi useranno quei core." "Games will use those cores."
     else
-        echo "Nessun blocco di core con la 3D V-Cache accanto a uno senza: nessun vincolo."
+        dico "Nessun blocco di core con la 3D V-Cache accanto a uno senza: nessun vincolo." \
+            "No block of cores with 3D V-Cache next to one without: no limits."
     fi
     exit 0
 fi
 
 if (($# == 0)); then
-    echo "Uso: neferos-game comando [argomenti]" >&2
+    dico "Uso: neferos-game comando [argomenti]" "Usage: neferos-game command [arguments]" >&2
     exit 2
 fi
 

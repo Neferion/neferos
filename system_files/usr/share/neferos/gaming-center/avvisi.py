@@ -19,6 +19,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 import guida  # noqa: E402
 import prepara  # noqa: E402
 import steam  # noqa: E402
+from lingua import dico  # noqa: E402
 
 ICONA = "org.neferos.GamingCenter"
 NOTIFICHE = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
@@ -107,7 +108,7 @@ class Avvisi:
         print(f"{gioco.nome}: {avviso[0] if avviso else 'niente da dire'}", flush=True)
         if avviso:
             # KDE lo toglierebbe dopo cinque secondi, e con lui i pulsanti: resta finché qualcuno risponde
-            self._manda(numero, *avviso, *(["prepara", "Prepara"] if si_prepara else []), durata=PAZIENZA * 1000)
+            self._manda(numero, *avviso, *(["prepara", dico("Prepara")] if si_prepara else []), durata=PAZIENZA * 1000)
 
     def _prepara_da_solo(self):
         """Imposta i giochi mai aperti a cui manca qualcosa. Se Steam è aperto se ne riparla quando si chiude."""
@@ -125,11 +126,11 @@ class Avvisi:
             print(f"{', '.join(nomi)}: non impostato.", *sistema.in_parole_semplici(errore), flush=True)
             return
         print(f"{', '.join(nomi)}: impostato", flush=True)
-        self._manda(next(iter(lavori)), f"{nomi[0]} è pronto" if len(nomi) == 1 else f"{len(nomi)} giochi sono pronti",
-                    "Nella guida vedi cosa ho impostato in Steam, e puoi tornare indietro.")
+        self._manda(next(iter(lavori)), dico("{0} è pronto", nomi[0]) if len(nomi) == 1 else dico("{0} giochi sono pronti", len(nomi)),
+                    dico("Nella guida vedi cosa ho impostato in Steam, e puoi tornare indietro."))
 
     def _manda(self, numero, titolo, testo, *pulsanti, durata=-1):
-        contenuto = ("Gaming Center", 0, ICONA, titolo, testo, ["default", "Apri la guida", *pulsanti, "apri", "Apri la guida"],
+        contenuto = ("Gaming Center", 0, ICONA, titolo, testo, ["default", dico("Apri la guida"), *pulsanti, "apri", dico("Apri la guida")],
                      {"desktop-entry": GLib.Variant("s", ICONA)}, durata)
         risposta = self.posta.call_sync(*NOTIFICHE, "Notify", GLib.Variant("(susssasa{sv}i)", contenuto), GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000)
         self.aperti[risposta.unpack()[0]] = numero
@@ -154,4 +155,4 @@ if __name__ == "__main__":
     try:
         Avvisi().comincia()
     except GLib.Error as errore:
-        sys.exit(f"Non posso avvisare: {errore.message}")
+        sys.exit(dico("Non posso avvisare: {0}", errore.message))

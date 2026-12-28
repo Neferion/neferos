@@ -87,11 +87,14 @@ finestra_di_prova() (
     sleep 1
     timeout 60 dbus-run-session -- python3 "/ctx/$1.py" "${2:-finestra}"
 )
-controlla "Gaming Center: la finestra si apre" finestra_di_prova gaming-center
+in_lingua() { LANGUAGE="$1" "${@:2}"; }
+controlla "Gaming Center: la finestra si apre" in_lingua it finestra_di_prova gaming-center
+controlla "Gaming Center: e in inglese parla solo inglese" in_lingua en finestra_di_prova gaming-center
 avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /ctx/gaming-center.py rete
 controlla "Portale: voci e password" python3 /ctx/portale.py voci
-controlla "Portale: la finestra si apre" finestra_di_prova portale
-controlla "Portale: anche dove c'è Windows" finestra_di_prova portale windows
+controlla "Portale: la finestra si apre" in_lingua it finestra_di_prova portale
+controlla "Portale: anche dove c'è Windows, e in inglese" in_lingua en finestra_di_prova portale windows
+controlla "inglese: a nessuna frase manca la sua" python3 /ctx/inglese.py parole
 avvisa "Portale: i programmi si trovano ancora su Flathub" python3 /ctx/portale.py rete
 controlla "Portale: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Portale.desktop
 controlla "Portale: benvenuto al primo accesso" desktop-file-validate /etc/xdg/autostart/org.neferos.Portale.desktop

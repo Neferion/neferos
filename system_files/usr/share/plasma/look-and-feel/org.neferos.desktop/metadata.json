@@ -11,7 +11,8 @@
         "Description[it]": "Desktop scuro, blu notte e oro, con barra dei menu in alto e dock. Basato sul tema WhiteSur di Vince Liuice",
         "Id": "org.neferos.desktop",
         "License": "GPL-3.0-or-later",
-        "Name": "NeferOS Notte",
+        "Name": "NeferOS Night",
+        "Name[it]": "NeferOS Notte",
         "Version": "0.3"
     },
     "X-KDE-fallbackPackage": "org.kde.breezedark.desktop",

@@ -6,6 +6,7 @@
 # Bazzite aggiorna alle 4 di notte e, se il PC era spento, poco dopo l'accensione: cioe' proprio
 # quando si torna a casa e ci si mette a giocare.
 set -u
+source /usr/share/neferos/lingua.sh
 fatto=${NEFEROS_FATTO:-/var/lib/neferos/ultimo-aggiornamento}
 
 # Steam mette ogni gioco in un gruppo app-steam-app<ID>-<pid>.scope. Gli altri giochi per Windows
@@ -29,7 +30,8 @@ urgente=0
 if [[ "${1:-}" == --sorveglia ]]; then
     while ((!urgente)) && sleep 10; do
         if si_gioca; then
-            echo "E' partito un gioco: l'aggiornamento si ferma e riprende dopo da dove era arrivato."
+            dico "E' partito un gioco: l'aggiornamento si ferma e riprende dopo da dove era arrivato." \
+                "A game has started: the update stops, and picks up later from where it was."
             exec systemctl stop --no-block uupd.service
         fi
     done
@@ -41,6 +43,6 @@ if ((ore >= 0 && ore < 20)); then
     exit 1
 fi
 if ((!urgente)) && si_gioca; then
-    echo "Si sta giocando: riprovo piu' tardi."
+    dico "Si sta giocando: riprovo piu' tardi." "Someone is playing: I'll try again later."
     exit 1
 fi

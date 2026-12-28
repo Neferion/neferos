@@ -123,10 +123,10 @@ for cartelle in /usr/share/icons/WhiteSur*/places/scalable; do
 done
 
 # Le icone sono una versione modificata di WhiteSur: il nome mostrato lo dice (GPL-3.0, punto 5)
-declare -A nomi=([WhiteSur]="NeferOS Giorno" [WhiteSur-light]="NeferOS Giorno, chiara" [WhiteSur-dark]="NeferOS Notte")
+declare -A nomi=([WhiteSur]="NeferOS Day|NeferOS Giorno" [WhiteSur-light]="NeferOS Day, light|NeferOS Giorno, chiara" [WhiteSur-dark]="NeferOS Night|NeferOS Notte")
 for tema in "${!nomi[@]}"; do
-    sed -i -e "s/^Name=.*/Name=${nomi[${tema}]}/" \
-        -e 's/^Comment=.*/Comment=Icone di Neferion \& Claude AI, da WhiteSur di Vince Liuice/' \
+    sed -i -e "s/^Name=.*/Name=${nomi[${tema}]%|*}\nName[it]=${nomi[${tema}]#*|}/" \
+        -e 's/^Comment=.*/Comment=Icons by Neferion \& Claude AI, from WhiteSur by Vince Liuice\nComment[it]=Icone di Neferion \& Claude AI, da WhiteSur di Vince Liuice/' \
         "/usr/share/icons/${tema}/index.theme"
     find "/usr/share/icons/${tema}" -xtype l -delete
     gtk-update-icon-cache -f -t "/usr/share/icons/${tema}"

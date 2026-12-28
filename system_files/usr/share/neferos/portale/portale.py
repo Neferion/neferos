@@ -21,6 +21,7 @@ import prepara  # noqa: E402
 import sistema  # noqa: E402
 import voci  # noqa: E402
 from catalogo import VOCI  # noqa: E402
+from lingua import dico  # noqa: E402
 from pezzi import Griglia, blocco, etichetta, in_disparte, pagina, pulsante, riga, testata  # noqa: E402
 
 ID = "org.neferos.Portale"
@@ -33,7 +34,7 @@ gc.SEZIONE_DI.update({v.id: "film" for g in voci.FILM for v in g.voci} | {v.id: 
 gc.RISERVA.update(film="np-schermo", programmi="gc-strumento")
 sistema.APRE = "neferos-portale"  # chi apre i servizi messi nel menu da qui
 sistema.ICONE.append(CARTELLA)
-DA_WINDOWS = [(titolo, voci.SU_GNOME.get(titolo, testo) if pc.GNOME else testo, dove) for titolo, testo, dove in voci.DA_WINDOWS]
+DA_WINDOWS = [(dico(titolo), dico(voci.SU_GNOME.get(titolo, testo) if pc.GNOME else testo), dove) for titolo, testo, dove in voci.DA_WINDOWS]
 
 
 class Scheda(gc.Scheda):
@@ -42,7 +43,7 @@ class Scheda(gc.Scheda):
     def _scrivi_menu(self, presente):
         super()._scrivi_menu(presente)
         if self.voce.id in voci.IN_STEAM:
-            self.menu.append("Mettilo in Steam a tutto schermo", f"win.in-steam::{self.voce.id}")
+            self.menu.append(dico("Mettilo in Steam a tutto schermo"), f"win.in-steam::{self.voce.id}")
             self.altro.set_sensitive(True)
 
 
@@ -63,19 +64,19 @@ class RigaBazzite(Adw.ActionRow):
             for nome in azione.leva:
                 extra.pop(nome)
         elif azione.tipo == "programma":
-            self.bottone = pulsante("Installa", self._programma)
+            self.bottone = pulsante(dico("Installa"), self._programma)
             extra.pop("install", None)
             extra.pop("uninstall", None)
         elif azione.tipo == "comando":
-            self.bottone = pulsante(voce.pulsante or "Avvia", lambda: finestra.esegui(azione))
+            self.bottone = pulsante(voce.pulsante or dico("Avvia"), lambda: finestra.esegui(azione))
         if extra:
             menu = Gio.Menu()
             for nome, (scritta, _comando) in extra.items():
                 menu.append(scritta, f"win.bazzite::{azione.id}\t{nome}")
             if self.leva or self.bottone:
-                self.add_suffix(Gtk.MenuButton(icon_name="gc-altro-symbolic", valign=Gtk.Align.CENTER, menu_model=menu, tooltip_text="Altro", css_classes=["flat", "circular"]))
+                self.add_suffix(Gtk.MenuButton(icon_name="gc-altro-symbolic", valign=Gtk.Align.CENTER, menu_model=menu, tooltip_text=dico("Altro"), css_classes=["flat", "circular"]))
             else:
-                self.bottone = Gtk.MenuButton(label="Scegli", valign=Gtk.Align.CENTER, menu_model=menu, width_request=96)
+                self.bottone = Gtk.MenuButton(label=dico("Scegli"), valign=Gtk.Align.CENTER, menu_model=menu, width_request=96)
         if self.leva or self.bottone:
             self.add_suffix(self.leva or self.bottone)
             if not isinstance(self.bottone, Gtk.MenuButton):
@@ -97,9 +98,9 @@ class RigaBazzite(Adw.ActionRow):
             self.leva.set_state(bazzite.installato(adesso))
             self.muto = False
         elif self.azione.tipo == "programma":
-            self.bottone.set_label("Togli" if bazzite.installato(adesso) and "uninstall" in (self.azione.opzioni or {"uninstall": 1}) else "Installa")
+            self.bottone.set_label(dico("Togli") if bazzite.installato(adesso) and "uninstall" in (self.azione.opzioni or {"uninstall": 1}) else dico("Installa"))
         elif self.azione.tipo == "scelta" and adesso in self.azione.opzioni and self.azione.stato:
-            self.bottone.set_tooltip_text(f"Adesso: {self.azione.opzioni[adesso][0].lower()}")
+            self.bottone.set_tooltip_text(dico("Adesso: {0}", self.azione.opzioni[adesso][0].lower()))
 
     def _leva(self, _leva, acceso):
         if not self.muto:
@@ -114,7 +115,7 @@ class RigaBazzite(Adw.ActionRow):
 
 class Portale(gc.Finestra):
     def __init__(self, app):
-        Adw.ApplicationWindow.__init__(self, application=app, title="Portale NeferOS", default_width=1180, default_height=820,
+        Adw.ApplicationWindow.__init__(self, application=app, title=dico("Portale NeferOS"), default_width=1180, default_height=820,
                                        width_request=360, height_request=420, icon_name=ID)
         self.operaio = sistema.Operaio()
         self.fila = ThreadPoolExecutor(3)  # chi chiede a Bazzite com'è messa ogni voce
@@ -167,7 +168,7 @@ class Portale(gc.Finestra):
     def _fai_lato(self):
         self.elenco = Gtk.ListBox(css_classes=["navigation-sidebar", "lato"], vexpand=True)
         self.nomi = []
-        for nome, titolo, simbolo in (("inizio", "Inizio", "gc-casa-symbolic"), *((n, t, s) for n, t, s, _d, _g in voci.SEZIONI)):
+        for nome, titolo, simbolo in (("inizio", dico("Inizio"), "gc-casa-symbolic"), *((n, t, s) for n, t, s, _d, _g in voci.SEZIONI)):
             dentro = Gtk.Box(spacing=12, margin_start=4)
             dentro.append(Gtk.Image(icon_name=simbolo))
             dentro.append(Gtk.Label(label=titolo, xalign=0))
@@ -192,19 +193,19 @@ class Portale(gc.Finestra):
         self.divisa.set_sidebar(Adw.NavigationPage(child=vista, title="NeferOS"))
 
     def _fai_contenuto(self):
-        self.cerca = Gtk.SearchEntry(placeholder_text="Cosa vuoi fare?", hexpand=True)
+        self.cerca = Gtk.SearchEntry(placeholder_text=dico("Cosa vuoi fare?"), hexpand=True)
         self.cerca.connect("search-changed", self._cercato)
         self.cerca.connect("stop-search", lambda c: c.set_text(""))
         self.trovati_testo = etichetta("", "titolo-sezione")
         self.trovate, self.trovati = Gtk.Box(orientation=Gtk.Orientation.VERTICAL), Griglia(3)
-        self.programmi_trovati = blocco("Programmi", self.trovati)
+        self.programmi_trovati = blocco(dico("Programmi"), self.trovati)
         altrove = Adw.PreferencesGroup()
-        self.fra_i_giochi = riga("", "La guida del Gaming Center dice come gira, e con quali impostazioni.", coda=pulsante("Cerca", self._fra_i_giochi))
+        self.fra_i_giochi = riga("", dico("La guida del Gaming Center dice come gira, e con quali impostazioni."), coda=pulsante(dico("Cerca"), self._fra_i_giochi))
         altrove.add(self.fra_i_giochi)
         self.pagine.add_named(pagina(self.trovati_testo, self.trovate, self.programmi_trovati, altrove), "cerca")
         vista = Adw.ToolbarView(content=self.pagine)
         vista.add_top_bar(Adw.HeaderBar(title_widget=Adw.Clamp(child=self.cerca, maximum_size=420)))
-        self.contenuto = Adw.NavigationPage(child=vista, title="Inizio")
+        self.contenuto = Adw.NavigationPage(child=vista, title=dico("Inizio"))
         self.divisa.set_content(self.contenuto)
         self.elenco.select_row(self.elenco.get_row_at_index(0))
 
@@ -233,7 +234,7 @@ class Portale(gc.Finestra):
                 if nome == "aiuto" and posto == 0:
                     yield self._da_windows()
             if nome == "sistema" and (nuove := bazzite.novita(self.azioni)):
-                yield self._elenco_righe(voci.Gruppo("Novità di Bazzite", tuple(nuove), "Arrivate da poco, non le abbiamo ancora tradotte."))
+                yield self._elenco_righe(voci.Gruppo(dico("Novità di Bazzite"), tuple(nuove), dico("Arrivate da poco, non le abbiamo ancora tradotte.")))
 
     def scheda(self, voce):
         scheda = Scheda(self, voce)
@@ -282,14 +283,14 @@ class Portale(gc.Finestra):
         self._scegli_quadro()
         velo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["velo"])
         una_riga = {"wrap": False, "ellipsize": Pango.EllipsizeMode.END}
-        self.saluto = etichetta(f"Ciao, {pc.come_ti_chiami()}", "titolo", vexpand=True, valign=Gtk.Align.END, **una_riga)
+        self.saluto = etichetta(dico("Ciao, {0}", pc.come_ti_chiami()), "titolo", vexpand=True, valign=Gtk.Align.END, **una_riga)
         velo.append(self.saluto)
-        self.pc_testo = etichetta("Guardo com'è messo il PC", "riga", **una_riga)
+        self.pc_testo = etichetta(dico("Guardo com'è messo il PC"), "riga", **una_riga)
         velo.append(self.pc_testo)
         bottoni = Gtk.Box(spacing=10, margin_top=10)
         bottoni.append(Gtk.Button(label="Gaming Center", css_classes=["suggested-action"], action_name="win.apri", action_target=GLib.Variant("s", "gaming-center")))
-        self.riavvia_ora = Gtk.Button(label="Riavvia e aggiorna", css_classes=["osd"], visible=False)
-        self.riavvia_ora.connect("clicked", lambda _b: self.chiedi_riavvio("C'è una versione nuova", "È già scaricata. Dopo il riavvio la trovi al posto di questa."))
+        self.riavvia_ora = Gtk.Button(label=dico("Riavvia e aggiorna"), css_classes=["osd"], visible=False)
+        self.riavvia_ora.connect("clicked", lambda _b: self.chiedi_riavvio(dico("C'è una versione nuova"), dico("È già scaricata. Dopo il riavvio la trovi al posto di questa.")))
         bottoni.append(self.riavvia_ora)
         velo.append(bottoni)
         quadro.add_overlay(velo)
@@ -299,11 +300,11 @@ class Portale(gc.Finestra):
         programmi.riempi([self.scheda(VOCI[i]) for i in voci.INIZIO_PROGRAMMI])
         da_solo = Adw.PreferencesGroup()
         da_solo.add(self.riga(self.nostre["da-solo"]))
-        tutti = Gtk.Button(label="Tutti i programmi", halign=Gtk.Align.START, action_name="win.vai", action_target=GLib.Variant("s", "programmi"))
-        windows = voci.Gruppo("Hai anche Windows", (self.nostre["riavvia-windows"],), "All'accensione parte NeferOS. Da qui torni in Windows quando vuoi, e lo trovi anche nel menu dei programmi.")
-        return pagina(quadro, blocco("Come lo vuoi?", self._scelta_del_tema(), testo="Barra, dock, finestre e programmi cambiano insieme."),
-                      blocco("Dove giochi?", giochi, da_solo, testo="Installa quello che usi: per avere i tuoi giochi basta entrare con il tuo account. Il resto è nel Gaming Center."),
-                      blocco("E tutti i giorni?", programmi, tutti), *filter(None, [self._elenco_righe(windows)]))
+        tutti = Gtk.Button(label=dico("Tutti i programmi"), halign=Gtk.Align.START, action_name="win.vai", action_target=GLib.Variant("s", "programmi"))
+        windows = voci.Gruppo(dico("Hai anche Windows"), (self.nostre["riavvia-windows"],), dico("All'accensione parte NeferOS. Da qui torni in Windows quando vuoi, e lo trovi anche nel menu dei programmi."))
+        return pagina(quadro, blocco(dico("Come lo vuoi?"), self._scelta_del_tema(), testo=dico("Barra, dock, finestre e programmi cambiano insieme.")),
+                      blocco(dico("Dove giochi?"), giochi, da_solo, testo=dico("Installa quello che usi: per avere i tuoi giochi basta entrare con il tuo account. Il resto è nel Gaming Center.")),
+                      blocco(dico("E tutti i giorni?"), programmi, tutti), *filter(None, [self._elenco_righe(windows)]))
 
     def _scegli_quadro(self):
         ora = "notte" if Adw.StyleManager.get_default().get_dark() else "giorno"
@@ -314,11 +315,11 @@ class Portale(gc.Finestra):
         self.da_sapere.discard("scheda")
         self.scheda_video = scheda
         if scheda and scheda["vera"]:
-            testo = f"{scheda['nome']} pronta, driver {scheda['driver']}."
+            testo = dico("{0} pronta, driver {1}.", scheda["nome"], scheda["driver"])
         elif sistema.macchina_virtuale():
-            testo = "Sei in una macchina virtuale: qui installi e provi, per giocare serve un PC vero."
+            testo = dico("Sei in una macchina virtuale: qui installi e provi, per giocare serve un PC vero.")
         else:
-            testo = "La scheda video non risponde. Riavvia, e se non basta controlla di avere l'immagine giusta per la tua."
+            testo = dico("La scheda video non risponde. Riavvia, e se non basta controlla di avere l'immagine giusta per la tua.")
         self.pc_testo.set_label(testo)
         for righe in self.righe.values():
             for una in righe:
@@ -344,7 +345,7 @@ class Portale(gc.Finestra):
     def _scelta_del_tema(self):
         self.muto = True
         fila, gruppo = Gtk.Box(spacing=14, homogeneous=True), []
-        nomi = {"notte": "Notte", "giorno": "Giorno", "auto": "Giorno e notte da soli"}
+        nomi = {"notte": dico("Notte"), "giorno": dico("Giorno"), "auto": dico("Giorno e notte da soli")}
         for tema in pc.temi():
             fila.append(self._tessera(nomi[tema], CARTELLA / f"{'gnome' if pc.GNOME else 'kde'}-{tema}.jpg", lambda t=tema: self._metti_tema(t), gruppo))
         self.temi.append(dict(zip(pc.temi(), gruppo)))  # la stessa scelta sta in Inizio e in Aspetto
@@ -361,7 +362,7 @@ class Portale(gc.Finestra):
 
     def _metti_tema(self, quale):
         # Il desktop che cambia vestito ci mette un paio di secondi: la finestra intanto resta viva
-        in_disparte(lambda: pc.metti_tema(quale), lambda _e, errore: (errore and self.dimmi_errore("L'aspetto non è cambiato", *errore), in_disparte(pc.tema, self._ecco_il_tema)))
+        in_disparte(lambda: pc.metti_tema(quale), lambda _e, errore: (errore and self.dimmi_errore(dico("L'aspetto non è cambiato"), *errore), in_disparte(pc.tema, self._ecco_il_tema)))
 
     def _pezzi_aspetto(self):
         self.muto = True
@@ -371,11 +372,11 @@ class Portale(gc.Finestra):
             fila.append(self.sfondi[cartella])
         fila.connect("map", lambda *_: in_disparte(pc.sfondo, self._ecco_lo_sfondo))
         altro = Adw.PreferencesGroup()
-        altro.add(riga("Colori, icone, caratteri e tutto il resto", "Si cambiano dalle impostazioni del desktop.", coda=pulsante("Apri", pc.altre_impostazioni)))
-        return [blocco("Notte o giorno", self._scelta_del_tema()), blocco("Sfondo", fila, testo="Dune ed Eclisse cambiano con la notte e il giorno."), altro]
+        altro.add(riga(dico("Colori, icone, caratteri e tutto il resto"), dico("Si cambiano dalle impostazioni del desktop."), coda=pulsante(dico("Apri"), pc.altre_impostazioni)))
+        return [blocco(dico("Notte o giorno"), self._scelta_del_tema()), blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")), altro]
 
     def _metti_sfondo(self, cartella):
-        in_disparte(lambda: pc.metti_sfondo(cartella), lambda _e, errore: errore and self.dimmi_errore("Lo sfondo non è cambiato", *errore))
+        in_disparte(lambda: pc.metti_sfondo(cartella), lambda _e, errore: errore and self.dimmi_errore(dico("Lo sfondo non è cambiato"), *errore))
 
     def _ecco_lo_sfondo(self, cartella, _errore):
         self.muto = True
@@ -412,8 +413,8 @@ class Portale(gc.Finestra):
 
     def _riga_virtuali(self, voce):
         return self._a_leva(voce, pc.macchine_virtuali, lambda acceso, r: self.lavora(
-            "virtuali", "Accendo le macchine virtuali" if acceso else "Spengo le macchine virtuali", lambda c: pc.accendi_macchine(c, acceso),
-            "Fatto. Il gestore è nel menu." if acceso else "Spente. Quelle che hai creato restano sul disco.", "Non è cambiato niente",
+            "virtuali", dico("Accendo le macchine virtuali") if acceso else dico("Spengo le macchine virtuali"), lambda c: pc.accendi_macchine(c, acceso),
+            dico("Fatto. Il gestore è nel menu.") if acceso else dico("Spente. Quelle che hai creato restano sul disco."), dico("Non è cambiato niente"),
             poi=lambda c: c.stato not in ("coda", "lavoro") and r.rileggi()))
 
     def _riga_vcache(self, voce):
@@ -421,11 +422,11 @@ class Portale(gc.Finestra):
         if not core:
             return None
         return self._a_leva(voce, lambda: sistema.core_vcache()[1], lambda acceso, r: self.lavora(
-            "vcache", "Cambio i core dei giochi", lambda c: sistema.accendi_vcache(c, acceso), "Fatto", "Non è cambiato niente",
-            poi=lambda c: c.stato not in ("coda", "lavoro") and r.rileggi()), f"Su questo processore sono i core {core}. Vale per i giochi che apri da adesso.")
+            "vcache", dico("Cambio i core dei giochi"), lambda c: sistema.accendi_vcache(c, acceso), dico("Fatto"), dico("Non è cambiato niente"),
+            poi=lambda c: c.stato not in ("coda", "lavoro") and r.rileggi()), dico("Su questo processore sono i core {0}. Vale per i giochi che apri da adesso.", core))
 
     def _riga_energia(self, voce):
-        nuova = Adw.ComboRow(title=voce.nome, subtitle=voce.testo, model=Gtk.StringList.new(["Risparmio", "Bilanciato", "Prestazioni"]))
+        nuova = Adw.ComboRow(title=voce.nome, subtitle=voce.testo, model=Gtk.StringList.new([dico("Risparmio"), dico("Bilanciato"), dico("Prestazioni")]))
         stato = {"muto": True}
 
         def ecco(profilo, _errore):
@@ -448,33 +449,33 @@ class Portale(gc.Finestra):
 
     def _riga_ora_windows(self, voce):
         return self._a_leva(voce, pc.ora_di_windows, lambda acceso, r: self.lavora(
-            "ora-windows", "Cambio l'orologio del PC", lambda c: pc.metti_ora_di_windows(c, acceso), "Fatto. In Windows l'ora è giusta dal prossimo avvio." if acceso else "Fatto", "Non è cambiato niente",
+            "ora-windows", dico("Cambio l'orologio del PC"), lambda c: pc.metti_ora_di_windows(c, acceso), dico("Fatto. In Windows l'ora è giusta dal prossimo avvio.") if acceso else dico("Fatto"), dico("Non è cambiato niente"),
             poi=lambda c: c.stato not in ("coda", "lavoro") and r.rileggi())) if pc.c_e_windows() else None
 
     def _riga_rapporto(self, voce):
-        return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: (self.avvisa("Guardo il PC"), in_disparte(pc.rapporto, self._ecco_il_rapporto))))
+        return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: (self.avvisa(dico("Guardo il PC")), in_disparte(pc.rapporto, self._ecco_il_rapporto))))
 
     def _ecco_il_rapporto(self, testo, _errore):
         if not testo:
-            self.dimmi_errore("Il rapporto non è riuscito", "Riprova fra qualche secondo.")
+            self.dimmi_errore(dico("Il rapporto non è riuscito"), dico("Riprova fra qualche secondo."))
             return
-        copia = Gtk.Button(label="Copia", css_classes=["suggested-action"])
-        copia.connect("clicked", lambda _b: (self.get_clipboard().set(testo), finestra.close(), self.avvisa("Copiato. Ora incollalo dove ti serve.")))
+        copia = Gtk.Button(label=dico("Copia"), css_classes=["suggested-action"])
+        copia.connect("clicked", lambda _b: (self.get_clipboard().set(testo), finestra.close(), self.avvisa(dico("Copiato. Ora incollalo dove ti serve."))))
         testa = Adw.HeaderBar()
         testa.pack_end(copia)
         vista = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=Gtk.Label(label=testo, xalign=0, yalign=0, selectable=True, css_classes=["rapporto"])))
         vista.add_top_bar(testa)
-        finestra = Adw.Dialog(title="Com'è messo questo PC", child=vista, content_width=760, content_height=600, focus_widget=copia)
+        finestra = Adw.Dialog(title=dico("Com'è messo questo PC"), child=vista, content_width=760, content_height=600, focus_widget=copia)
         finestra.present(self)
 
     def _da_windows(self):
-        scatola = Adw.PreferencesGroup(title="Se vieni da Windows", description="Quasi tutte le scorciatoie sono le stesse.")
+        scatola = Adw.PreferencesGroup(title=dico("Se vieni da Windows"), description=dico("Quasi tutte le scorciatoie sono le stesse."))
         for titolo, testo, dove in DA_WINDOWS:
             scatola.add(self._riga_windows(titolo, testo, dove))
         return scatola
 
     def _riga_windows(self, titolo, testo, dove):
-        return riga(titolo, testo, coda=pulsante("Apri", lambda: self.apri(dove)) if dove else None)
+        return riga(titolo, testo, coda=pulsante(dico("Apri"), lambda: self.apri(dove)) if dove else None)
 
     def apri(self, cosa):
         gettone = self.gettone()
@@ -488,17 +489,17 @@ class Portale(gc.Finestra):
             else:
                 pc.apri(cosa, gettone)
         except (OSError, sistema.Problema) as errore:
-            self.dimmi_errore("Non si apre", *sistema.in_parole_semplici(errore))
+            self.dimmi_errore(dico("Non si apre"), *sistema.in_parole_semplici(errore))
 
     # --- Versione ---
 
     def _la_versione(self):
         scatola = Adw.PreferencesGroup()
-        self.riga_versione = riga(pc.nome_edizione(), "Guardo la versione")
+        self.riga_versione = riga(pc.nome_edizione(), dico("Guardo la versione"))
         scatola.add(self.riga_versione)
-        self.riga_aggiorna = riga("Aggiornamenti", "Si scaricano da soli, e si applicano quando riavvii.", coda=pulsante("Cerca adesso", lambda: self.apri("aggiorna")))
+        self.riga_aggiorna = riga(dico("Aggiornamenti"), dico("Si scaricano da soli, e si applicano quando riavvii."), coda=pulsante(dico("Cerca adesso"), lambda: self.apri("aggiorna")))
         scatola.add(self.riga_aggiorna)
-        self.canale = Adw.ComboRow(title="Canale", subtitle="Di prova riceve prima le novità, e ogni tanto qualcosa può non andare.", model=Gtk.StringList.new(list(pc.CANALI.values())), visible=False)
+        self.canale = Adw.ComboRow(title=dico("Canale"), subtitle=dico("Di prova riceve prima le novità, e ogni tanto qualcosa può non andare."), model=Gtk.StringList.new(list(pc.CANALI.values())), visible=False)
         self.canale.connect("notify::selected", self._cambia_canale)
         scatola.add(self.canale)
         scatola.connect("map", lambda *_: self.guarda_la_versione())
@@ -514,11 +515,11 @@ class Portale(gc.Finestra):
         if not self.riga_versione:
             return  # la pagina Sistema non si è ancora vista
         if not versione:
-            self.riga_versione.set_subtitle("Qui la versione non si può leggere.")
+            self.riga_versione.set_subtitle(dico("Qui la versione non si può leggere."))
             return
         canale = pc.CANALI.get(versione["canale"], versione["canale"])
-        self.riga_versione.set_subtitle(f"Versione del {versione['data']}. Canale: {canale.lower()}.")
-        self.riga_aggiorna.set_subtitle(f"La versione del {pronta} è pronta: parte al prossimo riavvio." if pronta else "Si scaricano da soli, e si applicano quando riavvii.")
+        self.riga_versione.set_subtitle(dico("Versione del {0}. Canale: {1}.", versione['data'], canale.lower()))
+        self.riga_aggiorna.set_subtitle(dico("La versione del {0} è pronta: parte al prossimo riavvio.", pronta) if pronta else dico("Si scaricano da soli, e si applicano quando riavvii."))
         self.muto = True
         self.canale.set_visible("neferos" in versione["immagine"])
         chiavi = list(pc.CANALI)
@@ -532,17 +533,17 @@ class Portale(gc.Finestra):
         nome, immagine = pc.CANALI[scelto].lower(), self.versione["immagine"]
         if scelto == self.versione["canale"]:
             return
-        self.domanda(f"Passare al canale {'stabile' if scelto == 'latest' else 'di prova'}?",
-                     "Scarica l'altra versione, e ci vuole qualche minuto. Parte al prossimo riavvio. Programmi, giochi e file restano dove sono, e da qui puoi tornare indietro.",
-                     "Passa", lambda: self.lavora("canale", f"Passo al canale {nome}", lambda c: pc.cambia_canale(c, immagine, scelto), "Pronto. Parte al prossimo riavvio.", "Il canale non è cambiato",
-                                                  poi=lambda c: self._finito_di_cambiare(c, "Il canale è cambiato", "La versione nuova parte al prossimo riavvio.")),
+        self.domanda(dico("Passare al canale stabile?" if scelto == "latest" else "Passare al canale di prova?"),
+                     dico("Scarica l'altra versione, e ci vuole qualche minuto. Parte al prossimo riavvio. Programmi, giochi e file restano dove sono, e da qui puoi tornare indietro."),
+                     dico("Passa"), lambda: self.lavora("canale", dico("Passo al canale {0}", nome), lambda c: pc.cambia_canale(c, immagine, scelto), dico("Pronto. Parte al prossimo riavvio."), dico("Il canale non è cambiato"),
+                                                  poi=lambda c: self._finito_di_cambiare(c, dico("Il canale è cambiato"), dico("La versione nuova parte al prossimo riavvio."))),
                      self.guarda_la_versione)
 
     def _torna_indietro(self):
         prima = (self.versione or {}).get("prima")
-        self.domanda("Tornare alla versione di prima?", f"{f'È quella del {prima}. ' if prima else ''}Programmi, giochi e file restano dove sono. Se cambi idea, lo stesso pulsante ti riporta qui.",
-                     "Torna indietro", lambda: self.lavora("indietro", "Torno alla versione di prima", pc.torna_indietro, "Pronto. Parte al prossimo riavvio.", "La versione non è cambiata",
-                                                           poi=lambda c: self._finito_di_cambiare(c, "È tutto pronto", "La versione di prima parte al prossimo riavvio.")))
+        self.domanda(dico("Tornare alla versione di prima?"), (dico("È quella del {0}.", prima) + " " if prima else "") + dico("Programmi, giochi e file restano dove sono. Se cambi idea, lo stesso pulsante ti riporta qui."),
+                     dico("Torna indietro"), lambda: self.lavora("indietro", dico("Torno alla versione di prima"), pc.torna_indietro, dico("Pronto. Parte al prossimo riavvio."), dico("La versione non è cambiata"),
+                                                           poi=lambda c: self._finito_di_cambiare(c, dico("È tutto pronto"), dico("La versione di prima parte al prossimo riavvio."))))
 
     def _finito_di_cambiare(self, compito, titolo, testo):
         if compito.stato in ("coda", "lavoro"):
@@ -552,9 +553,9 @@ class Portale(gc.Finestra):
             self.chiedi_riavvio(titolo, testo)
 
     def chiedi_riavvio(self, titolo, testo):
-        self.domanda(titolo, testo, "Riavvia adesso", lambda: in_disparte(pc.riavvia, lambda *_: None), no="Più tardi")
+        self.domanda(titolo, testo, dico("Riavvia adesso"), lambda: in_disparte(pc.riavvia, lambda *_: None), no=dico("Più tardi"))
 
-    def domanda(self, titolo, testo, scritta, fai, altrimenti=None, no="Annulla"):
+    def domanda(self, titolo, testo, scritta, fai, altrimenti=None, no=dico("Annulla")):
         finestra = Adw.AlertDialog(heading=titolo, body=testo)
         finestra.add_response("no", no)
         finestra.add_response("si", scritta)
@@ -567,12 +568,12 @@ class Portale(gc.Finestra):
         pronta, risposta = threading.Event(), []
 
         def chiedi():
-            campo = Adw.PasswordEntryRow(title=f"Password di {GLib.get_user_name()}", activates_default=True)
+            campo = Adw.PasswordEntryRow(title=dico("Password di {0}", GLib.get_user_name()), activates_default=True)
             gruppo = Adw.PreferencesGroup()
             gruppo.add(campo)
-            finestra = Adw.AlertDialog(heading="Serve la tua password", body="Quella di prima non andava. Riprova." if sbagliata else "È quella con cui accedi: questa modifica riguarda tutto il PC.", extra_child=gruppo)
-            finestra.add_response("no", "Annulla")
-            finestra.add_response("si", "Continua")
+            finestra = Adw.AlertDialog(heading=dico("Serve la tua password"), body=dico("Quella di prima non andava. Riprova.") if sbagliata else dico("È quella con cui accedi: questa modifica riguarda tutto il PC."), extra_child=gruppo)
+            finestra.add_response("no", dico("Annulla"))
+            finestra.add_response("si", dico("Continua"))
             finestra.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)
             finestra.set_default_response("si")
             finestra.connect("response", lambda _f, r: (risposta.append(campo.get_text() if r == "si" else None), pronta.set()))
@@ -623,9 +624,9 @@ class Portale(gc.Finestra):
             self._nel_terminale(azione, comando)
             return
         togli = scelta in bazzite.TOLTO
-        titolo = f"Tolgo {voce.nome}" if scelta == "uninstall" else f"Installo {voce.nome}" if azione.tipo == "programma" and scelta == "install" else voce.nome
-        fine = f"{voce.nome}: fatto" if not (azione.tipo == "programma" and scelta in ("install", "uninstall")) else f"{voce.nome} non c'è più" if togli else f"{voce.nome} è installato"
-        self.lavora(azione.id, titolo, lambda c: bazzite.fai(c, azione, scelta), f"{fine}. Vale dal prossimo riavvio." if voce.riavvio else fine, f"{voce.nome}: è rimasto com'era",
+        titolo = dico("Tolgo {0}", voce.nome) if scelta == "uninstall" else dico("Installo {0}", voce.nome) if azione.tipo == "programma" and scelta == "install" else voce.nome
+        fine = dico("{0}: fatto", voce.nome) if not (azione.tipo == "programma" and scelta in ("install", "uninstall")) else dico("{0} non c'è più", voce.nome) if togli else dico("{0} è installato", voce.nome)
+        self.lavora(azione.id, titolo, lambda c: bazzite.fai(c, azione, scelta), dico("{0}. Vale dal prossimo riavvio.", fine) if voce.riavvio else fine, dico("{0}: è rimasto com'era", voce.nome),
                     poi=lambda c: self._avanza(c, azione))
 
     def _avanza(self, compito, azione):
@@ -642,17 +643,17 @@ class Portale(gc.Finestra):
         try:
             processo = bazzite.in_terminale(azione.voce.nome, comando)
         except OSError as errore:
-            self.dimmi_errore("Il terminale non si apre", *sistema.in_parole_semplici(errore))
+            self.dimmi_errore(dico("Il terminale non si apre"), *sistema.in_parole_semplici(errore))
             return
-        self.avvisa("Continua nel terminale che si è aperto.")
+        self.avvisa(dico("Continua nel terminale che si è aperto."))
         threading.Thread(target=lambda: (processo.wait(), GLib.idle_add(lambda: self.chiedi_stato(azione, True) and False)), daemon=True).start()
 
     def _in_steam(self, voce):
         """La stessa cosa che fa "Get Media Apps" di Bazzite: il servizio diventa una voce di Steam, comoda con il controller."""
         titoli = {a["id"]: a["title"] for s in bazzite.yaml.safe_load(bazzite.FILE.read_text(encoding="utf-8"))["screens"] for a in s["actions"]}
         nome = titoli.get(voci.IN_STEAM[voce.id], voce.nome)
-        self.lavora(f"steam-{voce.id}", f"Metto {voce.nome} in Steam", lambda c: bazzite.esegui(c, f'ujust get-media-app "{nome}"'),
-                    f"{voce.nome} è in Steam, fra i giochi che non sono di Steam.", f"{voce.nome} non è entrato in Steam")
+        self.lavora(f"steam-{voce.id}", dico("Metto {0} in Steam", voce.nome), lambda c: bazzite.esegui(c, f'ujust get-media-app "{nome}"'),
+                    dico("{0} è in Steam, fra i giochi che non sono di Steam.", voce.nome), dico("{0} non è entrato in Steam", voce.nome))
 
     # --- Stato ---
 
@@ -677,7 +678,7 @@ class Portale(gc.Finestra):
         if self.cerca.get_text():
             self.cerca.set_text("")
         self._apri_pagina(nome)
-        self.contenuto.set_title(next((t for n, t, *_ in voci.SEZIONI if n == nome), "Inizio"))
+        self.contenuto.set_title(next((t for n, t, *_ in voci.SEZIONI if n == nome), dico("Inizio")))
         self.divisa.set_show_content(True)
 
     def _dimentica_le_trovate(self):
@@ -704,7 +705,8 @@ class Portale(gc.Finestra):
 
         tutte = [v for *_x, gruppi in (*voci.SEZIONI, (voci.SVILUPPO,)) for g in gruppi if isinstance(g, voci.Gruppo) for v in g.voci]
         punti = sorted(((q, i, v) for i, v in enumerate(tutte) if (q := quanto(v.nome, f"{v.cerca} {v.testo}")) is not None), key=lambda x: x[:2])
-        cards = sorted(((q, i, v) for i, v in enumerate(VOCI.values()) if (q := quanto(v.nome, f"{v.cerca} {v.testo}")) is not None), key=lambda x: x[:2])
+        # Quelle che il Gaming Center manda qui ci sono già, fra le righe
+        cards = sorted(((q, i, v) for i, v in enumerate(VOCI.values()) if v.tipo != "portale" and (q := quanto(v.nome, f"{v.cerca} {v.testo}")) is not None), key=lambda x: x[:2])
         windows = [w for w in DA_WINDOWS if quanto(w[0], w[1]) is not None]
         self._dimentica_le_trovate()
         righe = [r for r in (self.riga(v) for _q, _i, v in punti[:12]) if r] + [self._riga_windows(*w) for w in windows]
@@ -716,8 +718,8 @@ class Portale(gc.Finestra):
         self.trovate.set_visible(bool(righe))
         self.trovati.riempi([self.scheda(v) for _q, _i, v in cards[:12]])
         self.programmi_trovati.set_visible(bool(cards))
-        self.trovati_testo.set_label(f"Per «{testo}»" if righe or cards else f"Qui non trovo niente per «{testo}»")
-        self.fra_i_giochi.set_title(f"È un gioco? Cerca «{testo}» nella guida")
+        self.trovati_testo.set_label(dico("Per «{0}»", testo) if righe or cards else dico("Qui non trovo niente per «{0}»", testo))
+        self.fra_i_giochi.set_title(dico("È un gioco? Cerca «{0}» nella guida", testo))
         self.pagine.set_visible_child_name("cerca")
 
     def _fra_i_giochi(self):
@@ -748,10 +750,12 @@ class App(gc.App):
             self.finestra = Portale(self)
             self.finestra.aspetta_le_risposte()
         if argomenti == ["--benvenuto"]:
-            self.finestra.saluto.set_label(f"Benvenuto in NeferOS, {pc.come_ti_chiami()}")
+            self.finestra.saluto.set_label(dico("Benvenuto in NeferOS, {0}", pc.come_ti_chiami()))
         elif len(argomenti) == 2 and argomenti[0] == "--sezione" and argomenti[1] in self.finestra.nomi:
             self.finestra.vai(argomenti[1])
         self.finestra.present()
+        if len(argomenti) == 2 and argomenti[0] == "--cerca":
+            self.finestra.cerca_questo(argomenti[1])
         return 0
 
     def riavvia_in_windows(self):
@@ -762,7 +766,7 @@ class App(gc.App):
 
         def finestra(titolo, testo, scritta="", fai=None):
             nuova = Adw.AlertDialog(heading=titolo, body=testo)
-            nuova.add_response("no", "Annulla" if scritta else "Chiudi")
+            nuova.add_response("no", dico("Annulla") if scritta else dico("Chiudi"))
             if scritta:
                 nuova.add_response("si", scritta)
                 nuova.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)
@@ -770,14 +774,14 @@ class App(gc.App):
             nuova.present(self.finestra)
 
         def vai():
-            in_disparte(pc.riavvia_in_windows, lambda _e, errore: finestra("Windows non si apre da qui", errore[0]) if errore else self.release())
+            in_disparte(pc.riavvia_in_windows, lambda _e, errore: finestra(dico("Windows non si apre da qui"), errore[0]) if errore else self.release())
 
         if not pc.c_e_windows():
-            finestra("Non trovo Windows", "La scheda madre non lo ha fra i sistemi da avviare. Se è su un disco appena collegato, riavvia una volta e riprova.")
+            finestra(dico("Non trovo Windows"), dico("La scheda madre non lo ha fra i sistemi da avviare. Se è su un disco appena collegato, riavvia una volta e riprova."))
         elif pc.GNOME:
             vai()  # prima di riavviare GNOME chiede già da sé, e aspetta un minuto
         else:
-            finestra("Riavviare in Windows?", "Il PC si riavvia subito: prima salva quello che stai facendo.", "Riavvia", vai)
+            finestra(dico("Riavviare in Windows?"), dico("Il PC si riavvia subito: prima salva quello che stai facendo."), dico("Riavvia"), vai)
 
 
 def main(argomenti):
@@ -787,7 +791,7 @@ def main(argomenti):
             sistema.avvia_web(VOCI[argomenti[2]])
             return 0
         except sistema.Problema as problema:
-            sistema.subprocess.run(["notify-send", "-a", "Portale NeferOS", "-i", ID, VOCI[argomenti[2]].nome, str(problema)], check=False)
+            sistema.subprocess.run(["notify-send", "-a", dico("Portale NeferOS"), "-i", ID, VOCI[argomenti[2]].nome, str(problema)], check=False)
             return 1
     if argomenti[1:] == ["--benvenuto"]:
         # Si apre da solo una volta, al primo accesso. Dopo sta nel menu
@@ -796,7 +800,7 @@ def main(argomenti):
         SEGNO.parent.mkdir(parents=True, exist_ok=True)
         SEGNO.touch()
     GLib.set_prgname(ID)
-    GLib.set_application_name("Portale NeferOS")
+    GLib.set_application_name(dico("Portale NeferOS"))
     return App().run(argomenti)
 
 

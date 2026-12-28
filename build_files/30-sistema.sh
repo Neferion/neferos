@@ -58,6 +58,13 @@ sed -i "s/@DESKTOP@/${desktop}/" /usr/share/neferos/fastfetch-notte.jsonc
 # Di giorno lo sfondo e' chiaro: stesse voci, con gli ori piu' scuri
 sed -e 's/logo-notte/logo-giorno/' -e 's/38;2;240;180;85/38;2;150;88;16/' -e 's/38;2;255;231;176/38;2;104;60;8/' \
     -e 's/38;2;194;122;34/38;2;170;104;22/' /usr/share/neferos/fastfetch-notte.jsonc >/usr/share/neferos/fastfetch-giorno.jsonc
+# E tutte e due anche in inglese
+for tema in notte giorno; do
+    sed -e 's/"Sistema"/"System"/' -e 's/, base Bazzite/, based on Bazzite/' -e 's/"Acceso da"/"Up for"/' -e 's/{days} g /{days} d /' \
+        -e 's/"Pacchetti"/"Packages"/' -e 's/} di sistema,/} system,/' -e 's/"Schermo"/"Display"/' -e 's/} a {refresh-rate}/} at {refresh-rate}/' \
+        -e 's/"Finestre"/"Compositor"/' -e 's/"Terminale"/"Terminal"/' -e 's/"Processore"/"Processor"/' -e 's/"Scheda video"/"Graphics"/' \
+        -e 's/"Memoria"/"Memory"/' -e 's/"Disco"/"Disk"/' -e 's/} su {/} of {/' "/usr/share/neferos/fastfetch-${tema}.jsonc" >"/usr/share/neferos/fastfetch-${tema}-en.jsonc"
+done
 
 # "fastfetch" e "neofetch" mostrano la stessa schermata
 for file in /etc/profile.d/bazzite-neofetch.sh /usr/share/fish/vendor_conf.d/bazzite-neofetch.fish; do

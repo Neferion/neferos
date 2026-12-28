@@ -2,6 +2,7 @@
 # Saluto del terminale: logo, dati del sistema e i comandi da ricordare.
 # Parte a ogni nuova scheda, quindi deve restare veloce. Si nasconde con "ujust toggle-user-motd".
 [[ -t 1 ]] || exit 0
+source /usr/share/neferos/lingua.sh
 
 # In una finestra stretta il logo spingerebbe i dati fuori dallo schermo
 opzioni=()
@@ -11,7 +12,7 @@ opzioni=()
 # Bazzite controlla ogni avvio: se e' andato bene non serve dirlo.
 stato=/etc/motd.d/boot-status
 if [[ -s "${stato}" ]] && ! grep -q 'status is GREEN' "${stato}"; then
-    printf '\n  \e[1;31mAvvio con problemi:\e[0m %s\n' "$(<"${stato}")"
+    printf '\n  \e[1;31m%s\e[0m %s\n' "$(dico "Avvio con problemi:" "Problems at startup:")" "$(<"${stato}")"
 fi
 
-printf '\n  \e[2mTutti i comandi:\e[0m ujust --choose   \e[2mGuida:\e[0m github.com/Neferion/neferos\n\n'
+printf '\n  \e[2m%s\e[0m ujust --choose   \e[2m%s\e[0m github.com/Neferion/neferos\n\n' "$(dico "Tutti i comandi:" "All commands:")" "$(dico Guida: Guide:)"

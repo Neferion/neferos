@@ -3,4 +3,6 @@
 # Konsole dice in COLORFGBG i colori della finestra: "0;15" vuol dire sfondo chiaro.
 tema=notte
 [[ "${COLORFGBG:-}" == *";15" ]] && tema=giorno
+source /usr/share/neferos/lingua.sh
+[[ "${lingua}" == it ]] || tema+=-en
 exec /usr/bin/fastfetch --config "/usr/share/neferos/fastfetch-${tema}.jsonc" "$@"

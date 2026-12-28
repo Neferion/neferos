@@ -36,6 +36,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
 | `system_files/usr/share/neferos/portale/` | Il Portale NeferOS: testi in `voci.py`, comandi di Bazzite in `bazzite.py`, differenze fra KDE e GNOME in `pc.py` |
+| `inglese.json`, accanto a Portale e Gaming Center | Le frasi in inglese. Nel codice sono in italiano, dentro `dico()`; `build_files/inglese.py` ferma la build se a una manca la sua |
 | `system_files/usr/libexec/neferos-windows` | *Riavvia in Windows*: lo chiede alla scheda madre, senza passare dal menu di avvio |
 | `gnome/` | Tutto quello che è solo della [versione GNOME](gnome.md#come-viene-costruita) |
 | `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
@@ -86,6 +87,7 @@ Quando si prova una versione nuova:
 - [ ] Portale: cambia il tema, installa un programma, accende e spegne un interruttore che chiede la password
 - [ ] Con Windows sullo stesso PC, *Riavvia in Windows* lo apre senza che BitLocker chieda la chiave, e alla volta dopo riparte NeferOS. L'ora è giusta in tutti e due
 - [ ] Gaming Center: installa, avvia e disinstalla un programma
+- [ ] Con il sistema in inglese, Portale, Gaming Center, guida e comandi sono in inglese
 - [ ] Guida ai giochi: *Prepara* su un gioco che ne ha bisogno, per esempio The Elder Scrolls Online. Steam si chiude e si riapre, e nelle proprietà del gioco, alla voce Compatibilità, c'è *GE-Proton (sempre l'ultimo)*
 - [ ] `Ctrl + Maiusc + Esc` apre la gestione attività, anche sopra un gioco a tutto schermo
 - [ ] Il testo è nitido e senza bordi colorati

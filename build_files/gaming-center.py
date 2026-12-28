@@ -4,7 +4,8 @@
   steam      Proton e opzioni di avvio si scrivono nei file di Steam senza cambiare altro, e si torna indietro. Mentre
              un gioco si scarica avvisa solo se c'è qualcosa da fare o da sapere
   finestra   la finestra si apre, si gira tutte le sezioni, cerca, apre le schede dei giochi e li prepara, senza errori
-             (serve uno schermo, anche finto). La guida è quella piccola in guida-prova.json, così non dipende dalla rete
+             (serve uno schermo, anche finto). La guida è quella piccola in guida-prova.json, così non dipende dalla rete.
+             Con il sistema in inglese controlla anche che non sia rimasto niente in italiano
   rete       i programmi del catalogo si trovano ancora dove li cerca, GE-Proton, XLM, Claude e ChatGPT compresi, e la
              guida ai giochi pubblicata si legge tutta
 """
@@ -34,7 +35,7 @@ def controlla_catalogo():
         problemi.append("due voci hanno lo stesso id")
     problemi += [f"consigliata ma non in catalogo: {i}" for i in catalogo.CONSIGLIATI if i not in catalogo.VOCI]
     for voce in voci:
-        if voce.tipo not in ("sistema", "flatpak", "lutris", "web", "steam", "appimage", "pacchetto", "ffxiv"):
+        if voce.tipo not in ("sistema", "flatpak", "lutris", "web", "steam", "appimage", "pacchetto", "ffxiv", "portale", "pagina"):
             problemi.append(f"{voce.id}: tipo sconosciuto {voce.tipo}")
         if not (voce.nome and voce.testo and voce.rif):
             problemi.append(f"{voce.id}: manca il nome, la descrizione o il riferimento")
@@ -42,7 +43,7 @@ def controlla_catalogo():
             problemi.append(f"{voce.id}: in rif servono due parti, vedi l'inizio del catalogo")
         if voce.tipo == "sistema" and not Path(f"/usr/share/applications/{voce.rif}.desktop").exists():
             problemi.append(f"{voce.id}: {voce.rif}.desktop non è nell'immagine")
-        if voce.avvio and not Path(f"/usr/share/applications/{voce.avvio}.desktop").exists():
+        if voce.avvio and voce.tipo != "portale" and not Path(f"/usr/share/applications/{voce.avvio}.desktop").exists():
             problemi.append(f"{voce.id}: {voce.avvio}.desktop non è nell'immagine")
         if voce.remoto != "flathub" and voce.remoto not in catalogo.DEPOSITI:
             problemi.append(f"{voce.id}: deposito sconosciuto {voce.remoto}")
@@ -176,9 +177,12 @@ def controlla_finestra():
     sys.excepthook = imprevisto
     import finestra
     import guida
+    import lingua
     import steam
     from gi.repository import GLib
+    from inglese import rimasto_in_italiano
 
+    dimenticate = set()
     prova = guida_di_prova()
     finto_steam()
     guida.voto_di_oggi = lambda _numero: ("Oro", 1234)
@@ -199,14 +203,16 @@ def controlla_finestra():
             app.finestra.cerca.set_text("world of warcraft")
             return True
         elif schede:
-            if [f.get_child().voce.id for f in app.finestra.trovati] != ["battlenet"]:
-                problemi.append("cercando World of Warcraft non esce Battle.net")
+            if [f.get_child().voce.id for f in app.finestra.trovati] != ["battlenet", "wowupcf", "wowup"]:
+                problemi.append("cercando World of Warcraft non escono Battle.net e i suoi addon")
             if [f.get_child().chiave for f in app.finestra.trovati_giochi] != ["world of warcraft"]:
                 problemi.append("cercando World of Warcraft non esce la sua guida")
             while schede:
                 app.finestra.mostra_gioco(schede.pop())
                 for _dove, _scritta, interruttore in app.finestra.aperta.accese:
                     interruttore.set_active(not interruttore.get_active())
+                if not lingua.ITALIANO:
+                    dimenticate.update(rimasto_in_italiano(app.finestra.aperta))
             app.finestra.prepara(app.finestra.da_preparare)
             return True
         elif app.finestra.al_lavoro_su(*app.finestra.di_steam) or app.finestra.da_preparare:
@@ -214,12 +220,14 @@ def controlla_finestra():
         else:
             if (steam.scelte().proton, steam.scelte().opzioni) != PREPARATI:
                 problemi.append(f"il pulsante Prepara ha scritto {steam.scelte()}")
+            if not lingua.ITALIANO:
+                dimenticate.update(rimasto_in_italiano(app.finestra))
         app.quit()
         return False
 
     GLib.timeout_add(700, avanti)
     app.run([])
-    return problemi
+    return problemi + [f"è rimasto in italiano: {scritta}" for scritta in sorted(dimenticate)]
 
 
 def controlla_rete():
@@ -238,6 +246,8 @@ def controlla_negozi():
             indirizzi[voce.id] = f"https://lutris.net/api/installers/{voce.rif.split('|')[0]}"
         elif voce.tipo == "appimage":
             indirizzi[voce.id] = voce.rif.split("|")[0]
+        elif voce.tipo in ("web", "pagina"):
+            indirizzi[voce.id] = voce.rif
     indirizzi |= {f"{v.id} nel browser": v.browser for v in catalogo.tutte() if v.browser}
     indirizzi |= {nome: indirizzo for nome, indirizzo in catalogo.DEPOSITI.items()}
     indirizzi[catalogo.BROWSER[0]] = f"https://flathub.org/api/v2/appstream/{catalogo.BROWSER[0]}"

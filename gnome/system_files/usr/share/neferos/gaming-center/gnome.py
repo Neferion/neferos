@@ -3,11 +3,13 @@
 Il resto è identico alla versione KDE. Lo carica neferos-gaming-center prima di aprire la finestra."""
 import contextlib
 import os
+import shlex
 
 import gi
 
 import finestra
 import sistema
+from lingua import dico
 
 gi.require_version("GioUnix", "2.0")
 from gi.repository import Gio, GioUnix, GLib  # noqa: E402
@@ -31,15 +33,15 @@ def _apri(nome, indirizzo=None, gettone=None):
     """Come un clic nella griglia di GNOME: il programma resta aperto anche se si chiude il Gaming Center."""
     file = sistema.trova_desktop(nome)
     if not file:
-        raise sistema.Problema("Non trovo più il programma. Prova a installarlo di nuovo.")
+        raise sistema.Problema(dico("Non trovo più il programma. Prova a installarlo di nuovo."))
     try:
         GioUnix.DesktopAppInfo.new_from_filename(str(file)).launch_uris([indirizzo] if indirizzo else [], Contesto(gettone))
     except (GLib.Error, TypeError) as errore:
-        raise sistema.Problema(f"Non parte: {errore}") from errore
+        raise sistema.Problema(dico("Non parte: {0}", errore)) from errore
 
 
 def _terminale(_pagina, comando):
-    comando += "; echo; read -rp 'Finito. Premi Invio per chiudere.'"
+    comando += f"; echo; read -rp {shlex.quote(dico('Finito. Premi Invio per chiudere.'))}"
     sistema.subprocess.Popen(["ptyxis", "--new-window", "--", "bash", "-lc", comando], start_new_session=True)
 
 

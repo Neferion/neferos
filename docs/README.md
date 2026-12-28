@@ -9,10 +9,11 @@ Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la su
 - [Portale NeferOS](#portale-neferos)
 - [Gaming Center](#gaming-center)
 - [Guida ai giochi](#guida-ai-giochi)
-- [Final Fantasy XIV con le mod](#final-fantasy-xiv-con-le-mod)
+- [Mod e addon](#mod-e-addon)
 - [Giochi e prestazioni](#giochi-e-prestazioni)
 - [Schermi 4K e HDR](#schermi-4k-e-hdr)
 - [Aspetto](#aspetto)
+- [Lingua](#lingua)
 - [Comandi](#comandi)
 - [Se qualcosa non va](#se-qualcosa-non-va)
 
@@ -51,7 +52,7 @@ Molte scorciatoie sono le stesse.
 
 ## Portale NeferOS
 
-Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra quello che si può fare con questo PC, spiegato in italiano. Se non sai dove cercare scrivilo in alto: «cuffie», «office» o «ssh» portano al punto giusto.
+Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra quello che si può fare con questo PC, spiegato con parole semplici. Se non sai dove cercare scrivilo in alto: «cuffie», «office» o «ssh» portano al punto giusto.
 
 ![Il Portale NeferOS alla prima pagina: scelta del tema, negozi di giochi e programmi di tutti i giorni](portale.jpg)
 
@@ -62,7 +63,7 @@ Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra 
 | **Programmi** | Browser, chat, ufficio, foto e video, già scelti. Tutti gli altri sono in Bazaar |
 | **Film e musica** | Netflix, RaiPlay, DAZN, Spotify e gli altri, ognuno nella sua finestra |
 | **Dispositivi** | Bluetooth, schermo e HDR, luci, mouse, controller, cuffie, TV e dischi |
-| **Sistema** | Versione e canale, energia, macchine virtuali, menu di avvio, riavvio in Windows |
+| **Sistema** | Versione e canale, energia, lingua, macchine virtuali, menu di avvio, riavvio in Windows |
 | **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. E la tabella per chi viene da Windows |
 
 <details>
@@ -83,27 +84,30 @@ Quando serve la password la chiede il Portale. Le poche voci che fanno domande i
 | Sezione | Cosa c'è |
 |---|---|
 | **Guida ai giochi** | Cosa serve a ogni gioco per partire, e il pulsante che lo imposta in Steam: vedi [sotto](#guida-ai-giochi) |
-| **Negozi e launcher** | Steam, Heroic (Epic, GOG e Amazon), Battle.net, EA, Ubisoft, Rockstar, Epic, itch, i programmi per Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
+| **Negozi e launcher** | Steam, Heroic (Epic, GOG e Amazon), Battle.net, EA, Ubisoft, Rockstar, Epic, itch, Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
+| **Mod e addon** | Per [Final Fantasy XIV](#final-fantasy-xiv-con-le-mod), World of Warcraft e AION 2, e Amethyst per le mod dei giochi in solitaria: vedi [sotto](#mod-e-addon) |
 | **Proton** | GE-Proton, che poi si aggiorna da solo, e una riga di opzioni di avvio per Steam già pronta da copiare |
-| **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, mouse, volanti e luci |
+| **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, ventole, aggiornamento di DLSS, FSR e XeSS, VPN, controller, mouse, volanti e luci |
 | **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
 | **Ottimizzazioni** | Quelle già attive, controllate sul momento, e quelle da accendere: profilo di energia, DLSS o FSR, V-Cache, scheduler, anti-cheat |
-| **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna, Boosteroid e Shadow PC. Per giocare da un altro PC o da una console di casa: Moonlight, Steam Link, chiaki-ng e XStreaming |
-| **Assistenti AI** | Claude, ChatGPT e Gemini |
+| **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna, Boosteroid e Shadow PC. Per giocare da un altro PC o da una console di casa: Sunshine, Moonlight, Steam Link, chiaki-ng e XStreaming |
+| **Assistenti AI** | Claude, ChatGPT, Gemini e Copilot |
 
 <details>
 <summary><b>Da dove arrivano i programmi</b></summary>
 
-- **Quasi tutti da Flathub**, installati per tutto il PC e aggiornati insieme al sistema.
+- **Quasi tutti da Flathub**, installati per tutto il PC e aggiornati insieme al sistema. Amethyst e DLSS Updater arrivano allo stesso modo, ma dal deposito firmato di chi li fa.
 - **GeForce NOW dal deposito di NVIDIA**, che lo pubblica per conto suo. NVIDIA lo supporta ufficialmente solo su Ubuntu. Se la finestra non si apre: `flatpak override --user --nosocket=wayland com.nvidia.geforcenow`. Vuole una scheda video che decodifichi H.264 o H.265 con Vulkan: se manca, per esempio in una macchina virtuale, si chiude con l'errore 0xC0F11312. In quel caso il Gaming Center lo apre nel browser, che usa il processore.
 - **Battle.net, EA, Ubisoft, Rockstar, TexTools e il launcher ufficiale di Final Fantasy XIV** sono programmi per Windows: li installa Lutris, e il Gaming Center li mostra quando ha finito.
 - **Shadow PC dal sito di Shadow**, che lo pubblica come AppImage. Il Gaming Center controlla l'impronta SHA-512 e lo mette nel menu; poi si aggiorna da solo. Se il video non parte c'è la versione nel browser, dai tre puntini della sua scheda, che si ferma a 1440p e 60 Hz.
+- **WowUp dalla sua pagina su GitHub**, come AppImage, con lo stesso controllo dell'impronta.
 - **Xbox, Luna e Boosteroid** girano nel browser, in una finestra tutta loro. Se manca un browser adatto viene installato Chrome, con il permesso di vedere i controller.
 - **Claude e ChatGPT dal deposito di chi li fa**: sono i client ufficiali per Linux, ancora in prova. Anthropic pubblica un `.deb` per Ubuntu e Debian, OpenAI un `.rpm` per Fedora 43 e 44, quindi NeferOS non è fra i sistemi che supportano. Il Gaming Center controlla la firma, li apre in `~/.local/share/neferos/programmi` senza toccare il sistema e cerca versioni nuove una volta al giorno, mai mentre giochi. ChatGPT scarica 600 MB e occupa circa 3 GB dopo il primo avvio.
-- **Gemini** si apre nel browser: Google non fa un client per Linux.
+- **Gemini e Copilot** si aprono nel browser: Google e Microsoft non fanno un client per Linux.
+- **Sunshine e CoolerControl** li installa il Portale con i comandi di Bazzite, perché hanno bisogno di permessi di sistema. Il Gaming Center porta lì, e poi li avvia.
 - **GE-Proton** dalla sua pagina ufficiale su GitHub, controllato con l'impronta SHA-512 prima di essere installato. In Steam si chiama *GE-Proton (sempre l'ultimo)*: una volta al giorno cerca una versione nuova, circa 600 MB, mai mentre giochi, e i giochi che lo usano ci passano da soli.
 
-I loghi di Claude, ChatGPT e Gemini sono marchi di Anthropic, OpenAI e Google. Il progetto non ne contiene copie: li scarica il Gaming Center dai loro siti, quando apri la sezione. NeferOS non è legato a nessuna delle tre aziende.
+I loghi di Claude, ChatGPT, Gemini e Copilot sono marchi di Anthropic, OpenAI, Google e Microsoft. Il progetto non ne contiene copie: li scarica il Gaming Center dai loro siti, quando apri la sezione. NeferOS non è legato a nessuna delle quattro aziende.
 
 </details>
 
@@ -166,17 +170,27 @@ Per correggere un consiglio, o aggiungere una nota a un gioco, c'è [`guida/a-ma
 
 </details>
 
-## Final Fantasy XIV con le mod
+## Mod e addon
 
-Nella sezione *Negozi e launcher* c'è un gruppo per questo gioco. XIVLauncher con Dalamud, TexTools e ReShade funzionano insieme, senza metterli nello stesso Lutris: ognuno sta per conto suo, e tutti lavorano sulla stessa cartella del gioco.
+Hanno una sezione loro nel Gaming Center. Dove l'account corre un rischio, c'è scritto.
+
+- **World of Warcraft:** WowUp installa e aggiorna gli addon. La versione *CurseForge* prende quelli di CurseForge, la versione *Wago* quelli di Wago, TukUI e GitHub. La prima volta chiede dov'è il gioco: con Battle.net installato dal Gaming Center è `Games/battlenet/drive_c/Program Files (x86)/World of Warcraft`.
+- **AION 2:** si installa da Steam. Il misuratore dei tuoi danni è nel gioco, con `Ctrl + X`. Quelli esterni qui non funzionano, perché leggono la rete con un driver di Windows.
+- **Giochi in solitaria:** Amethyst fa quello che su Windows fa Vortex, con le mod di Nexus Mods e Thunderstore per un centinaio di giochi.
+
+### Final Fantasy XIV con le mod
+
+XIVLauncher con Dalamud, TexTools e ReShade funzionano insieme, senza metterli nello stesso Lutris: ognuno sta per conto suo, e tutti lavorano sulla stessa cartella del gioco.
 
 1. **XIVLauncher**, o la sua versione per Steam. Aprilo e fagli scaricare il gioco.
 2. **TexTools**, installato da Lutris. Il Gaming Center gli fa trovare il gioco, le impostazioni di Dalamud e la cartella delle mod di Penumbra dove li cercherebbe su Windows. Se usi già Penumbra, prima di cominciare apri *Help* in TexTools e scegli *Start Over*: le due cose insieme possono litigare.
 3. **ReShade per FFXIV**, con i filtri e i preset di [GPosingway](https://github.com/gposingway/gposingway). In gioco `Maiusc + F2` lo apre e `Maiusc + F3` accende e spegne i filtri. Dai tre puntini della sua scheda si spegne del tutto, utile dopo un aggiornamento del gioco.
 
+Per misurare danni e cure c'è **IINACT**, al posto di ACT. È un plugin: il Gaming Center apre la pagina che spiega come aggiungerlo dal gioco.
+
 **E GShade?** NeferOS non lo installa. Nel 2023 il suo autore ci ha messo dentro del codice che riavviava il PC a chi lo aggiornava in un certo modo. Dei suoi 318 filtri, 310 sono anche in GPosingway: i preset fatti per GShade si aprono qui, e quelli già presenti nella cartella del gioco vengono copiati da soli.
 
-> **Square Enix vieta tutti i programmi non suoi**, e può sospendere l'account di chi li usa. Su World of Warcraft è meglio lasciar perdere i filtri grafici.
+> **Square Enix vieta tutti i programmi non suoi**, e può sospendere l'account di chi li usa. Su World of Warcraft gli addon sono ammessi, ma è meglio lasciar perdere i filtri grafici.
 
 ## Giochi e prestazioni
 
@@ -228,6 +242,12 @@ Mentre il PC parte si accende l'eclisse della schermata di accesso, e quando l'a
 - **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire.
 - **Terminale:** segue il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
 - **Dopo un aggiornamento** le novità dell'aspetto arrivano da sole al primo accesso, senza toccare quello che hai scelto tu nelle Impostazioni.
+
+## Lingua
+
+Portale, Gaming Center, guida ai giochi, avvisi e comandi parlano italiano e inglese, e seguono la lingua del sistema. Con il sistema in un'altra lingua sono in inglese. I comandi hanno anche un nome inglese: `neferos-look`, `neferos-startup` e `neferos-report`.
+
+Si cambia in *Impostazioni di sistema → Lingua e ora → Regione e lingua*, e vale dal prossimo accesso. Ci si arriva anche dal Portale: *Sistema → Lingua di menu e programmi*. Le scritte della schermata di avvio sono in tutte e due le lingue, perché lì il PC non sa ancora chi sta per accedere.
 
 ## Comandi
 

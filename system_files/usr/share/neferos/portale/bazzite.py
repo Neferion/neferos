@@ -18,6 +18,7 @@ from pathlib import Path
 import yaml
 
 import sistema
+from lingua import dico
 from voci import FATTE_DA_NOI, SOLITE, Bazzite, di_bazzite
 
 FILE = Path("/usr/share/yafti/yafti.yml")
@@ -94,7 +95,7 @@ def leggi(file=FILE):
             nome = riga.get("id") or riga["title"]
             if nome in FATTE_DA_NOI:
                 continue
-            voce = nostre.get(nome) or Bazzite(nome, riga["title"], riga.get("description", ""), "Avvia", terminale=True)
+            voce = nostre.get(nome) or Bazzite(nome, riga["title"], riga.get("description", ""), dico("Avvia"), terminale=True)
             opzioni = {}
             for scelta in riga.get("options") or ():
                 comando = _pulisci(scelta["script"])
@@ -177,7 +178,7 @@ def installato(valore):
 
 def esegui(compito, comando):
     """Fa girare un comando e aspetta quanto serve, password compresa. Restituisce quello che ha scritto."""
-    compito.avanti(None, "Lavoro")
+    compito.avanti(None, dico("Lavoro"))
     with tempfile.TemporaryFile() as uscita, Sportello() as sportello:
         processo = subprocess.Popen(_guscio(comando), stdin=subprocess.DEVNULL, stdout=uscita, stderr=subprocess.STDOUT, env=sportello.ambiente(), start_new_session=True)
         while processo.poll() is None:
@@ -193,8 +194,8 @@ def esegui(compito, comando):
         testo = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\(B|\r", "", uscita.read().decode(errors="replace")).strip()
     if processo.returncode:
         if processo.returncode in (126, 127) and "authoriz" in testo or re.search(r"password (is|was) required|no password was provided|incorrect password|dismissed|not authorized", testo, re.I):
-            raise sistema.Problema("Serve la password di un amministratore, e non è arrivata.")
-        raise OSError(testo[-600:] or f"codice {processo.returncode}")
+            raise sistema.Problema(dico("Serve la password di un amministratore, e non è arrivata."))
+        raise OSError(testo[-600:] or dico("codice {0}", processo.returncode))
     return testo
 
 
@@ -203,14 +204,14 @@ def fai(compito, azione, scelta=""):
     if azione.cask:
         comando = azione.comando if scelta == "install" else f'eval "$({BREW}/bin/brew shellenv)" && brew uninstall --cask {azione.cask}'
         if not (BREW / "bin/brew").exists():
-            raise sistema.Problema("Homebrew non è ancora pronto su questo PC. Si prepara da solo al primo avvio: riprova fra qualche minuto.")
+            raise sistema.Problema(dico("Homebrew non è ancora pronto su questo PC. Si prepara da solo al primo avvio: riprova fra qualche minuto."))
     else:
         comando = azione.opzioni[scelta][1] if scelta else azione.comando
     testo = esegui(compito, comando)
     if scelta and (azione.stato or azione.cask) and scelta in {"install", "uninstall", *sum(COPPIE, ())}:
         adesso = stato(azione)
         if adesso and installato(adesso) == (scelta in TOLTO):
-            raise OSError(testo[-600:] or "nessuna risposta")
+            raise OSError(testo[-600:] or dico("nessuna risposta"))
 
 
 def in_terminale(titolo, comando):

@@ -5,7 +5,8 @@
                 "Name": "Neferion & Claude AI"
             }
         ],
-        "Description": "Dune di notte (tema scuro) e all'alba (tema chiaro)",
+        "Description": "Dunes at night (dark theme) and at dawn (light theme)",
+        "Description[it]": "Dune di notte (tema scuro) e all'alba (tema chiaro)",
         "Id": "NeferOS-Dune",
         "License": "CC-BY-SA-4.0",
         "Name": "NeferOS Dune",

@@ -9,6 +9,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk, Pango  # noqa: E402
 
 import sistema  # noqa: E402
+from lingua import dico  # noqa: E402
 
 
 def etichetta(testo, classe=None, **altro):
@@ -98,7 +99,7 @@ class Comando(Gtk.Box):
         super().__init__(spacing=12, margin_top=12)
         self.scritta = etichetta("%command%", "opzioni", selectable=True, hexpand=True)
         self.append(self.scritta)
-        self.append(pulsante("Copia", lambda: (self.get_clipboard().set(self.scritta.get_label()), finestra.avvisa(copiato)), True))
+        self.append(pulsante(dico("Copia"), lambda: (self.get_clipboard().set(self.scritta.get_label()), finestra.avvisa(copiato)), True))
 
     def componi(self, prima=(), dopo=()):
         self.scritta.set_label(" ".join([*prima, "%command%", *dopo]))

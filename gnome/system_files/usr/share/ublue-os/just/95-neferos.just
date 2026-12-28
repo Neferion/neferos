@@ -2,18 +2,24 @@
 # Qui i comandi che riguardano GNOME. Gli altri (macchine virtuali, V-Cache, avvio) sono gli stessi della
 # versione KDE e li aggiunge la build.
 
-# Aspetto NeferOS: notte, giorno, oppure tutto com'era all'inizio (barra e dock compresi)
+alias neferos-look := neferos-aspetto
+alias neferos-startup := neferos-avvio
+alias neferos-report := neferos-rapporto
+
+# Aspetto NeferOS: notte, giorno, iniziale | NeferOS look: night, day, initial
 [group("neferos")]
 neferos-aspetto TEMA="notte":
     #!/usr/bin/bash
     set -euo pipefail
+    source /usr/share/neferos/lingua.sh
     case "{{ TEMA }}" in
-        notte) schema=prefer-dark ;;
-        giorno) schema=default ;;
-        iniziale)
-            echo "Barra, dock, icone, caratteri, colori, sfondo e profilo del terminale tornano quelli di NeferOS."
-            read -rp "Continuo? [s/N] " risposta
-            [[ "${risposta,,}" == "s" ]] || exit 0
+        notte | night) schema=prefer-dark ;;
+        giorno | day) schema=default ;;
+        iniziale | initial)
+            dico "Barra, dock, icone, caratteri, colori, sfondo e profilo del terminale tornano quelli di NeferOS." \
+                "Bar, dock, icons, fonts, colors, wallpaper and terminal profile go back to the NeferOS ones."
+            read -rp "$(dico "Continuo? [s/N]" "Go on? [y/N]") " risposta
+            [[ "${risposta,,}" == [sy]* ]] || exit 0
             while read -r nome chiave; do
                 gsettings reset "$nome" "$chiave"
             done < <(awk -F= '/^\[/ { gsub(/[][]/, ""); nome = $0 } /^[a-z]/ { print nome, $1 }' \
@@ -25,49 +31,50 @@ neferos-aspetto TEMA="notte":
             schema=prefer-dark
             ;;
         *)
-            echo "Uso: ujust neferos-aspetto notte|giorno|iniziale" >&2
+            dico "Uso: ujust neferos-aspetto notte|giorno|iniziale" "Usage: ujust neferos-look night|day|initial" >&2
             exit 2
             ;;
     esac
     gsettings set org.gnome.desktop.interface color-scheme "$schema"
     /usr/libexec/neferos-aggiorna-utente --forza
-    echo "Fatto. Le app gia' aperte cambiano del tutto quando le riapri."
+    dico "Fatto. Le app gia' aperte cambiano del tutto quando le riapri." "Done. Apps that are already open change completely when you reopen them."
 
-# Riassunto del sistema da copiare quando qualcosa non va
+# Riassunto del PC, da copiare se qualcosa non va | PC summary, to copy if something's wrong
 [group("neferos")]
 neferos-rapporto:
     #!/usr/bin/bash
     set -uo pipefail
+    source /usr/share/neferos/lingua.sh
     export LC_ALL=C.UTF-8
     titolo() { printf '\n== %s\n' "$1"; }
-    titolo "Sistema"
+    titolo "$(dico Sistema System)"
     grep -E '^(PRETTY_NAME|VERSION|VARIANT_ID)=' /usr/lib/os-release
     uname -r
     rpm-ostree status --booted 2>/dev/null | sed -n '1,8p'
-    titolo "Processore"
+    titolo "$(dico Processore Processor)"
     lscpu | grep -E '^(Model name|CPU\(s\)|L3)'
-    neferos-game --info
-    systemctl show -P ActiveState neferos-vcache.service | sed 's/^/Servizio V-Cache: /'
-    titolo "Memoria"
+    LANGUAGE="$lingua" neferos-game --info
+    systemctl show -P ActiveState neferos-vcache.service | sed "s/^/$(dico "Servizio V-Cache:" "V-Cache service:") /"
+    titolo "$(dico Memoria Memory)"
     free -h | sed -n '1,2p'
-    titolo "Schede video"
+    titolo "$(dico "Schede video" "Graphics cards")"
     lspci -nnk | grep -A 3 -E 'VGA|3D controller|Display controller'
     titolo "Desktop"
-    echo "Sessione: ${XDG_SESSION_TYPE:-sconosciuta}"
+    echo "$(dico Sessione: Session:) ${XDG_SESSION_TYPE:-?}"
     rpm -q --qf '%{NAME} %{VERSION}\n' gnome-shell mutter gnome-shell-extension-dash-to-dock
     for chiave in color-scheme accent-color gtk-theme icon-theme; do
         echo "$chiave: $(gsettings get org.gnome.desktop.interface "$chiave")"
     done
     # Risoluzione, scala, HDR e frequenza di ogni schermo
     gdctl show 2>/dev/null
-    echo "Estensioni:"
+    dico Estensioni: Extensions:
     for nome in $(gnome-extensions list --enabled 2>/dev/null); do
         echo "  $nome: $(gnome-extensions info "$nome" 2>/dev/null | sed -n 's/^ *\(State\|Stato\): *//p')"
     done
-    journalctl --user -b --no-pager -o cat -t gnome-shell 2>/dev/null | grep -c 'JS ERROR' | sed 's/^/Errori di GNOME Shell in questa accensione: /'
-    titolo "Avvio sicuro"
+    journalctl --user -b --no-pager -o cat -t gnome-shell 2>/dev/null | grep -c 'JS ERROR' | sed "s/^/$(dico "Errori di GNOME Shell in questa accensione:" "GNOME Shell errors in this session:") /"
+    titolo "Secure Boot"
     mokutil --sb-state 2>&1
-    titolo "Servizi falliti"
+    titolo "$(dico "Servizi falliti" "Failed services")"
     systemctl --failed --no-legend --plain
     systemctl --user --failed --no-legend --plain
     exit 0

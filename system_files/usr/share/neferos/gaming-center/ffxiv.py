@@ -18,6 +18,7 @@ import zipfile
 from pathlib import Path
 
 import guida
+from lingua import dico
 from sistema import CASA, DATI, Problema, _scarica, _scarica_file
 
 XIVLAUNCHER = CASA / ".xlcore"
@@ -74,27 +75,27 @@ def installa(compito):
     """Installa o aggiorna. I file si preparano a parte e si mettono al loro posto solo quando ci sono tutti."""
     dove = _dove()
     if not dove:
-        raise Problema("Non trovo Final Fantasy XIV. Installa XIVLauncher, fagli scaricare il gioco e poi riprova.")
+        raise Problema(dico("Non trovo Final Fantasy XIV. Installa XIVLauncher, fagli scaricare il gioco e poi riprova."))
     if shutil.disk_usage(dove).free < 2e9:
-        raise Problema("Per i filtri servono 2 GB liberi. Libera un po' di spazio e riprova.")
+        raise Problema(dico("Per i filtri servono 2 GB liberi. Libera un po' di spazio e riprova."))
     with tempfile.TemporaryDirectory(prefix=".neferos-", dir=dove, ignore_cleanup_errors=True) as prov:
         prov = Path(prov)
-        compito.avanti(None, "Cerco la versione giusta")
+        compito.avanti(None, dico("Cerco la versione giusta"))
         versione = _versione_di_reshade()
-        _scarica_file(compito, RESHADE.format(versione), prov / "reshade.exe", "Scarico ReShade")
+        _scarica_file(compito, RESHADE.format(versione), prov / "reshade.exe", dico("Scarico ReShade"))
         (prov / "dxgi.dll").write_bytes(_dll_di_reshade(prov / "reshade.exe"))
         indirizzo, impronta = COMPILATORE
-        if _scarica_file(compito, indirizzo, prov / "d3dcompiler_47.dll", "Scarico il compilatore", "sha256") != impronta:
-            raise Problema("Il file scaricato è rovinato. Riprova.")
-        _scarica_file(compito, GPOSINGWAY, prov / "filtri.zip", "Scarico i filtri")
-        compito.avanti(None, "Estraggo")
+        if _scarica_file(compito, indirizzo, prov / "d3dcompiler_47.dll", dico("Scarico il compilatore"), "sha256") != impronta:
+            raise Problema(dico("Il file scaricato è rovinato. Riprova."))
+        _scarica_file(compito, GPOSINGWAY, prov / "filtri.zip", dico("Scarico i filtri"))
+        compito.avanti(None, dico("Estraggo"))
         dentro = prov / "dentro"
         with zipfile.ZipFile(prov / "filtri.zip") as pacco:
             for voce in pacco.infolist():
                 compito.controlla()
                 pacco.extract(voce, dentro)
         if not (dentro / "reshade-shaders/Shaders").is_dir() or not (dentro / "ReShade.ini").is_file():
-            raise Problema("Il pacchetto dei filtri non è fatto come mi aspettavo. Non ho installato niente.")
+            raise Problema(dico("Il pacchetto dei filtri non è fatto come mi aspettavo. Non ho installato niente."))
         _metti_al_posto(dove, prov, dentro)
         (dove / SEGNO).write_text(json.dumps({"reshade": versione}))
 
@@ -113,9 +114,9 @@ def _dll_di_reshade(installatore):
         with zipfile.ZipFile(installatore) as pacco:
             dll = pacco.read("ReShade64.dll")
     except (zipfile.BadZipFile, KeyError) as errore:
-        raise Problema("L'installatore di ReShade non è fatto come mi aspettavo. Non ho installato niente.") from errore
+        raise Problema(dico("L'installatore di ReShade non è fatto come mi aspettavo. Non ho installato niente.")) from errore
     if not dll.startswith(b"MZ") or "ReShade".encode("utf-16le") not in dll:
-        raise Problema("Il file di ReShade non è quello giusto. Non ho installato niente.")
+        raise Problema(dico("Il file di ReShade non è quello giusto. Non ho installato niente."))
     return dll
 
 

@@ -18,12 +18,13 @@ import sistema  # noqa: E402
 import steam  # noqa: E402
 from catalogo import CONSIGLIATI, SEZIONI, VOCI  # noqa: E402
 from giochi import Gioco, PaginaGuida, SchedaGioco  # noqa: E402
+from lingua import decimale, dico  # noqa: E402
 from pezzi import Comando, Griglia, blocco, etichetta, in_disparte, pagina, pulsante, riga, testata  # noqa: E402
 
 ID = "org.neferos.GamingCenter"
 COMANDO_LSFG = "ujust get-lsfg"
 CARTELLA = Path(__file__).resolve().parent
-RISERVA = {"emulatori": "gc-emulatore", "strumenti": "gc-strumento", "proton": "gc-proton", "cloud": "gc-nube-blu", "ai": "gc-ai"}
+RISERVA = {"mod": "gc-mod", "emulatori": "gc-emulatore", "strumenti": "gc-strumento", "proton": "gc-proton", "cloud": "gc-nube-blu", "ai": "gc-ai"}
 SEZIONE_DI = {v.id: nome for nome, _t, _s, _d, gruppi in SEZIONI for g in gruppi for v in g.voci}
 
 
@@ -72,7 +73,7 @@ class Scheda(Gtk.Box):
         testa.append(etichetta(voce.nome, "nome", hexpand=True, valign=Gtk.Align.CENTER, lines=2, max_width_chars=14))
         menu = Gio.Menu()
         self.altro = Gtk.MenuButton(icon_name="gc-altro-symbolic", valign=Gtk.Align.START, menu_model=menu,
-                                    tooltip_text="Altro", css_classes=["flat", "circular"])
+                                    tooltip_text=dico("Altro"), css_classes=["flat", "circular"])
         self.menu = menu
         testa.append(self.altro)
         self.append(testa)
@@ -101,37 +102,37 @@ class Scheda(Gtk.Box):
         self._scrivi_menu(presente)
         if al_lavoro:
             self.stato.set_label(compito.testo)
-            self.azione.set_label("Annulla")
+            self.azione.set_label(dico("Annulla"))
             if compito.frazione is None:
                 self.barra.pulse()
             else:
                 self.barra.set_fraction(compito.frazione)
         elif presente:
-            self.stato.set_label("Già in NeferOS" if self.voce.tipo == "sistema" else "Spento" if self.voce.tipo == "ffxiv" and not ffxiv.acceso() else "Installato")
-            self.azione.set_label("Come si usa" if self.voce.tipo == "ffxiv" else "Avvia")
+            self.stato.set_label(dico("Già in NeferOS") if self.voce.tipo == "sistema" else dico("Spento") if self.voce.tipo == "ffxiv" and not ffxiv.acceso() else dico("Installato"))
+            self.azione.set_label(dico("Come si usa") if self.voce.tipo == "ffxiv" else dico("Avvia"))
             self.azione.add_css_class("suggested-action")
         else:
             self.stato.set_label("")
-            self.azione.set_label("Installa")
+            self.azione.set_label({"portale": dico("Dal Portale"), "pagina": dico("Come si fa")}.get(self.voce.tipo, dico("Installa")))
 
     def _scrivi_menu(self, presente):
         self.menu.remove_all()
         if presente and self.voce.tipo == "ffxiv":
-            self.menu.append("Spegni" if ffxiv.acceso() else "Accendi", f"win.interruttore::{self.voce.id}")
-            self.menu.append("Aggiorna", f"win.installa::{self.voce.id}")
+            self.menu.append(dico("Spegni") if ffxiv.acceso() else dico("Accendi"), f"win.interruttore::{self.voce.id}")
+            self.menu.append(dico("Aggiorna"), f"win.installa::{self.voce.id}")
         if presente and self.voce.tipo in ("flatpak", "web", "steam", "appimage", "pacchetto", "ffxiv"):
-            self.menu.append("Disinstalla", f"win.disinstalla::{self.voce.id}")
+            self.menu.append(dico("Disinstalla"), f"win.disinstalla::{self.voce.id}")
         if self.voce.browser:
-            self.menu.append("Apri nel browser", f"win.browser::{self.voce.id}")
+            self.menu.append(dico("Apri nel browser"), f"win.browser::{self.voce.id}")
         if self.voce.sito:
-            self.menu.append("Sito", f"win.sito::{self.voce.id}")
+            self.menu.append(dico("Sito"), f"win.sito::{self.voce.id}")
         self.altro.set_sensitive(self.menu.get_n_items() > 0)
 
     def _premuto(self, _bottone):
         compito = self.finestra.compiti.get(self.voce.id)
         if compito and compito.stato in ("coda", "lavoro"):
             compito.annulla.cancel()
-            self.stato.set_label("Annullo")
+            self.stato.set_label(dico("Annullo"))
         elif self.voce.id in self.finestra.presenti:
             self.finestra.avvia(self.voce)
         else:
@@ -187,7 +188,7 @@ class Finestra(Adw.ApplicationWindow):
     def _fai_lato(self):
         self.elenco = Gtk.ListBox(css_classes=["navigation-sidebar", "lato"], vexpand=True)
         self.nomi = []
-        for nome, titolo, simbolo in (("inizio", "Inizio", "gc-casa-symbolic"), *((n, t, s) for n, t, s, _d, _g in SEZIONI)):
+        for nome, titolo, simbolo in (("inizio", dico("Inizio"), "gc-casa-symbolic"), *((n, t, s) for n, t, s, _d, _g in SEZIONI)):
             riga = Gtk.Box(spacing=12, margin_start=4)
             riga.append(Gtk.Image(icon_name=simbolo))
             riga.append(Gtk.Label(label=titolo, xalign=0))
@@ -213,7 +214,7 @@ class Finestra(Adw.ApplicationWindow):
         self.divisa.set_sidebar(Adw.NavigationPage(child=vista, title="Gaming Center"))
 
     def _fai_contenuto(self):
-        self.cerca = Gtk.SearchEntry(placeholder_text="Cerca un gioco o un programma", hexpand=True)
+        self.cerca = Gtk.SearchEntry(placeholder_text=dico("Cerca un gioco o un programma"), hexpand=True)
         self.cerca.connect("search-changed", self._cercato)
         self.cerca.connect("stop-search", lambda c: c.set_text(""))
         testa = Adw.HeaderBar(title_widget=Adw.Clamp(child=self.cerca, maximum_size=420))
@@ -231,14 +232,14 @@ class Finestra(Adw.ApplicationWindow):
             self.pagine.add_named(contenuto, nome)
         self.trovati, self.trovati_giochi = Griglia(3), Griglia(3)
         self.trovati_testo = etichetta("", "titolo-sezione")
-        self.programmi_trovati = blocco("Programmi", self.trovati)
-        self.giochi_trovati = blocco("Giochi", self.trovati_giochi, testo="Aprine uno per sapere come farlo partire.")
+        self.programmi_trovati = blocco(dico("Programmi"), self.trovati)
+        self.giochi_trovati = blocco(dico("Giochi"), self.trovati_giochi, testo=dico("Aprine uno per sapere come farlo partire."))
         self.protondb = Gtk.Button(halign=Gtk.Align.START)
         self.protondb.connect("clicked", self._su_protondb)
         self.pagine.add_named(pagina(self.trovati_testo, self.programmi_trovati, self.giochi_trovati, self.protondb), "cerca")
         vista = Adw.ToolbarView(content=self.pagine)
         vista.add_top_bar(testa)
-        self.contenuto = Adw.NavigationPage(child=vista, title="Inizio")
+        self.contenuto = Adw.NavigationPage(child=vista, title=dico("Inizio"))
         self.divisa.set_content(self.contenuto)
         self.elenco.select_row(self.elenco.get_row_at_index(0))
 
@@ -271,13 +272,13 @@ class Finestra(Adw.ApplicationWindow):
         self._scegli_quadro()
         velo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["velo"])
         una_riga = {"wrap": False, "ellipsize": Pango.EllipsizeMode.END}  # a capo, dentro un Overlay, si allungherebbe all'infinito
-        velo.append(etichetta("Cosa giochi oggi?", "titolo", vexpand=True, valign=Gtk.Align.END, **una_riga))
+        velo.append(etichetta(dico("Cosa giochi oggi?"), "titolo", vexpand=True, valign=Gtk.Align.END, **una_riga))
         self.pc = Gtk.Box(spacing=10, css_classes=["riga"])
         self.pc.append(Gtk.Image(icon_name="gc-scheda-symbolic"))
-        self.pc_testo = etichetta("Guardo la scheda video", hexpand=True, **una_riga)
+        self.pc_testo = etichetta(dico("Guardo la scheda video"), hexpand=True, **una_riga)
         self.pc.append(self.pc_testo)
         velo.append(self.pc)
-        velo.append(Gtk.Button(label="Guida ai giochi", halign=Gtk.Align.START, margin_top=8, css_classes=["suggested-action"], action_name="win.vai", action_target=GLib.Variant("s", "guida")))
+        velo.append(Gtk.Button(label=dico("Guida ai giochi"), halign=Gtk.Align.START, margin_top=8, css_classes=["suggested-action"], action_name="win.vai", action_target=GLib.Variant("s", "guida")))
         quadro.add_overlay(velo)
         quadro.add_overlay(Gtk.Image(icon_name=ID, pixel_size=128, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, margin_end=40,
                                      accessible_role=Gtk.AccessibleRole.PRESENTATION))
@@ -285,8 +286,8 @@ class Finestra(Adw.ApplicationWindow):
         self.pronti = Griglia(8)
         self.pronti.set_homogeneous(True)
         self.per_cominciare = Griglia(3)
-        self.blocco_consigli = blocco("Per cominciare", self.per_cominciare)
-        return pagina(quadro, blocco("Pronti da avviare", self.pronti, testo="Quello che installi compare qui."), self.blocco_consigli)
+        self.blocco_consigli = blocco(dico("Per cominciare"), self.per_cominciare)
+        return pagina(quadro, blocco(dico("Pronti da avviare"), self.pronti, testo=dico("Quello che installi compare qui.")), self.blocco_consigli)
 
     def _scegli_quadro(self):
         ora = "notte" if Adw.StyleManager.get_default().get_dark() else "giorno"
@@ -315,18 +316,18 @@ class Finestra(Adw.ApplicationWindow):
         dentro.append(Icona(voce, 64))
         nome = Gtk.Label(label=voce.nome, wrap=True, justify=Gtk.Justification.CENTER, lines=2, ellipsize=Pango.EllipsizeMode.END, max_width_chars=12)
         dentro.append(nome)
-        tessera = Gtk.Button(child=dentro, css_classes=["flat", "tessera"], tooltip_text=f"Avvia {voce.nome}", width_request=112)
+        tessera = Gtk.Button(child=dentro, css_classes=["flat", "tessera"], tooltip_text=dico("Avvia {0}", voce.nome), width_request=112)
         tessera.connect("clicked", lambda _b: self.avvia(voce))
         return tessera
 
     def _ecco_la_scheda(self, scheda, _errore):
         self.scheda_video = scheda
         if scheda and scheda["vera"]:
-            testo = f"{scheda['nome']}, driver {scheda['driver']}: pronta."
+            testo = dico("{0}, driver {1}: pronta.", scheda["nome"], scheda["driver"])
         elif sistema.macchina_virtuale():
-            testo = "Sei in una macchina virtuale: qui installi e provi, per giocare serve un PC vero."
+            testo = dico("Sei in una macchina virtuale: qui installi e provi, per giocare serve un PC vero.")
         else:
-            testo = "La scheda video non risponde. Riavvia, e se non basta controlla di avere l'immagine giusta per la tua."
+            testo = dico("La scheda video non risponde. Riavvia, e se non basta controlla di avere l'immagine giusta per la tua.")
         self.pc_testo.set_label(testo)
         self.pagine.get_child_by_name("ottimizza").ecco_la_scheda(scheda)
         if self.visti:
@@ -397,14 +398,14 @@ class Finestra(Adw.ApplicationWindow):
         """Imposta in Steam Proton e opzioni di avvio di uno o più giochi: {numero: prepara.Lavoro}"""
         nomi = [lavoro.nome for lavoro in lavori.values()]
         uno = len(nomi) == 1
-        chi = nomi[0] if uno else f"{len(nomi)} giochi"
-        self._cambia_steam(lavori, f"Preparo {chi}", lambda c, riapri: prepara.prepara(c, lavori, riapri),
-                           f"{chi} è pronto" if uno else f"{chi} sono pronti", f"{chi} non è cambiato" if uno else "I giochi non sono cambiati")
+        chi = nomi[0] if uno else dico("{0} giochi", len(nomi))
+        self._cambia_steam(lavori, dico("Preparo {0}", chi), lambda c, riapri: prepara.prepara(c, lavori, riapri),
+                           dico("{0} è pronto", chi) if uno else dico("{0} sono pronti", chi), dico("{0} non è cambiato", chi) if uno else dico("I giochi non sono cambiati"))
 
     def rimetti(self, numero, nome):
         """Toglie da Steam quello che abbiamo impostato noi per quel gioco."""
-        self._cambia_steam([numero], f"Rimetto {nome} com'era", lambda c, riapri: prepara.a_steam_chiuso(c, lambda: prepara.rimetti(numero), riapri),
-                           f"{nome} è tornato com'era", f"{nome} non è cambiato")
+        self._cambia_steam([numero], dico("Rimetto {0} com'era", nome), lambda c, riapri: prepara.a_steam_chiuso(c, lambda: prepara.rimetti(numero), riapri),
+                           dico("{0} è tornato com'era", nome), dico("{0} non è cambiato", nome))
 
     def _cambia_steam(self, numeri, titolo, lavoro, finito, fallito):
         gettone, numeri = self.gettone(), frozenset(numeri)
@@ -419,9 +420,9 @@ class Finestra(Adw.ApplicationWindow):
             if not aperto:
                 via()
                 return
-            domanda = Adw.AlertDialog(heading="Chiudo e riapro Steam?", body="Queste impostazioni le legge solo quando parte. Se sta scaricando, poi riprende da dov'era.")
-            domanda.add_response("no", "Non ora")
-            domanda.add_response("si", "Sì, fai tu")
+            domanda = Adw.AlertDialog(heading=dico("Chiudo e riapro Steam?"), body=dico("Queste impostazioni le legge solo quando parte. Se sta scaricando, poi riprende da dov'era."))
+            domanda.add_response("no", dico("Non ora"))
+            domanda.add_response("si", dico("Sì, fai tu"))
             domanda.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)
             domanda.set_default_response("si")
             domanda.connect("response", lambda _d, r: r == "si" and via())
@@ -458,7 +459,7 @@ class Finestra(Adw.ApplicationWindow):
         if self.cerca.get_text():
             self.cerca.set_text("")
         self.pagine.set_visible_child_name(nome)
-        self.contenuto.set_title(next((t for n, t, *_ in SEZIONI if n == nome), "Inizio"))
+        self.contenuto.set_title(next((t for n, t, *_ in SEZIONI if n == nome), dico("Inizio")))
         self.divisa.set_show_content(True)
 
     def _cercato(self, campo):
@@ -481,10 +482,16 @@ class Finestra(Adw.ApplicationWindow):
         self.trovati_giochi.riempi([Gioco(self, chiave) for chiave in giochi])
         self.programmi_trovati.set_visible(bool(trovate))
         self.giochi_trovati.set_visible(bool(giochi))
-        self.trovati_testo.set_label(f"Per «{testo}»" if trovate or giochi else f"Non trovo niente per «{testo}»")
-        self.protondb.set_label(f"Cerca «{testo}» su ProtonDB")
+        self.trovati_testo.set_label(dico("Per «{0}»", testo) if trovate or giochi else dico("Non trovo niente per «{0}»", testo))
+        self.protondb.set_label(dico("Cerca «{0}» su ProtonDB", testo))
         self.protondb.set_visible(not giochi)
         self.pagine.set_visible_child_name("cerca")
+
+    def cerca_questo(self, testo):
+        """Dopo che la finestra è comparsa: appena si apre sceglie la prima sezione, e la scelta svuota la ricerca."""
+        self.cerca.grab_focus()
+        self.cerca.set_text(testo)
+        self.cerca.set_position(-1)
 
     def _su_protondb(self, _bottone):
         self.apri_sito("https://www.protondb.com/search?q=" + urllib.parse.quote(self.cerca.get_text().strip()))
@@ -512,14 +519,14 @@ class Finestra(Adw.ApplicationWindow):
         ffxiv.accendi(not acceso)
         for scheda in self.schede:
             scheda.aggiorna()
-        self.avvisa("ReShade è spento. Il gioco parte come se non ci fosse." if acceso else "ReShade è acceso.")
+        self.avvisa(dico("ReShade è spento. Il gioco parte come se non ci fosse.") if acceso else dico("ReShade è acceso."))
 
     def avvia(self, voce):
         if voce.tipo == "ffxiv":
-            self.spiega("Come si usa", "Fai partire il gioco con XIVLauncher. La prima volta prepara tutti i filtri, e può metterci qualche minuto.\n\n"
+            self.spiega(dico("Come si usa"), dico("Fai partire il gioco con XIVLauncher. La prima volta prepara tutti i filtri, e può metterci qualche minuto.\n\n"
                         "Maiusc + F2 apre ReShade, per scegliere un preset. Maiusc + F3 accende e spegne i filtri.\n\n"
-                        "I preset di GShade vanno nella cartella dei preset. Quelli che avevi già li trovi nella cartella GShade.",
-                        ("Apri la cartella dei preset", lambda: Gtk.FileLauncher.new(Gio.File.new_for_path(str(ffxiv.cartella_preset()))).launch(self, None, None)))
+                        "I preset di GShade vanno nella cartella dei preset. Quelli che avevi già li trovi nella cartella GShade."),
+                        (dico("Apri la cartella dei preset"), lambda: Gtk.FileLauncher.new(Gio.File.new_for_path(str(ffxiv.cartella_preset()))).launch(self, None, None)))
             return
         gettone = self.gettone()
         if voce.id != "geforcenow":
@@ -527,50 +534,56 @@ class Finestra(Adw.ApplicationWindow):
             return
         # Senza decodifica video nella scheda il programma di NVIDIA si chiude con un codice: meglio saperlo prima
         in_disparte(sistema.decodifica_video, lambda c_e, _errore: self._avvia(voce, gettone) if c_e is not False else self.nel_browser(
-            voce, "La scheda video non basta al programma: apro GeForce NOW nel browser"))
+            voce, dico("La scheda video non basta al programma: apro GeForce NOW nel browser")))
 
     def nel_browser(self, voce, avviso=""):
         """Apre lo stesso servizio nel browser. Se manca un browser adatto, prima lo installa."""
         if not sistema.browser_adatto():
-            self.lavora("browser", f"Installo Chrome per {voce.nome}", lambda c: sistema.installa_web(c, voce), "Chrome è pronto", "Chrome non è stato installato",
+            self.lavora("browser", dico("Installo Chrome per {0}", voce.nome), lambda c: sistema.installa_web(c, voce), dico("Chrome è pronto"), dico("Chrome non è stato installato"),
                         poi=lambda c: c.stato == "fatto" and self.nel_browser(voce))
             return
         in_disparte(lambda: (sistema.installa_web(None, voce), sistema.avvia_web(voce)),
-                    lambda _e, errore: self.dimmi_errore(f"{voce.nome} non si apre", *errore) if errore else None)
-        self.avvisa(avviso or f"Apro {voce.nome} nel browser")
+                    lambda _e, errore: self.dimmi_errore(dico("{0} non si apre", voce.nome), *errore) if errore else None)
+        self.avvisa(avviso or dico("Apro {0} nel browser", voce.nome))
 
     def _avvia(self, voce, gettone):
         try:
             sistema.avvia(voce, gettone)
         except (OSError, sistema.Problema) as errore:
-            self.dimmi_errore(f"{voce.nome} non si apre", *sistema.in_parole_semplici(errore))
+            self.dimmi_errore(dico("{0} non si apre", voce.nome), *sistema.in_parole_semplici(errore))
             return
         if voce.id == "xlcore":
-            self.spiega("Come usarlo", "In Steam, tasto destro su Final Fantasy XIV, poi Proprietà e Compatibilità. "
-                        "Spunta la casella e scegli XLCore [XLM].")
+            self.spiega(dico("Come usarlo"), dico("In Steam, tasto destro su Final Fantasy XIV, poi Proprietà e Compatibilità. "
+                        "Spunta la casella e scegli XLCore [XLM]."))
         else:
-            self.avvisa(f"Apro {voce.nome}")
+            self.avvisa(dico("Apro {0}", voce.nome))
 
     def installa(self, voce):
+        if voce.tipo == "pagina":
+            self.apri_sito(voce.rif)
+            return
+        if voce.tipo == "portale":
+            sistema.subprocess.Popen(["neferos-portale", "--cerca", voce.rif], start_new_session=True)
+            return
         if voce.tipo == "lutris":
             sistema.installa_con_lutris(voce, self.gettone())
-            self.avvisa(f"Continua nella finestra di Lutris. {voce.nome} comparirà qui quando ha finito.")
+            self.avvisa(dico("Continua nella finestra di Lutris. {0} comparirà qui quando ha finito.", voce.nome))
             return
-        self.lavora(voce.id, f"Installo {voce.nome}", lambda c: sistema.installa(c, voce),
-                    f"{voce.nome} è pronto", f"{voce.nome} non è stato installato", voce=voce)
+        self.lavora(voce.id, dico("Installo {0}", voce.nome), lambda c: sistema.installa(c, voce),
+                    dico("{0} è pronto", voce.nome), dico("{0} non è stato installato", voce.nome), voce=voce)
 
     def _disinstalla(self, voce):
-        resta = "I tuoi salvataggi e le impostazioni restano, così se lo reinstalli li ritrovi."
+        resta = dico("I tuoi salvataggi e le impostazioni restano, così se lo reinstalli li ritrovi.")
         if SEZIONE_DI.get(voce.id) == "ai":
-            resta = "Le conversazioni e le impostazioni restano, così se lo reinstalli le ritrovi."
+            resta = dico("Le conversazioni e le impostazioni restano, così se lo reinstalli le ritrovi.")
         elif voce.tipo == "ffxiv":
-            resta = "I preset e le impostazioni restano nella cartella del gioco, che torna a partire senza filtri."
-        finestra = Adw.AlertDialog(heading=f"Disinstallare {voce.nome}?", body=resta)
-        finestra.add_response("no", "Annulla")
-        finestra.add_response("si", "Disinstalla")
+            resta = dico("I preset e le impostazioni restano nella cartella del gioco, che torna a partire senza filtri.")
+        finestra = Adw.AlertDialog(heading=dico("Disinstallare {0}?", voce.nome), body=resta)
+        finestra.add_response("no", dico("Annulla"))
+        finestra.add_response("si", dico("Disinstalla"))
         finestra.set_response_appearance("si", Adw.ResponseAppearance.DESTRUCTIVE)
         finestra.connect("response", lambda _f, r: r == "si" and self.lavora(
-            voce.id, f"Tolgo {voce.nome}", lambda c: sistema.togli(c, voce), f"{voce.nome} non c'è più", f"{voce.nome} è ancora installato"))
+            voce.id, dico("Tolgo {0}", voce.nome), lambda c: sistema.togli(c, voce), dico("{0} non c'è più", voce.nome), dico("{0} è ancora installato", voce.nome)))
         finestra.present(self)
 
     def _sito(self, voce):
@@ -620,7 +633,7 @@ class Finestra(Adw.ApplicationWindow):
             return
         attivo = next((c for c in vivi if c.stato == "lavoro"), vivi[0])
         altri = len(vivi) - 1
-        self.lavori_testo.set_label(attivo.titolo + ("" if not altri else ", poi un altro" if altri == 1 else f", poi altri {altri}"))
+        self.lavori_testo.set_label(attivo.titolo + ("" if not altri else dico(", poi un altro") if altri == 1 else dico(", poi altri {0}", altri)))
         if attivo.frazione is None:
             self.lavori_barra.pulse()
         else:
@@ -631,7 +644,7 @@ class Finestra(Adw.ApplicationWindow):
     def avvisa(self, testo, voce=None):
         avviso = Adw.Toast(title=testo, timeout=5, use_markup=False)
         if voce:
-            avviso.set_button_label("Avvia")
+            avviso.set_button_label(dico("Avvia"))
             avviso.connect("button-clicked", lambda _a: self.avvia(voce))
         self.avvisi.add_toast(avviso)
 
@@ -640,18 +653,18 @@ class Finestra(Adw.ApplicationWindow):
         if altro:
             finestra.add_response("altro", altro[0])
             finestra.connect("response", lambda _f, r: r == "altro" and altro[1]())
-        finestra.add_response("ok", "Ho capito")
+        finestra.add_response("ok", dico("Ho capito"))
         finestra.present(self)
 
     def dimmi_errore(self, titolo, testo, tecnico="", riprova=None):
         finestra = Adw.AlertDialog(heading=titolo, body=testo)
         if tecnico:
-            dettaglio = Gtk.Expander(label="Dettagli tecnici")
+            dettaglio = Gtk.Expander(label=dico("Dettagli tecnici"))
             dettaglio.set_child(etichetta(tecnico[:900], "dim-label", selectable=True, margin_top=8))
             finestra.set_extra_child(dettaglio)
-        finestra.add_response("ok", "Chiudi")
+        finestra.add_response("ok", dico("Chiudi"))
         if riprova:
-            finestra.add_response("riprova", "Riprova")
+            finestra.add_response("riprova", dico("Riprova"))
             finestra.set_response_appearance("riprova", Adw.ResponseAppearance.SUGGESTED)
             finestra.connect("response", lambda _f, r: r == "riprova" and riprova())
         finestra.present(self)
@@ -663,7 +676,7 @@ def semplice(testo):
 
 
 def in_giga(byte):
-    return f"{byte / 1e9:.1f} GB".replace(".", ",")
+    return f"{decimale(byte / 1e9)} GB"
 
 
 class Proton(Gtk.Box):
@@ -671,15 +684,15 @@ class Proton(Gtk.Box):
 
     OPZIONI = (
         # chiave, titolo, spiegazione, testo prima del comando
-        ("wayland", "HDR", "Solo con GE-Proton, e con l'HDR acceso nelle impostazioni dello schermo.", "PROTON_ENABLE_WAYLAND=1"),
-        ("fps", "Contatore degli FPS", "FPS, temperature e consumi in un angolo dello schermo.", "mangohud"),
-        ("dlss", "DLSS più recente", "Schede NVIDIA RTX, solo con GE-Proton.", "PROTON_DLSS_UPGRADE=1"),
-        ("fsr4", "FSR 4 al posto di FSR 3.1", "Schede AMD recenti, solo con GE-Proton.", "PROTON_FSR4_UPGRADE=1"),
-        ("gamescope", "Finestra protetta", "Per i giochi che perdono il mouse o sbagliano risoluzione.", "gamescope -f --force-grab-cursor --"),
-        ("wined3d", "Grafica di riserva", "Per vecchi giochi che non partono o hanno colori strani.", "PROTON_USE_WINED3D=1"),
+        ("wayland", "HDR", dico("Solo con GE-Proton, e con l'HDR acceso nelle impostazioni dello schermo."), "PROTON_ENABLE_WAYLAND=1"),
+        ("fps", dico("Contatore degli FPS"), dico("FPS, temperature e consumi in un angolo dello schermo."), "mangohud"),
+        ("dlss", dico("DLSS più recente"), dico("Schede NVIDIA RTX, solo con GE-Proton."), "PROTON_DLSS_UPGRADE=1"),
+        ("fsr4", dico("FSR 4 al posto di FSR 3.1"), dico("Schede AMD recenti, solo con GE-Proton."), "PROTON_FSR4_UPGRADE=1"),
+        ("gamescope", dico("Finestra protetta"), dico("Per i giochi che perdono il mouse o sbagliano risoluzione."), "gamescope -f --force-grab-cursor --"),
+        ("wined3d", dico("Grafica di riserva"), dico("Per vecchi giochi che non partono o hanno colori strani."), "PROTON_USE_WINED3D=1"),
     )
 
-    PERCHE_GE = "Con correzioni che in quello di Valve non ci sono ancora: video, HDR, giochi appena usciti."
+    PERCHE_GE = dico("Con correzioni che in quello di Valve non ci sono ancora: video, HDR, giochi appena usciti.")
 
     def __init__(self, finestra):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=26)
@@ -687,26 +700,26 @@ class Proton(Gtk.Box):
 
         self.ge_riga = riga("GE-Proton", self.PERCHE_GE)
         self.ge_barra = Gtk.ProgressBar(visible=False, valign=Gtk.Align.CENTER, width_request=120)
-        self.ge_azione = pulsante("Installa", self._ge)
+        self.ge_azione = pulsante(dico("Installa"), self._ge)
         self.ge_togli = self._cestino("GE-Proton", prepara.GE)
         self.ge_riga.add_suffix(self.ge_barra)
         self.ge_riga.add_suffix(self.ge_togli)
         self.ge_riga.add_suffix(self.ge_azione)
         primo = Adw.PreferencesGroup()
-        primo.add(riga("Proton di Valve", "Arriva con Steam e si aggiorna da solo. Per quasi tutti i giochi basta questo.", "gc-fatto-symbolic"))
+        primo.add(riga(dico("Proton di Valve"), dico("Arriva con Steam e si aggiorna da solo. Per quasi tutti i giochi basta questo."), "gc-fatto-symbolic"))
         primo.add(self.ge_riga)
-        self.versioni = Adw.PreferencesGroup(title="Versioni che hai aggiunto", description="In Steam le scegli con il tasto destro sul gioco, poi Proprietà e Compatibilità.", visible=False)
+        self.versioni = Adw.PreferencesGroup(title=dico("Versioni che hai aggiunto"), description=dico("In Steam le scegli con il tasto destro sul gioco, poi Proprietà e Compatibilità."), visible=False)
         self.righe = []
 
-        scelte = Adw.PreferencesGroup(title="Opzioni di avvio per Steam",
-                                      description="Accendi quello che ti serve, copia la riga e incollala in Steam: tasto destro sul gioco, Proprietà, Opzioni di avvio.")
+        scelte = Adw.PreferencesGroup(title=dico("Opzioni di avvio per Steam"),
+                                      description=dico("Accendi quello che ti serve, copia la riga e incollala in Steam: tasto destro sul gioco, Proprietà, Opzioni di avvio."))
         self.scelte = {}
         for chiave, titolo, testo, _comando in self.OPZIONI:
             interruttore = Adw.SwitchRow(title=titolo, subtitle=testo)
             interruttore.connect("notify::active", lambda *_: self._componi())
             self.scelte[chiave] = interruttore
             scelte.add(interruttore)
-        self.comando = Comando(finestra, "Copiato. Ora incollalo nelle opzioni di avvio del gioco.")
+        self.comando = Comando(finestra, dico("Copiato. Ora incollalo nelle opzioni di avvio del gioco."))
         scelte.add(self.comando)
 
         for parte in (primo, self.versioni, scelte):
@@ -726,12 +739,12 @@ class Proton(Gtk.Box):
             self.versioni.add(voce)
         self.versioni.set_visible(bool(altre))
         if not self._occupato():
-            self.ge_azione.set_label("Aggiorna" if nostra else "Installa")
+            self.ge_azione.set_label(dico("Aggiorna") if nostra else dico("Installa"))
             self.ge_togli.set_visible(bool(nostra))
-            self.ge_riga.set_subtitle(f"{nostra.removesuffix('-x86_64')}, {in_giga(suo_peso)}. Si aggiorna da solo ogni giorno." if nostra else self.PERCHE_GE)
+            self.ge_riga.set_subtitle(dico("{0}, {1}. Si aggiorna da solo ogni giorno.", nostra.removesuffix('-x86_64'), in_giga(suo_peso)) if nostra else self.PERCHE_GE)
 
     def _cestino(self, nome, cartella):
-        togli = Gtk.Button(icon_name="gc-togli-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"], tooltip_text=f"Elimina {nome}")
+        togli = Gtk.Button(icon_name="gc-togli-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"], tooltip_text=dico("Elimina {0}", nome))
         togli.connect("clicked", lambda _b: self._elimina(nome, cartella))
         return togli
 
@@ -746,14 +759,14 @@ class Proton(Gtk.Box):
             self.installa()
 
     def installa(self):
-        self.finestra.lavora("ge-proton", "Installo GE-Proton", sistema.installa_ge,
-                             "GE-Proton è aggiornato. Se Steam è aperto, riavvialo per vederlo.", "GE-Proton non è stato installato", poi=self._avanza)
+        self.finestra.lavora("ge-proton", dico("Installo GE-Proton"), sistema.installa_ge,
+                             dico("GE-Proton è aggiornato. Se Steam è aperto, riavvialo per vederlo."), dico("GE-Proton non è stato installato"), poi=self._avanza)
 
     def _avanza(self, compito):
         al_lavoro = compito.stato in ("coda", "lavoro")
         self.ge_barra.set_visible(al_lavoro)
         if al_lavoro:
-            self.ge_azione.set_label("Annulla")
+            self.ge_azione.set_label(dico("Annulla"))
             self.ge_togli.set_visible(False)
             self.ge_riga.set_subtitle(compito.testo)
             if compito.frazione is None:
@@ -764,12 +777,12 @@ class Proton(Gtk.Box):
             self.guarda()
 
     def _elimina(self, nome, cartella):
-        domanda = Adw.AlertDialog(heading=f"Eliminare {nome}?", body="I giochi che la usano in Steam torneranno a chiederti quale Proton usare.")
-        domanda.add_response("no", "Annulla")
-        domanda.add_response("si", "Elimina")
+        domanda = Adw.AlertDialog(heading=dico("Eliminare {0}?", nome), body=dico("I giochi che la usano in Steam torneranno a chiederti quale Proton usare."))
+        domanda.add_response("no", dico("Annulla"))
+        domanda.add_response("si", dico("Elimina"))
         domanda.set_response_appearance("si", Adw.ResponseAppearance.DESTRUCTIVE)
         domanda.connect("response", lambda _d, r: r == "si" and self.finestra.lavora(
-            f"togli-{nome}", f"Elimino {nome}", lambda c: sistema.togli_proton(c, cartella), f"{nome} non c'è più", f"{nome} è ancora qui",
+            f"togli-{nome}", dico("Elimino {0}", nome), lambda c: sistema.togli_proton(c, cartella), dico("{0} non c'è più", nome), dico("{0} è ancora qui", nome),
             poi=lambda c: c.stato == "fatto" and self.guarda()))
         domanda.present(self.finestra)
 
@@ -791,31 +804,31 @@ class Ottimizzazioni(Gtk.ScrolledWindow):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         self.finestra, self.scheda, self.muto = finestra, None, True
         testa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        testa.append(etichetta("Ottimizzazioni", "titolo-sezione"))
-        testa.append(etichetta("Le più importanti sono già nel sistema. Qui vedi che ci sono davvero e accendi quelle che dipendono da te.", "dim-label"))
+        testa.append(etichetta(dico("Ottimizzazioni"), "titolo-sezione"))
+        testa.append(etichetta(dico("Le più importanti sono già nel sistema. Qui vedi che ci sono davvero e accendi quelle che dipendono da te."), "dim-label"))
 
-        self.gia = Adw.PreferencesGroup(title="Già attive")
+        self.gia = Adw.PreferencesGroup(title=dico("Già attive"))
         self.righe_gia = []
 
-        self.tue = Adw.PreferencesGroup(title="Da accendere", description="Quelle per i giochi valgono dal prossimo accesso.")
-        self.energia = Adw.ComboRow(title="Profilo di energia", subtitle="Prestazioni tiene alte le frequenze. Consuma e scalda di più.",
-                                    model=Gtk.StringList.new(["Risparmio", "Bilanciato", "Prestazioni"]))
+        self.tue = Adw.PreferencesGroup(title=dico("Da accendere"), description=dico("Quelle per i giochi valgono dal prossimo accesso."))
+        self.energia = Adw.ComboRow(title=dico("Profilo di energia"), subtitle=dico("Prestazioni tiene alte le frequenze. Consuma e scalda di più."),
+                                    model=Gtk.StringList.new([dico("Risparmio"), dico("Bilanciato"), dico("Prestazioni")]))
         self.energia.connect("notify::selected", self._energia)
         self.tue.add(self.energia)
-        self.dlss = self._interruttore("DLSS più recente in tutti i giochi", "GE-Proton sostituisce il DLSS vecchio dei giochi con l'ultimo.", lambda a: sistema.accendi_ambiente("dlss", a))
-        self.fsr4 = self._interruttore("FSR 4 nei giochi con FSR 3.1", "GE-Proton usa la versione nuova dove il gioco lo permette.", lambda a: sistema.accendi_ambiente("fsr4", a))
-        self.vcache = self._interruttore("Giochi sui core con la 3D V-Cache", "", lambda a: self._con_password("vcache", "Cambio i core dei giochi", sistema.accendi_vcache, a))
-        self.sched = self._interruttore("Scheduler LAVD, sperimentale", "Nato per Steam Deck: può togliere scatti, può non cambiare niente. Dura fino al riavvio.",
-                                        lambda a: self._con_password("scheduler", "Cambio lo scheduler", sistema.accendi_scheduler, a))
-        self.immagini = riga("Generazione di fotogrammi", "Lossless Scaling, con qualsiasi gioco. Devi averlo comprato su Steam.")
-        apri = Gtk.Button(label="Installa", valign=Gtk.Align.CENTER, width_request=96)
+        self.dlss = self._interruttore(dico("DLSS più recente in tutti i giochi"), dico("GE-Proton sostituisce il DLSS vecchio dei giochi con l'ultimo."), lambda a: sistema.accendi_ambiente("dlss", a))
+        self.fsr4 = self._interruttore(dico("FSR 4 nei giochi con FSR 3.1"), dico("GE-Proton usa la versione nuova dove il gioco lo permette."), lambda a: sistema.accendi_ambiente("fsr4", a))
+        self.vcache = self._interruttore(dico("Giochi sui core con la 3D V-Cache"), "", lambda a: self._con_password("vcache", dico("Cambio i core dei giochi"), sistema.accendi_vcache, a))
+        self.sched = self._interruttore(dico("Scheduler LAVD, sperimentale"), dico("Nato per Steam Deck: può togliere scatti, può non cambiare niente. Dura fino al riavvio."),
+                                        lambda a: self._con_password("scheduler", dico("Cambio lo scheduler"), sistema.accendi_scheduler, a))
+        self.immagini = riga(dico("Generazione di fotogrammi"), dico("Lossless Scaling, con qualsiasi gioco. Devi averlo comprato su Steam."))
+        apri = Gtk.Button(label=dico("Installa"), valign=Gtk.Align.CENTER, width_request=96)
         apri.connect("clicked", lambda _b: self._terminale(COMANDO_LSFG))
         self.immagini.add_suffix(apri)
         self.tue.add(self.immagini)
 
         self.anti = Adw.PreferencesGroup(title="Anti-cheat")
-        self.anti_riga = riga("Easy Anti-Cheat per Linux", "Serve a Fortnite e agli altri giochi con la versione 2. Il controllo chiede la password.")
-        self.anti_bottone = Gtk.Button(label="Controlla", valign=Gtk.Align.CENTER, width_request=96)
+        self.anti_riga = riga(dico("Easy Anti-Cheat per Linux"), dico("Serve a Fortnite e agli altri giochi con la versione 2. Il controllo chiede la password."))
+        self.anti_bottone = Gtk.Button(label=dico("Controlla"), valign=Gtk.Align.CENTER, width_request=96)
         self.anti_bottone.connect("clicked", lambda _b: self._anticheat(False))
         self.anti_riga.add_suffix(self.anti_bottone)
         self.anti.add(self.anti_riga)
@@ -848,7 +861,7 @@ class Ottimizzazioni(Gtk.ScrolledWindow):
             self.gia.remove(vecchia)
         self.righe_gia = [riga(titolo, testo, "gc-fatto-symbolic" if c_e else "gc-attenzione-symbolic") for titolo, testo, c_e in stato["gia"]]
         if self.scheda and self.scheda["vera"]:
-            self.righe_gia.insert(0, riga("Driver video", f"{self.scheda['nome']}, {self.scheda['driver']}", "gc-fatto-symbolic"))
+            self.righe_gia.insert(0, riga(dico("Driver video"), f"{self.scheda['nome']}, {self.scheda['driver']}", "gc-fatto-symbolic"))
         for nuova in self.righe_gia:
             self.gia.add(nuova)
         marca = self.scheda["marca"] if self.scheda else ""
@@ -857,7 +870,7 @@ class Ottimizzazioni(Gtk.ScrolledWindow):
         self.dlss.set_active(stato["dlss"])
         self.fsr4.set_active(stato["fsr4"])
         self.vcache.set_visible(bool(core))
-        self.vcache.set_subtitle(f"Su questo processore sono i core {core}.")
+        self.vcache.set_subtitle(dico("Su questo processore sono i core {0}.", core))
         self.vcache.set_active(vcache)
         self.sched.set_visible(stato["sched"] is not None and shutil.which("scxctl") is not None)
         self.sched.set_active(bool(stato["sched"]))
@@ -871,7 +884,7 @@ class Ottimizzazioni(Gtk.ScrolledWindow):
             in_disparte(lambda: imposta_energia(PROFILI[combo.get_selected()]), lambda _e, errore: self.guarda() if errore else None)
 
     def _con_password(self, chiave, titolo, lavoro, acceso):
-        self.finestra.lavora(chiave, titolo, lambda c: lavoro(c, acceso), "Fatto", "Non è cambiato niente",
+        self.finestra.lavora(chiave, titolo, lambda c: lavoro(c, acceso), dico("Fatto"), dico("Non è cambiato niente"),
                              poi=lambda c: c.stato not in ("coda", "lavoro") and self.guarda())
 
     def _terminale(self, comando):
@@ -879,7 +892,7 @@ class Ottimizzazioni(Gtk.ScrolledWindow):
 
     def _anticheat(self, prepara):
         self.anti_bottone.set_sensitive(False)
-        self.anti_riga.set_subtitle("Controllo in corso")
+        self.anti_riga.set_subtitle(dico("Controllo in corso"))
         in_disparte(lambda: sistema.controlla_anticheat(prepara), lambda righe, errore: self._risposta_anticheat(righe, errore, prepara))
 
     def _risposta_anticheat(self, righe, errore, preparato):
@@ -892,22 +905,22 @@ class Ottimizzazioni(Gtk.ScrolledWindow):
             return
         mancano = [r for r in righe if r[0] == "FAIL"]
         for _esito, titolo, dove, dettaglio in mancano:
-            rimedio = {"bios": "Si accende nel BIOS del PC.", "qui": "Lo sistema il pulsante Prepara."}.get(dove, dettaglio)
+            rimedio = {"bios": dico("Si accende nel BIOS del PC."), "qui": dico("Lo sistema il pulsante Prepara.")}.get(dove, dettaglio)
             voce = riga(titolo, rimedio, "gc-attenzione-symbolic")
             voce.set_tooltip_text(dettaglio)
             self.anti.add(voce)
             self.anti_righe.append(voce)
-        secure_boot = not any(titolo == "Secure Boot acceso" for _e, titolo, _d, _x in mancano)
+        secure_boot = not any(titolo == dico("Secure Boot acceso") for _e, titolo, _d, _x in mancano)
         if not mancano:
-            self.anti_riga.set_subtitle("Questo PC è pronto.")
+            self.anti_riga.set_subtitle(dico("Questo PC è pronto."))
         elif preparato:
-            self.anti_riga.set_subtitle("Impostazioni preparate. Riavvia il PC e controlla di nuovo.")
+            self.anti_riga.set_subtitle(dico("Impostazioni preparate. Riavvia il PC e controlla di nuovo."))
         else:
-            self.anti_riga.set_subtitle("Manca una cosa." if len(mancano) == 1 else f"Mancano {len(mancano)} cose.")
+            self.anti_riga.set_subtitle(dico("Manca una cosa.") if len(mancano) == 1 else dico("Mancano {0} cose.", len(mancano)))
         if any(d == "qui" for _e, _t, d, _x in mancano) and secure_boot and not preparato:
-            prepara = Gtk.Button(label="Prepara", valign=Gtk.Align.CENTER, css_classes=["suggested-action"], width_request=96)
+            prepara = Gtk.Button(label=dico("Prepara"), valign=Gtk.Align.CENTER, css_classes=["suggested-action"], width_request=96)
             prepara.connect("clicked", lambda _b: self._anticheat(True))
-            voce = riga("Prepara questo PC", "Cambia le opzioni di avvio del kernel. Si torna indietro con ujust check-anticheat --unset-kargs.", coda=prepara)
+            voce = riga(dico("Prepara questo PC"), dico("Cambia le opzioni di avvio del kernel. Si torna indietro con ujust check-anticheat --unset-kargs."), coda=prepara)
             self.anti.add(voce)
             self.anti_righe.append(voce)
 
@@ -960,10 +973,7 @@ class App(Adw.Application):
             self.finestra.mostra_gioco(argomenti[1], subito=argomenti[0] == "--prepara")
         self.finestra.present()
         if len(argomenti) == 2 and argomenti[0] == "--cerca":
-            # Dopo che la finestra è comparsa: appena si apre sceglie la prima sezione, e la scelta svuota la ricerca
-            self.finestra.cerca.grab_focus()
-            self.finestra.cerca.set_text(argomenti[1])
-            self.finestra.cerca.set_position(-1)
+            self.finestra.cerca_questo(argomenti[1])
         return 0
 
 

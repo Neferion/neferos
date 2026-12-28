@@ -2,7 +2,8 @@
 
   voci       ogni voce è completa, quello che apre c'è, e la password arriva a chi la chiede. Le voci di Bazzite che
              mancano o sono nuove non bloccano niente: il Portale se ne accorge da solo, e qui si segnalano
-  finestra   la finestra si apre, gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto)
+  finestra   la finestra si apre, gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto). Con il
+             sistema in inglese controlla anche che non sia rimasto niente in italiano
   windows    lo stesso, ma come su un PC che ha anche Windows
   rete       i programmi sono ancora su Flathub
 """
@@ -81,8 +82,12 @@ def controlla_finestra():
         app.quit()
 
     sys.excepthook = imprevisto
+    import lingua
     import portale
     from gi.repository import GLib
+    from inglese import rimasto_in_italiano
+
+    dimenticate = set()
 
     app = portale.App()
     passi, domande = ["inizio", *(s[0] for s in voci.SEZIONI)], [app.riavvia_in_windows] if pc.c_e_windows() else []
@@ -101,6 +106,8 @@ def controlla_finestra():
             finestra.vai(nome)
             if finestra.pagine.get_visible_child_name() != nome:
                 problemi.append(f"la sezione {nome} non si apre")
+            if not lingua.ITALIANO:
+                dimenticate.update(rimasto_in_italiano(finestra))
             return True
         elif cerca:
             testo, minimo = next(iter(cerca.items()))
@@ -124,7 +131,7 @@ def controlla_finestra():
 
     GLib.timeout_add(700, avanti)
     app.run([])
-    return problemi
+    return problemi + [f"è rimasto in italiano: {scritta}" for scritta in sorted(dimenticate)]
 
 
 def controlla_windows():

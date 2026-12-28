@@ -5,10 +5,12 @@
                 "Name": "Neferion & Claude AI"
             }
         ],
-        "Description": "Le stesse dune al tramonto",
+        "Description": "The same dunes at sunset",
+        "Description[it]": "Le stesse dune al tramonto",
         "Id": "NeferOS-Tramonto",
         "License": "CC-BY-SA-4.0",
-        "Name": "NeferOS Tramonto",
+        "Name": "NeferOS Sunset",
+        "Name[it]": "NeferOS Tramonto",
         "Website": "https://github.com/Neferion/neferos"
     }
 }

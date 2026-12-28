@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from guida import STEAM, di_steam
+from lingua import dico
 
 CONFIG = STEAM / "config/config.vdf"
 UTENTI = STEAM / "config/loginusers.vdf"
@@ -29,8 +30,8 @@ class Problema(Exception):
     """Un errore già scritto in parole semplici, da mostrare così com'è."""
 
 
-MAI_ENTRATO = "Apri Steam ed entra con il tuo account, poi riprova."
-STRANO = "Il file delle impostazioni di Steam non è fatto come mi aspettavo. Non ho cambiato niente."
+MAI_ENTRATO = dico("Apri Steam ed entra con il tuo account, poi riprova.")
+STRANO = dico("Il file delle impostazioni di Steam non è fatto come mi aspettavo. Non ho cambiato niente.")
 
 
 # --- Il formato dei file: "nome" "valore", oppure "nome" { altre voci } ------------------------
@@ -51,7 +52,7 @@ class Voce:
         """Una voce dentro questo blocco, o None. Steam non distingue maiuscole e minuscole."""
         trovate = [v for v in self.voci or () if v.nome.lower() == nome.lower()]
         if len(trovate) > 1:
-            raise ValueError(f"{nome} c'è due volte")
+            raise ValueError(dico("{0} c'è due volte", nome))
         return trovate[0] if trovate else None
 
 
@@ -73,19 +74,19 @@ def analizza(testo):
     for pezzo in PEZZO.finditer(testo):
         parola = pezzo[0]
         if testo[letto:pezzo.start()].strip():
-            raise ValueError(f"non capisco il punto {letto}")
+            raise ValueError(dico("non capisco il punto {0}", letto))
         letto = pezzo.end()
         if parola.startswith("//"):
             continue
         if parola == "{":
             if not nome:
-                raise ValueError(f"un blocco senza nome al punto {pezzo.start()}")
+                raise ValueError(dico("un blocco senza nome al punto {0}", pezzo.start()))
             nome.voci = []
             aperti.append(nome)
             nome = None
         elif parola == "}":
             if nome or len(aperti) == 1:
-                raise ValueError(f"una graffa di troppo al punto {pezzo.start()}")
+                raise ValueError(dico("una graffa di troppo al punto {0}", pezzo.start()))
             chiuso = aperti.pop()
             chiuso.da, chiuso.fine = pezzo.start(), pezzo.end()
         else:
@@ -97,7 +98,7 @@ def analizza(testo):
                 nome.valore, nome.da, nome.a, nome.fine = parola, *pezzo.span(), pezzo.end()
                 nome = None
     if nome or len(aperti) > 1 or testo[letto:].strip():
-        raise ValueError("finisce a metà")
+        raise ValueError(dico("finisce a metà"))
     return radice
 
 
@@ -131,14 +132,14 @@ def modifica(testo, cambi):
             if valore is None:
                 tagli.append((*_riga_intera(testo, voce), ""))
             elif voce.valore is None:
-                raise ValueError(f"{percorso[-1]} non è un valore")
+                raise ValueError(dico("{0} non è un valore", percorso[-1]))
             else:
                 tagli.append((voce.da, voce.a, _fra_virgolette(valore)))
             continue
         if valore is None:
             continue
         if voce.voci is None or voce is radice:
-            raise ValueError(f"manca {percorso[livello]}")
+            raise ValueError(dico("manca {0}", percorso[livello]))
         albero = da_aggiungere.setdefault(voce.da, (livello, {}))[1]
         for nome in percorso[livello:-1]:
             albero = albero.setdefault(nome, {})
@@ -179,7 +180,7 @@ def _nuovo_testo(testo, cambi):
     rimasti = {p[:n] for p in dopo for n in lunghezze}
     ci_sono = all(dopo.get(p) == [v] if v is not None else p not in rimasti for p, v in attesi.items())
     if not ci_sono or altri(_valori(testo)) != altri(dopo):
-        raise ValueError("il file nuovo non torna")
+        raise ValueError(dico("il file nuovo non torna"))
     return nuovo
 
 
@@ -284,7 +285,7 @@ def scrivi(proton, opzioni):
     # Prima si preparano tutti e due i testi: se uno non va, non cambia nemmeno l'altro
     pronti = [(file, *_prepara(file, cambi)) for file, cambi in ((CONFIG, di_proton), (_opzioni_di(adesso.account), di_avvio)) if cambi]
     if aperto():
-        raise Problema("Steam si è riaperto proprio adesso. Riprova.")
+        raise Problema(dico("Steam si è riaperto proprio adesso. Riprova."))
     for file, prima, dopo in pronti:
         _sostituisci(file, prima, dopo)
 
@@ -352,11 +353,11 @@ def chiudi(pazienza=90):
         return False
     if (numero := gioco_acceso()) is not None:
         gioco = di_steam().get(numero)
-        raise Problema((f"Stai giocando a {gioco.nome}." if gioco else "C'è un gioco aperto.") + " Finisci con calma, poi riprova.")
+        raise Problema((dico("Stai giocando a {0}.", gioco.nome) if gioco else dico("C'è un gioco aperto.")) + dico(" Finisci con calma, poi riprova."))
     subprocess.Popen(["steam", "-shutdown"], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     fine = time.monotonic() + pazienza
     while time.monotonic() < fine:
         time.sleep(0.5)
         if not aperto():
             return True
-    raise Problema("Steam non si è chiuso. Chiudilo tu dal suo menu, poi riprova.")
+    raise Problema(dico("Steam non si è chiuso. Chiudilo tu dal suo menu, poi riprova."))

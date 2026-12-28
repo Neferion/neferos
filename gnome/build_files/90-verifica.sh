@@ -198,13 +198,14 @@ saluto() {
     printf '[org/gnome/desktop/interface]\ncolor-scheme="%s"\n' "$1" >"${casa}/scelta"
     mkdir -p "${casa}/scelte" "${casa}/.config/dconf" && mv "${casa}/scelta" "${casa}/scelte/"
     dconf compile "${casa}/.config/dconf/user" "${casa}/scelte"
-    testo=$(env -u XDG_CONFIG_HOME HOME="${casa}" DBUS_SESSION_BUS_ADDRESS=disabled: /usr/libexec/neferos-info --pipe false 2>&1) || return 1
+    testo=$(env -u XDG_CONFIG_HOME HOME="${casa}" LANGUAGE="$4" DBUS_SESSION_BUS_ADDRESS=disabled: /usr/libexec/neferos-info --pipe false 2>&1) || return 1
     rm -r "${casa}"
-    grep -q 'NeferOS, base Bazzite' <<<"${testo}" && grep -q 'm@' <<<"${testo}" && grep -qF "$2" <<<"${testo}" &&
+    grep -qF "$3" <<<"${testo}" && grep -q 'm@' <<<"${testo}" && grep -qF "$2" <<<"${testo}" &&
         grep -q 'GNOME [0-9]' <<<"${testo}" && ! grep -qi 'error' <<<"${testo}"
 }
-controlla "logo e dati nel terminale, notte" saluto prefer-dark '38;2;240;180;85'
-controlla "logo e dati nel terminale, giorno" saluto prefer-light '38;2;150;88;16'
+controlla "logo e dati nel terminale, notte" saluto prefer-dark '38;2;240;180;85' 'NeferOS, base Bazzite' it
+controlla "logo e dati nel terminale, giorno" saluto prefer-light '38;2;150;88;16' 'NeferOS, base Bazzite' it
+controlla "logo e dati nel terminale, in inglese" saluto prefer-dark '38;2;240;180;85' 'NeferOS, based on Bazzite' en
 for ricetta in aspetto virt x3d avvio; do
     controlla "comando ujust neferos-${ricetta}" just --unstable --justfile /usr/share/ublue-os/justfile --show "neferos-${ricetta}"
 done

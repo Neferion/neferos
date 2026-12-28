@@ -36,6 +36,7 @@ from gi.repository import Flatpak, Gio, GLib  # noqa: E402
 
 import steam  # noqa: E402
 from catalogo import BROWSER, DEPOSITI, VOCI  # noqa: E402
+from lingua import decimale, dico  # noqa: E402
 from prepara import GE as NOSTRO_GE  # noqa: E402
 from steam import Problema  # noqa: E402
 
@@ -70,7 +71,7 @@ class Compito:
         self.annulla = Gio.Cancellable()
         self.stato = "coda"     # coda, lavoro, fatto, errore, annullato
         self.frazione = None    # da 0 a 1; None = non si sa
-        self.testo = "In coda"
+        self.testo = dico("In coda")
         self.errore = ""
         self.tecnico = ""
 
@@ -104,7 +105,7 @@ class Operaio:
         while True:
             compito = self.coda.get()
             try:
-                compito.avanti(None, "Preparo")
+                compito.avanti(None, dico("Preparo"))
                 compito.lavoro(compito)
                 fine = "fatto"
             except Annullato:
@@ -121,29 +122,29 @@ def in_parole_semplici(errore):
     if isinstance(errore, Problema):
         return str(errore), ""
     if isinstance(errore, subprocess.TimeoutExpired):
-        return "Ci ha messo troppo e mi sono fermato. Riprova.", tecnico
+        return dico("Ci ha messo troppo e mi sono fermato. Riprova."), tecnico
     if isinstance(errore, GLib.Error):
         if errore.matches(Flatpak.Error.quark(), Flatpak.Error.OUT_OF_SPACE) or errore.matches(
             Gio.io_error_quark(), Gio.IOErrorEnum.NO_SPACE
         ) or "min-free-space" in tecnico:
-            return "Lo spazio sul disco non basta. Libera qualche GB e riprova.", tecnico
+            return dico("Lo spazio sul disco non basta. Libera qualche GB e riprova."), tecnico
         if errore.matches(Flatpak.Error.quark(), Flatpak.Error.PERMISSION_DENIED) or re.search(
             r"not allowed for user|not authorized|dismissed", tecnico, re.I
         ):
-            return "Serve il permesso di un amministratore, e non è arrivato.", tecnico
+            return dico("Serve il permesso di un amministratore, e non è arrivato."), tecnico
         if errore.matches(Flatpak.Error.quark(), Flatpak.Error.REMOTE_NOT_FOUND):
-            return "Flathub non è ancora pronto su questo PC. Riprova fra qualche minuto.", tecnico
+            return dico("Flathub non è ancora pronto su questo PC. Riprova fra qualche minuto."), tecnico
         # Senza rete Flatpak non dice "manca la rete": dice che il programma non esiste
         if errore.matches(Flatpak.Error.quark(), Flatpak.Error.REF_NOT_FOUND) and _flathub_risponde():
-            return "Questo programma non si trova più nel suo negozio.", tecnico
+            return dico("Questo programma non si trova più nel suo negozio."), tecnico
     if isinstance(errore, OSError) and getattr(errore, "errno", None) == 28:
-        return "Lo spazio sul disco non basta. Libera qualche GB e riprova.", tecnico
+        return dico("Lo spazio sul disco non basta. Libera qualche GB e riprova."), tecnico
     if isinstance(errore, (urllib.error.URLError, TimeoutError, ConnectionError)) or re.search(
         r"resolve host|could(n't| not) (resolve|connect)|network|timed? ?out|connection|curl|unable to load summary|no such ref",
         tecnico, re.I,
     ):
-        return "Non riesco a scaricare. Controlla la connessione e riprova.", tecnico
-    return "Qualcosa non ha funzionato.", tecnico
+        return dico("Non riesco a scaricare. Controlla la connessione e riprova."), tecnico
+    return dico("Qualcosa non ha funzionato."), tecnico
 
 
 def _flathub_risponde():
@@ -236,13 +237,13 @@ def installa_flatpak(compito, app, remoto="flathub", ramo="stable"):
         # Il produttore ha un deposito suo: si mette nella cartella della persona, che non chiede
         # la password. I componenti comuni arrivano comunque da Flathub.
         impianto = Flatpak.Installation.new_user(compito.annulla)
-        compito.avanti(None, "Aggiungo il deposito del produttore")
+        compito.avanti(None, dico("Aggiungo il deposito del produttore"))
         _aggiungi_deposito(impianto, "flathub", Path("/etc/flatpak/remotes.d/flathub.flatpakrepo").read_bytes(), compito)
         _aggiungi_deposito(impianto, remoto, _scarica(DEPOSITI[remoto]), compito)
     transazione = Flatpak.Transaction.new_for_installation(impianto, compito.annulla)
     transazione.add_default_dependency_sources()
     transazione.add_install(remoto, f"app/{app}/{Flatpak.get_default_arch()}/{ramo}", None)
-    _esegui(compito, transazione, "Scarico")
+    _esegui(compito, transazione, dico("Scarico"))
 
 
 def togli_flatpak(compito, app):
@@ -251,7 +252,7 @@ def togli_flatpak(compito, app):
             if rif.get_name() == app:
                 transazione = Flatpak.Transaction.new_for_installation(impianto, compito.annulla)
                 transazione.add_uninstall(rif.format_ref())
-                _esegui(compito, transazione, "Tolgo")
+                _esegui(compito, transazione, dico("Tolgo"))
 
 
 # --- Lutris ------------------------------------------------------------------------------------
@@ -312,7 +313,7 @@ def installa_web(compito, voce):
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(
         "[Desktop Entry]\nType=Application\n"
-        f"Name={voce.nome}{' nel browser' if voce.browser else ''}\nComment={voce.testo}\n"
+        f"Name={voce.nome}{dico(' nel browser') if voce.browser else ''}\nComment={voce.testo}\n"
         f"Exec={APRE} --browser {voce.id}\n"
         f"Icon={icona}\n"
         f"Categories={voce.menu};\nStartupWMClass={classe}\n"
@@ -327,7 +328,7 @@ def togli_web(voce):
 def avvia_web(voce):
     browser = browser_adatto()
     if not browser:
-        raise Problema(f"Per {voce.nome} serve un browser come Chrome, e non c'è più. Installa di nuovo {voce.nome} da qui.")
+        raise Problema(dico("Per {0} serve un browser come Chrome, e non c'è più. Installa di nuovo {1} da qui.", voce.nome, voce.nome))
     subprocess.Popen(["flatpak", "run", browser, "--no-first-run", f"--app={voce.browser or voce.rif}"], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -341,7 +342,7 @@ def _scarica(indirizzo, tempo=30):
         return risposta.read()
 
 
-def _scarica_file(compito, indirizzo, file, verbo="Scarico", impronta="sha512"):
+def _scarica_file(compito, indirizzo, file, verbo=dico("Scarico"), impronta="sha512"):
     richiesta = urllib.request.Request(indirizzo, headers={"User-Agent": "NeferOS-Gaming-Center"})
     impronta = hashlib.new(impronta)
     with urllib.request.urlopen(richiesta, timeout=30) as risposta, open(file, "wb") as uscita:
@@ -366,11 +367,11 @@ def ultimo_ge():
     archivio = next((n for n in file if n.endswith("-x86_64.tar.gz")), None) or next(
         (n for n in file if n.endswith(".tar.gz") and "aarch64" not in n and "arm64" not in n), None)
     if not archivio:
-        raise Problema("L'ultima versione di GE-Proton non ha un archivio per questo PC. Riprova domani.")
+        raise Problema(dico("L'ultima versione di GE-Proton non ha un archivio per questo PC. Riprova domani."))
     nome = archivio.removesuffix(".tar.gz")
     impronta = file.get(f"{nome}.sha512sum")
     if not impronta:
-        raise Problema("All'ultima versione di GE-Proton manca l'impronta per controllarla. Riprova domani.")
+        raise Problema(dico("All'ultima versione di GE-Proton manca l'impronta per controllarla. Riprova domani."))
     return nome, file[archivio], impronta
 
 
@@ -409,33 +410,33 @@ def _peso(cartella):
 def installa_ge(compito):
     """Installa l'ultimo GE-Proton, o mette l'ultimo al posto di quello che c'è. Per Steam ha sempre lo stesso nome: i giochi
     che lo usano passano da soli alla versione nuova."""
-    compito.avanti(None, "Cerco l'ultima versione")
+    compito.avanti(None, dico("Cerco l'ultima versione"))
     nome, archivio, impronta = ultimo_ge()
     if nome == versione_ge():
         return
     PROTON_DI_STEAM.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(PROTON_DI_STEAM).free < 4e9:
-        raise Problema("Per GE-Proton servono 4 GB liberi. Libera un po' di spazio e riprova.")
+        raise Problema(dico("Per GE-Proton servono 4 GB liberi. Libera un po' di spazio e riprova."))
     # La cartella provvisoria sta sullo stesso disco: alla fine basta rinominarla, e una versione
     # scaricata a metà non compare mai in Steam.
     with tempfile.TemporaryDirectory(prefix=".neferos-", dir=PROTON_DI_STEAM.parent, ignore_cleanup_errors=True) as prov:
         file, dentro, arrivo = Path(prov) / "proton.tar.gz", Path(prov) / "dentro", PROTON_DI_STEAM / NOSTRO_GE
         dentro.mkdir()
-        trovata = _scarica_file(compito, archivio, file, "Scarico GE-Proton")
-        compito.avanti(None, "Controllo il file")
+        trovata = _scarica_file(compito, archivio, file, dico("Scarico GE-Proton"))
+        compito.avanti(None, dico("Controllo il file"))
         if trovata not in _scarica(impronta).decode().lower():
-            raise Problema("Il file scaricato è rovinato. Riprova.")
-        compito.avanti(None, "Estraggo")
+            raise Problema(dico("Il file scaricato è rovinato. Riprova."))
+        compito.avanti(None, dico("Estraggo"))
         _estrai(compito, file, dentro)
         # Il nome della cartella dentro l'archivio cambia da una versione all'altra
         estratta = next((c for c in dentro.iterdir() if (c / "proton").exists()), None)
         if not estratta:
-            raise Problema("L'archivio di GE-Proton non è fatto come mi aspettavo. Non ho installato niente.")
+            raise Problema(dico("L'archivio di GE-Proton non è fatto come mi aspettavo. Non ho installato niente."))
         (estratta / "compatibilitytool.vdf").write_text(steam.come_steam({"compatibilitytools": {"compat_tools": {NOSTRO_GE: {
-            "install_path": ".", "display_name": "GE-Proton (sempre l'ultimo)", "from_oslist": "windows", "to_oslist": "linux"}}}}))
+            "install_path": ".", "display_name": dico("GE-Proton (sempre l'ultimo)"), "from_oslist": "windows", "to_oslist": "linux"}}}}))
         (estratta / VERSIONE_GE).write_text(nome)
         if steam.in_uso(NOSTRO_GE):
-            raise Problema("C'è un gioco aperto che usa GE-Proton. Riprova quando hai finito.")
+            raise Problema(dico("C'è un gioco aperto che usa GE-Proton. Riprova quando hai finito."))
         if arrivo.exists():
             arrivo.rename(Path(prov) / "vecchia")
         estratta.rename(arrivo)
@@ -462,29 +463,29 @@ def _comando(compito, *comando, cartella=None, ingresso=subprocess.DEVNULL):
 def _estrai(compito, file, dove):
     codice, testo = _comando(compito, "tar", "-xf", file, "-C", dove, "--no-same-owner")
     if codice:
-        raise OSError(testo or "tar non è riuscito")
+        raise OSError(testo or dico("tar non è riuscito"))
 
 
 def togli_proton(compito, nome):
     cartella = (PROTON_DI_STEAM / nome).resolve()
     if cartella.parent != PROTON_DI_STEAM.resolve():
-        raise Problema("Questa versione non è in una cartella che posso toccare.")
+        raise Problema(dico("Questa versione non è in una cartella che posso toccare."))
     if steam.in_uso(nome):
-        raise Problema("C'è un gioco aperto che la usa. Riprova quando hai finito.")
-    compito.avanti(None, "Tolgo")
+        raise Problema(dico("C'è un gioco aperto che la usa. Riprova quando hai finito."))
+    compito.avanti(None, dico("Tolgo"))
     shutil.rmtree(cartella)
 
 
 def installa_xlcore(compito):
     """Come lo script ufficiale di XLM, senza passare da un terminale."""
     if not (DATI / "Steam/steam.sh").exists():
-        raise Problema("Apri Steam almeno una volta, fai l'accesso e poi riprova.")
+        raise Problema(dico("Apri Steam almeno una volta, fai l'accesso e poi riprova."))
     PROTON_DI_STEAM.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="neferos-xlm-") as prov:
         programma = Path(prov) / "xlm"
         _scarica_file(compito, XLM, programma)
         programma.chmod(0o755)
-        compito.avanti(None, "Lo aggiungo a Steam")
+        compito.avanti(None, dico("Lo aggiungo a Steam"))
         esito = subprocess.run(
             [programma, "install-steam-tool", "--xlm-updater-disable",
              "--extra-launch-args=--run-as-steam-compat-tool=true", "--steam-compat-path", f"{PROTON_DI_STEAM}/"],
@@ -506,28 +507,28 @@ def _pezzi_appimage(voce):
 
 def installa_appimage(compito, voce):
     """Lo scarica dal produttore, lo controlla e lo mette nel menu con il nome e l'icona che ha dentro."""
-    compito.avanti(None, "Cerco l'ultima versione")
+    compito.avanti(None, dico("Cerco l'ultima versione"))
     foglio, nome = voce.rif.split("|")
     # È il foglio che il programma stesso legge per aggiornarsi
     ultima = dict(re.findall(r"^(path|sha512): *['\"]?([^'\"\s]+)", _scarica(foglio).decode(), re.M))
     if len(ultima) != 2:
-        raise Problema(f"Non riconosco l'ultima versione di {voce.nome}. Riprova domani.")
+        raise Problema(dico("Non riconosco l'ultima versione di {0}. Riprova domani.", voce.nome))
     programma, menu, _icone = _pezzi_appimage(voce)
     PROGRAMMI.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(PROGRAMMI).free < 2e9:
-        raise Problema(f"Per {voce.nome} servono 2 GB liberi. Libera un po' di spazio e riprova.")
+        raise Problema(dico("Per {0} servono 2 GB liberi. Libera un po' di spazio e riprova.", voce.nome))
     with tempfile.TemporaryDirectory(prefix=".neferos-", dir=PROGRAMMI) as prov:
         file, dentro = Path(prov) / "programma", Path(prov) / "squashfs-root"
         trovata = _scarica_file(compito, urllib.parse.urljoin(foglio, ultima["path"]), file)
-        compito.avanti(None, "Controllo il file")
+        compito.avanti(None, dico("Controllo il file"))
         if bytes.fromhex(trovata) != base64.b64decode(ultima["sha512"]):
-            raise Problema("Il file scaricato è rovinato. Riprova.")
+            raise Problema(dico("Il file scaricato è rovinato. Riprova."))
         file.chmod(0o755)
-        compito.avanti(None, "Lo aggiungo al menu")
+        compito.avanti(None, dico("Lo aggiungo al menu"))
         for parte in ("*.desktop", "usr/share/icons/hicolor/*"):
             codice, testo = _comando(compito, file, "--appimage-extract", parte, cartella=prov)
             if codice:
-                raise OSError(testo or "Il file non si apre")
+                raise OSError(testo or dico("Il file non si apre"))
         voce_sua = (dentro / f"{nome}.desktop").read_text()
         for icona in (dentro / "usr/share/icons/hicolor").glob(f"*/apps/{nome}.*"):
             arrivo = DATI / "icons" / icona.relative_to(dentro / "usr/share/icons")
@@ -550,7 +551,7 @@ def togli_appimage(voce):
 # deposito firmato di chi lo fa, si apre nella cartella della persona: senza password, e si toglie senza tracce.
 # Ogni versione ha la sua cartella, e "attuale" è un collegamento a quella in uso.
 
-ROVINATO = "Il file scaricato è rovinato. Riprova."
+ROVINATO = dico("Il file scaricato è rovinato. Riprova.")
 
 
 def _con_firma(voce, indice, firma):
@@ -563,7 +564,7 @@ def _con_firma(voce, indice, firma):
         esito = subprocess.run(["gpgv", "--homedir", prov, "--keyring", CARTELLA / f"chiavi/{voce.id}.gpg", firmato, scritto],
                                capture_output=True, timeout=30)
     if esito.returncode:
-        raise Problema(f"La firma di {voce.nome} non torna, quindi non ho installato niente. Riprova fra un'ora.")
+        raise Problema(dico("La firma di {0} non torna, quindi non ho installato niente. Riprova fra un'ora.", voce.nome))
     return testo
 
 
@@ -606,10 +607,10 @@ def ultimo_pacchetto(voce):
                 versioni.append((f"{numero.get('ver')}-{numero.get('rel')}", pacchetto.find("{*}location").get("href"),
                                  pacchetto.findtext("{*}checksum"), int(peso.get("package")), int(peso.get("installed"))))
     if not versioni:
-        raise Problema(f"{voce.nome} non è più nel deposito di chi lo fa.")
+        raise Problema(dico("{0} non è più nel deposito di chi lo fa.", voce.nome))
     versione, file, *resto = max(versioni, key=lambda v: _numeri(v[0]))
     if not re.fullmatch(r"[\w.+~-]+", versione):
-        raise Problema(f"Non riconosco l'ultima versione di {voce.nome}. Riprova domani.")
+        raise Problema(dico("Non riconosco l'ultima versione di {0}. Riprova domani.", voce.nome))
     return versione, f"{deposito}/{file}", *resto
 
 
@@ -626,7 +627,7 @@ def _apri_pacchetto(compito, file, dove):
                 pacchetto.seek(peso + peso % 2, 1)
             compresso = {b".xz": "--xz", b".zst": "--zstd", b".gz": "--gzip"}.get(testa[8:16].strip(b" /"))
             if not compresso:
-                raise OSError("Nel .deb manca data.tar, o è compresso in un modo che non conosco")
+                raise OSError(dico("Nel .deb manca data.tar, o è compresso in un modo che non conosco"))
             os.lseek(pacchetto.fileno(), pacchetto.tell(), os.SEEK_SET)
             prima, poi = ["head", "-c", str(int(testa[48:58]))], ["tar", "-x", compresso, "--no-same-owner"]
         with subprocess.Popen(prima, stdin=pacchetto, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as fonte:
@@ -635,7 +636,7 @@ def _apri_pacchetto(compito, file, dove):
             finally:
                 fonte.terminate()
     if codice:
-        raise OSError(testo or "Il pacchetto non si apre")
+        raise OSError(testo or dico("Il pacchetto non si apre"))
 
 
 @contextlib.contextmanager
@@ -647,13 +648,13 @@ def _da_solo(voce):
         try:
             fcntl.flock(blocco, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise Problema(f"{voce.nome} si sta già aggiornando. Riprova fra qualche minuto.") from None
+            raise Problema(dico("{0} si sta già aggiornando. Riprova fra qualche minuto.", voce.nome)) from None
         yield radice
 
 
 def installa_pacchetto(compito, voce):
     """Installa l'ultima versione, o aggiorna quella che c'è. Chi ha il programma aperto continua a usare la sua."""
-    compito.avanti(None, "Cerco l'ultima versione")
+    compito.avanti(None, dico("Cerco l'ultima versione"))
     versione, indirizzo, impronta, peso, aperto = ultimo_pacchetto(voce)
     with _da_solo(voce) as radice:
         attuale, arrivo = radice / "attuale", radice / versione
@@ -661,16 +662,16 @@ def installa_pacchetto(compito, voce):
             return
         serve = peso + aperto + 5e8
         if shutil.disk_usage(radice).free < serve:
-            raise Problema(f"Per {voce.nome} servono {serve / 1e9:.1f} GB liberi. Libera un po' di spazio e riprova.".replace(".", ",", 1))
+            raise Problema(dico("Per {0} servono {1} GB liberi. Libera un po' di spazio e riprova.", voce.nome, decimale(serve / 1e9)))
         with tempfile.TemporaryDirectory(prefix=".neferos-", dir=radice, ignore_cleanup_errors=True) as prov:
             file, dentro = Path(prov) / "pacchetto", Path(prov) / "dentro"
             dentro.mkdir()
             if _scarica_file(compito, indirizzo, file, impronta="sha256") != impronta:
                 raise Problema(ROVINATO)
-            compito.avanti(None, "Estraggo")
+            compito.avanti(None, dico("Estraggo"))
             _apri_pacchetto(compito, file, dentro)
             if not _menu_del_pacchetto(voce, dentro).exists():
-                raise Problema(f"Il pacchetto di {voce.nome} non è fatto come mi aspettavo. Non ho installato niente.")
+                raise Problema(dico("Il pacchetto di {0} non è fatto come mi aspettavo. Non ho installato niente.", voce.nome))
             shutil.rmtree(arrivo, ignore_errors=True)
             dentro.rename(arrivo)
         _metti_nel_menu(voce, radice, arrivo)
@@ -781,6 +782,8 @@ def presenti():
             c_e = (PROGRAMMI / voce.id / "attuale").exists()
         elif voce.tipo == "ffxiv":
             c_e = ffxiv.installato()
+        elif voce.tipo in ("portale", "pagina"):
+            c_e = bool(voce.avvio) and trova_desktop(voce.avvio) is not None
         else:
             c_e = (PROTON_DI_STEAM / voce.rif).is_dir()
         if c_e:
@@ -825,12 +828,12 @@ def togli(compito, voce):
     elif voce.tipo == "appimage":
         togli_appimage(voce)
     elif voce.tipo == "pacchetto":
-        compito.avanti(None, "Tolgo")
+        compito.avanti(None, dico("Tolgo"))
         togli_pacchetto(voce)
     elif voce.tipo == "ffxiv":
         import ffxiv
 
-        compito.avanti(None, "Tolgo")
+        compito.avanti(None, dico("Tolgo"))
         ffxiv.togli()
 
 
@@ -992,9 +995,9 @@ def gia_attive():
     ntsync = Path("/dev/ntsync").exists()
     di_bazzite = "ogc" in kernel or "bazzite" in kernel
     return [
-        ("Kernel per i giochi", kernel if di_bazzite else f"Questo non è quello di Bazzite: {kernel}", di_bazzite),
-        ("NTSYNC", "I giochi per Windows si sincronizzano nel kernel, con meno scatti." if ntsync else "In questo avvio non è attivo.", ntsync),
-        ("Aggiornamenti in pausa mentre giochi", "Ripartono da soli quando chiudi il gioco." if pausa else "Manca la regola di NeferOS.", pausa),
+        (dico("Kernel per i giochi"), kernel if di_bazzite else dico("Questo non è quello di Bazzite: {0}", kernel), di_bazzite),
+        ("NTSYNC", dico("I giochi per Windows si sincronizzano nel kernel, con meno scatti.") if ntsync else dico("In questo avvio non è attivo."), ntsync),
+        (dico("Aggiornamenti in pausa mentre giochi"), dico("Ripartono da soli quando chiudi il gioco.") if pausa else dico("Manca la regola di NeferOS."), pausa),
     ]
 
 
@@ -1041,13 +1044,13 @@ def accendi_scheduler(compito, acceso):
             return
         compito.controlla()
         time.sleep(0.5)
-    raise OSError(f"lo scheduler non si è {'acceso' if acceso else 'spento'}")
+    raise OSError(dico("lo scheduler non si è acceso" if acceso else "lo scheduler non si è spento"))
 
 
 def accendi_vcache(compito, acceso):
     codice, testo = _comando(compito, "pkexec", "/usr/libexec/neferos-vcache", "--accendi" if acceso else "--spegni")
     if codice in (126, 127):
-        raise Problema("Serve il permesso di un amministratore, e non è arrivato.")
+        raise Problema(dico("Serve il permesso di un amministratore, e non è arrivato."))
     if codice:
         raise OSError(testo[-400:])
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
@@ -1055,17 +1058,17 @@ def accendi_vcache(compito, acceso):
 
 # I controlli di "ujust check-anticheat", con la stessa domanda in italiano e dove si rimedia
 ANTICHEAT = {
-    "Supported hardware": ("Dispositivo supportato", ""),
-    "Secure Boot enabled": ("Secure Boot acceso", "bios"),
-    "Only well-known Machine Owner Keys": ("Solo chiavi di firma conosciute", ""),
+    "Supported hardware": (dico("Dispositivo supportato"), ""),
+    "Secure Boot enabled": (dico("Secure Boot acceso"), "bios"),
+    "Only well-known Machine Owner Keys": (dico("Solo chiavi di firma conosciute"), ""),
     "TPM 2.0": ("TPM 2.0 acceso", "bios"),
-    "Measured boot": ("Avvio registrato dal TPM", "bios"),
-    "Signed kernel": ("Kernel firmato", ""),
-    "Signed kernel modules": ("Driver firmati", ""),
-    "IOMMU enabled, passthrough disabled": ("IOMMU acceso", "qui"),
-    "Kernel lockdown integrity mode": ("Kernel protetto dalle modifiche", "qui"),
-    "Kexec disabled": ("Cambio di kernel al volo bloccato", "qui"),
-    "BPF LSM active": ("Controllo di sicurezza BPF attivo", ""),
+    "Measured boot": (dico("Avvio registrato dal TPM"), "bios"),
+    "Signed kernel": (dico("Kernel firmato"), ""),
+    "Signed kernel modules": (dico("Driver firmati"), ""),
+    "IOMMU enabled, passthrough disabled": (dico("IOMMU acceso"), "qui"),
+    "Kernel lockdown integrity mode": (dico("Kernel protetto dalle modifiche"), "qui"),
+    "Kexec disabled": (dico("Cambio di kernel al volo bloccato"), "qui"),
+    "BPF LSM active": (dico("Controllo di sicurezza BPF attivo"), ""),
 }
 
 
@@ -1085,6 +1088,6 @@ def controlla_anticheat(prepara=False):
     righe = leggi_anticheat(esito.stdout)
     if not righe:
         if esito.returncode in (126, 127):
-            raise Problema("Il controllo chiede la password di un amministratore, e non è arrivata.")
-        raise OSError((esito.stderr or esito.stdout).strip()[-400:] or "nessuna risposta")
+            raise Problema(dico("Il controllo chiede la password di un amministratore, e non è arrivata."))
+        raise OSError((esito.stderr or esito.stdout).strip()[-400:] or dico("nessuna risposta"))
     return righe

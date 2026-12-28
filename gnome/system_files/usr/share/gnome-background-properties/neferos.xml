@@ -12,7 +12,8 @@
     <scolor>#121730</scolor>
   </wallpaper>
   <wallpaper deleted="false">
-    <name>Eclisse</name>
+    <name>Eclipse</name>
+    <name xml:lang="it">Eclisse</name>
     <filename>/usr/share/wallpapers/NeferOS-Eclisse/contents/images/3840x2160.jxl</filename>
     <filename-dark>/usr/share/wallpapers/NeferOS-Eclisse/contents/images_dark/3840x2160.jxl</filename-dark>
     <options>zoom</options>
@@ -21,7 +22,8 @@
     <scolor>#121730</scolor>
   </wallpaper>
   <wallpaper deleted="false">
-    <name>Tramonto</name>
+    <name>Sunset</name>
+    <name xml:lang="it">Tramonto</name>
     <filename>/usr/share/wallpapers/NeferOS-Tramonto/contents/images/3840x2160.jxl</filename>
     <options>zoom</options>
     <shade_type>solid</shade_type>

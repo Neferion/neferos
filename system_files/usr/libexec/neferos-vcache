@@ -5,6 +5,7 @@
 # ai core con la 3D V-Cache. Sulle altre CPU non fa nulla.
 # Le regole stanno in /run: spariscono allo spegnimento e vengono ricalcolate a ogni avvio.
 set -euo pipefail
+source /usr/share/neferos/lingua.sh
 
 case "${1:-}" in
     --prova) exec /usr/bin/neferos-game --info ;;
@@ -38,7 +39,7 @@ done
 
 core=$(/usr/bin/neferos-game --core)
 if [[ -z "${core}" ]]; then
-    echo "Nessun blocco di core con la 3D V-Cache accanto a uno senza: nessuna regola."
+    dico "Nessun blocco di core con la 3D V-Cache accanto a uno senza: nessuna regola." "No block of cores with 3D V-Cache next to one without: no rule."
     exit 0
 fi
 
@@ -48,4 +49,4 @@ for gruppo in "${gruppi[@]}"; do
     mkdir -p "/run/systemd/user/${gruppo}.d"
     printf '[%s]\nAllowedCPUs=%s\n' "${sezione}" "${core}" >"/run/systemd/user/${gruppo}.d/${regola}"
 done
-echo "I giochi useranno i core ${core}."
+dico "I giochi useranno i core ${core}." "Games will use cores ${core}."

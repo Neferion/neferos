@@ -5,10 +5,12 @@
                 "Name": "Neferion & Claude AI"
             }
         ],
-        "Description": "L'anello e il diamante del simbolo NeferOS",
+        "Description": "The ring and the diamond of the NeferOS symbol",
+        "Description[it]": "L'anello e il diamante del simbolo NeferOS",
         "Id": "NeferOS-Eclisse",
         "License": "CC-BY-SA-4.0",
-        "Name": "NeferOS Eclisse",
+        "Name": "NeferOS Eclipse",
+        "Name[it]": "NeferOS Eclisse",
         "Website": "https://github.com/Neferion/neferos"
     }
 }

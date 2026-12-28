@@ -6,6 +6,7 @@ ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite-gnome-nvidia-open:stable
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
+COPY guida /guida
 COPY gnome/build_files /gnome
 COPY gnome/condivisi.txt /gnome/condivisi.txt
 COPY gnome/system_files /gnome/system_files

@@ -108,9 +108,10 @@ Plymouth.SetDisplayHotplugFunction(prepara);
 # --- Scritte: password del disco, messaggi, aggiornamenti ---
 
 chiede = 0; domanda = ""; chiesta = ""; sbagliata = 0; risposta = ""; pallini = 0; messaggio = ""; titolo = ""; quanto = ""; visti = "";
-if (modo == "updates" || modo == "system-upgrade") titolo = "Aggiorno il sistema";
-if (modo == "firmware-upgrade") titolo = "Aggiorno il firmware";
-if (modo == "system-reset") titolo = "Ripristino il sistema";
+# Qui la lingua del PC non si puo' sapere: le poche scritte sono in italiano e in inglese
+if (modo == "updates" || modo == "system-upgrade") titolo = "Aggiorno il sistema  ·  Updating";
+if (modo == "firmware-upgrade") titolo = "Aggiorno il firmware  ·  Updating";
+if (modo == "system-reset") titolo = "Ripristino il sistema  ·  Resetting";
 
 fun scritta(chi, testo, y, grande, forza)
 {
@@ -123,7 +124,7 @@ fun scritta(chi, testo, y, grande, forza)
 
 fun scritte()
 {
-  local.avviso = ""; if (titolo != "") avviso = "Non spegnere il PC";
+  local.avviso = ""; if (titolo != "") avviso = "Non spegnere il PC  ·  Don't turn off the PC";
   scritta("messaggio", messaggio, (Window.GetY() + alta - oy) / s - 552.96 - 64, 18, 0.8);
   scritta("titolo", titolo, -46, 20, 0.92);
   scritta("quanto", quanto, 8, 46, 0.95);
@@ -156,7 +157,7 @@ Plymouth.SetKeyboardInputFunction(tasto);
 fun tasti()
 {
   # Si chiede solo dopo il primo tasto: se la tastiera non c'e' ancora, a questa domanda Plymouth si chiude di colpo
-  local.testo = ""; if (tastiera) { if (Plymouth.GetCapslockState()) testo = "Maiuscole attive"; }
+  local.testo = ""; if (tastiera) { if (Plymouth.GetCapslockState()) testo = "Maiuscole attive  ·  Caps Lock is on"; }
   if (testo == visti) return;
   scritta("tasti", testo, 58, 14, 0.8); global.visti = testo;
 }
@@ -165,8 +166,8 @@ fun password(testo, quante)
 {
   # se la stessa domanda torna, quella di prima era sbagliata. Lo si dice finche' non si ricomincia a scrivere
   if (!chiede) { global.sbagliata = testo == chiesta; global.chiesta = testo; }
-  if (String(testo).SubString(0, 32) == "Please enter passphrase for disk") testo = "Scrivi la password del disco";
-  if (sbagliata && quante == 0) testo = "Non era quella giusta. Riprova";
+  if (String(testo).SubString(0, 32) == "Please enter passphrase for disk") testo = "Scrivi la password del disco  ·  Enter the disk password";
+  if (sbagliata && quante == 0) testo = "Non era quella giusta. Riprova  ·  That wasn't right. Try again";
   global.chiede = 1; global.domanda = testo; global.pallini = quante; campo();
 }
 fun chiedi(testo, scritto) { global.chiede = 2; global.domanda = testo; global.risposta = scritto; campo(); }
@@ -178,7 +179,7 @@ Plymouth.SetDisplayNormalFunction(normale);
 fun dici(testo)
 {
   # quello che Bazzite dice la prima volta, quando prepara il PC
-  if (testo == "Preparing System - Please wait, this may take a while") testo = "Preparo il PC. Ci vuole qualche minuto, poi si riavvia da solo.";
+  if (testo == "Preparing System - Please wait, this may take a while") testo = "Preparo il PC: qualche minuto, poi si riavvia da solo  ·  Preparing the PC: a few minutes, then it restarts by itself";
   global.messaggio = testo; scritte();
 }
 fun zitto(testo) { global.messaggio = ""; scritte(); }

@@ -200,11 +200,12 @@ controlla "Gestione attività: apre la finestra giusta" attivita
 # Un errore nel file di configurazione, o un logo che non c'e', finisce nel testo
 saluto() {
     local testo
-    testo=$(COLORFGBG="$1" /usr/libexec/neferos-info --pipe false 2>&1) || return 1
-    grep -q 'NeferOS, base Bazzite' <<<"${testo}" && grep -q 'm@' <<<"${testo}" && grep -qF "$2" <<<"${testo}" &&
+    testo=$(COLORFGBG="$1" LANGUAGE="$4" /usr/libexec/neferos-info --pipe false 2>&1) || return 1
+    grep -qF "$3" <<<"${testo}" && grep -q 'm@' <<<"${testo}" && grep -qF "$2" <<<"${testo}" &&
         grep -q 'KDE Plasma [0-9]' <<<"${testo}" && ! grep -qi 'error' <<<"${testo}"
 }
-controlla "logo e dati nel terminale, notte" saluto '15;0' '38;2;240;180;85'
-controlla "logo e dati nel terminale, giorno" saluto '0;15' '38;2;150;88;16'
+controlla "logo e dati nel terminale, notte" saluto '15;0' '38;2;240;180;85' 'NeferOS, base Bazzite' it
+controlla "logo e dati nel terminale, giorno" saluto '0;15' '38;2;150;88;16' 'NeferOS, base Bazzite' it
+controlla "logo e dati nel terminale, in inglese" saluto '15;0' '38;2;240;180;85' 'NeferOS, based on Bazzite' en
 
 tira_le_somme
