@@ -128,18 +128,19 @@ def manca(secondi):
     return "manca circa un minuto" if minuti == 1 else f"mancano circa {minuti} minuti"
 
 
-def scritti(*parole):
-    """Quanti byte ha scritto finora il programma che ha queste parole nel suo comando."""
-    massimo = 0
+def lavora(*parole):
+    """Il programma che ha queste parole nel suo comando: quanti byte ha scritto finora, e quali file ha aperti."""
+    scritti, aperti = 0, []
     for processo in filter(str.isdigit, os.listdir("/proc")):
         try:
             comando = Path(f"/proc/{processo}/cmdline").read_bytes()
             if all(parola in comando for parola in parole):
                 conti = Path(f"/proc/{processo}/io").read_text()
-                massimo = max(massimo, int(re.search(r"wchar: (\d+)", conti)[1]))
+                scritti = max(scritti, int(re.search(r"wchar: (\d+)", conti)[1]))
+                aperti += [os.readlink(uno) for uno in Path(f"/proc/{processo}/fd").iterdir()]
         except OSError:  # nel frattempo è finito
             continue
-    return massimo
+    return scritti, aperti
 
 
 def adesso():
@@ -220,7 +221,7 @@ class Racconto:
         self.peso_pezzi = sum(pezzo[2] for pezzo in self.pezzi.values())
         self.chiavetta = catena("/run/initramfs/live")
         self.vita, self.ultima = (0, adesso()), adesso()
-        self.visto = False
+        self.visto, self.primo = False, True
         self.da_capo(adesso(), time.time())
 
     def da_capo(self, quando, ora):
@@ -237,7 +238,7 @@ class Racconto:
 
     def scrive(self, testo, tipo="", ora=None):
         riga = [time.strftime("%H:%M:%S", time.localtime(ora)), tipo, testo[:500]]
-        if testo and testo[:500] not in list(self.dette)[-2:]:
+        if testo and testo[:500] not in list(self.dette)[-3:]:
             self.dette.append(riga[2])
             self.nuove.append(riga)
             print(riga[0], riga[2], file=self.console, flush=True)
@@ -338,7 +339,7 @@ class Racconto:
         except OSError:
             nomi = set()
         nuovi = nomi - self.arrivati
-        letti = scritti(b"experimental-image-proxy")
+        letti, _ = lavora(b"experimental-image-proxy")
         if nuovi:
             self.arrivati |= nuovi
             self.byte = sum(self.pezzi[nome][2] for nome in self.arrivati if nome in self.pezzi)
@@ -363,7 +364,13 @@ class Racconto:
         if dopo.exists() and dopo.stat().st_mtime > self.ora_inizio:
             self.entra("ritocchi", ora)
         elif self.peso_app:
-            self.avanza(ora, scritti(b"rsync", APP.encode()), self.peso_app, "")
+            scritti, aperti = lavora(b"rsync", APP.encode())
+            self.avanza(ora, scritti, self.peso_app, "")
+            # Il nome dell'app che sta passando adesso: /var/lib/flatpak/app/org.mozilla.firefox/…
+            for file in aperti:
+                parti = file.removeprefix(APP).split("/")
+                if file.startswith(APP) and len(parti) > 3:
+                    self.scrive(parti[2] if parti[1] in ("app", "runtime") else parti[1])
 
     def avanza(self, ora, byte, tutti, prima):
         self.storia.append((ora, byte))
@@ -492,8 +499,10 @@ class Racconto:
             time.sleep(2)
 
     def dice(self, **dati):
-        print(json.dumps({"avviso": False, "guida": False, **dati, "righe": self.nuove[-1500:]}, ensure_ascii=False), flush=True)
+        print(json.dumps({"avviso": False, "guida": False, **dati, "righe": self.nuove[-1500:], "primo": self.primo}, ensure_ascii=False),
+              flush=True)
         self.nuove.clear()
+        self.primo = False
 
 
 if __name__ == "__main__":

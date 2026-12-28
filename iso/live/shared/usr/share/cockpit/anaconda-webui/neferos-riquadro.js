@@ -7,7 +7,7 @@ const pezzo = (nome) => document.getElementById(nome);
 // Quello che legge neferos-stato.js, dalla pagina dell'installatore
 window.neferos = { vivo: false, grande: false, chiudi: false, guasto: "" };
 
-let ultimo = 0;
+let ultimo = Date.now();
 let dati = {};
 
 // La console segue l'ultima riga, finche' non si torna indietro a leggere
@@ -58,6 +58,9 @@ function mostra(nuovi) {
         return voce;
     }));
     pezzo("guida").hidden = !dati.guida;
+    // Quando il programma riparte racconta tutto dall'inizio
+    if (nuovi.primo)
+        pezzo("righe").replaceChildren();
     if (nuovi.righe?.length)
         aggiungi(nuovi.righe);
     window.neferos.vivo = true;
@@ -97,8 +100,8 @@ function ascolta() {
             }
         }
     });
-    // Se il programma si ferma prima della fine, si riprova; se tace a lungo il riquadro si toglie
-    const ancora = () => setTimeout(ascolta, 3000);
+    // Se si ferma prima della fine si riprova. Se non risponde piu' nessuno, si riapre tutto il riquadro
+    const ancora = () => Date.now() - ultimo > 15000 ? location.reload() : setTimeout(ascolta, 3000);
     programma.then(ancora, ancora);
 }
 
@@ -107,4 +110,6 @@ setInterval(() => {
         window.neferos.vivo = false;
 }, 1000);
 
+// Mentre si installa il PC puo' rispondere tardi: la linea non va chiusa per questo
+cockpit.transport.wait(() => cockpit.hint("ignore_transport_health_check", { data: true }));
 ascolta();
