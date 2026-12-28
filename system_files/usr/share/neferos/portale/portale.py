@@ -769,11 +769,15 @@ class App(gc.App):
             nuova.connect("response", lambda _f, r: fai() if r == "si" else self.release())
             nuova.present(self.finestra)
 
-        if pc.c_e_windows():
-            finestra("Riavviare in Windows?", "Il PC si riavvia subito: prima salva quello che stai facendo.", "Riavvia", lambda: in_disparte(
-                pc.riavvia_in_windows, lambda _e, errore: finestra("Windows non si apre da qui", errore[0]) if errore else self.release()))
-        else:
+        def vai():
+            in_disparte(pc.riavvia_in_windows, lambda _e, errore: finestra("Windows non si apre da qui", errore[0]) if errore else self.release())
+
+        if not pc.c_e_windows():
             finestra("Non trovo Windows", "La scheda madre non lo ha fra i sistemi da avviare. Se è su un disco appena collegato, riavvia una volta e riprova.")
+        elif pc.GNOME:
+            vai()  # prima di riavviare GNOME chiede già da sé, e aspetta un minuto
+        else:
+            finestra("Riavviare in Windows?", "Il PC si riavvia subito: prima salva quello che stai facendo.", "Riavvia", vai)
 
 
 def main(argomenti):

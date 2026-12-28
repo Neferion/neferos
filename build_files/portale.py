@@ -23,6 +23,7 @@ if (CENTRO / "gnome.py").exists():
 
 import bazzite  # noqa: E402
 import pc  # noqa: E402
+import sistema  # noqa: E402
 import voci  # noqa: E402
 
 
@@ -117,7 +118,7 @@ def controlla_finestra():
             domande.pop()()
             return True
         elif pc.c_e_windows() and not finestra.get_visible_dialog():
-            problemi.append("«Riavvia in Windows» non chiede niente")
+            problemi.append("«Riavvia in Windows» non apre niente")
         app.quit()
         return False
 
@@ -127,7 +128,11 @@ def controlla_finestra():
 
 
 def controlla_windows():
-    pc.c_e_windows = lambda: True
+    def rotta():
+        raise sistema.Problema("È una prova")
+
+    # Su KDE deve comparire la domanda, su GNOME, che chiede da sé, il racconto di quello che non è andato
+    pc.c_e_windows, pc.riavvia_in_windows = lambda: True, rotta
     return controlla_finestra()
 
 

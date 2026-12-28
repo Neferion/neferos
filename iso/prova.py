@@ -616,13 +616,9 @@ def accanto(pc):
     time.sleep(8)
     pc.schermo("cerca-windows")
     pc.tasto("ret")
-    pc.aspetta("Riavviare in Windows", 60)
+    pc.aspetta("Riavviare in Windows|riavviato automaticamente", 60)
     pc.schermo("domanda-windows")
-    pc.premi("^Riavvia$", ultima=True)
-    if "gnome" in IMMAGINE:
-        # GNOME chiede ancora una volta, con il conto alla rovescia
-        pc.schermo("conferma-di-gnome")
-        pc.tasto("ret")
+    pc.premi(r"\bRiavvia\b", ultima=True)
     pc.aspetta("QUESTO E WINDOWS", 300)
     pc.schermo("windows-dai-programmi")
     dice("Vale una volta sola: riaccendo, e deve ripartire NeferOS")
