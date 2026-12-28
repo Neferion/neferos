@@ -57,6 +57,8 @@ Il workflow scarica l'installatore di Bazzite a una versione fissa, `iso/adatta.
 
 Le immagini di NeferOS non vengono toccate: la ISO prende quelle già pubblicate, e il PC installato continua a seguire il canale scelto quando è stata costruita.
 
+In fondo alla finestra dell'installatore c'è un riquadro nostro, con lo stato e la console. Lo riempie `neferos-installazione`, che legge il diario di sistema e guarda i dati arrivare sul disco: non tocca niente, e se si ferma lui l'installazione va avanti lo stesso. Per vedere se spiega bene un problema, il workflow sa anche provare una ISO già fatta con una chiavetta rovinata, un disco che si rompe o uno troppo piccolo.
+
 ## Farne una versione propria
 
 Copia il repository, scrivi il tuo nome utente GitHub in minuscolo in `neferos.env` e avvia **Costruisci NeferOS** dalla scheda Actions.

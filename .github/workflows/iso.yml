@@ -209,8 +209,11 @@ jobs:
 
       - name: Prepara il PC virtuale
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g attr cryptsetup-bin genisoimage
+          # A volte i server di Ubuntu smettono di rispondere a meta': si aspetta poco e si riprova
+          for _ in 1 2 3; do
+            timeout 240 sudo sh -c 'dpkg --configure -a; apt-get update -q && apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g attr cryptsetup-bin genisoimage' && break
+          done
+          for programma in qemu-system-x86_64 qemu-nbd tesseract genisoimage; do command -v "${programma}"; done
           sudo chmod 666 /dev/kvm
           sudo mkdir -p /mnt/prova
           sudo chown "$(id -u)" /mnt/prova

@@ -32,8 +32,8 @@ RACCONTO = Path("/tmp/ks-script-neferos.log")
 # pesa ogni tappa rispetto alle altre: il tempo che manca si calcola con la velocità di questo PC.
 TAPPE = {
     "disco": ("Preparo il disco", "Creo lo spazio per NeferOS.", 15),
-    "copia": ("Copio NeferOS sul disco", "È la parte più lunga. Fa tutto da sola: puoi anche allontanarti.", 750),
-    "unione": ("Metto i file al loro posto", "I dati ci sono tutti: ora diventano un sistema che si può avviare.", 250),
+    "copia": ("Copio NeferOS sul disco", "È la parte più lunga. Fa tutto da sola: puoi anche allontanarti.", 730),
+    "unione": ("Metto i file al loro posto", "I dati ci sono tutti. Ora ogni file viene riletto due volte, per controllarlo e metterlo al suo posto.", 270),
     "posto": ("Compongo il sistema", "Preparo la versione che userai e tolgo quello che serviva solo alla copia.", 225),
     "avvio": ("Preparo l'avvio del PC", "Da qui in poi il PC saprà partire da questo disco.", 30),
     "sistema": ("Imposto lingua, ora e utente", "Sono le scelte che hai fatto all'inizio.", 5),
@@ -41,12 +41,13 @@ TAPPE = {
     "ritocchi": ("Ultimi ritocchi", "Permessi, tastiera e chiave per Secure Boot.", 20),
 }
 ORDINE = list(TAPPE)
-# Qui si leggono e si scrivono tanti dati, e si vede quanti: il resto lo decide soprattutto il processore
-A_BYTE = ("copia", "unione", "app")
+# Dentro «unione», quanto si rilegge rispetto a quello che si è copiato
+RILETTO = 2.03
 # Le frasi del diario che aprono una tappa. Quelle di Anaconda sono i nomi delle sue code di lavori
 APRE = {
     "Queue started: Installation environment setup": "disco",
     "Queue started: Payload installation": "copia",
+    "Starting syncfs": "posto",
     "completed task in": "avvio",
     "Queue started: Late storage configuration": "avvio",
     "Queue started: Installed system configuration": "sistema",
@@ -125,25 +126,28 @@ def peso(byte):
 def manca(secondi):
     if secondi < 50:
         return "manca meno di un minuto"
+    if secondi > 7200:
+        return "mancano più di due ore"
     minuti = max(1, round(secondi / 60))
     if minuti > 20:
         minuti = 5 * round(minuti / 5)
     return "manca circa un minuto" if minuti == 1 else f"mancano circa {minuti} minuti"
 
 
-def lavora(*parole):
-    """Il programma che ha queste parole nel suo comando: quanti byte ha scritto finora, e quali file ha aperti."""
-    scritti, aperti = 0, []
+def lavora(conto, *parole):
+    """Il programma che ha queste parole nel suo comando: quanti byte ha letto (rchar) o scritto (wchar) finora, e quali file
+    ha aperti."""
+    byte, aperti = 0, []
     for processo in filter(str.isdigit, os.listdir("/proc")):
         try:
             comando = Path(f"/proc/{processo}/cmdline").read_bytes()
             if all(parola in comando for parola in parole):
                 conti = Path(f"/proc/{processo}/io").read_text()
-                scritti = max(scritti, int(re.search(r"wchar: (\d+)", conti)[1]))
+                byte = max(byte, int(re.search(conto + r": (\d+)", conti)[1]))
                 aperti += [os.readlink(uno) for uno in Path(f"/proc/{processo}/fd").iterdir()]
         except OSError:  # nel frattempo è finito
             continue
-    return scritti, aperti
+    return byte, aperti
 
 
 def adesso():
@@ -162,16 +166,15 @@ class Diario(threading.Thread):
         self.start()
 
     def run(self):
-        comando = ["journalctl", "-b", "-f", "--no-tail", "-o", "json", "--output-fields=MESSAGE,SYSLOG_IDENTIFIER",
-                   "-t", "kernel", "-t", "bootc"]
-        for chi in self.CHI:
-            comando += ["-t", f"org.fedoraproject.Anaconda.{chi}"]
+        comando = ["journalctl", "-b", "-f", "--no-tail", "-o", "json", "--output-fields=MESSAGE,SYSLOG_IDENTIFIER"]
+        comando += [f"SYSLOG_IDENTIFIER={chi}" for chi in ("kernel", "bootc", *(f"org.fedoraproject.Anaconda.{chi}" for chi in self.CHI))]
+        comando += ["+", "_COMM=bootc"]  # non tutte le sue righe portano il nome
         for riga in subprocess.Popen(comando, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout:
             voce = json.loads(riga)
             testo = voce.get("MESSAGE") or ""
             if isinstance(testo, list):  # ci sono caratteri strani, per esempio una barra che avanza
                 testo = re.sub(r".\x08|[\x00-\x08\x0b-\x1f]", "", bytes(testo).decode(errors="replace"))
-            self.voci.put((voce["SYSLOG_IDENTIFIER"].rpartition("Anaconda.")[2], testo.rstrip(),
+            self.voci.put(((voce.get("SYSLOG_IDENTIFIER") or "bootc").rpartition("Anaconda.")[2], testo.rstrip(),
                            int(voce["__REALTIME_TIMESTAMP"]) / 1e6, int(voce["__MONOTONIC_TIMESTAMP"]) / 1e6))
 
 
@@ -346,7 +349,7 @@ class Racconto:
         except OSError:
             nomi = set()
         nuovi = nomi - self.arrivati
-        letti, _ = lavora(b"experimental-image-proxy")
+        letti, _ = lavora("wchar", b"experimental-image-proxy")
         if nuovi:
             self.arrivati |= nuovi
             self.byte = sum(self.pezzi[nome][2] for nome in self.arrivati if nome in self.pezzi)
@@ -367,17 +370,26 @@ class Racconto:
         self.avanza(ora, self.byte + dentro, self.peso_pezzi, f"{len(self.arrivati)} pezz{'o' if len(self.arrivati) == 1 else 'i'} su {len(self.pezzi)}")
 
     def unione(self, ora):
-        """I pezzi diventano un sistema solo: ogni file viene riscritto con la sua etichetta di sicurezza. Per un disco lento
-        è un'altra copia intera, e nel diario non c'è scritto niente: lo dice chi la sta facendo."""
-        scritti, aperti = lavora(b"bootc", b"to-filesystem")
-        if self.prima is None:
-            self.prima = scritti
-        self.avanza(ora, max(0, scritti - self.prima), 0.97 * self.peso_pezzi, "")
-        # Il file che sta passando adesso: …/ostree/repo/tmp/.tmpAbCdEf/root/usr/lib64/libLLVM.so.23.1
-        self.scrive(max((file.partition("/root/")[2] for file in aperti), key=len, default="").removesuffix(" (deleted)"))
+        """I pezzi diventano un sistema solo. Per un disco lento è lunga quasi quanto la copia, e nel diario non c'è scritto
+        niente: lo dice chi la sta facendo."""
+        letti, nome = self.passa()
+        if self.prima is None and nome:
+            self.prima = letti
+        if self.prima is not None:
+            self.avanza(ora, max(0, letti - self.prima), RILETTO * self.peso_pezzi, "")
+
+    def posto(self, ora):
+        self.passa()
+
+    def passa(self):
+        """Il file che sta passando adesso: …/ostree/repo/tmp/24bcc95d/root/usr/lib64/libLLVM.so.23.1"""
+        letti, aperti = lavora("rchar", b"bootc", b"to-filesystem")
+        nome = max((file.partition("/root/")[2] for file in aperti), key=len, default="").removesuffix(" (deleted)")
+        self.scrive(nome)
+        return letti, nome
 
     def app(self, ora):
-        scritti, aperti = lavora(b"rsync", APP.encode())
+        scritti, aperti = lavora("wchar", b"rsync", APP.encode())
         if self.quota and not aperti:  # ha finito
             self.entra("ritocchi", ora)
         elif self.peso_app:
@@ -390,8 +402,9 @@ class Racconto:
 
     def avanza(self, ora, byte, tutti, prima):
         byte, self.tutti = min(byte, tutti), tutti
-        if not byte:
+        if byte < 0.005 * tutti:  # si sta ancora preparando: la velocità si misura da quando comincia davvero
             self.fermo = ora
+            self.storia.clear()
         self.storia.append((ora, byte))
         self.quota = max(self.quota, min(0.99, byte / tutti))
         vecchia, allora = self.storia[max(0, len(self.storia) - 15)]
@@ -403,9 +416,11 @@ class Racconto:
         passati, previsti = ora - self.entrata[self.tappa], TAPPE[self.tappa][2]
         if self.tappa == "copia" and self.quota > 0.01 and passati > 8:
             self.passo = passati / (previsti * self.quota)
+        # Se il PC è più veloce della prova, copiare va più svelto di tutto il resto, che lo decide soprattutto il processore
         passo = self.passo or 1
-        durano = {tappa: tempo * (passo if tappa in A_BYTE else min(1, passo) ** 0.5) for tappa, (_, _, tempo) in TAPPE.items()}
-        if self.tappa not in A_BYTE:
+        durano = {tappa: tempo * {"copia": passo, "app": passo, "unione": max(passo, passo ** 0.5)}.get(tappa, min(1, passo ** 0.5))
+                  for tappa, (_, _, tempo) in TAPPE.items()}
+        if self.tappa not in ("copia", "unione", "app"):
             tetto = min([quota for quota in AVANTI.values() if quota > self.quota], default=0.98) if self.tappa == "posto" else 0.95
             self.quota = max(self.quota, min(tetto, passati / durano[self.tappa]))
         qui = ORDINE.index(self.tappa)
@@ -414,10 +429,10 @@ class Racconto:
         if not self.passo:
             return
         mancano = (1 - self.quota) * durano[self.tappa]
-        if len(self.storia) > 20 and self.storia[-1][1] > self.storia[0][1]:
+        if len(self.storia) > 15 and self.quota > 0.02:
             # Metà la velocità media, da quando ha cominciato, e metà quella dell'ultimo minuto
             (prima, allora), (_, byte) = self.storia[0], self.storia[-1]
-            mancano = (self.tutti - byte) * ((ora - self.fermo) / byte + (ora - prima) / (byte - allora)) / 2
+            mancano = 2 * (self.tutti - byte) / (byte / (ora - self.fermo) + (byte - allora) / (ora - prima))
         mancano += sum(durano[tappa] for tappa in ORDINE[qui + 1:])
         # Il conto alla rovescia scorre da solo e si corregge piano, così il numero non balla. Se è molto lontano, salta
         scorso = (self.resta or 0) - (ora - self.ultima)
@@ -496,7 +511,7 @@ class Racconto:
             if stato in ("succeeded", "failed"):
                 fine = self.finita(stato, messaggio)
                 break
-            if self.tappa in A_BYTE:
+            if self.tappa in ("copia", "unione", "posto", "app"):
                 getattr(self, self.tappa)(ora)
             self.conta(ora)
             self.ultima = ora
