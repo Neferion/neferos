@@ -217,9 +217,14 @@ jobs:
 
       - name: Prepara il PC virtuale
         run: |
-          # A volte i server di Ubuntu smettono di rispondere a meta': si aspetta poco e si riprova
-          for _ in 1 2 3; do
-            timeout 240 sudo sh -c 'dpkg --configure -a; apt-get update -q && apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g attr cryptsetup-bin genisoimage' && break
+          # A volte i server di Ubuntu smettono di rispondere a meta': si aspetta poco e si riprova. "timeout" sta dopo "sudo",
+          # altrimenti non ha il permesso di fermare apt-get, e quello di prima tiene occupato il posto a quello dopo
+          programmi=(qemu-system-x86 qemu-utils ovmf tesseract-ocr tesseract-ocr-ita python3-pil python3-opencv gdisk dosfstools ntfs-3g
+            attr cryptsetup-bin genisoimage)
+          for _ in 1 2 3 4; do
+            sudo dpkg --configure -a
+            sudo timeout -k 10 120 apt-get update -q &&
+              sudo timeout -k 10 300 apt-get install -yq --no-install-recommends "${programmi[@]}" && break
           done
           for programma in qemu-system-x86_64 qemu-nbd tesseract genisoimage; do command -v "${programma}"; done
           sudo chmod 666 /dev/kvm
