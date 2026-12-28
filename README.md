@@ -4,7 +4,7 @@ Desktop Linux ispirato al gaming ed alla semplicità, in blu notte e oro, pensat
 
 ![Il desktop di NeferOS Notte con il Gaming Center aperto: barra in alto, dock in basso, sfondo Dune](docs/desktop.jpg)
 
-> **Versione 0.3, sperimentale.** Finora è stata provata solo in macchine virtuali, mai su un PC vero, e le immagini non sono firmate. Usala in una macchina virtuale o su un disco che puoi cancellare.
+> **Versione 0.3, sperimentale.** È stata provata in macchine virtuali e su un solo PC vero, con una RTX 4090. Le immagini non sono firmate. Usala in una macchina virtuale, oppure su un PC di cui hai copiato i dati.
 
 **[Provala](#provarla)** · [Guida](docs/README.md) · [Versione GNOME](docs/gnome.md) · [Come è fatta](docs/progetto.md)
 
@@ -32,6 +32,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 - **Un portale per cominciare:** al primo accesso si apre il *Portale NeferOS*. Tema, programmi, film, dispositivi, aggiornamenti e aiuto stanno lì, spiegati in italiano. Quello di Bazzite resta nel menu.
 - **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi, icone di sistema e schermata di avvio sono originali.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non apri il Gestore macchine virtuali e rispondi di sì.
+- **Accanto a Windows:** possono stare sullo stesso PC, anche sullo stesso disco. Per tornare in Windows c'è *Riavvia in Windows*, fra i programmi. [Come si fa](docs/iso.md#accanto-a-windows)
 - **Assistenti AI:** Claude, ChatGPT e Gemini, dal Gaming Center.
 - **Si torna indietro:** dopo un aggiornamento la versione precedente resta nel menu di avvio. Se qualcosa va storto, riparti da quella.
 
@@ -51,7 +52,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 
 ## Cosa manca
 
-- La prova su un PC vero, con schede Nvidia e AMD (primo test intensivo 28/12/2026)
+- La prova su altri PC veri, soprattutto con schede AMD (primo test intensivo 28/12/2026, su una RTX 4090)
 - La firma delle immagini
 - Le altre lingue: Portale, Gaming Center, guida ai giochi e comandi di NeferOS parlano solo italiano
 - Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur

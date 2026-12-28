@@ -45,6 +45,7 @@ Molte scorciatoie sono le stesse.
 | Blocca il PC | `Windows + L`, uguale |
 | Microsoft Store | Bazaar, nel dock |
 | Un file `.exe` | Dal Gaming Center: Faugus Launcher per un gioco, Bottles per un programma |
+| Windows, se sul PC c'è anche lui | *Riavvia in Windows*, fra i programmi. [Come convivono](iso.md#accanto-a-windows) |
 
 **Se un gioco si blocca:** premi `Windows + Ctrl + Esc` e fai clic sul gioco. Si chiude subito.
 
@@ -61,7 +62,7 @@ Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra 
 | **Programmi** | Browser, chat, ufficio, foto e video, già scelti. Tutti gli altri sono in Bazaar |
 | **Film e musica** | Netflix, RaiPlay, DAZN, Spotify e gli altri, ognuno nella sua finestra |
 | **Dispositivi** | Bluetooth, schermo e HDR, luci, mouse, controller, cuffie, TV e dischi |
-| **Sistema** | Versione e canale, energia, macchine virtuali, menu di avvio |
+| **Sistema** | Versione e canale, energia, macchine virtuali, menu di avvio, riavvio in Windows |
 | **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. E la tabella per chi viene da Windows |
 
 <details>
