@@ -73,7 +73,7 @@ def prepara_aggiunta():
 exec >/dev/ttyS0 2>&1; set -x; cd "$(dirname "$0")"
 cp -r shared/. /; if pgrep -x gnome-shell; then cp -r gnome/. /; else cp -r kde/. /; fi; cp -r overrides/. /
 restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/libexec/neferos-installazione
-sed -i '/secureboot-docs.ks/d' /usr/share/anaconda/interactive-defaults.ks
+sed -i '/secureboot-docs.ks/d; s/^%ksappend /%include /' /usr/share/anaconda/interactive-defaults.ks
 time /usr/libexec/neferos-installazione --prepara "$(podman images --format '{{ index .Names 0 }}' 'neferos*' | head -1)"
 (while sleep 5; do for p in $(pgrep -f "bootc.*to-filesystem|rsync.*flatpak|restorecon"); do
     echo "$(date +%T) $p $(tr '\0' ' ' </proc/$p/cmdline | cut -c1-40) $(tr '\n' ' ' </proc/$p/io) $(cut -d' ' -f14,15 /proc/$p/stat) $(ls -l /proc/$p/fd | grep -o '/[^ ]*/root/.*' | tail -1)"

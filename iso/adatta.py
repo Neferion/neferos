@@ -65,6 +65,8 @@ grep -q '^NAME="NeferOS"$' /usr/lib/os-release
     # La schermata blu del riavvio la spiega il riquadro in fondo all'installatore (neferos-stato.html). La finestra di
     # Bazzite fermava l'installazione finché non la si chiudeva, e su KDE non si apriva
     ("%include /usr/share/anaconda/post-scripts/secureboot-docs.ks\n", ""),
+    # %ksappend lo capisce solo chi installa dalla rete: dalla chiavetta la riga si salta, e di BitLocker non avvisava nessuno
+    ("%ksappend /usr/share/anaconda/pre-scripts/detect-bitlocker.ks\n", "%include /usr/share/anaconda/pre-scripts/detect-bitlocker.ks\n"),
     # Il riquadro con i dati del PC sulla scrivania e lo sfondo di Bazzite
     (pezzo("# Install conky to display", "fi"), ""),
     (pezzo("(\n    wallpaper_url=", ")"), ""),
