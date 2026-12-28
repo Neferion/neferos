@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>NeferOS</vendor>
+  <vendor_url>https://github.com/Neferion/neferos</vendor_url>
+  <action id="org.neferos.windows">
+    <description>Restart in Windows</description>
+    <description xml:lang="it">Riavviare in Windows</description>
+    <message>Authentication is required to restart in Windows</message>
+    <message xml:lang="it">Per riavviare in Windows serve la password di amministratore</message>
+    <icon_name>org.neferos.Windows</icon_name>
+    <!-- Chi sta davanti al PC può già riavviarlo, e scegliere il sistema dalla scheda madre: qui non si chiede altro -->
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/neferos-windows</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">prossimo</annotate>
+  </action>
+</policyconfig>

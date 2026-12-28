@@ -85,16 +85,22 @@ finestra_di_prova() (
     gtk4-broadwayd :9 &
     trap 'kill "$!"; rm -r "${casa}"' EXIT
     sleep 1
-    timeout 60 dbus-run-session -- python3 "/ctx/$1.py" finestra
+    timeout 60 dbus-run-session -- python3 "/ctx/$1.py" "${2:-finestra}"
 )
 controlla "Gaming Center: la finestra si apre" finestra_di_prova gaming-center
 avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /ctx/gaming-center.py rete
 controlla "Portale: voci e password" python3 /ctx/portale.py voci
 controlla "Portale: la finestra si apre" finestra_di_prova portale
+controlla "Portale: anche dove c'è Windows" finestra_di_prova portale windows
 avvisa "Portale: i programmi si trovano ancora su Flathub" python3 /ctx/portale.py rete
 controlla "Portale: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Portale.desktop
 controlla "Portale: benvenuto al primo accesso" desktop-file-validate /etc/xdg/autostart/org.neferos.Portale.desktop
 controlla "Portale: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.Portale.svg
+controlla "Riavvia in Windows: la scheda madre e il menu" bash /ctx/prova-windows.sh
+controlla "Riavvia in Windows: permesso" python3 -c "import xml.dom.minidom as x; assert 'neferos-windows' in x.parse('/usr/share/polkit-1/actions/org.neferos.windows.policy').toxml()"
+controlla "Riavvia in Windows: ci si guarda a ogni accesso" bash -c '
+    systemctl --global is-enabled neferos-windows.service &&
+    XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-windows.service'
 # Schermata di avvio. Quella di Bazzite resta solo se di Plymouth non si trova il modulo giusto: vedi 40-avvio.sh
 if grep -q '^Theme=neferos$' /usr/share/plymouth/plymouthd.defaults; then
     controlla "avvio: tutti i disegni, nelle tre misure" bash -c '

@@ -1,0 +1,11 @@
+[Unit]
+Description=Mette "Riavvia in Windows" nel menu, se su questo PC c'è anche Windows
+# Sulla chiavetta, prima di installare, non serve
+ConditionPathExists=!/run/initramfs/live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/neferos-windows menu
+
+[Install]
+WantedBy=default.target

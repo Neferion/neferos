@@ -300,9 +300,10 @@ class Portale(gc.Finestra):
         da_solo = Adw.PreferencesGroup()
         da_solo.add(self.riga(self.nostre["da-solo"]))
         tutti = Gtk.Button(label="Tutti i programmi", halign=Gtk.Align.START, action_name="win.vai", action_target=GLib.Variant("s", "programmi"))
+        windows = voci.Gruppo("Hai anche Windows", (self.nostre["riavvia-windows"],), "All'accensione parte NeferOS. Da qui torni in Windows quando vuoi, e lo trovi anche nel menu dei programmi.")
         return pagina(quadro, blocco("Come lo vuoi?", self._scelta_del_tema(), testo="Barra, dock, finestre e programmi cambiano insieme."),
                       blocco("Dove giochi?", giochi, da_solo, testo="Installa quello che usi: per avere i tuoi giochi basta entrare con il tuo account. Il resto è nel Gaming Center."),
-                      blocco("E tutti i giorni?", programmi, tutti))
+                      blocco("E tutti i giorni?", programmi, tutti), *filter(None, [self._elenco_righe(windows)]))
 
     def _scegli_quadro(self):
         ora = "notte" if Adw.StyleManager.get_default().get_dark() else "giorno"
@@ -441,6 +442,14 @@ class Portale(gc.Finestra):
 
     def _riga_indietro(self, voce):
         return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, self._torna_indietro))
+
+    def _riga_riavvia_windows(self, voce):
+        return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: self.get_application().riavvia_in_windows())) if pc.c_e_windows() else None
+
+    def _riga_ora_windows(self, voce):
+        return self._a_leva(voce, pc.ora_di_windows, lambda acceso, r: self.lavora(
+            "ora-windows", "Cambio l'orologio del PC", lambda c: pc.metti_ora_di_windows(c, acceso), "Fatto. In Windows l'ora è giusta dal prossimo avvio." if acceso else "Fatto", "Non è cambiato niente",
+            poi=lambda c: c.stato not in ("coda", "lavoro") and r.rileggi())) if pc.c_e_windows() else None
 
     def _riga_rapporto(self, voce):
         return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: (self.avvisa("Guardo il PC"), in_disparte(pc.rapporto, self._ecco_il_rapporto))))
@@ -732,6 +741,9 @@ class App(gc.App):
 
     def do_command_line(self, riga_di_comando):
         argomenti = riga_di_comando.get_arguments()[1:]
+        if argomenti == ["--windows"]:
+            self.riavvia_in_windows()
+            return 0
         if not self.finestra:
             self.finestra = Portale(self)
             self.finestra.aspetta_le_risposte()
@@ -741,6 +753,27 @@ class App(gc.App):
             self.finestra.vai(argomenti[1])
         self.finestra.present()
         return 0
+
+    def riavvia_in_windows(self):
+        """La domanda sta sopra al Portale, se è aperto. Dal menu dei programmi sta da sola, e poi il programma si chiude."""
+        self.hold()
+        if self.finestra:
+            self.finestra.present()
+
+        def finestra(titolo, testo, scritta="", fai=None):
+            nuova = Adw.AlertDialog(heading=titolo, body=testo)
+            nuova.add_response("no", "Annulla" if scritta else "Chiudi")
+            if scritta:
+                nuova.add_response("si", scritta)
+                nuova.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)
+            nuova.connect("response", lambda _f, r: fai() if r == "si" else self.release())
+            nuova.present(self.finestra)
+
+        if pc.c_e_windows():
+            finestra("Riavviare in Windows?", "Il PC si riavvia subito: prima salva quello che stai facendo.", "Riavvia", lambda: in_disparte(
+                pc.riavvia_in_windows, lambda _e, errore: finestra("Windows non si apre da qui", errore[0]) if errore else self.release()))
+        else:
+            finestra("Non trovo Windows", "La scheda madre non lo ha fra i sistemi da avviare. Se è su un disco appena collegato, riavvia una volta e riprova.")
 
 
 def main(argomenti):

@@ -62,7 +62,7 @@ GIOCHI = (
     )),
     Gruppo("Steam", (
         Bazzite("steam-icons", "Desktop pulito", "Steam mette sul desktop un'icona per ogni gioco. Con questo spariscono da sole a ogni accesso.", opzioni={"remove": "Toglile adesso"}, cerca="icone collegamenti"),
-        Bazzite("boot-to-windows", "Riavvia in Windows da Steam", "Aggiunge a Steam una voce che riavvia il PC in Windows, se ce l'hai su un altro disco.", "Aggiungi", terminale=True, cerca="dual boot"),
+        Bazzite("boot-to-windows", "Riavvia in Windows da Steam", "Aggiunge a Steam una voce che riavvia il PC in Windows, se hai anche quello.", "Aggiungi", terminale=True, cerca="dual boot"),
         Bazzite("proton-plus", "ProtonPlus", "Tutte le altre versioni di Proton, in ordine.", opzioni={"add-to-steam": "Mettilo anche in Steam a tutto schermo"}, cerca="ge-proton versioni"),
         Bazzite("amethyst-mod-manager", "Amethyst Mod Manager", "Le mod di molti giochi in un posto solo, sullo stile di Mod Organizer 2.", opzioni={"install-beta": "Installa la versione di prova", "add-to-steam": "Mettilo anche in Steam a tutto schermo"}, cerca="mod skyrim fallout"),
         Bazzite("boxtron", "Boxtron", "Fa partire i vecchi giochi DOS di Steam con il DOSBox di Linux.", cerca="dos dosbox"),
@@ -160,6 +160,8 @@ SISTEMA = (
         Bazzite("cockpit", "Cockpit", "Gestisce il PC da una pagina del browser. Ha bisogno di SSH acceso.", cerca="web amministrazione"),
     )),
     Gruppo("Accensione", (
+        Nostra("riavvia-windows", "Riavvia in Windows", "Una volta sola: a quella dopo riparte NeferOS.", "Riavvia", "dual boot altro sistema bitlocker"),
+        Nostra("ora-windows", "Ora giusta anche in Windows", "I due sistemi leggono l'orologio del PC in modo diverso. Accendilo se in Windows l'ora è sbagliata.", cerca="orologio fuso orario dual boot"),
         Bazzite("hide-grub", "Menu di avvio", "L'elenco da cui scegliere il sistema, prima che parta.", opzioni={"hide": "Nascosto", "unhide": "Nascosto, ma non se c'è anche Windows", "show": "Sempre visibile"}, cerca="grub dual boot windows"),
         Bazzite("grub-timeout", "Quanto aspetta il menu", "Poi parte da solo.", terminale=True, cerca="grub secondi", opzioni={
             "no-timeout": "Finché scegli", "instant": "Per niente. Con Maiusc compare", "1-second": "1 secondo", "3-seconds": "3 secondi", "5-seconds": "5 secondi", "10-seconds": "10 secondi", "custom": "Un altro tempo"}),
@@ -188,7 +190,7 @@ AIUTO = (
         Bazzite("fix-proton-hang", "Un gioco non si chiude", "Chiude di colpo tutti i giochi e i programmi per Windows.", "Chiudi tutto", chiedi="Quello che non hai salvato nei giochi aperti si perde.", cerca="bloccato proton wine"),
         Bazzite("fix-reset-steam", "Steam non si apre più", "Riscarica i file di Steam. Giochi e salvataggi restano.", "Ripara", chiedi="Steam si chiude e si riscarica. Giochi, salvataggi, musica e controller restano, ma poi dovrai rientrare con il tuo account.", cerca="errore steam ripara"),
         Nostra("indietro", "Dopo un aggiornamento va peggio", "Al prossimo riavvio parte la versione di prima. I tuoi file non si toccano.", "Torna indietro", "rollback downgrade"),
-        Bazzite("regenerate-grub", "Windows non compare all'avvio", "Cerca di nuovo gli altri sistemi e rifà il menu.", "Cerca", cerca="dual boot grub"),
+        Bazzite("regenerate-grub", "Windows non compare all'avvio", "Cerca di nuovo gli altri sistemi e rifà il menu. Con BitLocker, da lì Windows chiede ogni volta la chiave: meglio «Riavvia in Windows», in Sistema.", "Cerca", cerca="dual boot grub bitlocker"),
         Bazzite("update-nvidia-runtime", "Un programma non usa la scheda NVIDIA", "Allinea il driver dei programmi a quello del sistema.", "Allinea", cerca="flatpak driver lento"),
     )),
     Gruppo("Per chiedere aiuto", (

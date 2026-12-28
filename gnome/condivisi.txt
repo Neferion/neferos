@@ -7,6 +7,7 @@ usr/libexec/neferos-lavoro
 usr/libexec/neferos-password
 usr/libexec/neferos-vcache
 usr/libexec/neferos-virt
+usr/libexec/neferos-windows
 usr/libexec/neferos-saluto
 usr/share/applications/org.neferos.GamingCenter.desktop
 usr/share/applications/org.neferos.Portale.desktop
@@ -17,6 +18,7 @@ usr/share/neferos/portale
 usr/share/neferos/fastfetch-notte.jsonc
 usr/share/neferos/logo-giorno.txt
 usr/share/neferos/logo-notte.txt
+usr/share/neferos/windows.desktop
 usr/share/pixmaps
 usr/share/polkit-1
 usr/share/wallpapers

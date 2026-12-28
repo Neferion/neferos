@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Restart in Windows
+Name[it]=Riavvia in Windows
+GenericName=The other system on this PC
+GenericName[it]=L'altro sistema di questo PC
+Comment=Just once: next time NeferOS starts again
+Comment[it]=Una volta sola: a quella dopo riparte NeferOS
+Exec=neferos-portale --windows
+Icon=org.neferos.Windows
+Categories=System;
+Keywords=windows;dual boot;reboot;restart;
+Keywords[it]=windows;dual boot;riavvia;altro sistema;
+StartupNotify=true

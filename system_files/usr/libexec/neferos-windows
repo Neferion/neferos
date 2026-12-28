@@ -1,0 +1,48 @@
+#!/usr/bin/bash
+# Riavvia in Windows, per chi sul PC ha tutti e due i sistemi. Non passa dal menu di avvio: dice alla scheda madre di aprire
+# Windows la prossima volta, e solo quella. Dal menu, con BitLocker acceso, Windows chiederebbe ogni volta la chiave di
+# ripristino: https://bugzilla.redhat.com/show_bug.cgi?id=2049849
+#   c-e       scrive il numero della voce di Windows nella scheda madre. Se non c'e', non riesce
+#   prossimo  il prossimo avvio e' quello di Windows. Lo lancia il Portale, con pkexec. "prossimo no" torna com'era
+#   menu      mette "Riavvia in Windows" nel menu dei programmi, o lo toglie se Windows non c'e' piu'
+set -euo pipefail
+
+voce() {
+    # Se di Windows ce n'e' piu' d'uno vale quello che la scheda madre prova per primo
+    efibootmgr 2>/dev/null | awk '
+        /^BootOrder:/ { quanti = split($2, ordine, ",") }
+        /^Boot[0-9A-F][0-9A-F][0-9A-F][0-9A-F]/ && (/Windows Boot Manager/ || tolower($0) ~ /bootmgfw\.efi/) {
+            numero = substr($1, 5, 4); windows[numero] = 1; if (primo == "") primo = numero
+        }
+        END {
+            for (n = 1; n <= quanti; n++) if (ordine[n] in windows) { print ordine[n]; exit }
+            if (primo == "") exit 1
+            print primo
+        }'
+}
+
+case "${1:-}" in
+    c-e) voce ;;
+    prossimo)
+        if [[ "${2:-}" == no ]]; then
+            efibootmgr --quiet --delete-bootnext
+        else
+            numero=$(voce)
+            efibootmgr --quiet --bootnext "${numero}"
+        fi
+        ;;
+    menu)
+        modello=/usr/share/neferos/windows.desktop
+        nel_menu=${XDG_DATA_HOME:-${HOME}/.local/share}/applications/org.neferos.Windows.desktop
+        if ! voce >/dev/null; then
+            rm -f "${nel_menu}"
+        # Chi l'ha nascosta dal suo menu non se la ritrova
+        elif ! cmp -s "${modello}" "${nel_menu}" && ! grep -qsE '^(NoDisplay|Hidden)=true' "${nel_menu}"; then
+            install -D -m 0644 "${modello}" "${nel_menu}"
+        fi
+        ;;
+    *)
+        echo "Uso: neferos-windows c-e | prossimo [no] | menu" >&2
+        exit 2
+        ;;
+esac

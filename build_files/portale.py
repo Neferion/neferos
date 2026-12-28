@@ -3,6 +3,7 @@
   voci       ogni voce è completa, quello che apre c'è, e la password arriva a chi la chiede. Le voci di Bazzite che
              mancano o sono nuove non bloccano niente: il Portale se ne accorge da solo, e qui si segnalano
   finestra   la finestra si apre, gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto)
+  windows    lo stesso, ma come su un PC che ha anche Windows
   rete       i programmi sono ancora su Flathub
 """
 
@@ -83,7 +84,7 @@ def controlla_finestra():
     from gi.repository import GLib
 
     app = portale.App()
-    passi = ["inizio", *(s[0] for s in voci.SEZIONI)]
+    passi, domande = ["inizio", *(s[0] for s in voci.SEZIONI)], [app.riavvia_in_windows] if pc.c_e_windows() else []
     cerca = {"office": 2, "ssh": 1, "audio": 1, "netflix": 1, "zzzz": 0}
 
     def quante():
@@ -112,12 +113,22 @@ def controlla_finestra():
         elif finestra.cerca.get_text():
             finestra.cerca.set_text("")
             return True
+        elif domande:
+            domande.pop()()
+            return True
+        elif pc.c_e_windows() and not finestra.get_visible_dialog():
+            problemi.append("«Riavvia in Windows» non chiede niente")
         app.quit()
         return False
 
     GLib.timeout_add(700, avanti)
     app.run([])
     return problemi
+
+
+def controlla_windows():
+    pc.c_e_windows = lambda: True
+    return controlla_finestra()
 
 
 def controlla_rete():
@@ -135,6 +146,6 @@ def controlla_rete():
         return [p for p in squadra.map(guarda, [v for v in voci.programmi() if v.tipo == "flatpak"]) if p]
 
 
-problemi = {"voci": controlla_voci, "finestra": controlla_finestra, "rete": controlla_rete}[sys.argv[1]]()
+problemi = {"voci": controlla_voci, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete}[sys.argv[1]]()
 print("\n".join(problemi))
 sys.exit(bool(problemi))

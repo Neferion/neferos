@@ -13,7 +13,8 @@ lettore CD e un disco SCSI solo. Con queste si prova anche il disco cifrato: la 
 
 Con --accanto il disco è uno solo e ha già le partizioni di Windows 11, con dello spazio libero in mezzo: NeferOS ci si
 installa accanto. Al posto di Windows c'è un programma firmato che scrive il suo nome sullo schermo. Alla fine Windows deve
-essere rimasto com'era e partire sia da NeferOS sia dal menu di avvio.
+essere rimasto com'era e partire in tre modi: con il comando di Bazzite, dal menu di avvio e con «Riavvia in Windows», cercato
+fra i programmi. Prima NeferOS si aggiorna, quindi quello che si prova è l'immagine di adesso.
 
 Con --guasto si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non
 scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installatore si ferma e dice perché.
@@ -500,11 +501,12 @@ mkdir -p multi-user.target.wants; ln -sf ../prova-rapporto.service multi-user.ta
 setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 prova-rapporto.service multi-user.target.wants/prova-rapporto.service
 """
     if scelte.accanto:
-        # Dopo il rapporto, una volta sola: che cosa sa di Windows il sistema appena installato, e poi ci riavvia dentro
+        # Dopo il rapporto, una volta sola: che cosa sa di Windows il sistema appena installato. Poi si aggiorna, così il resto
+        # vale per l'immagine di adesso e non per quella della ISO, e riavvia in Windows con il comando di Bazzite
         script = script.replace("echo FINE; } >/dev/ttyS0 2>&1", "[ -e /var/prova-accanto ] || { echo Accanto:; efibootmgr; timedatectl; df -h /boot/efi; "
                                 "echo Nel menu: $$(grep -c -i windows /boot/grub2/grub.cfg); HOME=/root ujust regenerate-grub; "
                                 "echo Adesso: $$(grep -c -i windows /boot/grub2/grub.cfg); grep -i ^menuentry /boot/grub2/grub.cfg; }; echo FINE; } >/dev/ttyS0 2>&1; "
-                                "[ -e /var/prova-accanto ] || { touch /var/prova-accanto; sleep 20; /usr/bin/boot-windows; }")
+                                "[ -e /var/prova-accanto ] || { touch /var/prova-accanto; sleep 20; bootc upgrade >/dev/ttyS0 2>&1; /usr/bin/boot-windows; }")
         script += "cd /; umount -R /tmp/dentro\nsgdisk -p /dev/nbd0; mkdir -p /tmp/windows; mount -o ro /dev/nbd0p1 /tmp/windows; df -h /tmp/windows; find /tmp/windows/EFI -type f; umount /tmp/windows\necho IMPRONTE" + IMPRONTE
     esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco, FRASE if pc.cifrato else ""], capture_output=True, text=True)
     print(esito.stdout, esito.stderr, flush=True)
@@ -518,6 +520,19 @@ setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 prov
         if impronta(pc.windows) != pc.intatto:
             raise SystemExit("l'installazione ha toccato il disco di Windows")
         dice("Il disco di Windows è identico a prima")
+
+
+def entra(pc):
+    pc.aspetta(rf"\b{UTENTE}\b", 420)
+    time.sleep(8)
+    pc.schermo("accesso")
+    if "gnome" in IMMAGINE:
+        # Con un utente solo GNOME mostra il suo nome, e Invio apre la casella della password
+        pc.tasto("ret")
+        time.sleep(3)
+    pc.scrivi(PASSWORD)
+    pc.schermo("password")
+    pc.tasto("ret")
 
 
 def primo_avvio(pc):
@@ -551,16 +566,7 @@ def primo_avvio(pc):
         pc.schermo("disco-scritta")
         pc.tasto("ret")
         time.sleep(12)
-    pc.aspetta(rf"\b{UTENTE}\b", 420)
-    time.sleep(8)
-    pc.schermo("accesso")
-    if "gnome" in IMMAGINE:
-        # Con un utente solo GNOME mostra il suo nome, e Invio apre la casella della password
-        pc.tasto("ret")
-        time.sleep(3)
-    pc.scrivi(PASSWORD)
-    pc.schermo("password")
-    pc.tasto("ret")
+    entra(pc)
     seriale = CARTELLA / "seriale.txt"
     for _ in range(100):
         time.sleep(3)
@@ -580,9 +586,9 @@ def primo_avvio(pc):
 
 
 def accanto(pc):
-    """Windows deve partire da NeferOS, con il riavvio diretto, e dal menu di avvio."""
-    dice("Aspetto che NeferOS riavvii in Windows")
-    pc.aspetta("QUESTO E WINDOWS", 240)
+    """Windows deve partire da NeferOS, con il comando di Bazzite e con la voce del menu dei programmi, e dal menu di avvio."""
+    dice("Aspetto che NeferOS si aggiorni e riavvii in Windows")
+    pc.aspetta("QUESTO E WINDOWS", 2400)
     pc.schermo("windows-da-neferos")
     dice("Riaccendo e guardo il menu di avvio")
     pc.qmp("system_reset")
@@ -600,6 +606,28 @@ def accanto(pc):
     pc.tasto("ret")
     pc.aspetta("QUESTO E WINDOWS", 60)
     pc.schermo("windows-dal-menu")
+    dice("Riaccendo, entro e cerco «Riavvia in Windows» fra i programmi")
+    pc.qmp("system_reset")
+    entra(pc)
+    time.sleep(60)
+    pc.tasto("meta_l")
+    time.sleep(5)
+    pc.scrivi("riavvia in windows")
+    time.sleep(8)
+    pc.schermo("cerca-windows")
+    pc.tasto("ret")
+    pc.aspetta("Riavviare in Windows", 60)
+    pc.schermo("domanda-windows")
+    pc.premi("^Riavvia$", ultima=True)
+    if "gnome" in IMMAGINE:
+        # GNOME chiede ancora una volta, con il conto alla rovescia
+        pc.schermo("conferma-di-gnome")
+        pc.tasto("ret")
+    pc.aspetta("QUESTO E WINDOWS", 300)
+    pc.schermo("windows-dai-programmi")
+    dice("Vale una volta sola: riaccendo, e deve ripartire NeferOS")
+    pc.qmp("system_reset")
+    pc.aspetta(rf"\b{UTENTE}\b", 420)
 
 
 pc = PC()

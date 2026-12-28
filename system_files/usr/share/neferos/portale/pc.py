@@ -1,6 +1,7 @@
 """Com'è messo questo PC, e quello che cambia fra KDE e GNOME: aspetto, sfondi, programmi da aprire, riavvio."""
 
 import contextlib
+import functools
 import json
 import os
 import re
@@ -143,7 +144,7 @@ def nome_edizione():
 
 def _con_permesso(compito, *comando):
     codice, testo = sistema._comando(compito, *comando)
-    if codice in (126, 127) or "not authorized" in testo.lower():
+    if codice in (126, 127) or "not authorized" in testo.lower() or "access denied" in testo.lower():
         raise sistema.Problema("Serve la password di un amministratore, e non è arrivata.")
     if codice:
         raise OSError(testo[-600:])
@@ -160,12 +161,45 @@ def torna_indietro(compito):
 
 
 def riavvia():
-    """Passa dal desktop, che chiude i programmi e fa salvare quello che è aperto."""
-    chi, dove, cosa, valori = ("org.gnome.SessionManager", "/org/gnome/SessionManager", "Reboot", None) if GNOME else ("org.kde.Shutdown", "/Shutdown", "logoutAndReboot", None)
+    """Passa dal desktop, che chiude i programmi e fa salvare quello che è aperto. False se lì qualcuno ha annullato."""
+    chi, dove, cosa = ("org.gnome.SessionManager", "/org/gnome/SessionManager", "Reboot") if GNOME else ("org.kde.Shutdown", "/Shutdown", "logoutAndReboot")
     try:
-        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(chi, dove, chi, cosa, valori, None, Gio.DBusCallFlags.NONE, 120000)
-    except GLib.Error:
+        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(chi, dove, chi, cosa, None, None, Gio.DBusCallFlags.NONE, GLib.MAXINT)
+    except GLib.Error as errore:
+        # GNOME aspetta la risposta di chi è davanti al PC, e un «Annulla» arriva qui come errore. Il riavvio senza passare
+        # dal desktop, che non fa salvare niente, è solo per quando il desktop non sa rispondere
+        if not any(errore.matches(Gio.dbus_error_quark(), e) for e in (Gio.DBusError.SERVICE_UNKNOWN, Gio.DBusError.NAME_HAS_NO_OWNER, Gio.DBusError.UNKNOWN_METHOD)):
+            return False
         subprocess.run(["systemctl", "reboot"], check=False)
+    return True
+
+
+# --- Windows sullo stesso PC -------------------------------------------------------------------
+
+WINDOWS = "/usr/libexec/neferos-windows"
+
+
+@functools.cache
+def c_e_windows():
+    return bool(_leggi(WINDOWS, "c-e"))
+
+
+def riavvia_in_windows():
+    detto = subprocess.run(["pkexec", WINDOWS, "prossimo"], capture_output=True, text=True, timeout=300)
+    if detto.returncode:
+        raise sistema.Problema("La scheda madre non ha accettato il cambio, e il PC non si è riavviato. Puoi scegliere Windows dal suo menu: accendi il PC e premi subito il tasto giusto, di solito F8, F11 o F12.")
+    if not riavvia():
+        subprocess.run(["pkexec", WINDOWS, "prossimo", "no"], capture_output=True, timeout=300)
+
+
+def ora_di_windows():
+    """Windows tiene l'orologio del PC sull'ora locale, Linux su quella di Greenwich. Vero se qui si fa come Windows: lo decide già
+    l'installatore quando lo vede, ma se il suo disco era scollegato non può saperlo."""
+    return _leggi("timedatectl", "show", "--property=LocalRTC", "--value") == "yes"
+
+
+def metti_ora_di_windows(compito, acceso):
+    _con_permesso(compito, "timedatectl", "set-local-rtc", "1" if acceso else "0")
 
 
 # --- Interruttori nostri -----------------------------------------------------------------------
