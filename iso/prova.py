@@ -51,7 +51,7 @@ CARTELLA.mkdir(parents=True, exist_ok=True)
 
 # Dove stanno i segni sulla tastiera italiana, che è quella della chiavetta
 SEGNI = {" ": ("spc",), "-": ("slash",), "/": ("shift", "7"), ">": ("shift", "less"), "|": ("shift", "grave_accent"),
-         ".": ("dot",), ",": ("comma",), "_": ("shift", "slash"), "=": ("shift", "0"), ";": ("shift", "comma"), "*": ("shift", "bracket_right")}
+         ".": ("dot",), ",": ("comma",), "_": ("shift", "slash"), "=": ("shift", "0"), ";": ("shift", "comma"), "*": ("shift", "bracket_right"), "<": ("less",), "&": ("shift", "6")}
 
 
 def dice(testo):
@@ -128,6 +128,7 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
             "-nic", "user,model=virtio-net-pci", "-device", "virtio-rng-pci", "-rtc", "base=utc",
             "-qmp", f"unix:{spina},server=on,wait=off",
             "-chardev", f"file,id=s,path={CARTELLA}/seriale.txt,append=on", "-serial", "chardev:s",
+            "-chardev", f"file,id=g,path={CARTELLA}/giornale.txt,append=on", "-serial", "chardev:g",
         ]
         if self.vero:
             comando += ["-device", "nvme,drive=d,serial=VUOTO,bootindex=1",
@@ -335,6 +336,18 @@ def installa(pc):
         pc.aspetta("Benvenuto in NeferOS", 30)
     time.sleep(6)
     pc.schermo("benvenuto")
+    pc.da_root("dmesg -n 8", "journalctl -b -f -o short-monotonic > /dev/ttyS1 &")
+    for fase, comando in (("ferma", ""), ("scrive", "base64 < /dev/urandom > /dev/ttyS0 &"), ("comprime", "tar cz /usr/lib64 | base64 > /dev/ttyS0")):
+        dice(f"Fase {fase}")
+        if comando:
+            pc.scrivi(comando)
+            pc.tasto("ret")
+        for _ in range(9):
+            time.sleep(20)
+            if pc.qemu.poll() is not None:
+                raise SystemExit(f"ripartito da solo nella fase «{fase}»")
+            pc.schermo(fase)
+    raise SystemExit("non è ripartito")
     if scelte.aggiorna:
         pc.da_root("mkdir /run/a; mount LABEL=AGGIUNTA /run/a; sh /run/a/metti.sh")
         for _ in range(150):
