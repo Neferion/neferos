@@ -126,7 +126,8 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
             "-device", f"virtio-vga,xres={LARGO},yres={ALTO}", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
             "-drive", f"if=none,id=d,format=qcow2,file={self.file_disco},cache=unsafe,discard=unmap",
             "-nic", "user,model=virtio-net-pci", "-device", "virtio-rng-pci", "-rtc", "base=utc",
-            "-qmp", f"unix:{spina},server=on,wait=off", "-serial", f"file:{CARTELLA}/seriale.txt",
+            "-qmp", f"unix:{spina},server=on,wait=off",
+            "-chardev", f"file,id=s,path={CARTELLA}/seriale.txt,append=on", "-serial", "chardev:s",
         ]
         if self.vero:
             comando += ["-device", "nvme,drive=d,serial=VUOTO,bootindex=1",
@@ -135,7 +136,8 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
             # Il firmware di Ubuntu non vede il controller SCSI di VMware (pvscsi): questo fa la stessa parte
             comando += ["-device", "virtio-scsi-pci,id=scsi", "-device", "scsi-hd,drive=d,bus=scsi.0,bootindex=1"]
         if iso:
-            comando += ["-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
+            # Quando dalla chiavetta si riavvia, il PC virtuale si spegne: la chiavetta va tolta
+            comando += ["-no-reboot", "-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
                         "-device", ("usb-storage,removable=on" if self.vero else "ide-cd") + ",drive=c,bootindex=2"]
         if iso and scelte.aggiorna:
             comando += ["-drive", f"if=none,id=a,readonly=on,format=raw,file={prepara_aggiunta()}", "-device", "ide-cd,drive=a,bus=ide.1"]
@@ -167,6 +169,20 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
         except subprocess.TimeoutExpired:
             self.qmp("quit")
             self.qemu.wait(20)
+
+    def riavvia(self):
+        """Torna alla finestra dell'installatore e preme Riavvio, come farebbe una persona."""
+        for console in ("f1", "f2", "f1"):
+            self.tasto("ctrl", "alt", console)
+            time.sleep(6)
+            if self.cerca("Installazione riuscita"):
+                break
+        self.premi("^Riavvio$")
+        try:
+            self.qemu.wait(300)
+        except subprocess.TimeoutExpired:
+            self.schermo("NON-RIAVVIA")
+            raise SystemExit("il pulsante Riavvio non riavvia")
 
     def schermo(self, nome=None):
         file = CARTELLA / "schermo.png"
@@ -296,9 +312,14 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
                      "tar cz diario.log ks-script-neferos.log spia.log anacoda_custom_logs | base64 > /dev/ttyS0; echo finito > /dev/ttyS0")
         for _ in range(300):
             time.sleep(2)
+            if self.qemu.poll() is not None:
+                raise SystemExit("mentre copiavo i diari, il PC virtuale è ripartito da solo")
             scritto = (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", "")
             if "\nfinito\n" in scritto:
                 break
+        else:
+            self.schermo("diari-incompleti")
+            dice(f"I diari non sono arrivati interi, il PC virtuale è: {self.qmp('query-status')}")
         codice = "".join(re.findall(r"^(?:H4sI)?[A-Za-z0-9+/=]{40,76}$", scritto[scritto.rfind("H4sI"):], re.M))
         (CARTELLA / "diari.tgz").write_bytes(base64.b64decode(codice[:len(codice) // 4 * 4]))
 
@@ -388,8 +409,14 @@ def installa(pc):
     dice(f"Installata in {(time.time() - inizio) / 60:.0f} minuti")
     pc.aspetta("Enroll MOK", 60)
     pc.schermo("installata")
+    # Chi si era allontanato la deve ritrovare così: se riparte da sola, la schermata blu non torna più
+    for _ in range(9):
+        time.sleep(20)
+        if pc.qemu.poll() is not None:
+            raise SystemExit("finita l'installazione, il PC virtuale è ripartito da solo")
+        pc.schermo("attesa")
     pc.diari()
-    pc.spegni()
+    pc.riavvia()
 
 
 def controlla_disco(pc):
