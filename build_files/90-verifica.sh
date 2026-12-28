@@ -87,14 +87,6 @@ for ora in Dark Light; do
     nome=$(kreadconfig6 --file /etc/xdg/konsolerc --group LightDarkTheme --key "${ora}ThemeProfile")
     controlla "profilo del terminale: ${nome}" grep -qxF "Name=${nome}" /usr/share/konsole/NeferOS.profile /usr/share/konsole/NeferOSGiorno.profile
 done
-# Le icone vanno guardate come le vede il desktop: stesso nome che usa il programma
-for icona in org.kde.dolphin:file systemsettings:impostazioni org.kde.konsole:terminale utilities-system-monitor:monitor \
-    org.gnome.DiskUtility:dischi filelight:spazio kwrite:testo kdeconnect:telefono hwinfo:processore \
-    kmenuedit:menu webapp-manager:web krdc:schermo-remoto spectacle:cattura preferences-desktop-mouse:mouse \
-    dialog-password:lucchetto preferences-desktop-sound:suono preferences-desktop-notification-bell:notifiche \
-    preferences-desktop-keyboard-shortcut:tastiera; do
-    controlla "icona ${icona%%:*}" cmp "/usr/share/icons/WhiteSur-dark/apps/scalable/${icona%%:*}.svg" "/usr/share/neferos/icone/${icona##*:}.svg"
-done
 # Se nel tema manca un'icona KDE accorcia il nome e ne prende in prestito un'altra: due voci delle
 # Impostazioni finiscono con lo stesso disegno. Ogni voce deve avere la sua.
 icone_proprie() {
@@ -159,7 +151,7 @@ tasti_ai_giochi() {
 controlla "tasti: Ctrl+F1-F12 arrivano ai giochi" tasti_ai_giochi
 # Gestione attività: una voce nostra accanto al Monitor di sistema di KDE, che resta com'e'
 controlla "Gestione attività: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Attivita.desktop
-controlla "Gestione attività: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.Attivita.svg
+controlla "Gestione attività: icona" test -s /usr/share/icons/hicolor/256x256/apps/org.neferos.Attivita.png
 controlla "Gestione attività: Ctrl+Maiusc+Esc è solo sua" bash -c \
     '[[ "$(grep -rlE "^X-KDE-Shortcuts=.*Ctrl\+Shift\+Esc" /usr/share/applications /usr/share/kglobalaccel)" == /usr/share/applications/org.neferos.Attivita.desktop ]]'
 controlla "Gestione attività: pagina del Monitor di sistema" test -s /usr/share/plasma-systemmonitor/applications.page

@@ -251,8 +251,8 @@ SU_GNOME = {
 }
 
 
-def _f(id, nome, testo, rif, cerca="", sito="", icona=""):
-    return Voce(id, nome, testo, "flatpak", rif, icona=icona, cerca=cerca, sito=sito)
+def _f(id, nome, testo, rif, cerca="", sito=""):
+    return Voce(id, nome, testo, "flatpak", rif, cerca=cerca, sito=sito)
 
 
 PROGRAMMI = (
@@ -261,7 +261,7 @@ PROGRAMMI = (
         _f("firefox", "Firefox", "Il browser di Mozilla, attento alla privacy.", "org.mozilla.firefox", "browser internet", "https://www.firefox.com"),
         _f("edge", "Microsoft Edge", "Per ritrovare preferiti e password di Windows.", "com.microsoft.Edge", "browser internet", "https://www.microsoft.com/edge"),
         _f("brave", "Brave", "Un browser che blocca la pubblicità.", "com.brave.Browser", "browser internet", "https://brave.com"),
-        _f("thunderbird", "Thunderbird", "Posta e calendario, di qualsiasi account.", "org.mozilla.thunderbird", "email mail outlook", "https://www.thunderbird.net", "thunderbird"),
+        _f("thunderbird", "Thunderbird", "Posta e calendario, di qualsiasi account.", "org.mozilla.thunderbird", "email mail outlook", "https://www.thunderbird.net"),
         _f("bitwarden", "Bitwarden", "Le tue password in cassaforte, su tutti i dispositivi.", "com.bitwarden.desktop", "password", "https://bitwarden.com"),
     )),
     GruppoProgrammi("Parlare con gli altri", (
@@ -274,7 +274,7 @@ PROGRAMMI = (
     )),
     GruppoProgrammi("Ufficio e studio", (
         _f("onlyoffice", "ONLYOFFICE", "Il più simile a Microsoft Office, e apre i suoi file.", "org.onlyoffice.desktopeditors", "office word excel powerpoint docx xlsx", "https://www.onlyoffice.com"),
-        _f("libreoffice", "LibreOffice", "Documenti, fogli di calcolo e presentazioni.", "org.libreoffice.LibreOffice", "office word excel powerpoint docx xlsx", "https://it.libreoffice.org", "libreoffice-startcenter"),
+        _f("libreoffice", "LibreOffice", "Documenti, fogli di calcolo e presentazioni.", "org.libreoffice.LibreOffice", "office word excel powerpoint docx xlsx", "https://it.libreoffice.org"),
         _f("obsidian", "Obsidian", "Appunti collegati fra loro.", "md.obsidian.Obsidian", "note appunti", "https://obsidian.md"),
         _f("xournalpp", "Xournal++", "Per scrivere a mano e annotare i PDF.", "com.github.xournalpp.xournalpp", "pdf penna appunti", "https://xournalpp.github.io"),
         _f("calibre", "calibre", "La libreria degli ebook, e li manda al lettore.", "com.calibre_ebook.calibre", "libri kindle ebook", "https://calibre-ebook.com"),
@@ -291,16 +291,16 @@ PROGRAMMI = (
 )
 
 
-def _w(id, nome, testo, sito, cerca="", icona=""):
-    """Un servizio nel browser. Se nel tema delle icone il suo logo non c'è, lo prende questo PC dal sito ufficiale."""
-    return Voce(id, nome, testo, "web", sito, icona=icona or "np-schermo", cerca=cerca, sito=sito, logo="" if icona else sito, menu="AudioVideo")
+def _w(id, nome, testo, sito, cerca=""):
+    """Un servizio nel browser. Il logo è quello vero: lo prende questo PC dal sito ufficiale."""
+    return Voce(id, nome, testo, "web", sito, icona="np-schermo", cerca=cerca, sito=sito, logo=sito, menu="AudioVideo")
 
 
 FILM = (
     GruppoProgrammi("Film e serie", (
-        _w("netflix", "Netflix", "Film e serie.", "https://www.netflix.com/browse", icona="netflix"),
-        _w("primevideo", "Prime Video", "Compreso in Amazon Prime.", "https://www.primevideo.com/", "amazon", icona="primevideo"),
-        _w("disneyplus", "Disney+", "Disney, Pixar, Marvel e Star Wars.", "https://www.disneyplus.com/", icona="disney"),
+        _w("netflix", "Netflix", "Film e serie.", "https://www.netflix.com/browse"),
+        _w("primevideo", "Prime Video", "Compreso in Amazon Prime.", "https://www.primevideo.com/", "amazon"),
+        _w("disneyplus", "Disney+", "Disney, Pixar, Marvel e Star Wars.", "https://www.disneyplus.com/"),
         _w("hbomax", "HBO Max", "Le serie HBO e i film Warner.", "https://www.hbomax.com/", "warner"),
         _w("appletv", "Apple TV", "Le produzioni Apple.", "https://tv.apple.com/"),
         _w("paramountplus", "Paramount+", "Film, serie e Star Trek.", "https://www.paramountplus.com/"),
@@ -316,8 +316,8 @@ FILM = (
         _w("timvision", "TIMVISION", "La TV di TIM.", "https://www.timvision.it/", "tim"),
     )),
     GruppoProgrammi("Video e musica", (
-        _w("youtube", "YouTube", "Tutti i video.", "https://www.youtube.com/", icona="youtube"),
-        _w("youtubemusic", "YouTube Music", "Musica e video musicali.", "https://music.youtube.com/", "musica", icona="youtube-music-desktop-app"),
+        _w("youtube", "YouTube", "Tutti i video.", "https://www.youtube.com/"),
+        _w("youtubemusic", "YouTube Music", "Musica e video musicali.", "https://music.youtube.com/", "musica"),
         _f("spotify", "Spotify", "Musica e podcast.", "com.spotify.Client", "musica", "https://www.spotify.com"),
         _w("twitch", "Twitch", "Dirette di chi gioca.", "https://www.twitch.tv/", "streaming diretta"),
         _w("vimeo", "Vimeo", "Video e cortometraggi.", "https://vimeo.com/"),
@@ -331,7 +331,7 @@ FILM = (
         _w("hulu", "Hulu", "Solo negli Stati Uniti.", "https://www.hulu.com/"),
         _w("peacock", "Peacock", "Solo negli Stati Uniti.", "https://www.peacocktv.com/"),
         _w("slingtv", "Sling TV", "Solo negli Stati Uniti.", "https://www.sling.com/"),
-        _w("youtubetv", "YouTube TV", "Solo negli Stati Uniti.", "https://tv.youtube.com/", icona="youtube"),
+        _w("youtubetv", "YouTube TV", "Solo negli Stati Uniti.", "https://tv.youtube.com/"),
     ), "Dall'Italia non si vedono."),
 )
 

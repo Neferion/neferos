@@ -33,38 +33,7 @@ simbolo=/ctx/system_files/usr/share/icons/hicolor/scalable/apps/neferos-symbolic
 find /usr/share/icons/WhiteSur* -name 'start-here*' -type f -exec cp "${simbolo}" {} \;
 find /usr/share/icons/WhiteSur* \( -name 'folder-apple*' -o -name 'safari.svg' \) -delete
 
-# Icone nostre al posto di quelle che ricalcano le app di Apple. A sinistra il nome nel tema,
-# a destra il nostro file; gli altri nomi (konsole, org.kde.dolphin...) sono collegamenti e seguono.
 app=/usr/share/icons/WhiteSur/apps/scalable
-declare -A nostre=(
-    [file-manager]=file
-    [preferences-system]=impostazioni
-    [terminal]=terminale
-    [utilities-system-monitor]=monitor
-    [gnome-disks]=dischi
-    [baobab]=spazio
-    [text-editor]=testo
-    [preferences-kde-connect]=telefono
-    [hwinfo]=processore
-    [menu-editor]=menu
-    [webapp-manager]=web
-    [remote-desktop]=schermo-remoto
-    [accessories-screenshot]=cattura
-    [keyring-manager]=lucchetto
-    [multimedia-volume-control]=suono
-    [preferences-desktop-notification]=notifiche
-    [preferences-desktop-keyboard]=tastiera
-)
-for nome in "${!nostre[@]}"; do
-    # Se il tema cambia nome a un file, meglio fermarsi qui che ritrovarsi l'icona vecchia
-    if [[ ! -f "${app}/${nome}.svg" || -L "${app}/${nome}.svg" ]]; then
-        echo "Nel tema di icone manca ${nome}.svg" >&2
-        exit 1
-    fi
-    install -m 0644 "/ctx/system_files/usr/share/neferos/icone/${nostre[${nome}]}.svg" "${app}/${nome}.svg"
-done
-ln -sf text-editor.svg "${app}/accessories-text-editor.svg"
-ln -sf hwinfo.svg "${app}/preferences-devices-cpu.svg"
 
 # Icone con il logo Apple dentro o copiate dalle sue app (Safari, Foto, Musica, App Store...):
 # via dal tema, cosi' ogni programma mostra la propria. Prima di cambiare ICONE_COMMIT va
@@ -85,11 +54,6 @@ find /usr/share/icons/WhiteSur* \( -name 'multimedia-player-ipod*' -o -name 'pre
 # usa la prima che trova: "Mouse e touchpad" mostrava la stessa di "Impostazioni rapide".
 # Le Impostazioni usano i disegni da 22 punti, che in questo tema hanno uno stile a parte.
 icone=/ctx/system_files/usr/share/neferos/icone
-install -m 0644 "${icone}/mouse.svg" "${app}/preferences-desktop-mouse.svg"
-ln -sf preferences-desktop-mouse.svg "${app}/preferences-desktop-peripherals.svg"
-# Telefono e tastiera ricalcavano due prodotti Apple, e la tastiera piccola era il tasto Comando
-install -m 0644 "${icone}/dispositivo-telefono.svg" /usr/share/icons/WhiteSur/devices/scalable/phone.svg
-install -m 0644 "${icone}/dispositivo-tastiera.svg" /usr/share/icons/WhiteSur/devices/scalable/input-keyboard.svg
 for variante in chiara:WhiteSur scura:WhiteSur-dark; do
     tema=/usr/share/icons/${variante#*:}
     install -m 0644 "${icone}/piccole/mouse.svg" "${tema}/apps/22/preferences-desktop-mouse.svg"
@@ -101,26 +65,12 @@ for variante in chiara:WhiteSur scura:WhiteSur-dark; do
     # La cartella da 22 punti ha gli stessi azzurri di quelle grandi, qui sotto
     sed -i 's/#60c0f0/#5f8af5/g; s/#83d4fb/#86a9ff/g; s/#2c96d3/#3a5fd0/g' "${tema}/apps/22/system-file-manager.svg"
 done
-# Il lucchetto, la tastiera e il volume coprivano anche programmi che hanno un'icona propria
-for nome in 1password com.onepassword.OnePassword appimagekit-1password keepassx keepassx2 keepassxc \
-    org.keepassxc.KeePassXC appimagekit-org.keepassxc.KeePassXC seahorse org.gnome.Seahorse \
-    org.gnome.seahorse.Application kleopatra org.kde.kleopatra kgpg org.kde.kgpg gpa org.gnupg.GPA cryfs-gui \
-    com.github.christophernugent.locksmith info.olasagasti.revelation revelation ktouch org.kde.ktouch \
-    org.kde.kcharselect org.fcitx.Fcitx5 pavucontrol org.pulseaudio.pavucontrol; do
-    rm -f "${app}/${nome}.svg"
-done
-rm -f /usr/share/icons/WhiteSur/devices/scalable/multimedia-player-apple-ipod-touch.svg
-
-# Cartelle: dall'azzurro di macOS al blu lapislazzuli. "Modelli" aveva il simbolo dell'App Store.
+# Quello che resta delle cartelle di rete: dall'azzurro di macOS al blu lapislazzuli
 find /usr/share/icons/WhiteSur*/places/scalable -type f -name '*.svg' -exec \
     sed -i 's/#60c0f0/#5f8af5/g; s/#83d4fb/#86a9ff/g; s/#46a2d7/#3a5fd0/g; s/#008ea2/#1b3aa0/g' {} +
-# Il compasso viene da folder-design.svg, che pero' KDE colora a modo suo: qui va sulla cartella normale.
-for cartelle in /usr/share/icons/WhiteSur*/places/scalable; do
-    rm -f "${cartelle}"/folder-*-templates.svg
-    compasso=$(grep -o ' d="m31\.887 21\.971[^"]*"' "${cartelle}/folder-design.svg")
-    rm -f "${cartelle}/folder-templates.svg"
-    sed "s|</svg>|<path transform=\"scale(.26458)\"${compasso} opacity=\".18\"/></svg>|" "${cartelle}/folder.svg" >"${cartelle}/folder-templates.svg"
-done
+
+# A ogni programma la sua icona ufficiale, e le nostre a quelli di sistema, alle cartelle e al cestino
+python3 -I /ctx/aspetto/programmi.py /ctx/icone
 
 # Le icone sono una versione modificata di WhiteSur: il nome mostrato lo dice (GPL-3.0, punto 5)
 declare -A nomi=([WhiteSur]="NeferOS Day|NeferOS Giorno" [WhiteSur-light]="NeferOS Day, light|NeferOS Giorno, chiara" [WhiteSur-dark]="NeferOS Night|NeferOS Notte")

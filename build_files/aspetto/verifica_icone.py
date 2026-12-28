@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Guarda le icone come le vede il desktop: stesso nome che usa il programma, stesso modo di cercarle. Esce con 1 se una non va.
+
+I nostri disegni devono arrivare a tutti i nomi per cui sono fatti. I programmi degli altri devono mostrare l'icona che portano
+con se', e nessun programma nel menu deve restare senza.
+"""
+
+import configparser
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import programmi  # noqa: E402
+
+ICONE = Path("/usr/share/icons")
+TEMA = "WhiteSur-dark"
+# Nel sistema ci sono gia', e hanno un'icona ufficiale
+UFFICIALI = ("steam", "net.lutris.Lutris", "io.github.kolunmi.Bazaar", "input-remapper", "io.github.ublue_os.yafti_gtk")
+# Questi si installano dopo: il tema non deve avere un disegno suo da mettere al posto del loro
+NON_NOSTRE = (
+    "firefox", "org.mozilla.firefox", "com.discordapp.Discord", "discord", "com.obsproject.Studio", "com.usebottles.bottles", "com.heroicgameslauncher.hgl",
+    "org.prismlauncher.PrismLauncher", "org.libretro.RetroArch", "com.github.tchx84.Flatseal", "com.vysp3r.ProtonPlus", "google-chrome", "com.google.Chrome",
+    "org.videolan.VLC", "vlc", "com.spotify.Client", "org.gimp.GIMP", "gimp", "org.libreoffice.LibreOffice", "org.telegram.desktop", "com.valvesoftware.Steam",
+)
+
+
+def leggi(tema):
+    indice = configparser.ConfigParser(interpolation=None, strict=False)
+    indice.optionxform = str
+    indice.read(ICONE / tema / "index.theme", encoding="utf-8")
+    return indice
+
+
+def cartelle(tema):
+    indice = leggi(tema)
+    capo = indice["Icon Theme"]
+    for nome in filter(None, capo.get("Directories", "").split(",")):
+        if nome in indice:
+            misura = indice[nome].getint("Size")
+            scorre = indice[nome].get("Type", "Threshold") == "Scalable"
+            yield ICONE / tema / nome, (indice[nome].getint("MinSize", misura) if scorre else misura), (indice[nome].getint("MaxSize", misura) if scorre else misura)
+
+
+def catena():
+    temi = [TEMA]
+    for tema in temi:
+        if (ICONE / tema / "index.theme").exists():
+            temi += [t for t in leggi(tema)["Icon Theme"].get("Inherits", "").split(",") if t and t not in temi]
+    return [t for t in temi if t != "hicolor"] + ["hicolor"]
+
+
+TEMI = {tema: list(cartelle(tema)) for tema in catena() if (ICONE / tema / "index.theme").exists()}
+
+
+def trova(nome, misura=48):
+    """il file che il desktop sceglie per questo nome"""
+    if nome.startswith("/"):
+        return Path(nome) if Path(nome).exists() else None
+    for tema, posti in TEMI.items():
+        tipi = (".svg",) if programmi.KDE and tema.startswith("WhiteSur") else (".png", ".svg")
+        for tipo in tipi:
+            trovati = [((minima - misura if misura < minima else (misura - massima) * 100 if misura > massima else 0), file)
+                       for posto, minima, massima in posti if (file := posto / f"{nome}{tipo}").exists()]
+            if trovati:
+                return min(trovati, key=lambda t: t[0])[1]
+    for tipo in (".svg", ".png", ".xpm"):
+        if (file := Path(f"/usr/share/pixmaps/{nome}{tipo}")).exists():
+            return file
+    return None
+
+
+def main():
+    problemi = []
+    for gruppo, dove in ((programmi.PROGRAMMI, "/neferos/programmi/48/"), (programmi.LUOGHI, "/neferos/luoghi/48/"), (programmi.DISPOSITIVI, "/neferos/dispositivi/48/")):
+        for foto, nomi in gruppo.items():
+            primo = nomi.split()[0]
+            for nome in nomi.split():
+                file = trova(nome)
+                if file is None or dove not in str(file) or file.resolve().stem != primo:
+                    problemi.append(f"{nome} non mostra «{foto}»: {file}")
+            # Il dock e le finestre chiedono anche misure di mezzo
+            for misura in (33, 40, 72, 200):
+                if "/neferos/" not in str(trova(primo, misura)):
+                    problemi.append(f"{primo} a {misura} punti: {trova(primo, misura)}")
+    for nome in programmi.NEFEROS.values():
+        for misura in (16, 48, 256):
+            if "hicolor" not in str(trova(nome, misura)):
+                problemi.append(f"{nome} a {misura} punti: {trova(nome, misura)}")
+    for nome in UFFICIALI:
+        file = trova(nome)
+        if file is None or "hicolor" not in str(file):
+            problemi.append(f"{nome} non mostra la sua icona ufficiale: {file}")
+    # Le app di GNOME cercano anche "steam-symbolic", tema per tema: se il nostro ce l'ha, vince lui
+    nel_tema = {f.stem.removesuffix("-symbolic") for dove in ("apps/scalable", "apps/symbolic", "neferos/*/48") for f in ICONE.glob(f"WhiteSur*/{dove}/*")}
+    problemi += [f"{nome}: il tema ha ancora un disegno suo" for nome in (*UFFICIALI, *NON_NOSTRE) if nome in nel_tema]
+    for voce in sorted(Path("/usr/share/applications").glob("*.desktop")):
+        testo = voce.read_text(errors="replace").split("\n[Desktop Action", 1)[0]
+        if re.search(r"(?mi)^(NoDisplay|Hidden)=true", testo):
+            continue
+        icona = re.search(r"(?m)^Icon=(\S+)", testo)
+        if icona and trova(icona[1]) is None:
+            problemi.append(f"{voce.stem} resta senza icona: {icona[1]}")
+    if problemi:
+        sys.exit("\n".join(problemi))
+    print(f"{sum(len(n.split()) for g in (programmi.PROGRAMMI, programmi.LUOGHI, programmi.DISPOSITIVI) for n in g.values())} nomi a posto")
+
+
+if __name__ == "__main__":
+    main()

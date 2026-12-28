@@ -31,7 +31,7 @@ chmod +x "${prova}/efibootmgr"
 
 "${nostro}" menu
 desktop-file-validate "${voce}"
-test -s "/usr/share/icons/hicolor/scalable/apps/$(sed -n 's/^Icon=//p' "${voce}").svg"
+test -s "/usr/share/icons/hicolor/256x256/apps/$(sed -n 's/^Icon=//p' "${voce}").png"
 echo NoDisplay=true >>"${voce}" # chi la nasconde non se la ritrova
 "${nostro}" menu
 grep -q '^NoDisplay=true' "${voce}"

@@ -67,16 +67,6 @@ controlla "scritta nella schermata di accesso" test -s /usr/share/neferos/access
 controlla "logo in Impostazioni > Sistema > Informazioni" bash -c 'cd /usr/share && cmp neferos/informazioni-giorno.png pixmaps/fedora_logo_med.png && cmp neferos/informazioni-notte.png pixmaps/fedora_whitelogo_med.png'
 controlla "impostazioni di partenza rifatte a ogni avvio" systemctl is-enabled neferos-dconf.service
 
-# Le icone vanno guardate come le vede il desktop: stesso nome che usa il programma
-for icona in org.gnome.Nautilus:file org.gnome.Settings:impostazioni org.gnome.Ptyxis:terminale org.gnome.DiskUtility:dischi \
-    org.gnome.baobab:spazio org.gnome.TextEditor:testo webapp-manager:web org.gnome.Connections:schermo-remoto; do
-    controlla "icona ${icona%%:*}" cmp "/usr/share/icons/WhiteSur-dark/apps/scalable/${icona%%:*}.svg" "/ctx/system_files/usr/share/neferos/icone/${icona##*:}.svg"
-done
-for icona in apps/scalable/org.gnome.Papers:documento apps/scalable/org.gnome.Logs:registro places/scalable/user-trash:cestino places/scalable/user-trash-full:cestino-pieno; do
-    for tema in WhiteSur-dark WhiteSur-light; do
-        controlla "icona ${icona%%:*} (${tema})" cmp "/usr/share/icons/${tema}/${icona%%:*}.svg" "/ctx/gnome/system_files/usr/share/neferos/icone/${icona##*:}.svg"
-    done
-done
 for licenza in WhiteSur-icon-theme/COPYING WhiteSur-cursors/LICENSE; do
     controlla "licenza di ${licenza%%/*}" grep -q 'GNU GENERAL PUBLIC LICENSE' "/usr/share/licenses/${licenza}"
 done
@@ -166,7 +156,7 @@ time.sleep(1)" || esito=1
 controlla "Gaming Center: apre i programmi e aggiorna le icone" apre_i_programmi
 
 controlla "Gestione attività: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Attivita.desktop
-controlla "Gestione attività: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.Attivita.svg
+controlla "Gestione attività: icona" test -s /usr/share/icons/hicolor/256x256/apps/org.neferos.Attivita.png
 # Un flatpak finto scrive che cosa gli viene chiesto: senza Mission Center la installa e poi la apre, con le
 # preferenze di chi arriva da Windows; chi ha gia' le sue se le tiene
 attivita() {

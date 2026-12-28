@@ -32,6 +32,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `build_files/` | Script eseguiti durante la build |
 | `build_files/native.py` | Controlla che le app di Bazzite restino com'erano, ed elenca le poche eccezioni |
 | `build_files/40-avvio.sh` | Mette la schermata di avvio. Il file di avvio di Bazzite, l'initramfs, resta com'è: il nostro pezzo si aggiunge in fondo |
+| `build_files/aspetto/programmi.py` | Dà a ogni programma la sua icona: quella ufficiale ai programmi degli altri, le nostre a quelli di sistema, alle cartelle e al cestino |
 | `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
@@ -40,6 +41,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `system_files/usr/libexec/neferos-windows` | *Riavvia in Windows*: lo chiede alla scheda madre, senza passare dal menu di avvio |
 | `gnome/` | Tutto quello che è solo della [versione GNOME](gnome.md#come-viene-costruita) |
 | `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
+| `icone/` | Le icone: modelli 3D scritti in Python, da fotografare con Blender (`fai.py`), e le foto già pronte |
 | `iso/` | I pezzi della ISO |
 | `sfondi/` | Codice che disegna gli sfondi e la schermata di avvio |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
@@ -82,6 +84,7 @@ Quando si prova una versione nuova:
 - [ ] Barra in alto, dock e menu globale
 - [ ] Temi Notte, Giorno e Automatico, anche in Dischi, Bazaar e in un'app Flatpak
 - [ ] Pulsanti delle finestre a sinistra: chiudi, riduci, ingrandisci
+- [ ] Icone: cartelle, cestino e programmi di sistema sono i nostri, e un programma appena installato mostra la sua
 - [ ] Accensione e spegnimento: l'eclisse si vede, e fra l'anello chiuso e la schermata di accesso non ci sono salti
 - [ ] Un nuovo utente trova barra e dock già pronti, e il Portale NeferOS si apre da solo la prima volta e poi basta
 - [ ] Portale: cambia il tema, installa un programma, accende e spegne un interruttore che chiede la password
@@ -111,5 +114,4 @@ Solo su un PC vero:
 - [ ] Verificare che il nome non sia già usato
 - [ ] Sostituire i pacchetti con nome e loghi Fedora, come chiedono le [regole sui Remix](https://www.fedoraproject.org/wiki/Remix)
 - [ ] Sostituire il logo e il nome Bazzite rimasti nel sistema
-- [ ] Finire le icone: il tema ridisegna i loghi di molti programmi, che dovrebbero mostrare la loro icona originale
 - [ ] Indicare dove trovare i sorgenti dei componenti GPL

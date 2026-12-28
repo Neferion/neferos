@@ -6,6 +6,7 @@ FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 COPY guida /guida
+COPY icone/foto /icone
 
 # I disegni della schermata di avvio pesano 188 MB e si rifanno in mezzo minuto: nel progetto c'e' solo il programma che li fa.
 # Si compila sulla stessa base, che e' gia' scaricata e ha quasi sempre il compilatore. Di qui passa avanti solo /tema.

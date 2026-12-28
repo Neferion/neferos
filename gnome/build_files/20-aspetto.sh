@@ -13,23 +13,7 @@ bash /ctx/aspetto/icone.sh
 # In quel tema quello che manca si cerca fra le icone di KDE: qui fra quelle di GNOME
 sed -i 's/^Inherits=.*/Inherits=Adwaita,hicolor/' /usr/share/icons/WhiteSur{,-light,-dark}/index.theme
 
-# Le app di GNOME hanno altri nomi. Il lettore di documenti ricalcava Acrobat, il registro di sistema i Promemoria
-# di Apple e il cestino quello del suo dock: al loro posto i nostri.
-app=/usr/share/icons/WhiteSur/apps/scalable
-nostre=/ctx/gnome/system_files/usr/share/neferos/icone
-for coppia in accessories-document-viewer:documento logview:registro; do
-    [[ -f "${app}/${coppia%%:*}.svg" && ! -L "${app}/${coppia%%:*}.svg" ]] || { echo "Nel tema di icone manca ${coppia%%:*}.svg" >&2; exit 1; }
-    install -m 0644 "${nostre}/${coppia#*:}.svg" "${app}/${coppia%%:*}.svg"
-done
-for nome in org.gnome.Ptyxis ptyxis; do ln -sfn terminal.svg "${app}/${nome}.svg"; done
-ln -sfn remote-desktop.svg "${app}/gnome-connections.svg"
-for cartelle in /usr/share/icons/WhiteSur{,-dark}/places/scalable; do
-    rm -f "${cartelle}"/user-trash*.svg
-    install -m 0644 "${nostre}/cestino.svg" "${cartelle}/user-trash.svg"
-    install -m 0644 "${nostre}/cestino-pieno.svg" "${cartelle}/user-trash-full.svg"
-done
 for tema in /usr/share/icons/WhiteSur{,-light,-dark}; do
-    find "${tema}" -xtype l -delete
     gtk-update-icon-cache -f -t "${tema}"
 done
 

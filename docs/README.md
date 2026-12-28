@@ -107,7 +107,7 @@ Quando serve la password la chiede il Portale. Le poche voci che fanno domande i
 - **Sunshine e CoolerControl** li installa il Portale con i comandi di Bazzite, perché hanno bisogno di permessi di sistema. Il Gaming Center porta lì, e poi li avvia.
 - **GE-Proton** dalla sua pagina ufficiale su GitHub, controllato con l'impronta SHA-512 prima di essere installato. In Steam si chiama *GE-Proton (sempre l'ultimo)*: una volta al giorno cerca una versione nuova, circa 600 MB, mai mentre giochi, e i giochi che lo usano ci passano da soli.
 
-I loghi di Claude, ChatGPT, Gemini e Copilot sono marchi di Anthropic, OpenAI, Google e Microsoft. Il progetto non ne contiene copie: li scarica il Gaming Center dai loro siti, quando apri la sezione. NeferOS non è legato a nessuna delle quattro aziende.
+I loghi di Claude, ChatGPT, Gemini e Copilot sono marchi di Anthropic, OpenAI, Google e Microsoft. Il progetto non ne contiene copie: li scarica il Gaming Center dai loro siti, quando apri la sezione. Lo stesso fa il Portale con Netflix, YouTube e gli altri servizi di *Film e musica*. NeferOS non è legato a nessuna di queste aziende.
 
 </details>
 
@@ -240,6 +240,7 @@ Mentre il PC parte si accende l'eclisse della schermata di accesso, e quando l'a
 ![Tre momenti dell'accensione: solo il diamante, mezzo anello, l'eclisse intera](avvio.jpg)
 
 - **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire.
+- **Icone:** cartelle, cestino e programmi di sistema hanno le nostre. Tutti gli altri programmi tengono la loro, quella ufficiale.
 - **Terminale:** segue il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
 - **Dopo un aggiornamento** le novità dell'aspetto arrivano da sole al primo accesso, senza toccare quello che hai scelto tu nelle Impostazioni.
 

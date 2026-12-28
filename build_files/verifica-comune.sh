@@ -33,6 +33,7 @@ for sfondo in Dune/contents/images Dune/contents/images_dark Eclisse/contents/im
     controlla "sfondo ${sfondo%%/*} (${sfondo##*/})" test -s "/usr/share/wallpapers/NeferOS-${sfondo}/3840x2160.jxl"
 done
 controlla "nessun collegamento rotto fra le icone" bash -c '[[ -z "$(find /usr/share/icons/WhiteSur* -xtype l -print -quit)" ]]'
+controlla "icone: ogni programma ha la sua" python3 /ctx/aspetto/verifica_icone.py
 for icona in web-browser softwarecenter shotwell gnome-music putty 1password keepassxc; do
     controlla "icona ${icona} tolta" test ! -e "/usr/share/icons/WhiteSur/apps/scalable/${icona}.svg"
 done
@@ -77,7 +78,7 @@ controlla "Gaming Center: si accorge dei giochi nuovi di Steam" bash -c '
     systemctl --global is-enabled neferos-guida.path &&
     XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-guida.service neferos-guida.path'
 controlla "Gaming Center: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.GamingCenter.desktop
-controlla "Gaming Center: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.GamingCenter.svg
+controlla "Gaming Center: icona" test -s /usr/share/icons/hicolor/256x256/apps/org.neferos.GamingCenter.png
 # Si aprono davvero, su uno schermo finto: un aggiornamento di GTK potrebbe romperli senza avvisare
 finestra_di_prova() (
     casa=$(mktemp -d)
@@ -98,7 +99,7 @@ controlla "inglese: a nessuna frase manca la sua" python3 /ctx/inglese.py parole
 avvisa "Portale: i programmi si trovano ancora su Flathub" python3 /ctx/portale.py rete
 controlla "Portale: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Portale.desktop
 controlla "Portale: benvenuto al primo accesso" desktop-file-validate /etc/xdg/autostart/org.neferos.Portale.desktop
-controlla "Portale: icona" test -s /usr/share/icons/hicolor/scalable/apps/org.neferos.Portale.svg
+controlla "Portale: icona" test -s /usr/share/icons/hicolor/256x256/apps/org.neferos.Portale.png
 controlla "Riavvia in Windows: la scheda madre e il menu" bash /ctx/prova-windows.sh
 controlla "Riavvia in Windows: permesso" python3 -c "import xml.dom.minidom as x; assert 'neferos-windows' in x.parse('/usr/share/polkit-1/actions/org.neferos.windows.policy').toxml()"
 controlla "Riavvia in Windows: ci si guarda a ogni accesso" bash -c '

@@ -304,7 +304,7 @@ def installa_web(compito, voce):
     marca = {"com.microsoft.Edge": "msedge", "com.brave.Browser": "brave"}.get(browser, "chrome")
     classe = f"{marca}-{indirizzo.netloc}_{indirizzo.path.replace('/', '_')}-Default"
     # Un disegno nostro, oppure il nome di un'icona del tema
-    icona = next((c / f"icone/{voce.icona}.svg" for c in ICONE if (c / f"icone/{voce.icona}.svg").exists()), voce.icona)
+    icona = next((file for c in ICONE for tipo in ("png", "svg") if (file := c / f"icone/{voce.icona}.{tipo}").exists()), voce.icona)
     if voce.logo and (logo := logo_ufficiale(voce)):
         icona = _logo_nel_menu(voce)
         icona.parent.mkdir(parents=True, exist_ok=True)

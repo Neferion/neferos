@@ -30,7 +30,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 ![Il Portale NeferOS alla prima pagina: scelta del tema, negozi di giochi e programmi di tutti i giorni](docs/portale.jpg)
 
 - **Un portale per cominciare:** al primo accesso si apre il *Portale NeferOS*. Tema, programmi, film, dispositivi, aggiornamenti e aiuto stanno lì, spiegati con parole semplici. Quello di Bazzite resta nel menu.
-- **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi, icone di sistema e schermata di avvio sono originali.
+- **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi, schermata di avvio, cartelle e icone di sistema sono originali. I programmi degli altri tengono la loro icona ufficiale.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non apri il Gestore macchine virtuali e rispondi di sì.
 - **Accanto a Windows:** possono stare sullo stesso PC, anche sullo stesso disco. Per tornare in Windows c'è *Riavvia in Windows*, fra i programmi. [Come si fa](docs/iso.md#accanto-a-windows)
 - **Assistenti AI:** Claude, ChatGPT, Gemini e Copilot, dal Gaming Center.
@@ -56,17 +56,16 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 - La prova su altri PC veri, soprattutto con schede AMD (primo test intensivo 28/12/2026, su una RTX 4090)
 - La firma delle immagini
 - L'installatore in inglese, e le lingue oltre a queste due
-- Le icone dei programmi: quelle di sistema sono originali, molte altre vengono ancora dal tema WhiteSur
 - La configurazione per dare una GPU intera a una macchina virtuale
 
 ## Crediti e licenze
 
 - [Bazzite](https://github.com/ublue-os/bazzite) e [image-template](https://github.com/ublue-os/image-template) di Universal Blue, Apache-2.0
-- Forme di finestre, menu e pannelli, icone e cursori: [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0. I temi Notte e Giorno ne sono una versione modificata, con la [stessa licenza](build_files/aspetto/LICENSE): li crea `build_files/aspetto/tema.py`
+- Forme di finestre, menu e pannelli, icone piccole e cursori: [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0. I temi Notte e Giorno ne sono una versione modificata, con la [stessa licenza](build_files/aspetto/LICENSE): li crea `build_files/aspetto/tema.py`
 - Versione GNOME: i colori nascono dai fogli di stile di [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) e [Dash to Dock](https://github.com/micheleg/dash-to-dock), GPL-2.0-or-later, di [Blur my Shell](https://github.com/aunetx/blur-my-shell), GPL-3.0, e di [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), LGPL-2.1. Li riscrive `gnome/build_files/tema.py`, GPL-3.0-or-later
 - Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1
 - Guida ai giochi: contiene informazioni di [ProtonDB](https://www.protondb.com), rese disponibili con licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Anti-cheat da [AreWeAntiCheatYet](https://areweanticheatyet.com), MIT, e correzioni da [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes), BSD-2-Clause. Il file pubblicato nel ramo `guida` ha la stessa licenza dei dati di ProtonDB
-- Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi e la schermata di avvio è in `sfondi/`
+- Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi e la schermata di avvio è in `sfondi/`, i modelli 3D delle icone in `icone/`
 
 Dove non è indicato altro, i file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze.
 
