@@ -108,7 +108,23 @@ cambia(
     "system_files/shared/etc/anaconda/profile.d/bazzite.conf",
     # Mentre si installa servono più di 25 GB. Su un disco piccolo l'installazione si fermava dopo venti minuti, a disco già
     # cancellato: così invece l'installatore lo dice prima di toccarlo
-    ("\n[User Interface]\n", "\n[Storage Constraints]\nreq_partition_sizes =\n    / 40 GiB\n\n[User Interface]\n"),
+    # Accanto a Windows si usa la sua partizione di avvio, che di solito è da 100 MB. A NeferOS ne servono 11, ma
+    # l'installatore ne consiglia 500 e faceva comparire un avviso a tutti. Le altre misure sono quelle di Fedora
+    ("\n[User Interface]\n", """
+[Storage Constraints]
+req_partition_sizes =
+    / 40 GiB
+min_partition_sizes =
+    /         250 MiB
+    /usr      250 MiB
+    /tmp      50  MiB
+    /var      384 MiB
+    /home     100 MiB
+    /boot     1 GiB
+    /boot/efi 90  MiB
+
+[User Interface]
+"""),
 )
 cambia(
     "system_files/shared/usr/share/anaconda/post-scripts/install-flatpaks.ks",
@@ -129,18 +145,20 @@ cambia(
     ("run0 --user=liveuser yad ", FINESTRA + " "),
     (
         pezzo('<span size="x-large">Windows Bitlocker', "Do you wish to continue?"),
-        """<span size="x-large">C'è un disco di Windows protetto con BitLocker</span>
+        """<span size="x-large">Qui c'è Windows, protetto con BitLocker</span>
 
-L'installazione potrebbe fermarsi. Se succede:
-    a) scollega quel disco, oppure
-    b) spegni BitLocker da Windows.
+Puoi installare NeferOS lo stesso. I file di Windows restano dove sono,
+se non scegli di cancellare il suo disco.
 
-Non cancellare quella partizione se vuoi tenere i dati che contiene.
-
-Vuoi continuare?
+Prima salva la <b>chiave di ripristino</b>: Windows può chiederla al
+prossimo avvio. Di solito è nel tuo account Microsoft: inquadra il
+codice con il telefono.
 """,
     ),
-    ('--button="Yes, I\'m aware, continue":0 --button="Cancel installation":10', '--button="Sì, continua":0 --button="Annulla":10'),
+    # Bazzite mandava a una pagina su come spegnere BitLocker, e la finestra spariva dopo dieci secondi
+    ("https://www.wikihow.com/Turn-Off-BitLocker", "https://aka.ms/myrecoverykey"),
+    ("--timeout=10 ", "--timeout=300 "),
+    ('--button="Yes, I\'m aware, continue":0 --button="Cancel installation":10', '--button="Ce l\'ho, continua":0 --button="Annulla":10'),
 )
 cambia(
     "system_files/shared/usr/bin/bootloader_restore",

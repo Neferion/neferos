@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
 
-    prova.py ISO CARTELLA IMMAGINE [--accanto] [--aggiorna] [--guasto disco|chiavetta|spazio]
+    prova.py ISO CARTELLA IMMAGINE [--accanto windows|bitlocker] [--aggiorna] [--guasto disco|chiavetta|spazio]
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
@@ -14,7 +14,8 @@ lettore CD e un disco SCSI solo. Con queste si prova anche il disco cifrato: la 
 Con --accanto il disco è uno solo e ha già le partizioni di Windows 11, con dello spazio libero in mezzo: NeferOS ci si
 installa accanto. Al posto di Windows c'è un programma firmato che scrive il suo nome sullo schermo. Alla fine Windows deve
 essere rimasto com'era e partire in tre modi: con il comando di Bazzite, dal menu di avvio e con «Riavvia in Windows», cercato
-fra i programmi. Prima NeferOS si aggiorna, quindi quello che si prova è l'immagine di adesso.
+fra i programmi. Prima NeferOS si aggiorna, quindi quello che si prova è l'immagine di adesso. Con «bitlocker» al posto di C:
+c'è un disco cifrato vero, fatto con Windows: è uno di quelli con cui si prova cryptsetup.
 
 Con --guasto si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non
 scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installatore si ferma e dice perché.
@@ -40,7 +41,7 @@ from PIL import Image
 scelte = argparse.ArgumentParser()
 for nome in ("iso", "cartella", "immagine"):
     scelte.add_argument(nome)
-scelte.add_argument("--accanto", action="store_true")
+scelte.add_argument("--accanto", default="", choices=["", "windows", "bitlocker"])
 scelte.add_argument("--aggiorna", action="store_true")
 scelte.add_argument("--guasto", default="", choices=["", "disco", "chiavetta", "spazio"])
 scelte = scelte.parse_args()
@@ -99,6 +100,12 @@ partprobe /dev/nbd0; udevadm settle; sleep 2
 mkfs.vfat -F 32 /dev/nbd0p1 >/dev/null; mkfs.ntfs -Q -L Windows /dev/nbd0p3 >/dev/null; mkfs.ntfs -Q /dev/nbd0p4 >/dev/null
 mount /dev/nbd0p3 /tmp/windows; mkdir -p /tmp/windows/Windows/System32/config /tmp/windows/Users/Anna/Documents
 head -c 600M /dev/urandom >/tmp/windows/Users/Anna/Documents/foto.bin; umount /tmp/windows
+if [ "$2" = bitlocker ]; then
+    curl -fsSL -o bitlk.tar.xz https://raw.githubusercontent.com/mbroz/cryptsetup/5884d43fca874a64d1fbab3e951ee30433d07133/tests/bitlk-images.tar.xz
+    echo "68bf5669f777668112d497234ebe2166b5feaf0e33b206b095b917f82937bd30  bitlk.tar.xz" | sha256sum -c -
+    tar -xJOf bitlk.tar.xz bitlk-images/bitlk-aes-xts-128.img | dd of=/dev/nbd0p3 bs=1M conv=fsync status=none
+    blkid -p /dev/nbd0p3 | grep BitLocker
+fi
 mount /dev/nbd0p1 /tmp/windows; cd /tmp/windows; mkdir -p EFI/Microsoft/Boot/Fonts EFI/Boot EFI/ubuntu
 cp "$(find /tmp/firmati -name shimx64.efi.signed -o -name shimx64.efi.signed.latest | sort | tail -1)" EFI/Microsoft/Boot/bootmgfw.efi; cp EFI/Microsoft/Boot/bootmgfw.efi EFI/Boot/bootx64.efi
 cp "$(find /tmp/firmati -name grubx64.efi.signed)" EFI/Microsoft/Boot/grubx64.efi
@@ -124,7 +131,7 @@ class PC:
         grande = "14G" if GUASTO == "spazio" else "140G" if scelte.accanto else "80G"
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, grande], check=True)
         if scelte.accanto:
-            fatto = subprocess.run(["sudo", "bash", "-c", PARTIZIONI + "echo IMPRONTE" + IMPRONTE, "_", self.disco], capture_output=True, text=True)
+            fatto = subprocess.run(["sudo", "bash", "-c", PARTIZIONI + "echo IMPRONTE" + IMPRONTE, "_", self.disco, scelte.accanto], capture_output=True, text=True)
             print(fatto.stdout, fatto.stderr, flush=True)
             fatto.check_returncode()
             self.intatto = fatto.stdout.partition("IMPRONTE\n")[2]
@@ -395,6 +402,10 @@ def installa(pc):
         pc.schermo("voce-windows")
         pc.torna("Installa NeferOS")
     pc.premi("Installa NeferOS", ultima=True)
+    if scelte.accanto == "bitlocker":
+        pc.aspetta("BitLocker", 120)
+        pc.schermo("bitlocker")
+        pc.premi("continua")
     pc.aspetta(r"\bAvanti\b", 240)
     pc.schermo("lingua")
     for _ in range(4):
