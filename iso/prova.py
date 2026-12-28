@@ -355,7 +355,8 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
 
     def diagnosi(self):
         self.da_root("journalctl -b -p 4 --no-pager -n 150 > /dev/ttyS0", "systemctl --failed --no-pager > /dev/ttyS0",
-                     "loginctl --no-pager > /dev/ttyS0", "ps -eo pid,user,args > /dev/ttyS0", "tail -n 80 /tmp/anaconda.log > /dev/ttyS0")
+                     "loginctl --no-pager > /dev/ttyS0", "ps -eo pid,user,args > /dev/ttyS0", "tail -n 80 /tmp/anaconda.log > /dev/ttyS0",
+                     "tail -n 30 /tmp/anacoda_custom_logs/* > /dev/ttyS0")
         self.schermo("diagnosi")
 
     def diari(self):

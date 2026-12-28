@@ -34,7 +34,8 @@ def cambia(nome, *coppie):
 
 
 # Le finestre degli script dell'installatore: titolo, icona e posto nel dock sono quelli di NeferOS
-FINESTRA = """run0 --user=liveuser bash -c 'exec -a liveinst yad --title=NeferOS --window-icon=neferos-installa --center "$@"' _"""
+FINESTRA = ("runuser -u liveuser -- env XDG_RUNTIME_DIR=/run/user/$(id -u liveuser) systemd-run --user --quiet --wait --collect --pipe "
+            """bash -c 'exec -a liveinst yad --title=NeferOS --window-icon=neferos-installa --center "$@"' _""")
 
 
 def pezzo(inizio, fine):
