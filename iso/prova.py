@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
 
-    prova.py ISO CARTELLA IMMAGINE [--aggiorna] [--guasto disco|chiavetta|spazio]
+    prova.py ISO CARTELLA IMMAGINE [--accanto] [--aggiorna] [--guasto disco|chiavetta|spazio]
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
@@ -10,6 +10,10 @@ passo. IMMAGINE è quella che il sistema installato deve seguire per gli aggiorn
 Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavetta USB, dischi NVMe e, accanto a quello
 vuoto, uno con Windows che l'installazione non deve toccare. Le altre trovano quello che c'è in una macchina VMware:
 lettore CD e un disco SCSI solo. Con queste si prova anche il disco cifrato: la password si scrive nella schermata di avvio.
+
+Con --accanto il disco è uno solo e ha già le partizioni di Windows 11, con dello spazio libero in mezzo: NeferOS ci si
+installa accanto. Al posto di Windows c'è un programma firmato che scrive il suo nome sullo schermo. Alla fine Windows deve
+essere rimasto com'era e partire sia da NeferOS sia dal menu di avvio.
 
 Con --guasto si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non
 scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installatore si ferma e dice perché.
@@ -35,6 +39,7 @@ from PIL import Image
 scelte = argparse.ArgumentParser()
 for nome in ("iso", "cartella", "immagine"):
     scelte.add_argument(nome)
+scelte.add_argument("--accanto", action="store_true")
 scelte.add_argument("--aggiorna", action="store_true")
 scelte.add_argument("--guasto", default="", choices=["", "disco", "chiavetta", "spazio"])
 scelte = scelte.parse_args()
@@ -51,7 +56,7 @@ CARTELLA.mkdir(parents=True, exist_ok=True)
 
 # Dove stanno i segni sulla tastiera italiana, che è quella della chiavetta
 SEGNI = {" ": ("spc",), "-": ("slash",), "/": ("shift", "7"), ">": ("shift", "less"), "|": ("shift", "grave_accent"),
-         ".": ("dot",), ",": ("comma",), "_": ("shift", "slash"), "=": ("shift", "0"), ";": ("shift", "comma"), "*": ("shift", "bracket_right")}
+         ".": ("dot",), ",": ("comma",), "_": ("shift", "slash"), "=": ("shift", "0"), ";": ("shift", "comma"), "*": ("shift", "bracket_right"), "'": ("minus",)}
 
 
 def dice(testo):
@@ -79,6 +84,33 @@ chvt "$(loginctl show-session "$sessione" -p VTNr --value)"; echo aggiornata
     return disco
 
 
+# Le partizioni che fa Windows 11 su un disco vuoto, con C: già rimpicciolita. Al posto del suo avvio c'è quello di Ubuntu,
+# firmato anche lui da Microsoft, che mostra una scritta: così si vede se parte, con Secure Boot acceso
+PARTIZIONI = r"""
+set -eu
+modprobe nbd max_part=8; qemu-nbd -c /dev/nbd0 "$1"
+trap 'cd /; umount /tmp/windows 2>/dev/null || true; qemu-nbd -d /dev/nbd0 >/dev/null; while pgrep -x qemu-nbd >/dev/null; do sleep 0.3; done' EXIT
+udevadm settle; sleep 1; mkdir -p /tmp/windows /tmp/firmati; cd /tmp/firmati
+apt-get download -q shim-signed grub-efi-amd64-signed 2>/dev/null; for deb in *.deb; do dpkg -x "$deb" .; done
+sgdisk -n 1:0:+100M -t 1:ef00 -c '1:EFI system partition' -n 2:0:+16M -t 2:0c01 -c '2:Microsoft reserved partition' \
+       -n 3:0:+50G -t 3:0700 -c '3:Basic data partition' -n 4:-750M:0 -t 4:2700 /dev/nbd0 >/dev/null
+partprobe /dev/nbd0; udevadm settle; sleep 2
+mkfs.vfat -F 32 /dev/nbd0p1 >/dev/null; mkfs.ntfs -Q -L Windows /dev/nbd0p3 >/dev/null; mkfs.ntfs -Q /dev/nbd0p4 >/dev/null
+mount /dev/nbd0p3 /tmp/windows; mkdir -p /tmp/windows/Windows/System32/config /tmp/windows/Users/Anna/Documents
+head -c 600M /dev/urandom >/tmp/windows/Users/Anna/Documents/foto.bin; umount /tmp/windows
+mount /dev/nbd0p1 /tmp/windows; cd /tmp/windows; mkdir -p EFI/Microsoft/Boot/Fonts EFI/Boot EFI/ubuntu
+cp "$(find /tmp/firmati -name shimx64.efi.signed -o -name shimx64.efi.signed.latest | sort | tail -1)" EFI/Microsoft/Boot/bootmgfw.efi; cp EFI/Microsoft/Boot/bootmgfw.efi EFI/Boot/bootx64.efi
+cp "$(find /tmp/firmati -name grubx64.efi.signed)" EFI/Microsoft/Boot/grubx64.efi
+printf 'Windows 11' | iconv -t UTF-16LE >EFI/Microsoft/Boot/BCD; head -c 28M /dev/urandom >EFI/Microsoft/Boot/Fonts/altro.ttf
+printf 'clear\necho "QUESTO E WINDOWS"\necho "QUESTO E WINDOWS"\nsleep 3600\n' >EFI/ubuntu/grub.cfg
+df -h /tmp/windows; cd /; umount /tmp/windows; sgdisk -p /dev/nbd0
+"""
+IMPRONTE = r"""
+sha256sum /dev/nbd0p2 /dev/nbd0p3 /dev/nbd0p4; mount -o ro /dev/nbd0p1 /tmp/windows
+(cd /tmp/windows; find EFI/Microsoft EFI/ubuntu -type f -exec sha256sum {} +) | sort -k2; umount /tmp/windows
+"""
+
+
 def impronta(file):
     return subprocess.run(["sha256sum", file], capture_output=True, text=True, check=True).stdout.split()[0]
 
@@ -87,8 +119,14 @@ class PC:
     def __init__(self):
         self.disco, self.variabili, self.passo = CARTELLA / "disco.qcow2", CARTELLA / "variabili.fd", 0
         self.vero, self.windows = "nvidia" in ISO.name, CARTELLA / "windows.raw"
-        self.cifrato = not self.vero
-        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, "14G" if GUASTO == "spazio" else "80G"], check=True)
+        self.cifrato = not self.vero and not scelte.accanto
+        grande = "14G" if GUASTO == "spazio" else "140G" if scelte.accanto else "80G"
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", self.disco, grande], check=True)
+        if scelte.accanto:
+            fatto = subprocess.run(["sudo", "bash", "-c", PARTIZIONI + "echo IMPRONTE" + IMPRONTE, "_", self.disco], capture_output=True, text=True)
+            print(fatto.stdout, fatto.stderr, flush=True)
+            fatto.check_returncode()
+            self.intatto = fatto.stdout.partition("IMPRONTE\n")[2]
         self.file_disco = self.disco
         if GUASTO == "disco":
             # Il file cresce mentre si scrive: da 5 GB in su, un punto ogni 40 MB risponde con un errore. Con un punto solo
@@ -171,13 +209,18 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
             self.qmp("quit")
             self.qemu.wait(20)
 
-    def riavvia(self):
-        """Torna alla finestra dell'installatore e preme Riavvio, come farebbe una persona."""
+    def torna(self, scritta):
+        """Dalla console alla scrivania, che sta nella prima o nella seconda."""
         for console in ("f1", "f2", "f1"):
             self.tasto("ctrl", "alt", console)
             time.sleep(6)
-            if self.cerca("Installazione riuscita"):
-                break
+            if self.cerca(scritta):
+                return
+        raise SystemExit(f"non ritrovo la scrivania con «{scritta}»")
+
+    def riavvia(self):
+        """Torna alla finestra dell'installatore e preme Riavvio, come farebbe una persona."""
+        self.torna("Installazione riuscita")
         self.premi("^Riavvio$")
         try:
             self.qemu.wait(300)
@@ -344,6 +387,12 @@ def installa(pc):
                 break
         time.sleep(4)
         pc.schermo("aggiornata")
+    if scelte.accanto:
+        # Nella scheda madre c'è già la voce di Windows, come in ogni PC dove è installato
+        pc.da_root("efibootmgr -c -d /dev/sda -p 1 -L 'Windows Boot Manager' -l /EFI/Microsoft/Boot/bootmgfw.efi; efibootmgr -v")
+        time.sleep(3)
+        pc.schermo("voce-windows")
+        pc.torna("Installa NeferOS")
     pc.premi("Installa NeferOS", ultima=True)
     pc.aspetta(r"\bAvanti\b", 240)
     pc.schermo("lingua")
@@ -361,8 +410,9 @@ def installa(pc):
         pc.premi("85,9 GB")
         pc.schermo("disco-scelto")
         pc.premi(r"^Seleziona(?! la)\b", ultima=True)
-    pc.premi("intero disco")
-    pc.schermo("intero-disco")
+    pc.schermo("metodo")
+    pc.premi("^Condividi" if scelte.accanto else "intero disco")
+    pc.schermo("metodo-scelto")
     pc.premi(r"\bAvanti\b")
     pc.aspetta("Cifra i miei dati", 90)
     if pc.cifrato:
@@ -449,10 +499,21 @@ FINE
 mkdir -p multi-user.target.wants; ln -sf ../prova-rapporto.service multi-user.target.wants/
 setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 prova-rapporto.service multi-user.target.wants/prova-rapporto.service
 """
+    if scelte.accanto:
+        # Dopo il rapporto, una volta sola: che cosa sa di Windows il sistema appena installato, e poi ci riavvia dentro
+        script = script.replace("echo FINE; } >/dev/ttyS0 2>&1", "[ -e /var/prova-accanto ] || { echo Accanto:; efibootmgr; timedatectl; df -h /boot/efi; "
+                                "echo Nel menu: $$(grep -c -i windows /boot/grub2/grub.cfg); HOME=/root ujust regenerate-grub; "
+                                "echo Adesso: $$(grep -c -i windows /boot/grub2/grub.cfg); grep -i ^menuentry /boot/grub2/grub.cfg; }; echo FINE; } >/dev/ttyS0 2>&1; "
+                                "[ -e /var/prova-accanto ] || { touch /var/prova-accanto; sleep 20; /usr/bin/boot-windows; }")
+        script += "cd /; umount -R /tmp/dentro\nsgdisk -p /dev/nbd0; mkdir -p /tmp/windows; mount -o ro /dev/nbd0p1 /tmp/windows; df -h /tmp/windows; find /tmp/windows/EFI -type f; umount /tmp/windows\necho IMPRONTE" + IMPRONTE
     esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco, FRASE if pc.cifrato else ""], capture_output=True, text=True)
     print(esito.stdout, esito.stderr, flush=True)
     if esito.returncode or IMMAGINE not in esito.stdout:
         raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
+    if scelte.accanto:
+        if esito.stdout.partition("IMPRONTE\n")[2] != pc.intatto:
+            raise SystemExit("l'installazione ha toccato Windows")
+        dice("Windows è identico a prima: le sue partizioni e il suo avvio")
     if pc.vero:
         if impronta(pc.windows) != pc.intatto:
             raise SystemExit("l'installazione ha toccato il disco di Windows")
@@ -513,7 +574,32 @@ def primo_avvio(pc):
                   "No changes in|Update available"):
         if not re.search(serve, rapporto):
             raise SystemExit(f"nel sistema installato non trovo «{serve}»")
+    if scelte.accanto:
+        accanto(pc)
     pc.spegni()
+
+
+def accanto(pc):
+    """Windows deve partire da NeferOS, con il riavvio diretto, e dal menu di avvio."""
+    dice("Aspetto che NeferOS riavvii in Windows")
+    pc.aspetta("QUESTO E WINDOWS", 240)
+    pc.schermo("windows-da-neferos")
+    dice("Riaccendo e guardo il menu di avvio")
+    pc.qmp("system_reset")
+    for giro in range(60):
+        pc.tasto("down")
+        time.sleep(0.4)
+        if giro % 6 == 5 and pc.cerca("Windows Boot Manager|UEFI Firmware"):
+            break
+    pc.schermo("menu-di-avvio")
+    if not pc.cerca("Windows Boot Manager"):
+        raise SystemExit("nel menu di avvio Windows non c'è")
+    pc.tasto("home")
+    pc.tasto("down")
+    pc.schermo("menu-windows")
+    pc.tasto("ret")
+    pc.aspetta("QUESTO E WINDOWS", 60)
+    pc.schermo("windows-dal-menu")
 
 
 pc = PC()

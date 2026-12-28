@@ -1,7 +1,7 @@
 ---
 name: Costruisci le ISO
 # Nell'elenco delle esecuzioni si legge subito quale ISO c'e' dentro
-run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }})${{ inputs.guasto != 'nessuno' && format(', guasto {0}', inputs.guasto) || '' }}${{ inputs.aggiorna && ', aggiornata' || '' }}
+run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }})${{ inputs.guasto != 'nessuno' && format(', guasto {0}', inputs.guasto) || '' }}${{ inputs.accanto && ', accanto a Windows' || '' }}${{ inputs.aggiorna && ', aggiornata' || '' }}
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
 # le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
@@ -36,6 +36,10 @@ on:
         description: Riprovando una ISO, usa i file dell'installatore che ci sono adesso nel progetto
         type: boolean
         default: false
+      accanto:
+        description: Installa accanto a Windows, sullo stesso disco
+        type: boolean
+        default: false
       guasto:
         description: Riprovando una ISO, guarda come si comporta con un guasto
         type: choice
@@ -47,7 +51,7 @@ on:
           - spazio
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}-${{ inputs.aggiorna }}-${{ inputs.guasto }}
+  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}-${{ inputs.aggiorna }}-${{ inputs.accanto }}-${{ inputs.guasto }}
   cancel-in-progress: true
 
 permissions:
@@ -233,7 +237,7 @@ jobs:
           NOME: ${{ matrix.nome }}
           PROPRIETARIO: ${{ github.repository_owner }}
           AGGIORNA: ${{ inputs.aggiorna }}
-          MODO: ${{ inputs.aggiorna && '--aggiorna' || '' }} ${{ inputs.guasto != 'nessuno' && format('--guasto {0}', inputs.guasto) || '' }}
+          MODO: ${{ inputs.aggiorna && '--aggiorna' || '' }} ${{ inputs.accanto && '--accanto' || '' }} ${{ inputs.guasto != 'nessuno' && format('--guasto {0}', inputs.guasto) || '' }}
         run: |
           if [[ "${AGGIORNA}" == true ]]; then mv iso/bazzite/installer iso/installer; python3 iso/adatta.py iso/installer; fi
           # shellcheck disable=SC2086
