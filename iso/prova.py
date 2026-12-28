@@ -411,7 +411,7 @@ def installa(pc):
         pc.schermo("disco-scelto")
         pc.premi(r"^Seleziona(?! la)\b", ultima=True)
     pc.schermo("metodo")
-    pc.premi("^Condividi" if scelte.accanto else "intero disco")
+    pc.premi("Condividi il disco" if scelte.accanto else "intero disco")
     pc.schermo("metodo-scelto")
     pc.premi(r"\bAvanti\b")
     pc.aspetta("Cifra i miei dati", 90)
