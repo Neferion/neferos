@@ -25,7 +25,6 @@ PAGINA = Path("/usr/share/cockpit/anaconda-webui/index.html")
 PESI = Path("/usr/share/neferos/installazione.json")
 APP = "/var/lib/flatpak"
 ARRIVATI = Path("/mnt/sysimage/ostree/repo/refs/heads/ostree/container/blob")
-SCRIPT = Path("/tmp/anacoda_custom_logs")
 # Con questo nome Anaconda lo copia nel sistema installato, in /var/log/anaconda
 RACCONTO = Path("/tmp/ks-script-neferos.log")
 
@@ -33,14 +32,17 @@ RACCONTO = Path("/tmp/ks-script-neferos.log")
 # pesa ogni tappa rispetto alle altre: il tempo che manca si calcola con la velocità di questo PC.
 TAPPE = {
     "disco": ("Preparo il disco", "Creo lo spazio per NeferOS.", 15),
-    "copia": ("Copio NeferOS sul disco", "È la parte più lunga. Fa tutto da sola: puoi anche allontanarti.", 1000),
-    "posto": ("Metto i file al loro posto", "I dati ci sono tutti: ora diventano un sistema che si può avviare.", 225),
+    "copia": ("Copio NeferOS sul disco", "È la parte più lunga. Fa tutto da sola: puoi anche allontanarti.", 750),
+    "unione": ("Metto i file al loro posto", "I dati ci sono tutti: ora diventano un sistema che si può avviare.", 250),
+    "posto": ("Compongo il sistema", "Preparo la versione che userai e tolgo quello che serviva solo alla copia.", 225),
     "avvio": ("Preparo l'avvio del PC", "Da qui in poi il PC saprà partire da questo disco.", 30),
     "sistema": ("Imposto lingua, ora e utente", "Sono le scelte che hai fatto all'inizio.", 5),
     "app": ("Copio le app già pronte", "Browser, video, strumenti: le trovi già installate.", 160),
-    "ritocchi": ("Ultimi ritocchi", "Permessi, tastiera e chiave per Secure Boot.", 35),
+    "ritocchi": ("Ultimi ritocchi", "Permessi, tastiera e chiave per Secure Boot.", 20),
 }
 ORDINE = list(TAPPE)
+# Qui si leggono e si scrivono tanti dati, e si vede quanti: il resto lo decide soprattutto il processore
+A_BYTE = ("copia", "unione", "app")
 # Le frasi del diario che aprono una tappa. Quelle di Anaconda sono i nomi delle sue code di lavori
 APRE = {
     "Queue started: Installation environment setup": "disco",
@@ -52,7 +54,7 @@ APRE = {
     "Queue started: Final installation tasks": "ritocchi",
 }
 # Dentro «posto», quanta parte è già passata quando il diario dice questo
-AVANTI = {"Completed syncfs": 0.49, "Created deployment": 0.81, "Freed objects": 0.98}
+AVANTI = {"Completed syncfs": 0.5, "Created deployment": 0.8, "Freed objects": 0.97}
 # I guasti che il kernel vede per primo
 GUASTI = re.compile(r"I/O error|SQUASHFS error|critical (medium|target) error|(BTRFS|EXT4-fs|FAT-fs) (error|critical)|"
                     r"nvme.*(timeout|controller is down)|ata\d.*failed|Out of memory", re.I)
@@ -98,6 +100,7 @@ def prepara(immagine):
     for strato in json.loads(letto.stdout)["layers"]:
         cosa = [nome.rpartition("/")[2] for nome in strato.get("annotations", {}).get("org.chunkah.component", "").split()]
         nome = ", ".join(cosa[:3]) + (f" e altri {len(cosa) - 3}" if len(cosa) > 3 else "")
+        nome = nome.replace("unclaimed", "file fuori dai pacchetti")
         pezzi[strato["digest"].partition(":")[2]] = [nome, strato["size"], interi.get(strato["digest"]) or strato["size"] * 2]
 
     app, visti = 0, set()
@@ -228,7 +231,7 @@ class Racconto:
         """Comincia un'installazione. Nel diario può esserci anche un tentativo di prima, che non conta più."""
         self.tappa, self.entrata, self.quota, self.ora_inizio = "disco", {"disco": quando}, 0, ora
         self.arrivati, self.byte, self.presi, self.scritti = set(), 0, 0, 0
-        self.storia = deque(maxlen=60)
+        self.storia, self.fermo, self.prima, self.giri = deque(maxlen=60), quando, None, 0
         # Quanto ci mette questo PC rispetto alla prova: si sa solo quando ha copiato un po'
         self.passo, self.percento, self.resta, self.numeri = None, 0, None, ""
         self.console, self.nuove, self.dette = RACCONTO.open("w"), [], deque(maxlen=100)
@@ -259,6 +262,10 @@ class Racconto:
         else:  # il seguito di quello che ha scritto un comando
             livello, parte = "INFO", "program"
 
+        if chi == "bootc" and testo.startswith("Fetching "):
+            self.giri += 1
+            if self.giri == 2:  # riapre l'immagine appena copiata, per farne un sistema
+                self.entra("posto", quando, ora)
         for frase, tappa in APRE.items():
             if testo.startswith(frase):
                 self.entra(tappa, quando, ora)
@@ -323,7 +330,7 @@ class Racconto:
             return
         self.tappa, self.entrata[tappa], self.quota = tappa, quando, 0
         self.storia.clear()
-        self.numeri = ""
+        self.fermo, self.numeri = quando, ""
         self.scrive(TAPPE[tappa][0], "fase", ora)
         try:
             spazio = os.statvfs("/mnt/sysimage")
@@ -352,19 +359,28 @@ class Racconto:
                 self.scrive(f"{numero}/{len(self.pezzi)}  {nome}  {peso(piccolo)}")
         if not prossimo:
             if self.pezzi:
-                self.entra("posto", ora)
+                self.entra("unione", ora)
             return
         dentro = 0
         if self.byte and self.presi and letti > self.presi:
             dentro = min(0.95 * self.pezzi[prossimo][2], (letti - self.presi) * self.byte / self.presi)
         self.avanza(ora, self.byte + dentro, self.peso_pezzi, f"{len(self.arrivati)} pezz{'o' if len(self.arrivati) == 1 else 'i'} su {len(self.pezzi)}")
 
+    def unione(self, ora):
+        """I pezzi diventano un sistema solo: ogni file viene riscritto con la sua etichetta di sicurezza. Per un disco lento
+        è un'altra copia intera, e nel diario non c'è scritto niente: lo dice chi la sta facendo."""
+        scritti, aperti = lavora(b"bootc", b"to-filesystem")
+        if self.prima is None:
+            self.prima = scritti
+        self.avanza(ora, max(0, scritti - self.prima), 0.97 * self.peso_pezzi, "")
+        # Il file che sta passando adesso: …/ostree/repo/tmp/.tmpAbCdEf/root/usr/lib64/libLLVM.so.23.1
+        self.scrive(max((file.partition("/root/")[2] for file in aperti), key=len, default="").removesuffix(" (deleted)"))
+
     def app(self, ora):
-        dopo = SCRIPT / "restore-selinux-labels.log"
-        if dopo.exists() and dopo.stat().st_mtime > self.ora_inizio:
+        scritti, aperti = lavora(b"rsync", APP.encode())
+        if self.quota and not aperti:  # ha finito
             self.entra("ritocchi", ora)
         elif self.peso_app:
-            scritti, aperti = lavora(b"rsync", APP.encode())
             self.avanza(ora, scritti, self.peso_app, "")
             # Il nome dell'app che sta passando adesso: /var/lib/flatpak/app/org.mozilla.firefox/…
             for file in aperti:
@@ -373,6 +389,9 @@ class Racconto:
                     self.scrive(parti[2] if parti[1] in ("app", "runtime") else parti[1])
 
     def avanza(self, ora, byte, tutti, prima):
+        byte, self.tutti = min(byte, tutti), tutti
+        if not byte:
+            self.fermo = ora
         self.storia.append((ora, byte))
         self.quota = max(self.quota, min(0.99, byte / tutti))
         vecchia, allora = self.storia[max(0, len(self.storia) - 15)]
@@ -385,21 +404,21 @@ class Racconto:
         if self.tappa == "copia" and self.quota > 0.01 and passati > 8:
             self.passo = passati / (previsti * self.quota)
         passo = self.passo or 1
-        if self.tappa not in ("copia", "app"):
-            tetto = min([quota for quota in AVANTI.values() if quota > self.quota], default=0.97) if self.tappa == "posto" else 0.95
-            self.quota = max(self.quota, min(tetto, passati / (previsti * passo)))
+        durano = {tappa: tempo * (passo if tappa in A_BYTE else min(1, passo) ** 0.5) for tappa, (_, _, tempo) in TAPPE.items()}
+        if self.tappa not in A_BYTE:
+            tetto = min([quota for quota in AVANTI.values() if quota > self.quota], default=0.98) if self.tappa == "posto" else 0.95
+            self.quota = max(self.quota, min(tetto, passati / durano[self.tappa]))
         qui = ORDINE.index(self.tappa)
         fatti = sum(TAPPE[tappa][2] for tappa in ORDINE[:qui]) + self.quota * previsti
         self.percento = max(self.percento, 100 * fatti / sum(tappa[2] for tappa in TAPPE.values()))
         if not self.passo:
             return
-        mancano = sum(TAPPE[tappa][2] for tappa in ORDINE[qui + 1:]) * passo
-        if self.tappa in ("copia", "app") and len(self.storia) > 20 and self.storia[-1][1] > self.storia[0][1]:
-            # Metà la velocità media, metà quella dell'ultimo minuto
-            minuto = (self.storia[-1][0] - self.storia[0][0]) / (self.storia[-1][1] - self.storia[0][1])
-            tutti = self.peso_pezzi if self.tappa == "copia" else self.peso_app
-            passo = (passati / (previsti * self.quota) + minuto * tutti / previsti) / 2
-        mancano += (1 - self.quota) * previsti * passo
+        mancano = (1 - self.quota) * durano[self.tappa]
+        if len(self.storia) > 20 and self.storia[-1][1] > self.storia[0][1]:
+            # Metà la velocità media, da quando ha cominciato, e metà quella dell'ultimo minuto
+            (prima, allora), (_, byte) = self.storia[0], self.storia[-1]
+            mancano = (self.tutti - byte) * ((ora - self.fermo) / byte + (ora - prima) / (byte - allora)) / 2
+        mancano += sum(durano[tappa] for tappa in ORDINE[qui + 1:])
         # Il conto alla rovescia scorre da solo e si corregge piano, così il numero non balla. Se è molto lontano, salta
         scorso = (self.resta or 0) - (ora - self.ultima)
         vicino = mancano / 1.5 < scorso < mancano * 1.5
@@ -477,10 +496,8 @@ class Racconto:
             if stato in ("succeeded", "failed"):
                 fine = self.finita(stato, messaggio)
                 break
-            if self.tappa == "copia":
-                self.copia(ora)
-            elif self.tappa == "app":
-                self.app(ora)
+            if self.tappa in A_BYTE:
+                getattr(self, self.tappa)(ora)
             self.conta(ora)
             self.ultima = ora
             titolo, spiega, _ = TAPPE[self.tappa]

@@ -68,6 +68,9 @@ cp -r shared/. /; if pgrep -x gnome-shell; then cp -r gnome/. /; else cp -r kde/
 restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/libexec/neferos-installazione
 sed -i '/secureboot-docs.ks/d' /usr/share/anaconda/interactive-defaults.ks
 time /usr/libexec/neferos-installazione --prepara "$(podman images --format '{{ index .Names 0 }}' 'neferos*' | head -1)"
+(while sleep 5; do for p in $(pgrep -f "bootc.*to-filesystem|rsync.*flatpak|restorecon"); do
+    echo "$(date +%T) $p $(tr '\0' ' ' </proc/$p/cmdline | cut -c1-40) $(tr '\n' ' ' </proc/$p/io) $(cut -d' ' -f14,15 /proc/$p/stat) $(ls -l /proc/$p/fd | grep -o '/[^ ]*/root/.*' | tail -1)"
+done; done >/tmp/spia.log 2>/dev/null) &
 grep neferos /usr/share/cockpit/anaconda-webui/index.html; ls -lZ /usr/share/cockpit/anaconda-webui/neferos* /usr/share/neferos
 sessione=$(loginctl list-sessions --no-legend | awk '$3 == "liveuser" && $4 == "seat0" {print $1; exit}')
 chvt "$(loginctl show-session "$sessione" -p VTNr --value)"; echo aggiornata
@@ -290,7 +293,7 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
     def diari(self):
         """Il diario dell'installazione, in diari.tgz: serve a capire com'è andata senza rifarla."""
         self.da_root("cd /tmp; journalctl -b --no-pager -o short-iso-precise > diario.log; "
-                     "tar cz diario.log ks-script-neferos.log anacoda_custom_logs | base64 > /dev/ttyS0; echo finito > /dev/ttyS0")
+                     "tar cz diario.log ks-script-neferos.log spia.log anacoda_custom_logs | base64 > /dev/ttyS0; echo finito > /dev/ttyS0")
         for _ in range(300):
             time.sleep(2)
             scritto = (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", "")

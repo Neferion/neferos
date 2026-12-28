@@ -112,8 +112,9 @@ cambia(
 )
 cambia(
     "system_files/shared/usr/share/anaconda/post-scripts/install-flatpaks.ks",
-    # Scriveva nel diario una riga per ogni file, e le decine di migliaia di righe ne facevano perdere altre
-    ("rsync -aAXUHKP ", "rsync -aAXUHK --partial --info=stats1 "),
+    # Scriveva nel diario due righe per ogni file, la seconda un errore che non lo è: le etichette di SELinux non si possono
+    # togliere, e le rimette a posto lo script dopo. Le decine di migliaia di righe ne facevano perdere altre
+    ("rsync -aAXUHKP ", "rsync -aAXUHK --filter='-x security.selinux' --filter='-x system.*' --partial --info=stats1 "),
 )
 cambia(
     "build.sh",
