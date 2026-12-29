@@ -428,6 +428,8 @@ def cambia_lingua(pc, lingua):
     pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 240)
     time.sleep(10)
     pc.schermo(f"adesso-{lingua}")
+    if pc.cerca("standard folders|cartelle standard"):
+        raise SystemExit("GNOME chiede che cosa fare delle cartelle personali: doveva pensarci neferos-lingua")
 
 
 def benvenuto(pc, lingua=scelte.lingua):

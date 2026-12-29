@@ -17,6 +17,14 @@ systemctl stop display-manager.service
 loginctl terminate-user liveuser
 cartella="/run/user/$(id -u liveuser)"
 for _ in {1..60}; do [[ -d "${cartella}" ]] || break; sleep 0.25; done
-# KDE si segna la lingua al primo accesso, e poi segue quella
-rm -f ~liveuser/.config/plasma-localerc
+# Documenti, Scaricati e le altre si rifanno all'accesso, con il nome nella lingua nuova. Quelle vecchie si tolgono solo
+# se sono vuote. Se restassero segnate con la lingua di prima, GNOME chiederebbe che cosa farne.
+# KDE si segna la lingua al primo accesso, e i luoghi di Dolphin, e poi segue quelli
+(
+    cd ~liveuser || exit
+    while IFS= read -r nome; do
+        rmdir --ignore-fail-on-non-empty -- "${nome}"
+    done < <(sed -n 's|^XDG_[A-Z]*_DIR="$HOME/\(.*[^/]\)"$|\1|p' .config/user-dirs.dirs)
+    rm -f .config/{user-dirs.dirs,user-dirs.locale,plasma-localerc} .local/share/user-places.xbel
+)
 systemctl start display-manager.service
