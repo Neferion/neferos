@@ -71,6 +71,9 @@ CHIAVI = {
     "chatgpt": "3BFA0E4AE8B8CC16A2D9BA684A3B4A566C4660E4",
 }
 
+# Le pagine del Play Store: lì chi fa un servizio mette il suo logo, grande e aggiornato, e si legge anche senza browser
+PLAY = "https://play.google.com/store/apps/details?id="
+
 NEGOZI = (
     Gruppo("Dove hai comprato i giochi", (
         Voce("steam", "Steam", "Il negozio più grande. I giochi per Windows partono da soli con Proton.",
@@ -80,7 +83,7 @@ NEGOZI = (
         Voce("battlenet", "Battle.net", "World of Warcraft, Diablo, Overwatch. Lo installa Lutris.",
              "lutris", "battlenet-standard|battlenet", icona="gc-gioco",
              cerca="blizzard wow world of warcraft classic midnight forever diablo overwatch starcraft hearthstone warcraft", sito="https://www.battle.net",
-             logo="https://www.battle.net/ https://www.blizzard.com/"),
+             logo=PLAY + "com.blizzard.messenger"),
         Voce("ea", "EA app", "The Sims, Mass Effect, It Takes Two. Lo installa Lutris.",
              "lutris", "ea-app-standard|ea-app", icona="gc-negozio-arancio", cerca="origin electronic arts sims mass effect dragon age need for speed it takes two", sito="https://www.ea.com/ea-app"),
         Voce("ubisoft", "Ubisoft Connect", "Assassin's Creed, Far Cry, Anno. Lo installa Lutris.",
@@ -146,7 +149,7 @@ MOD = (
         Voce("amethyst", "Amethyst Mod Manager", "Le mod di Nexus Mods e Thunderstore per un centinaio di giochi. Fa su Linux quello che fa Vortex.",
              "flatpak", "io.github.Amethyst.ModManager", icona="gc-mod",
              cerca="vortex mod organizer nexus mods nexusmods thunderstore skyrim fallout witcher cyberpunk stardew baldurs gate valheim lethal company",
-             sito="https://github.com/ChrisDKN/Amethyst-Mod-Manager", logo="https://chrisdkn.github.io/Amethyst-Mod-Manager/icon.png",
+             sito="https://github.com/ChrisDKN/Amethyst-Mod-Manager", logo="https://raw.githubusercontent.com/ChrisDKN/Amethyst-Mod-Manager/main/src/icons/Logo.png",
              remoto="modmanager-origin"),
     ), "Online le mod possono costarti l'account: usale solo nei giochi in solitaria."),
 )
@@ -275,7 +278,7 @@ AI = (
         Voce("copilot", "Copilot", "L'assistente di Microsoft. Per Linux non c'è un client: si apre nel browser, in una finestra sua.",
              "web", "https://copilot.com/", icona="gc-ai",
              cerca="microsoft bing ai intelligenza artificiale assistente chat", sito="https://copilot.com",
-             logo="https://copilot.com/ https://copilot.microsoft.com/", menu="Network"),
+             logo=PLAY + "com.microsoft.office.officehubrow https://copilot.com/", menu="Network"),
     ), "Serve un account. Quello che scrivi va sui server di chi li fa."),
 )
 

@@ -10,6 +10,7 @@ import fcntl
 import gzip
 import hashlib
 import html
+import http.client
 import io
 import json
 import lzma
@@ -894,8 +895,8 @@ def logo_ufficiale(voce):
         return pronto
     file = CACHE / f"logo-{voce.id}.png"
     for indirizzo in voce.logo.split():
-        with contextlib.suppress(OSError, ValueError, LookupError):
-            dati = _scarica(indirizzo, 15)
+        with contextlib.suppress(OSError, ValueError, LookupError, EOFError, http.client.HTTPException):
+            dati = _scarica_pagina(indirizzo)
             if not dati.startswith(PNG):
                 dati = _scarica(urllib.parse.urljoin(indirizzo, _logo_della_pagina(dati.decode(errors="replace"))), 15)
             if dati.startswith(PNG):
@@ -905,8 +906,19 @@ def logo_ufficiale(voce):
     return file if file.exists() else None
 
 
+def _scarica_pagina(indirizzo):
+    """Una pagina, compressa se il sito lo sa fare: quelle del Play Store pesano un decimo."""
+    richiesta = urllib.request.Request(indirizzo, headers={"User-Agent": "NeferOS-Gaming-Center", "Accept-Encoding": "gzip"})
+    with urllib.request.urlopen(richiesta, timeout=15) as risposta:
+        dati = risposta.read()
+        return gzip.decompress(dati) if risposta.headers.get("Content-Encoding") == "gzip" else dati
+
+
 def _logo_della_pagina(testo):
-    """La più grande fra le icone in PNG che una pagina dichiara per i telefoni e per le schede del browser."""
+    """Nel Play Store, l'icona che ha caricato chi fa il programma. Altrove, la più grande fra quelle in PNG che la pagina
+    dichiara per i telefoni e per le schede del browser."""
+    if trovata := re.search(r'<meta property="og:image" content="(https://play-lh\.googleusercontent\.com/[^"]+)"', testo):
+        return html.unescape(trovata[1])
     icone = []
     for tag in re.findall(r"<link\b[^>]*>", testo, re.I):
         campi = {nome.lower(): html.unescape(valore) for nome, valore in re.findall(r"""([\w-]+)\s*=\s*["']([^"']*)""", tag)}
@@ -917,19 +929,21 @@ def _logo_della_pagina(testo):
 
 
 def _angoli_tondi(dati):
-    """Le icone per i telefoni sono quadrati pieni: angoli e margine li mette chi le mostra. Le altre restano come sono."""
+    """Le icone per i telefoni sono quadrati pieni: angoli e margine li mette chi le mostra. Le altre tengono la loro forma."""
     try:
         from PIL import Image, ImageDraw
     except ImportError:
         return dati
     with Image.open(io.BytesIO(dati)) as aperta:
         logo = aperta.convert("RGBA")
-    if logo.getpixel((0, 0))[3] < 255:
-        return dati
-    larga, alta = logo.width * 4, logo.height * 4  # disegnata grande e poi rimpicciolita, per avere i bordi lisci
-    maschera = Image.new("L", (larga, alta))
-    ImageDraw.Draw(maschera).rounded_rectangle((0, 0, larga - 1, alta - 1), radius=larga * 0.225, fill=255)
-    logo.putalpha(maschera.resize(logo.size, Image.Resampling.LANCZOS))
+    if logo.getchannel("A").getbbox() != (0, 0, *logo.size):
+        return dati  # ha già il suo margine
+    # Appena dentro l'angolo: sul bordo anche un quadrato può essere sfumato
+    if logo.getpixel((logo.width * 3 // 100, logo.height * 3 // 100))[3] > 200:
+        larga, alta = logo.width * 4, logo.height * 4  # disegnata grande e poi rimpicciolita, per avere i bordi lisci
+        maschera = Image.new("L", (larga, alta))
+        ImageDraw.Draw(maschera).rounded_rectangle((0, 0, larga - 1, alta - 1), radius=larga * 0.225, fill=255)
+        logo.putalpha(maschera.resize(logo.size, Image.Resampling.LANCZOS))
     margine = logo.width // 14  # quanto ne hanno le icone del tema, così fra le altre non sembra più grande
     foglio = Image.new("RGBA", (logo.width + 2 * margine, logo.height + 2 * margine))
     foglio.paste(logo, (margine, margine))

@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 # Apre l'installatore. Se sul PC c'è Windows protetto con BitLocker, prima ricorda di salvare la chiave di ripristino.
 # Bazzite ha un avviso simile dentro l'installatore, ma dalla chiavetta non parte, e starebbe nascosto dietro la finestra.
+source /usr/share/neferos/lingua.sh
 
 if lsblk -rno FSTYPE | grep -qx BitLocker; then
     codice=$(mktemp --suffix=.png)
@@ -8,14 +9,20 @@ if lsblk -rno FSTYPE | grep -qx BitLocker; then
     # Con il nome di liveinst sta sotto l'icona dell'installatore nel dock
     (exec -a liveinst yad --title="NeferOS" --window-icon=neferos-installa --center --on-top --borders=26 --width=560 \
         --timeout=0 --text-align=center --buttons-layout=center --image="${codice}" --image-on-top \
-        --button="Annulla:10" --button="Ce l'ho, continua:0" --text="<big><b>Hai la chiave di BitLocker?</b></big>
+        --button="$(dico Annulla Cancel):10" --button="$(dico "Ce l'ho, continua" "I have it, continue"):0" \
+        --text="$(dico "<big><b>Hai la chiave di BitLocker?</b></big>
 
 Windows su questo PC è protetto con BitLocker. Puoi installare NeferOS lo stesso,
 ma prima salva la <b>chiave di ripristino</b>: Windows può chiederla al prossimo avvio.
 
 Di solito è nel tuo account Microsoft: inquadra il codice con il telefono,
-oppure apri <b>aka.ms/myrecoverykey</b>. Se il PC è dell'azienda, ce l'ha chi lo gestisce.
-")
+oppure apri <b>aka.ms/myrecoverykey</b>. Se il PC è dell'azienda, ce l'ha chi lo gestisce." "<big><b>Do you have your BitLocker key?</b></big>
+
+Windows on this PC is protected with BitLocker. You can install NeferOS anyway,
+but save the <b>recovery key</b> first: Windows may ask for it the next time it starts.
+
+It is usually in your Microsoft account: scan the code with your phone,
+or open <b>aka.ms/myrecoverykey</b>. If this is a work PC, whoever manages it has the key.")"$'\n')
     esito=$?
     rm -f "${codice}"
     # 252 è la finestra chiusa con la croce. Se invece non si è proprio aperta, l'installatore parte lo stesso

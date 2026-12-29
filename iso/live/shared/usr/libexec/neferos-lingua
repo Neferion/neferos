@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# Dalla chiavetta: passa all'altra lingua. Cambiano i testi, la tastiera e l'installatore, quindi la scrivania riparte.
+#     sudo neferos-lingua it|en
+# La lingua del sistema installato si sceglie poi nella prima pagina dell'installatore, che si apre già su questa.
+case "${1:-}" in
+it) luogo=it_IT.UTF-8 tastiera=it ;;
+en) luogo=en_US.UTF-8 tastiera=us ;;
+*) echo "neferos-lingua it|en" >&2; exit 2 ;;
+esac
+# Chi la chiama si chiude insieme alla scrivania: il lavoro lo fa un servizio a parte
+[[ "${2:-}" == servizio ]] || exec systemd-run --quiet --collect --unit=neferos-lingua "$0" "$1" servizio
+
+localectl set-locale "LANG=${luogo}"
+localectl --no-convert set-keymap "${tastiera}"
+localectl --no-convert set-x11-keymap "${tastiera}"
+systemctl stop display-manager.service
+loginctl terminate-user liveuser
+cartella="/run/user/$(id -u liveuser)"
+for _ in {1..60}; do [[ -d "${cartella}" ]] || break; sleep 0.25; done
+# KDE si segna la lingua al primo accesso, e poi segue quella
+rm -f ~liveuser/.config/plasma-localerc
+systemctl start display-manager.service

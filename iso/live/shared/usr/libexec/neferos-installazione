@@ -7,7 +7,10 @@ disco. Se si ferma, l'installazione va avanti lo stesso.
     neferos-installazione --prepara IMMAGINE
 
 si usa mentre si costruisce la ISO: collega il riquadro alla pagina dell'installatore e segna quanto pesa quello che ci
-sarà da copiare."""
+sarà da copiare.
+
+Parla italiano o inglese, come la pagina dell'installatore: la lingua gliela dice lei. L'inglese è in
+/usr/share/neferos/installatore/inglese.json."""
 import ast
 import json
 import os
@@ -21,6 +24,9 @@ import time
 from collections import Counter, deque
 from pathlib import Path
 
+sys.path.insert(0, "/usr/share/neferos/gaming-center")
+from lingua import decimale, dico  # noqa: E402
+
 PAGINA = Path("/usr/share/cockpit/anaconda-webui/index.html")
 PESI = Path("/usr/share/neferos/installazione.json")
 APP = "/var/lib/flatpak"
@@ -31,14 +37,14 @@ RACCONTO = Path("/tmp/ks-script-neferos.log")
 # Le tappe: titolo, spiegazione e secondi impiegati nella prova su un PC virtuale. I secondi servono solo a sapere quanto
 # pesa ogni tappa rispetto alle altre: il tempo che manca si calcola con la velocità di questo PC.
 TAPPE = {
-    "disco": ("Preparo il disco", "Creo lo spazio per NeferOS.", 15),
-    "copia": ("Copio NeferOS sul disco", "È la parte più lunga. Fa tutto da sola: puoi anche allontanarti.", 700),
-    "unione": ("Metto i file al loro posto", "I dati ci sono tutti. Ora ogni file viene riletto due volte, per controllarlo e metterlo al suo posto.", 300),
-    "posto": ("Compongo il sistema", "Preparo la versione che userai e tolgo quello che serviva solo alla copia.", 240),
-    "avvio": ("Preparo l'avvio del PC", "Da qui in poi il PC saprà partire da questo disco.", 30),
-    "sistema": ("Imposto lingua, ora e utente", "Sono le scelte che hai fatto all'inizio.", 5),
-    "app": ("Copio le app già pronte", "Browser, video, strumenti: le trovi già installate.", 160),
-    "ritocchi": ("Ultimi ritocchi", "Permessi, tastiera e chiave per Secure Boot.", 20),
+    "disco": (dico("Preparo il disco"), dico("Creo lo spazio per NeferOS."), 15),
+    "copia": (dico("Copio NeferOS sul disco"), dico("È la parte più lunga. Fa tutto da sola: puoi anche allontanarti."), 700),
+    "unione": (dico("Metto i file al loro posto"), dico("I dati ci sono tutti. Ora ogni file viene riletto due volte, per controllarlo e metterlo al suo posto."), 300),
+    "posto": (dico("Compongo il sistema"), dico("Preparo la versione che userai e tolgo quello che serviva solo alla copia."), 240),
+    "avvio": (dico("Preparo l'avvio del PC"), dico("Da qui in poi il PC saprà partire da questo disco."), 30),
+    "sistema": (dico("Imposto lingua, ora e utente"), dico("Sono le scelte che hai fatto all'inizio."), 5),
+    "app": (dico("Copio le app già pronte"), dico("Browser, video, strumenti: le trovi già installate."), 160),
+    "ritocchi": (dico("Ultimi ritocchi"), dico("Permessi, tastiera e chiave per Secure Boot."), 20),
 }
 ORDINE = list(TAPPE)
 # Dentro «unione», quanto si rilegge rispetto a quello che si è copiato
@@ -62,27 +68,27 @@ GUASTI = re.compile(r"I/O error|SQUASHFS error|critical (medium|target) error|(B
 
 # Perché ci si può fermare: in breve, spiegato, e che cosa fare
 MOTIVI = {
-    "chiavetta": ("la chiavetta non si legge bene", "Una parte dei dati sulla chiavetta è rovinata.", [
-        "Riscrivi la ISO con Fedora Media Writer, che alla fine ricontrolla la chiavetta. Se puoi, usane un'altra.",
-        "Prova un'altra porta USB, meglio se dietro al PC.",
-        "Se succede ancora, riscarica la ISO: può essere arrivata incompleta."]),
-    "disco": ("il disco non risponde bene", "Ha dato errori mentre ci scrivevo.", [
-        "Spegni il PC e controlla che il disco sia ben inserito, o il suo cavo.",
-        "Controlla la salute del disco prima di fidarti: da Windows basta CrystalDiskInfo.",
-        "Se gli errori tornano, installa su un altro disco."]),
-    "avvio": ("il PC non salva la nuova voce di avvio", "L'elenco dei sistemi da avviare, nella scheda madre, non accetta altre voci.", [
-        "Entra nelle impostazioni UEFI/BIOS e carica quelle predefinite, poi riprova.",
-        "Se non basta, aggiorna il BIOS dal sito di chi fa la scheda madre."]),
-    "spazio": ("sul disco non c'è abbastanza posto", "NeferOS non ci sta tutta nello spazio che hai scelto.", [
-        "Scegli un disco da almeno 64 GB. Per giocare ne serve molto di più.",
-        "Se hai scelto lo spazio libero accanto a un altro sistema, liberane altro e riprova."]),
-    "memoria": ("la memoria (RAM) non è bastata", "Per installare NeferOS servono almeno 8 GB di RAM.", [
-        "Riavvia dalla chiavetta e fai partire subito l'installazione, senza aprire altri programmi."]),
-    "occupato": ("il disco è occupato", "Un altro programma sta usando il disco che hai scelto.", [
-        "Riavvia dalla chiavetta e fai partire subito l'installazione, senza aprire il disco nel gestore file."]),
-    "": ("", "Il motivo è scritto in rosso qui sotto.", [
-        "Riavvia dalla chiavetta e riprova: a volte basta.",
-        "Se si ferma ancora, premi Copia tutto e incolla il testo in github.com/Neferion/neferos/issues."]),
+    "chiavetta": (dico("la chiavetta non si legge bene"), dico("Una parte dei dati sulla chiavetta è rovinata."), [
+        dico("Riscrivi la ISO con Fedora Media Writer, che alla fine ricontrolla la chiavetta. Se puoi, usane un'altra."),
+        dico("Prova un'altra porta USB, meglio se dietro al PC."),
+        dico("Se succede ancora, riscarica la ISO: può essere arrivata incompleta.")]),
+    "disco": (dico("il disco non risponde bene"), dico("Ha dato errori mentre ci scrivevo."), [
+        dico("Spegni il PC e controlla che il disco sia ben inserito, o il suo cavo."),
+        dico("Controlla la salute del disco prima di fidarti: da Windows basta CrystalDiskInfo."),
+        dico("Se gli errori tornano, installa su un altro disco.")]),
+    "avvio": (dico("il PC non salva la nuova voce di avvio"), dico("L'elenco dei sistemi da avviare, nella scheda madre, non accetta altre voci."), [
+        dico("Entra nelle impostazioni UEFI/BIOS e carica quelle predefinite, poi riprova."),
+        dico("Se non basta, aggiorna il BIOS dal sito di chi fa la scheda madre.")]),
+    "spazio": (dico("sul disco non c'è abbastanza posto"), dico("NeferOS non ci sta tutta nello spazio che hai scelto."), [
+        dico("Scegli un disco da almeno 64 GB. Per giocare ne serve molto di più."),
+        dico("Se hai scelto lo spazio libero accanto a un altro sistema, liberane altro e riprova.")]),
+    "memoria": (dico("la memoria (RAM) non è bastata"), dico("Per installare NeferOS servono almeno 8 GB di RAM."), [
+        dico("Riavvia dalla chiavetta e fai partire subito l'installazione, senza aprire altri programmi.")]),
+    "occupato": (dico("il disco è occupato"), dico("Un altro programma sta usando il disco che hai scelto."), [
+        dico("Riavvia dalla chiavetta e fai partire subito l'installazione, senza aprire il disco nel gestore file.")]),
+    "": ("", dico("Il motivo è scritto in rosso qui sotto."), [
+        dico("Riavvia dalla chiavetta e riprova: a volte basta."),
+        dico("Se si ferma ancora, premi Copia tutto e incolla il testo in github.com/Neferion/neferos/issues.")]),
 }
 
 
@@ -91,7 +97,8 @@ def prepara(immagine):
     prima = '    <script type="text/javascript" src="po.js"></script>\n'
     if testo.count(prima) != 1:
         sys.exit(f"{PAGINA}: la pagina dell'installatore è cambiata, non so dove mettere il riquadro")
-    PAGINA.write_text(testo.replace(prima, prima + prima.replace("po.js", "neferos-stato.js")))
+    if "neferos-stato.js" not in testo:
+        PAGINA.write_text(testo.replace(prima, prima + prima.replace("po.js", "neferos-stato.js")))
 
     letto = subprocess.run(["skopeo", "inspect", "--raw", f"containers-storage:{immagine}"], capture_output=True, check=True)
     interi = {}
@@ -100,9 +107,7 @@ def prepara(immagine):
     pezzi = {}
     for strato in json.loads(letto.stdout)["layers"]:
         cosa = [nome.rpartition("/")[2] for nome in strato.get("annotations", {}).get("org.chunkah.component", "").split()]
-        nome = ", ".join(cosa[:3]) + (f" e altri {len(cosa) - 3}" if len(cosa) > 3 else "")
-        nome = nome.replace("unclaimed", "file fuori dai pacchetti")
-        pezzi[strato["digest"].partition(":")[2]] = [nome, strato["size"], interi.get(strato["digest"]) or strato["size"] * 2]
+        pezzi[strato["digest"].partition(":")[2]] = [cosa[:3], len(cosa) - 3, strato["size"], interi.get(strato["digest"]) or strato["size"] * 2]
 
     app, visti = 0, set()
     for cartella, _, nomi in os.walk(APP):
@@ -113,25 +118,31 @@ def prepara(immagine):
                 app += dato.st_size
     PESI.parent.mkdir(parents=True, exist_ok=True)
     PESI.write_text(json.dumps({"pezzi": pezzi, "app": app}))
-    print(f"Da copiare: {len(pezzi)} pezzi, {peso(sum(p[2] for p in pezzi.values()))}, e {peso(app)} di app")
+    print(f"Da copiare: {len(pezzi)} pezzi, {peso(sum(p[-1] for p in pezzi.values()))}, e {peso(app)} di app")
 
 
 def peso(byte):
     for unita, quanto in (("GB", 1e9), ("MB", 1e6)):
         if byte >= quanto:
-            return f"{byte / quanto:.1f} {unita}".replace(".", ",")
+            return f"{decimale(byte / quanto)} {unita}"
     return f"{byte / 1e3:.0f} kB"
+
+
+def chiama(cosa, altri):
+    """Il nome di un pezzo dell'immagine, dai pacchetti che ci sono dentro."""
+    nomi = ", ".join(cosa).replace("unclaimed", dico("file fuori dai pacchetti"))
+    return dico("{0} e altri {1}", nomi, altri) if altri > 0 else nomi
 
 
 def manca(secondi):
     if secondi < 50:
-        return "manca meno di un minuto"
+        return dico("manca meno di un minuto")
     if secondi > 7200:
-        return "mancano più di due ore"
+        return dico("mancano più di due ore")
     minuti = max(1, round(secondi / 60))
     if minuti > 20:
         minuti = 5 * round(minuti / 5)
-    return "manca circa un minuto" if minuti == 1 else f"mancano circa {minuti} minuti"
+    return dico("manca circa un minuto") if minuti == 1 else dico("mancano circa {0} minuti", minuti)
 
 
 def lavora(conto, *parole):
@@ -224,7 +235,7 @@ class Racconto:
         except (OSError, ValueError):  # si racconta lo stesso, con meno numeri
             pesi = {"pezzi": {}, "app": 0}
         self.pezzi, self.peso_app = pesi["pezzi"], pesi["app"]
-        self.peso_pezzi = sum(pezzo[2] for pezzo in self.pezzi.values())
+        self.peso_pezzi = sum(pezzo[-1] for pezzo in self.pezzi.values())
         self.chiavetta = catena("/run/initramfs/live")
         self.vita, self.ultima = (0, adesso()), adesso()
         self.visto, self.primo = False, True
@@ -337,7 +348,7 @@ class Racconto:
         self.scrive(TAPPE[tappa][0], "fase", ora)
         try:
             spazio = os.statvfs("/mnt/sysimage")
-            print(f"  occupati {peso((spazio.f_blocks - spazio.f_bfree) * spazio.f_frsize)}, dopo {quando - self.entrata['disco']:.0f} s",
+            print("  " + dico("occupati {0}, dopo {1} s", peso((spazio.f_blocks - spazio.f_bfree) * spazio.f_frsize), round(quando - self.entrata["disco"])),
                   file=self.console, flush=True)
         except OSError:  # il disco non c'è ancora
             pass
@@ -352,22 +363,23 @@ class Racconto:
         letti, _ = lavora("wchar", b"experimental-image-proxy")
         if nuovi:
             self.arrivati |= nuovi
-            self.byte = sum(self.pezzi[nome][2] for nome in self.arrivati if nome in self.pezzi)
+            self.byte = sum(self.pezzi[nome][-1] for nome in self.arrivati if nome in self.pezzi)
             self.presi = letti
         prossimo = next((nome for nome in self.pezzi if nome not in self.arrivati), None)
         # Arrivano in ordine: nella console si scrivono fino a quello che si sta copiando adesso
-        for numero, (impronta, (nome, piccolo, _)) in enumerate(self.pezzi.items(), 1):
+        for numero, (impronta, (cosa, altri, piccolo, _)) in enumerate(self.pezzi.items(), 1):
             if numero > self.scritti and (impronta in self.arrivati or impronta == prossimo):
                 self.scritti = numero
-                self.scrive(f"{numero}/{len(self.pezzi)}  {nome}  {peso(piccolo)}")
+                self.scrive(f"{numero}/{len(self.pezzi)}  {chiama(cosa, altri)}  {peso(piccolo)}")
         if not prossimo:
             if self.pezzi:
                 self.entra("unione", ora)
             return
         dentro = 0
         if self.byte and self.presi and letti > self.presi:
-            dentro = min(0.95 * self.pezzi[prossimo][2], (letti - self.presi) * self.byte / self.presi)
-        self.avanza(ora, self.byte + dentro, self.peso_pezzi, f"{len(self.arrivati)} pezz{'o' if len(self.arrivati) == 1 else 'i'} su {len(self.pezzi)}")
+            dentro = min(0.95 * self.pezzi[prossimo][-1], (letti - self.presi) * self.byte / self.presi)
+        quanti = dico("1 pezzo su {0}", len(self.pezzi)) if len(self.arrivati) == 1 else dico("{0} pezzi su {1}", len(self.arrivati), len(self.pezzi))
+        self.avanza(ora, self.byte + dentro, self.peso_pezzi, quanti)
 
     def unione(self, ora):
         """I pezzi diventano un sistema solo. Per un disco lento è lunga quasi quanto la copia, e nel diario non c'è scritto
@@ -409,7 +421,7 @@ class Racconto:
         self.quota = max(self.quota, min(0.99, byte / tutti))
         vecchia, allora = self.storia[max(0, len(self.storia) - 15)]
         ritmo = (byte - allora) / (ora - vecchia) if ora > vecchia else 0
-        self.numeri = " · ".join(filter(None, [prima, f"{peso(byte)} su {peso(tutti)}", f"{peso(ritmo)}/s" if ritmo > 0 else ""]))
+        self.numeri = " · ".join(filter(None, [prima, dico("{0} di {1}", peso(byte), peso(tutti)), f"{peso(ritmo)}/s" if ritmo > 0 else ""]))
 
     def conta(self, ora):
         """Percentuale e tempo che manca. Le tappe che non si possono misurare vanno avanti con l'orologio."""
@@ -464,27 +476,28 @@ class Racconto:
 
     def finita(self, stato, messaggio):
         if stato == "succeeded" and self.malato():
-            chi, (_, _, passi) = self.malato(), MOTIVI[self.malato()]
-            self.scrive(f"NeferOS è installata, ma {'la' if chi == 'chiavetta' else 'il'} {chi} ha dato errori", "avviso")
-            return {"stato": "fatto", "avviso": True, "titolo": f"Installata, ma {'la' if chi == 'chiavetta' else 'il'} {chi} ha dato errori",
-                    "spiega": "Qualche file può essere arrivato rovinato. Meglio rifare l'installazione:", "passi": passi}
+            passi = MOTIVI[self.malato()][2]
+            titolo = dico("Installata, ma la chiavetta ha dato errori") if self.malato() == "chiavetta" else dico("Installata, ma il disco ha dato errori")
+            self.scrive(titolo, "avviso")
+            return {"stato": "fatto", "avviso": True, "titolo": titolo,
+                    "spiega": dico("Qualche file può essere arrivato rovinato. Meglio rifare l'installazione:"), "passi": passi}
         if stato == "succeeded":
-            self.scrive("Fatto: NeferOS è installata", "fase")
+            self.scrive(dico("Fatto: NeferOS è installata"), "fase")
             chiave = subprocess.run(["sh", "-c", "mokutil -t /usr/share/ublue-os/sb_pubkey.der"], capture_output=True, text=True,
                                     env={"LC_ALL": "C", "PATH": "/usr/bin"}).stdout
-            passi = ["Premi Riavvio e, quando lo schermo si spegne, togli la chiavetta."]
+            passi = [dico("Premi Riavvio e, quando lo schermo si spegne, togli la chiavetta.")]
             if blu := "enrollment request" in chiave:
-                passi += ["Compare una schermata blu: è normale, serve per Secure Boot. Scegli Enroll MOK, poi Continue, poi Yes.",
-                          "Scrivi la password universalblue: mentre scrivi non si vede niente. Premi Invio e scegli Reboot."]
-            return {"stato": "fatto", "titolo": "Fatto: NeferOS è installata", "spiega": "Restano solo questi passi.",
+                passi += [dico("Compare una schermata blu: è normale, serve per Secure Boot. Scegli Enroll MOK, poi Continue, poi Yes."),
+                          dico("Scrivi la password universalblue: mentre scrivi non si vede niente. Premi Invio e scegli Reboot.")]
+            return {"stato": "fatto", "titolo": dico("Fatto: NeferOS è installata"), "spiega": dico("Restano solo questi passi."),
                     "passi": passi, "guida": blu}
         for riga in messaggio.splitlines():
             if riga.strip() and riga.strip()[:500] not in self.dette:
                 self.scrive(riga.strip(), "errore")
         breve, spiega, passi = MOTIVI[self.perche(messaggio)]
         if self.tappa != "disco":
-            spiega += " Lo spazio che avevi scelto è già stato cancellato, il resto del PC non è stato toccato."
-        return {"stato": "errore", "titolo": "L'installazione si è fermata" + (f": {breve}" if breve else ""),
+            spiega += " " + dico("Lo spazio che avevi scelto è già stato cancellato, il resto del PC non è stato toccato.")
+        return {"stato": "errore", "titolo": dico("L'installazione si è fermata") + (f": {breve}" if breve else ""),
                 "spiega": spiega, "passi": passi}
 
     def si_muove(self, ora):
@@ -507,7 +520,7 @@ class Racconto:
             stato, messaggio = self.anaconda.stato()
             zitto = 0 if stato else zitto + 1
             if zitto > 20:
-                stato, messaggio = "failed", "L'installatore si è chiuso da solo."
+                stato, messaggio = "failed", dico("L'installatore si è chiuso da solo.")
             if stato in ("succeeded", "failed"):
                 fine = self.finita(stato, messaggio)
                 break
@@ -518,13 +531,14 @@ class Racconto:
             titolo, spiega, _ = TAPPE[self.tappa]
             fermi, malato = self.si_muove(ora), self.malato()
             if malato:
-                spiega = f"Attenzione: {'la chiavetta' if malato == 'chiavetta' else 'il disco'} sta dando errori, e l'installazione può fermarsi."
+                spiega = (dico("Attenzione: la chiavetta sta dando errori, e l'installazione può fermarsi.") if malato == "chiavetta"
+                          else dico("Attenzione: il disco sta dando errori, e l'installazione può fermarsi."))
             elif fermi > 120:
-                spiega = f"Da {fermi / 60:.0f} minuti i dischi sono fermi. Può essere una chiavetta o un disco che risponde a fatica: aspetta ancora un po'."
-            durata = (ora - self.entrata["disco"]) / 60
+                spiega = dico("Da {0} minuti i dischi sono fermi. Può essere una chiavetta o un disco che risponde a fatica: aspetta ancora un po'.", round(fermi / 60))
+            durata, inizio = (ora - self.entrata["disco"]) / 60, time.strftime("%H:%M", time.localtime(self.ora_inizio))
             self.dice(stato="corso", avviso=bool(malato or fermi > 120), titolo=titolo, spiega=spiega, passi=[], percento=round(self.percento, 1),
-                      resta="Calcolo quanto manca…" if self.resta is None else manca(self.resta), numeri=self.numeri,
-                      orario=time.strftime("Iniziata alle %H:%M", time.localtime(self.ora_inizio)) + (f", {durata:.0f} minuti fa" if durata >= 2 else ""))
+                      resta=dico("Calcolo quanto manca…") if self.resta is None else manca(self.resta), numeri=self.numeri,
+                      orario=dico("Iniziata alle {0}, {1} minuti fa", inizio, round(durata)) if durata >= 2 else dico("Iniziata alle {0}", inizio))
             time.sleep(1)
         while True:  # la finestra resta aperta finché non si riavvia
             self.dice(**fine)

@@ -271,7 +271,7 @@ def controlla_negozi():
 
 
 def controlla_assistenti():
-    """I pacchetti si cercano come fa il programma, con firme e impronte, senza scaricarli. Dei loghi basta che ce ne sia uno."""
+    """I pacchetti si cercano come fa il programma, con firme e impronte, senza scaricarli. I loghi si scaricano."""
     import sistema
 
     problemi = []
@@ -289,7 +289,7 @@ def controlla_assistenti():
         except OSError as errore:
             print(f"{voce.nome}: non controllato, {errore}")
         if voce.logo and not sistema.logo_ufficiale(voce):
-            print(f"{voce.nome}: logo non trovato")
+            problemi.append(f"{voce.nome}: logo non trovato")
     return problemi
 
 

@@ -5,12 +5,13 @@
   finestra   la finestra si apre, gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto). Con il
              sistema in inglese controlla anche che non sia rimasto niente in italiano
   windows    lo stesso, ma come su un PC che ha anche Windows
-  rete       i programmi sono ancora su Flathub
+  rete       i programmi sono ancora su Flathub, e i servizi hanno il loro logo
 """
 
 import concurrent.futures
 import subprocess
 import sys
+import tempfile
 import traceback
 import urllib.error
 import urllib.request
@@ -154,8 +155,13 @@ def controlla_rete():
             return None  # la rete della build ha avuto un problema
         return None
 
-    with concurrent.futures.ThreadPoolExecutor(8) as squadra:
-        return [p for p in squadra.map(guarda, [v for v in voci.programmi() if v.tipo == "flatpak"]) if p]
+    def logo(voce):
+        return None if sistema.logo_ufficiale(voce) else f"{voce.nome}: logo non trovato"
+
+    with concurrent.futures.ThreadPoolExecutor(8) as squadra, tempfile.TemporaryDirectory() as prov:
+        sistema.CACHE = Path(prov)
+        trovati = [*squadra.map(guarda, [v for v in voci.programmi() if v.tipo == "flatpak"]), *squadra.map(logo, [v for v in voci.programmi() if v.logo])]
+    return [p for p in trovati if p]
 
 
 problemi = {"voci": controlla_voci, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete}[sys.argv[1]]()

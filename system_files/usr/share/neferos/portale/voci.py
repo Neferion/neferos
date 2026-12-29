@@ -10,8 +10,8 @@ Tre tipi di voci:
 
 from dataclasses import dataclass, field
 
+from catalogo import PLAY, Voce
 from catalogo import Gruppo as GruppoProgrammi
-from catalogo import Voce
 from lingua import ITALIANO, dico
 
 
@@ -291,36 +291,36 @@ PROGRAMMI = (
 )
 
 
-def _w(id, nome, testo, sito, cerca=""):
-    """Un servizio nel browser. Il logo è quello vero: lo prende questo PC dal sito ufficiale."""
-    return Voce(id, nome, testo, "web", sito, icona="np-schermo", cerca=cerca, sito=sito, logo=sito, menu="AudioVideo")
+def _w(id, nome, testo, sito, app, cerca=""):
+    """Un servizio nel browser. Il logo è quello vero: lo prende questo PC dalla pagina della sua app, o dal suo sito."""
+    return Voce(id, nome, testo, "web", sito, icona="np-schermo", cerca=cerca, sito=sito, logo=f"{PLAY}{app} {sito}", menu="AudioVideo")
 
 
 FILM = (
     GruppoProgrammi("Film e serie", (
-        _w("netflix", "Netflix", "Film e serie.", "https://www.netflix.com/browse"),
-        _w("primevideo", "Prime Video", "Compreso in Amazon Prime.", "https://www.primevideo.com/", "amazon"),
-        _w("disneyplus", "Disney+", "Disney, Pixar, Marvel e Star Wars.", "https://www.disneyplus.com/"),
-        _w("hbomax", "HBO Max", "Le serie HBO e i film Warner.", "https://www.hbomax.com/", "warner"),
-        _w("appletv", "Apple TV", "Le produzioni Apple.", "https://tv.apple.com/"),
-        _w("paramountplus", "Paramount+", "Film, serie e Star Trek.", "https://www.paramountplus.com/"),
-        _w("crunchyroll", "Crunchyroll", "Anime, anche appena usciti in Giappone.", "https://www.crunchyroll.com/", "anime manga"),
-        _w("curiositystream", "Curiosity Stream", "Documentari.", "https://curiositystream.com/", "documentari"),
+        _w("netflix", "Netflix", "Film e serie.", "https://www.netflix.com/browse", "com.netflix.mediaclient"),
+        _w("primevideo", "Prime Video", "Compreso in Amazon Prime.", "https://www.primevideo.com/", "com.amazon.avod.thirdpartyclient", "amazon"),
+        _w("disneyplus", "Disney+", "Disney, Pixar, Marvel e Star Wars.", "https://www.disneyplus.com/", "com.disney.disneyplus"),
+        _w("hbomax", "HBO Max", "Le serie HBO e i film Warner.", "https://www.hbomax.com/", "com.wbd.stream", "warner"),
+        _w("appletv", "Apple TV", "Le produzioni Apple.", "https://tv.apple.com/", "com.apple.atve.androidtv.appletv"),
+        _w("paramountplus", "Paramount+", "Film, serie e Star Trek.", "https://www.paramountplus.com/", "com.cbs.app"),
+        _w("crunchyroll", "Crunchyroll", "Anime, anche appena usciti in Giappone.", "https://www.crunchyroll.com/", "com.crunchyroll.crunchyroid", "anime manga"),
+        _w("curiositystream", "Curiosity Stream", "Documentari.", "https://curiositystream.com/", "com.curiosity.curiositystream", "documentari"),
     ), "Ognuno si apre in una finestra sua, senza le barre del browser. Servono il tuo abbonamento e Chrome, che si installa da solo."),
     GruppoProgrammi("La TV italiana", (
-        _w("raiplay", "RaiPlay", "I programmi e le dirette della Rai. Gratis.", "https://www.raiplay.it/", "rai tv diretta"),
-        _w("mediasetinfinity", "Mediaset Infinity", "Canale 5, Italia 1 e Rete 4. Gratis, con pubblicità.", "https://mediasetinfinity.mediaset.it/", "tv diretta"),
-        _w("now", "NOW", "Le serie, il cinema e lo sport di Sky.", "https://www.nowtv.it/", "sky"),
-        _w("dazn", "DAZN", "Calcio e altri sport.", "https://www.dazn.com/", "sport calcio serie a"),
-        _w("discoveryplus", "discovery+", "Real Time, Nove, DMAX e gli altri canali.", "https://www.discoveryplus.com/", "tv"),
-        _w("timvision", "TIMVISION", "La TV di TIM.", "https://www.timvision.it/", "tim"),
+        _w("raiplay", "RaiPlay", "I programmi e le dirette della Rai. Gratis.", "https://www.raiplay.it/", "it.rainet", "rai tv diretta"),
+        _w("mediasetinfinity", "Mediaset Infinity", "Canale 5, Italia 1 e Rete 4. Gratis, con pubblicità.", "https://mediasetinfinity.mediaset.it/", "it.fabbricadigitale.android.videomediaset", "tv diretta"),
+        _w("now", "NOW", "Le serie, il cinema e lo sport di Sky.", "https://www.nowtv.it/", "com.nowtv.it", "sky"),
+        _w("dazn", "DAZN", "Calcio e altri sport.", "https://www.dazn.com/", "com.dazn", "sport calcio serie a"),
+        _w("discoveryplus", "discovery+", "Real Time, Nove, DMAX e gli altri canali.", "https://www.discoveryplus.com/", "com.discovery.dplay", "tv"),
+        _w("timvision", "TIMVISION", "La TV di TIM.", "https://www.timvision.it/", "it.telecomitalia.cubovision", "tim"),
     )),
     GruppoProgrammi("Video e musica", (
-        _w("youtube", "YouTube", "Tutti i video.", "https://www.youtube.com/"),
-        _w("youtubemusic", "YouTube Music", "Musica e video musicali.", "https://music.youtube.com/", "musica"),
+        _w("youtube", "YouTube", "Tutti i video.", "https://www.youtube.com/", "com.google.android.youtube"),
+        _w("youtubemusic", "YouTube Music", "Musica e video musicali.", "https://music.youtube.com/", "com.google.android.apps.youtube.music", "musica"),
         _f("spotify", "Spotify", "Musica e podcast.", "com.spotify.Client", "musica", "https://www.spotify.com"),
-        _w("twitch", "Twitch", "Dirette di chi gioca.", "https://www.twitch.tv/", "streaming diretta"),
-        _w("vimeo", "Vimeo", "Video e cortometraggi.", "https://vimeo.com/"),
+        _w("twitch", "Twitch", "Dirette di chi gioca.", "https://www.twitch.tv/", "tv.twitch.android.app", "streaming diretta"),
+        _w("vimeo", "Vimeo", "Video e cortometraggi.", "https://vimeo.com/", "com.vimeo.android.videoapp"),
         _f("strawberry", "Strawberry", "Per la musica che hai già sul disco.", "org.strawberrymusicplayer.strawberry", "musica mp3 flac", "https://www.strawberrymusicplayer.org"),
     )),
     GruppoProgrammi("I tuoi film, da casa tua", (
@@ -328,10 +328,10 @@ FILM = (
         _f("jellyfin", "Jellyfin", "Vede i film del tuo server Jellyfin.", "org.jellyfin.JellyfinDesktop", "server nas", "https://jellyfin.org"),
     )),
     GruppoProgrammi("In altri Paesi", (
-        _w("hulu", "Hulu", "Solo negli Stati Uniti.", "https://www.hulu.com/"),
-        _w("peacock", "Peacock", "Solo negli Stati Uniti.", "https://www.peacocktv.com/"),
-        _w("slingtv", "Sling TV", "Solo negli Stati Uniti.", "https://www.sling.com/"),
-        _w("youtubetv", "YouTube TV", "Solo negli Stati Uniti.", "https://tv.youtube.com/"),
+        _w("hulu", "Hulu", "Solo negli Stati Uniti.", "https://www.hulu.com/", "com.hulu.plus"),
+        _w("peacock", "Peacock", "Solo negli Stati Uniti.", "https://www.peacocktv.com/", "com.peacocktv.peacockandroid"),
+        _w("slingtv", "Sling TV", "Solo negli Stati Uniti.", "https://www.sling.com/", "com.sling"),
+        _w("youtubetv", "YouTube TV", "Solo negli Stati Uniti.", "https://tv.youtube.com/", "com.google.android.apps.youtube.unplugged"),
     ), "Dall'Italia non si vedono."),
 )
 

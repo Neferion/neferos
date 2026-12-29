@@ -57,4 +57,5 @@ app.writeConfig("launchers", [
     "applications:systemsettings.desktop"
 ]);
 
-dock.addWidget("org.kde.plasma.trash");
+// Il cestino e' nostro: quello di Plasma, in una barra, e' una sagoma bianca
+dock.addWidget("org.neferos.cestino");

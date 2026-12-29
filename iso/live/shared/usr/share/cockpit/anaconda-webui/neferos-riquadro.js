@@ -7,6 +7,18 @@ const pezzo = (nome) => document.getElementById(nome);
 // Quello che legge neferos-stato.js, dalla pagina dell'installatore
 window.neferos = { vivo: false, grande: false, chiudi: false, guasto: "" };
 
+// La lingua e' quella scelta nella prima pagina dell'installatore: italiano, e per tutte le altre inglese
+const italiano = /^it/.test(localStorage.getItem("cockpit.lang") || parent.document.documentElement.lang);
+const dico = (frase, inglese) => italiano ? frase : inglese;
+document.documentElement.lang = dico("it", "en");
+for (const scritta of document.querySelectorAll("[data-en]"))
+    scritta.textContent = dico(scritta.textContent, scritta.dataset.en);
+for (const [nome, frase, inglese] of [
+    ["barra", "Avanzamento", "Progress"],
+    ["righe", "Tutto quello che l'installatore sta facendo", "Everything the installer is doing"],
+])
+    pezzo(nome).setAttribute("aria-label", dico(frase, inglese));
+
 let ultimo = Date.now();
 let dati = {};
 
@@ -42,7 +54,8 @@ function mostra(nuovi) {
     // Si puo' rompere la finestra dell'installatore mentre l'installazione, sotto, continua: si dice com'e'
     const finita = dati.stato === "errore" || dati.stato === "fatto";
     if (window.neferos.guasto && !finita)
-        pezzo("spiega").textContent = "La finestra dell'installatore ha avuto un problema, ma l'installazione continua. Lasciala finire.";
+        pezzo("spiega").textContent = dico("La finestra dell'installatore ha avuto un problema, ma l'installazione continua. Lasciala finire.",
+                                          "The installer window had a problem, but the installation is still running. Let it finish.");
     pezzo("fondo").hidden = !(window.neferos.guasto && finita);
     const quanto = Math.max(0, Math.min(100, dati.percento ?? 0));
     pezzo("percento").textContent = dati.stato === "errore" ? "" : `${Math.floor(quanto)}%`;
@@ -57,7 +70,8 @@ function mostra(nuovi) {
         voce.textContent = testo;
         return voce;
     }));
-    pezzo("guida").hidden = !dati.guida;
+    // La guida e' in italiano: agli altri il programma dice di fotografare i passi
+    pezzo("guida").hidden = !(dati.guida && italiano);
     // Quando il programma riparte racconta tutto dall'inizio
     if (nuovi.primo)
         pezzo("righe").replaceChildren();
@@ -71,24 +85,24 @@ pezzo("copia").addEventListener("click", async () => {
     const testo = [...pezzo("righe").children].map((riga) => `${riga.firstChild.textContent} ${riga.lastChild.textContent}`).join("\n");
     try {
         await navigator.clipboard.writeText(testo);
-        tasto.textContent = "Copiato";
+        tasto.textContent = dico("Copiato", "Copied");
     } catch {
         getSelection().selectAllChildren(pezzo("righe"));
-        tasto.textContent = document.execCommand("copy") ? "Copiato" : "Premi Ctrl+C";
+        tasto.textContent = document.execCommand("copy") ? dico("Copiato", "Copied") : dico("Premi Ctrl+C", "Press Ctrl+C");
     }
-    setTimeout(() => { tasto.textContent = "Copia tutto" }, 2500);
+    setTimeout(() => { tasto.textContent = dico("Copia tutto", "Copy all") }, 2500);
 });
 
 pezzo("grande").addEventListener("click", () => {
     window.neferos.grande = !window.neferos.grande;
-    pezzo("grande").textContent = window.neferos.grande ? "Riduci" : "Ingrandisci";
+    pezzo("grande").textContent = window.neferos.grande ? dico("Riduci", "Shrink") : dico("Ingrandisci", "Expand");
 });
 
 pezzo("chiudi").addEventListener("click", () => { window.neferos.chiudi = true });
 
 function ascolta() {
     let avanzo = "";
-    const programma = cockpit.spawn(["/usr/libexec/neferos-installazione"], { err: "ignore" });
+    const programma = cockpit.spawn(["/usr/libexec/neferos-installazione"], { err: "ignore", environ: [`LANGUAGE=${dico("it", "en")}`] });
     programma.stream((testo) => {
         const righe = (avanzo + testo).split("\n");
         avanzo = righe.pop();

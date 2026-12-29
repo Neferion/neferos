@@ -37,7 +37,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
 | `system_files/usr/share/neferos/portale/` | Il Portale NeferOS: testi in `voci.py`, comandi di Bazzite in `bazzite.py`, differenze fra KDE e GNOME in `pc.py` |
-| `inglese.json`, accanto a Portale e Gaming Center | Le frasi in inglese. Nel codice sono in italiano, dentro `dico()`; `build_files/inglese.py` ferma la build se a una manca la sua |
+| `inglese.json`, accanto a Portale, Gaming Center e installatore | Le frasi in inglese. Nel codice sono in italiano, dentro `dico()`; se a una manca la sua, la costruzione si ferma |
 | `system_files/usr/libexec/neferos-windows` | *Riavvia in Windows*: lo chiede alla scheda madre, senza passare dal menu di avvio |
 | `gnome/` | Tutto quello che è solo della [versione GNOME](gnome.md#come-viene-costruita) |
 | `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
@@ -57,11 +57,13 @@ I programmi del Gaming Center sono elencati in `catalogo.py`, uno per riga. A og
 
 ## Le ISO
 
-Il workflow scarica l'installatore di Bazzite a una versione fissa, `iso/adatta.py` ci mette nomi, testi in italiano e colori, poi `iso/prova.py` lo usa come farebbe una persona: guarda lo schermo, clicca e scrive. Se Bazzite cambia uno dei pezzi da adattare, la costruzione si ferma invece di fare una ISO a metà.
+Il workflow scarica l'installatore di Bazzite a una versione fissa, `iso/adatta.py` ci mette nomi, colori e testi in italiano e in inglese, poi `iso/prova.py` lo usa come farebbe una persona: guarda lo schermo, clicca e scrive. Se Bazzite cambia uno dei pezzi da adattare, la costruzione si ferma invece di fare una ISO a metà.
 
 Le immagini di NeferOS non vengono toccate: la ISO prende quelle già pubblicate, e il PC installato continua a seguire il canale scelto quando è stata costruita.
 
 In fondo alla finestra dell'installatore c'è un riquadro nostro, con lo stato e la console. Lo riempie `neferos-installazione`, che legge il diario di sistema e guarda i dati arrivare sul disco: non tocca niente, e se si ferma lui l'installazione va avanti lo stesso. Per vedere se spiega bene un problema, il workflow sa anche provare una ISO già fatta con una chiavetta rovinata, un disco che si rompe o uno troppo piccolo.
+
+Con l'opzione *lingua* la prova si fa in inglese: preme **English** nella prima finestra e continua così fino al desktop installato.
 
 Con l'opzione *accanto* la prova installa NeferOS sullo stesso disco di Windows, anche protetto con BitLocker. Poi confronta byte per byte le partizioni di Windows e controlla che si riapra. Windows è finto: le partizioni sono le sue, ma quello che si avvia è un programma che ne scrive il nome.
 

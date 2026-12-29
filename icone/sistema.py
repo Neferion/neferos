@@ -129,6 +129,15 @@ def monitor():
         solido(rett(x, 48 - h, 8, h, 3.2), Z + .3, 3.2, mat(ruvido=.3, vernice=.6, luce=.22, sfuma=(48 - h, a, 48, b)), 1.3)
 
 @icona
+def installa():
+    """L'installatore, nella chiavetta: la freccia che scende ha per punta il diamante, e si posa nel mezzo anello."""
+    base('notte')
+    solido(tratto('M15.2 33.4a16.8 16.8 0 0 0 33.6 0', 5.2), Z, 3.4, dorato(32, 52), 1.5)
+    chiaro = lambda a, b: mat(ruvido=.3, vernice=.5, luce=.22, sfuma=(a, '#fff3d2', b, '#f4ae45'))
+    solido(tratto('M32 13.4V24', 5.4), Z + .2, 3.6, chiaro(10, 46), 1.5)
+    gonfio(affinity.rotate(rett(24.4, 25.2, 15.2, 15.2, 1.6), 45, origin=(32, 32.8)), Z + .2, 4.6, 3.2, chiaro(20, 44), muro=1.2, bombe=.5)
+
+@icona
 def dischi():
     base('grafite')
     solido(rett(14, 10.8, 36, 42.4, 5), Z, 2.4, argento(.38, '#dfe5f2'), .9)

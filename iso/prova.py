@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
 
-    prova.py ISO CARTELLA IMMAGINE [--accanto windows|bitlocker] [--aggiorna] [--guasto disco|chiavetta|spazio]
+    prova.py ISO CARTELLA IMMAGINE [--lingua it|en] [--accanto windows|bitlocker] [--aggiorna] [--guasto disco|chiavetta|spazio]
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
@@ -19,6 +19,9 @@ c'è un disco cifrato vero, fatto con Windows: è uno di quelli con cui si prova
 
 Con --guasto si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non
 scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installatore si ferma e dice perché.
+
+La chiavetta parte in italiano. Con «--lingua en» si preme English nella prima finestra: la scrivania riparte, e da lì in poi
+testi e tastiera sono quelli americani, fino al sistema installato.
 
 Con --aggiorna, prima di cominciare, nella chiavetta accesa si mettono i file di iso/installer/system_files, preparati da
 adatta.py con quello che c'è adesso nel progetto: così si provano senza rifare la ISO.
@@ -41,10 +44,13 @@ from PIL import Image
 scelte = argparse.ArgumentParser()
 for nome in ("iso", "cartella", "immagine"):
     scelte.add_argument(nome)
+scelte.add_argument("--lingua", default="it", choices=["it", "en"])
 scelte.add_argument("--accanto", default="", choices=["", "windows", "bitlocker"])
 scelte.add_argument("--aggiorna", action="store_true")
 scelte.add_argument("--guasto", default="", choices=["", "disco", "chiavetta", "spazio"])
 scelte = scelte.parse_args()
+if scelte.lingua != "it" and scelte.accanto:
+    raise SystemExit("la prova accanto a Windows si fa in italiano: cerca «Riavvia in Windows» fra i programmi")
 ISO, CARTELLA, IMMAGINE, GUASTO = Path(scelte.iso).resolve(), Path(scelte.cartella).resolve(), scelte.immagine, scelte.guasto
 LARGO, ALTO = 1280, 800
 OVMF = Path("/usr/share/OVMF")
@@ -56,9 +62,40 @@ FERMA = {"disco": "il disco non risponde bene", "chiavetta": "la chiavetta non s
 CARTELLA.mkdir(parents=True, exist_ok=True)
 
 
-# Dove stanno i segni sulla tastiera italiana, che è quella della chiavetta
-SEGNI = {" ": ("spc",), "-": ("slash",), "/": ("shift", "7"), ">": ("shift", "less"), "|": ("shift", "grave_accent"),
-         ".": ("dot",), ",": ("comma",), "_": ("shift", "slash"), "=": ("shift", "0"), ";": ("shift", "comma"), "*": ("shift", "bracket_right"), "'": ("minus",)}
+# Dove stanno i segni sulla tastiera della chiavetta
+SEGNI = {
+    "it": {" ": ("spc",), "-": ("slash",), "/": ("shift", "7"), ">": ("shift", "less"), "|": ("shift", "grave_accent"),
+           ".": ("dot",), ",": ("comma",), "_": ("shift", "slash"), "=": ("shift", "0"), ";": ("shift", "comma"),
+           "*": ("shift", "bracket_right"), "'": ("minus",)},
+    "en": {" ": ("spc",), "-": ("minus",), "/": ("slash",), ">": ("shift", "dot"), "|": ("shift", "backslash"),
+           ".": ("dot",), ",": ("comma",), "_": ("shift", "minus"), "=": ("equal",), ";": ("semicolon",),
+           "*": ("shift", "8"), "'": ("apostrophe",)},
+}
+# Qui si cerca sempre la frase italiana. Quando lo schermo è in inglese, si cerca questa al suo posto
+INGLESE = {
+    "Benvenuto in NeferOS": "Welcome to NeferOS",
+    "Benvenuto in NeferOS|Continua lo stesso": "Welcome to NeferOS|Continue anyway",
+    "Continua lo stesso": "Continue anyway",
+    "Installa NeferOS": "Install NeferOS",
+    r"\bAvanti\b": r"\bNext\b",
+    "Destinazione": "Destination",
+    "Cambia destinazione": "Change destination",
+    "85,9 GB": "85.9 GB",
+    r"^Seleziona(?! la)\b": r"^Select(?! dest)\b",
+    "intero disco": "entire disk",
+    "Cifra i miei dati": "Encrypt my data",
+    r"^Password\b": r"^Passphrase\b",
+    "Nome utente": "User ?name",
+    "Tipo di installazione": "Installation type",
+    "Capisco": "I understand",
+    "Cancella i dati e installa|Installa$": "Erase data and install|Install$",
+    "Preparo il disco|Copio NeferOS": "Preparing the disk|Copying NeferOS",
+    "il disco non risponde bene": "disk is not responding",
+    "la chiavetta non si legge bene": "USB drive can.t be read",
+    "Installazione riuscita": "Successfully installed",
+    "^Riavvio$": "^Reboot$",
+}
+schermo_in = "it"
 
 
 def dice(testo):
@@ -74,7 +111,7 @@ exec >/dev/ttyS0 2>&1; set -x; cd "$(dirname "$0")"
 pkill -f on_gui_login.sh; pkill -x yad
 metti() { cp -r --remove-destination "$1/." /; }
 metti shared; if pgrep -x gnome-shell; then metti gnome; else metti kde; fi; metti overrides
-restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/libexec/neferos-installa* /usr/bin/on_gui_login.sh
+restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/share/neferos /usr/libexec/neferos-{installa*,lingua} /usr/bin/on_gui_login.sh
 sed -i '/secureboot-docs.ks/d' /usr/share/anaconda/interactive-defaults.ks
 sed -i 's|^Exec=liveinst$|Exec=/usr/libexec/neferos-installa|' /usr/share/applications/liveinst.desktop
 time /usr/libexec/neferos-installazione --prepara "$(podman images --format '{{ index .Names 0 }}' 'neferos*' | head -1)"
@@ -281,6 +318,7 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
 
     def cerca(self, frase, ultima=False):
         """Il centro della prima (o dell'ultima, dall'alto) scritta che contiene la frase."""
+        frase = INGLESE.get(frase, frase) if schermo_in == "en" else frase
         trovate = []
         for testo, parole in self.leggi():
             dove = re.search(frase, testo, re.I)
@@ -337,7 +375,7 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
 
     def scrivi(self, testo):
         for lettera in testo:
-            self.tasto(*SEGNI.get(lettera, ("shift", lettera.lower()) if lettera.isupper() else (lettera,)))
+            self.tasto(*SEGNI[schermo_in].get(lettera, ("shift", lettera.lower()) if lettera.isupper() else (lettera,)))
 
     def scrivi_due_volte(self, password):
         """La password e la conferma. Fra i due campi c'è il pulsante che la mostra."""
@@ -381,9 +419,19 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
         (CARTELLA / "diari.tgz").write_bytes(base64.b64decode(codice[:len(codice) // 4 * 4]))
 
 
-def benvenuto(pc):
+def benvenuto(pc, lingua=scelte.lingua):
+    global schermo_in
     # La ISO Nvidia, senza una scheda Nvidia, prima avvisa: è giusto così
     pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 420)
+    if lingua != schermo_in:
+        time.sleep(6)
+        pc.schermo("altra-lingua")
+        pc.premi(r"\bEnglish\b", ultima=True)
+        schermo_in = lingua
+        # Se la scrivania non ripartisse da sola, qui si resterebbe davanti alla schermata di accesso
+        pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 240)
+        time.sleep(10)
+        pc.schermo("lingua-cambiata")
     if pc.cerca("Continua lo stesso"):
         pc.schermo("avviso")
         pc.premi("Continua lo stesso")
@@ -394,7 +442,7 @@ def benvenuto(pc):
 def installa(pc):
     dice("Accendo dalla ISO, con Secure Boot")
     pc.accendi(ISO)
-    benvenuto(pc)
+    benvenuto(pc, "it" if scelte.aggiorna else scelte.lingua)
     pc.schermo("benvenuto")
     if scelte.aggiorna:
         pc.da_root("mkdir /run/a; mount LABEL=AGGIUNTA /run/a; sh /run/a/metti.sh")
@@ -532,6 +580,9 @@ setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 prov
     print(esito.stdout, esito.stderr, flush=True)
     if esito.returncode or IMMAGINE not in esito.stdout:
         raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
+    luogo, tastiera = {"it": ("it_IT", "it"), "en": ("en_US", "us")}[scelte.lingua]
+    if not re.search(rf'^LANG="?{luogo}\.', esito.stdout, re.M) or not re.search(rf'^KEYMAP="?{tastiera}"?$', esito.stdout, re.M):
+        raise SystemExit(f"il sistema installato non parla {luogo}, o ha un'altra tastiera")
     if scelte.accanto:
         if esito.stdout.partition("IMPRONTE\n")[2] != pc.intatto:
             raise SystemExit("l'installazione ha toccato Windows")

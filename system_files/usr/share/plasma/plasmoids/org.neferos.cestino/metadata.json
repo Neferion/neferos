@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Neferion & Claude AI"
+            }
+        ],
+        "Category": "File System",
+        "Description": "The trash, with its own icon in the dock too",
+        "Description[it]": "Il cestino, con la sua icona anche nel dock",
+        "Icon": "user-trash",
+        "Id": "org.neferos.cestino",
+        "License": "Apache-2.0",
+        "Name": "NeferOS Trash",
+        "Name[it]": "Cestino NeferOS",
+        "Version": "1.0",
+        "Website": "https://github.com/Neferion/neferos"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.trash"
+    ]
+}

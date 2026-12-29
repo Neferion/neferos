@@ -2,9 +2,9 @@ label: "NeferOS"
 grub2:
   timeout: 5
   entries:
-    - name: "Avvia NeferOS"
+    - name: "Avvia NeferOS / Start NeferOS"
       linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=NeferOS enforcing=0 rd.live.image"
       initrd: "/images/pxeboot/initrd.img"
-    - name: "Avvia NeferOS con la grafica di base"
+    - name: "Avvia con la grafica di base / Start with basic graphics"
       linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=NeferOS enforcing=0 rd.live.image nomodeset"
       initrd: "/images/pxeboot/initrd.img"

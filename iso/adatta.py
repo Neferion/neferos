@@ -4,9 +4,11 @@
     adatta.py CARTELLA-INSTALLER
 
 Di Bazzite resta tutto quello che conta: partizioni, avvio, chiave per Secure Boot, app Flatpak. Cambiano i nomi, i testi
-in italiano e l'aspetto. Ogni cambiamento cerca il testo preciso di Bazzite: se un giorno Bazzite lo riscrive, la
+in italiano e in inglese, e l'aspetto. Ogni cambiamento cerca il testo preciso di Bazzite: se un giorno Bazzite lo riscrive, la
 costruzione si ferma qui, invece di fare una ISO a metà.
 """
+import ast
+import json
 import re
 import shutil
 import subprocess
@@ -60,7 +62,8 @@ grep -q '^NAME="NeferOS"$' /usr/lib/os-release
     ("run0 --user=liveuser yad \\\n    --timeout=0 \\\n    --text-info", FINESTRA.replace("$", "\\$") + " \\\n    --timeout=0 \\\n    --text-info"),
     (
         '--text="An error occurred during installation. Please report this issue to the developers."',
-        '--text="L\'installazione si è fermata per un errore. Questo è il suo diario: salvalo o fotografa le ultime righe."',
+        '--text="L\'installazione si è fermata per un errore. Questo è il suo diario: salvalo o fotografa le ultime righe.\\n'
+        'The installation stopped because of an error. This is its log: save it, or take a photo of the last lines."',
     ),
     # La schermata blu del riavvio la spiega il riquadro in fondo all'installatore (neferos-stato.html). La finestra di
     # Bazzite fermava l'installazione finché non la si chiudeva, e su KDE non si apriva
@@ -92,11 +95,13 @@ fi
 /usr/libexec/neferos-installazione --prepara "$imageref:$imagetag"
 
 # L'installatore si chiama con il nome giusto
-sed -i -E '/^(Name|Comment)\\[/d; s/^Name=.*/Name=Installa NeferOS/; s/^Comment=.*/Comment=Installa NeferOS su questo PC/; s/^Icon=.*/Icon=neferos-installa/; s|^Exec=liveinst$|Exec=/usr/libexec/neferos-installa|' \\
-    /usr/share/applications/liveinst.desktop
+sed -i -E -e '/^(Name|Comment)\\[/d; s/^Name=.*/Name=Install NeferOS\\nName[it]=Installa NeferOS/; s/^Comment=.*/Comment=Install NeferOS on this PC\\nComment[it]=Installa NeferOS su questo PC/' \\
+    -e 's/^Icon=.*/Icon=neferos-installa/; s|^Exec=liveinst$|Exec=/usr/libexec/neferos-installa|' /usr/share/applications/liveinst.desktop
+grep -qx 'Name\\[it\\]=Installa NeferOS' /usr/share/applications/liveinst.desktop
 grep -qx 'Exec=/usr/libexec/neferos-installa' /usr/share/applications/liveinst.desktop
 
-# Italiano da subito. La lingua del sistema installato si sceglie nella prima pagina dell'installatore
+# Italiano da subito, con la sua tastiera. All'inglese si passa dalla prima finestra: ci pensa neferos-lingua. La lingua del
+# sistema installato si sceglie nella prima pagina dell'installatore, che si apre su quella della chiavetta
 echo 'LANG=it_IT.UTF-8' >/etc/locale.conf
 printf 'KEYMAP=it\\nXKBLAYOUT=it\\n' >/etc/vconsole.conf
 mkdir -p /etc/X11/xorg.conf.d
@@ -138,33 +143,49 @@ cambia(
 cambia(
     "build.sh",
     ('"Memory Test (memtest86+) (Turn off Secure Boot in BIOS/UEFI Firmware Settings)"',
-     '"Prova della memoria (memtest86+, con Secure Boot spento)"'),
+     '"Prova della memoria / Memory test (Secure Boot off)"'),
     # L'ora giusta gia' dalla chiavetta. Quella del sistema installato si sceglie nell'installatore
     ("# Set the timezone to UTC\n", ""),
     ("systemd-firstboot --timezone UTC", "systemd-firstboot --timezone Europe/Rome"),
 )
 cambia(
     "system_files/shared/usr/bin/bootloader_restore",
-    ('_APP_NAME="Bazzite Bootloader Restoring Tool"', '_APP_NAME="Ripara l\'avvio di NeferOS"'),
+    ('_APP_NAME="Bazzite Bootloader Restoring Tool"',
+     'source /usr/share/neferos/lingua.sh\n_APP_NAME=$(dico "Ripara l\'avvio di NeferOS" "Repair NeferOS startup")'),
     (
         re.compile(r'--text="Double-click the disk where you installed Bazzite:"(.*?)"Device"(.*?)"Size"(.*?)"Model"', re.S),
-        r'--text="Doppio clic sul disco dove hai installato NeferOS:"\1"Disco"\2"Spazio"\3"Modello"',
+        r'--text="$(dico "Doppio clic sul disco dove hai installato NeferOS:" "Double-click the disk where you installed NeferOS:")"'
+        r'\1"$(dico Disco Disk)"\2"$(dico Spazio Size)"\3"$(dico Modello Model)"',
     ),
     (
         re.compile(r'--text="Double-click the XBOOT partition:"(.*?)"Device"(.*?)"Label"(.*?)"Size"', re.S),
-        r'--text="Doppio clic sulla partizione bazzite_xboot:"\1"Partizione"\2"Nome"\3"Spazio"',
+        r'--text="$(dico "Doppio clic sulla partizione bazzite_xboot:" "Double-click the bazzite_xboot partition:")"'
+        r'\1"$(dico Partizione Partition)"\2"$(dico Nome Name)"\3"$(dico Spazio Size)"',
     ),
-    ("You must select an XBOOT partition.", "Va scelta la partizione bazzite_xboot."),
+    # Se la partizione di avvio non c'è più
+    ("The EFI system partition on $DISK_PATH is not found, but it *might* be recoverable. Proceed?",
+     '$(dico "Su $DISK_PATH la partizione di avvio non c\'è più, ma forse si può recuperare. Procedo?" '
+     '"The boot partition on $DISK_PATH is gone, but it may be recoverable. Proceed?")'),
+    ("EFI partition not found and recreation is not confirmed. No change has been performed on disk.",
+     '$(dico "La partizione di avvio non c\'è, e senza non posso riparare niente. Il disco è rimasto com\'era." '
+     '"The boot partition is missing, and nothing can be repaired without it. The disk was not changed.")'),
+    ("Attempting a direct partition recovery. Type 'y' and press enter in terminal window, when the prompt shows up.",
+     '$(dico "Provo a recuperarla. Quando nella finestra del terminale compare la domanda, scrivi y e premi Invio." '
+     '"Trying to recover it. When the question appears in the terminal window, type y and press Enter.")'),
+    ("Parted is unable to recreate the ESP.", '$(dico "La partizione di avvio non si recupera." "The boot partition can\'t be recovered.")'),
+    ("You must select an XBOOT partition.", '$(dico "Va scelta la partizione bazzite_xboot." "You need to choose the bazzite_xboot partition.")'),
     ("This will restore the boot in the device $DISK_PATH, using $xboot_dev as the XBOOT partition. Proceed?",
-     "Rimetto a posto l'avvio su $DISK_PATH, usando $xboot_dev. Procedo?"),
-    ("Press Enter to close this window...", "Premi Invio per chiudere questa finestra..."),
-    ('--text "Bootloader restored successfully."', '--text "Avvio riparato: ora puoi riavviare."'),
+     '$(dico "Rimetto a posto l\'avvio su $DISK_PATH, usando $xboot_dev. Procedo?" "This repairs startup on $DISK_PATH, using $xboot_dev. Proceed?")'),
+    # Qui il testo sta in un altro programma, che dico non ce l'ha
+    ("Press Enter to close this window...", "Premi Invio per chiudere / Press Enter to close "),
+    ('--text "Bootloader restored successfully."',
+     '--text "$(dico "Avvio riparato: ora puoi riavviare." "Startup repaired: you can restart now.")"'),
 )
 cambia(
     "system_files/shared/usr/share/applications/bazzite_bootloader_restoring_tool.desktop",
-    ("\nName=Bazzite Bootloader Restoring Tool BETA\n", "\nName=Ripara l'avvio di NeferOS\n"),
+    ("\nName=Bazzite Bootloader Restoring Tool BETA\n", "\nName=Repair NeferOS startup\nName[it]=Ripara l'avvio di NeferOS\n"),
     ("\nComment=Restore the bootloader of an installation if has been overriden by Windows\n",
-     "\nComment=Rimette a posto l'avvio, se Windows lo ha sostituito\n"),
+     "\nComment=Repairs startup if Windows has replaced it\nComment[it]=Rimette a posto l'avvio, se Windows lo ha sostituito\n"),
 )
 
 for avanzo in ("shared/usr/share/conky", "overrides/usr/libexec/ublue-motd", "overrides/usr/share/ublue-os",
@@ -173,6 +194,13 @@ for avanzo in ("shared/usr/share/conky", "overrides/usr/libexec/ublue-motd", "ov
         sys.exit(f"Bazzite ha spostato {avanzo}")
     shutil.rmtree(SISTEMA / avanzo) if (SISTEMA / avanzo).is_dir() else (SISTEMA / avanzo).unlink()
 shutil.copytree(QUI / "live", SISTEMA, dirs_exist_ok=True)
+
+# Il riquadro dell'installatore: ogni frase deve avere la sua in inglese, e niente avanzi
+codice = ast.parse((SISTEMA / "shared/usr/libexec/neferos-installazione").read_text())
+frasi = {nodo.args[0].value for nodo in ast.walk(codice) if isinstance(nodo, ast.Call) and getattr(nodo.func, "id", "") == "dico"}
+parole = json.loads((SISTEMA / "shared/usr/share/neferos/installatore/inglese.json").read_text())
+if diverse := frasi ^ {frase for gruppo in parole.values() for frase in gruppo}:
+    sys.exit("neferos-installazione: frasi che non ci sono in tutte e due le lingue:\n" + "\n".join(sorted(diverse)))
 shutil.copyfile(QUI / "iso.yaml", DOVE / "iso.yaml")
 
 # Il nome di Bazzite resta solo dove serve a far funzionare le cose

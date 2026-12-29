@@ -9,7 +9,7 @@ setInterval(() => {
                 return;
             cornice = document.createElement("iframe");
             cornice.id = "neferos-stato";
-            cornice.title = "Stato dell'installazione";
+            cornice.title = "NeferOS";
             cornice.src = "neferos-stato.html";
             document.body.append(cornice);
         }
