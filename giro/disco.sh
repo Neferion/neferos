@@ -17,7 +17,8 @@ giro=$(losetup --find --show --partscan "${disco}")
 dentro=$(mktemp -d)
 trap 'cd /; umount -R "${dentro}" 2>/dev/null || true; losetup -d "${giro}"' EXIT
 udevadm settle
-mount "$(lsblk -lnbo PATH,SIZE "${giro}" | sort -k2 -n | awk '$1 ~ /p[0-9]+$/ {ultima = $1} END {print ultima}')" "${dentro}"
+# La partizione del sistema e' la piu' grande
+mount "$(lsblk -lnbo SIZE,PATH,TYPE "${giro}" | awk '$3 == "part" {print $1, $2}' | sort -n | tail -n 1 | cut -d' ' -f2)" "${dentro}"
 sistema=$(echo "${dentro}"/ostree/deploy/*/deploy/*.0)
 mount --bind "${sistema%/deploy/*}/var" "${sistema}/var"
 for cosa in dev proc sys; do mount --rbind "/${cosa}" "${sistema}/${cosa}"; done

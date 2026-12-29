@@ -58,6 +58,8 @@ for variante in chiara:WhiteSur scura:WhiteSur-dark; do
     tema=/usr/share/icons/${variante#*:}
     install -m 0644 "${icone}/piccole/mouse.svg" "${tema}/apps/22/preferences-desktop-mouse.svg"
     ln -sf preferences-desktop-mouse.svg "${tema}/apps/22/preferences-desktop-peripherals.svg"
+    # Quella dei bordi dello schermo era grigia su grigio: sul tema scuro si vedeva una macchia
+    install -m 0644 "${icone}/piccole/bordi.svg" "${tema}/apps/22/preferences-desktop-gestures-screenedges.svg"
     rm -f "${tema}/apps/22/input-keyboard.svg"
     for misura in 16 22 24; do
         install -m 0644 "${icone}/piccole/tastiera-${variante%%:*}-${misura}.svg" "${tema}/devices/${misura}/input-keyboard.svg"
@@ -65,6 +67,7 @@ for variante in chiara:WhiteSur scura:WhiteSur-dark; do
     # La cartella da 22 punti ha gli stessi azzurri di quelle grandi, qui sotto
     sed -i 's/#60c0f0/#5f8af5/g; s/#83d4fb/#86a9ff/g; s/#2c96d3/#3a5fd0/g' "${tema}/apps/22/system-file-manager.svg"
 done
+install -m 0644 "${icone}/piccole/bordi.svg" /usr/share/icons/WhiteSur/preferences/32/preferences-desktop-gestures-screenedges.svg
 # Quello che resta delle cartelle di rete: dall'azzurro di macOS al blu lapislazzuli
 find /usr/share/icons/WhiteSur*/places/scalable -type f -name '*.svg' -exec \
     sed -i 's/#60c0f0/#5f8af5/g; s/#83d4fb/#86a9ff/g; s/#46a2d7/#3a5fd0/g; s/#008ea2/#1b3aa0/g' {} +
