@@ -44,6 +44,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
 | `icone/` | Le icone: modelli 3D scritti in Python, da fotografare con Blender (`fai.py`), e le foto già pronte |
 | `iso/` | I pezzi della ISO |
+| `giro/` | Accende un'immagine in un PC virtuale, apre tutti i nostri programmi, li fotografa e racconta che cosa si è lamentato. Si lancia da GitHub, *Giro nel sistema* |
 | `sfondi/` | Codice che disegna gli sfondi, la schermata di avvio e il menu all'accensione |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |

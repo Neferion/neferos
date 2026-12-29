@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# disco.sh IMMAGINE DISCO CHIAVE.pub [aggiorna]
+# Mette un'immagine di NeferOS su un disco virtuale, ci crea una persona e ci lascia aperta una porta per giro.py. Va lanciato da root.
+# Con "aggiorna" ci copia sopra i file che ci sono adesso nel progetto: così si prova una correzione prima di pubblicarla.
+set -euo pipefail
+immagine=$1 disco=$2 chiave=$3 aggiorna=${4:-}
+progetto=$(realpath "$(dirname "$0")/..")
+. "$(dirname "$0")/persona.sh"
+
+rm -f "${disco}"
+truncate -s 100G "${disco}"
+podman run --rm --privileged --pid=host --ipc=host --security-opt label=disable \
+    -v /var/lib/containers:/var/lib/containers -v /dev:/dev -v "$(dirname "${disco}"):/lavoro" "${immagine}" \
+    bootc install to-disk --generic-image --via-loopback --skip-fetch-check --filesystem ext4 --wipe "/lavoro/$(basename "${disco}")"
+
+giro=$(losetup --find --show --partscan "${disco}")
+dentro=$(mktemp -d)
+trap 'cd /; umount -R "${dentro}" 2>/dev/null || true; losetup -d "${giro}"' EXIT
+udevadm settle
+mount "$(lsblk -lnbo PATH,SIZE "${giro}" | sort -k2 -n | awk '$1 ~ /p[0-9]+$/ {ultima = $1} END {print ultima}')" "${dentro}"
+sistema=$(echo "${dentro}"/ostree/deploy/*/deploy/*.0)
+mount --bind "${sistema%/deploy/*}/var" "${sistema}/var"
+for cosa in dev proc sys; do mount --rbind "/${cosa}" "${sistema}/${cosa}"; done
+mount -t tmpfs tmpfs "${sistema}/run"
+
+if [[ "${aggiorna}" == aggiorna ]]; then
+    cartelle=("${progetto}/system_files")
+    if [[ "${immagine}" == *gnome* ]]; then
+        # Da quelli della KDE si prendono solo i file che le due versioni hanno in comune
+        while read -r file; do
+            [[ -z "${file}" || "${file}" == \#* ]] || { mkdir -p "${sistema}/$(dirname "${file}")"; cp -RT "${progetto}/system_files/${file}" "${sistema}/${file}"; }
+        done <"${progetto}/gnome/condivisi.txt"
+        cartelle=("${progetto}/gnome/system_files")
+    fi
+    for cartella in "${cartelle[@]}"; do cp -R "${cartella}/." "${sistema}/"; done
+    chroot "${sistema}" bash -c 'chmod 0755 /usr/bin/neferos-* /usr/libexec/neferos-*; rm -rf /usr/share/neferos/*/__pycache__
+        glib-compile-schemas /usr/share/glib-2.0/schemas; systemctl enable neferos-accensione.service neferos-etichette.service neferos-vcache.service'
+fi
+
+# Come la lascia l'installatore: una persona amministratrice, in italiano
+chroot "${sistema}" bash -euc '
+    useradd -m -G wheel -s /bin/bash "$1"; chpasswd <<<"$1:$2"
+    printf "LANG=\"it_IT.UTF-8\"\n" >/etc/locale.conf; printf "KEYMAP=\"it\"\nXKBLAYOUT=\"it\"\n" >/etc/vconsole.conf
+    mkdir -p /etc/X11/xorg.conf.d
+    printf "Section \"InputClass\"\n        Identifier \"system-keyboard\"\n        MatchIsKeyboard \"on\"\n        Option \"XkbLayout\" \"it\"\nEndSection\n" >/etc/X11/xorg.conf.d/00-keyboard.conf
+    ln -sf ../usr/share/zoneinfo/Europe/Rome /etc/localtime; echo neferos >/etc/hostname
+    systemctl enable sshd.service; mkdir -p -m 0700 /var/roothome/.ssh' _ "${UTENTE}" "${PASSWORD}"
+install -m 0600 "${chiave}" "${sistema}/var/roothome/.ssh/authorized_keys"
+# Qui SELinux non c'è: le etichette si scrivono a mano, come fa l'installatore
+chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var /usr/share/neferos /usr/libexec /usr/bin /usr/lib/systemd
+sync

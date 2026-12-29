@@ -26,12 +26,13 @@ NOTIFICHE = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", 
 VISTI = Path(GLib.get_user_data_dir()) / "neferos/giochi-visti.json"
 SERVIZI = Path(GLib.get_user_config_dir()) / "systemd/user"
 PAUSA, PAZIENZA = 15, 600  # secondi fra uno sguardo e l'altro, e secondi per cui si aspetta un clic
+# Quanti sguardi a vuoto prima di spegnersi. Mentre scarica Steam tocca le cartelle di continuo: conviene restare svegli che riaccendersi ogni volta
+FERMO, SCARICA = 1, 20
 GUAI = ("blocco", "no", "solo", "capricci")
 
 
-def giochi_nuovi():
+def giochi_nuovi(adesso):
     """{numero: Installato} di quelli comparsi dall'ultimo sguardo. La prima volta in assoluto quelli che ci sono già non contano."""
-    adesso = guida.di_steam()
     try:
         visti = set(json.loads(VISTI.read_text()))
     except (OSError, ValueError):
@@ -81,13 +82,14 @@ class Avvisi:
 
     def _guarda(self):
         scegli_quando()
-        nuovi = giochi_nuovi()
+        giochi = guida.di_steam()
+        nuovi = giochi_nuovi(giochi)
         for numero, gioco in nuovi.items():
             self._avvisa(numero, gioco)
         if prepara.DA_SOLO.exists():
             self._prepara_da_solo()
         self.a_vuoto = 0 if nuovi else self.a_vuoto + 1
-        if self.a_vuoto > 1 and not self.aperti:
+        if self.a_vuoto > (SCARICA if any(g.arriva for g in giochi.values()) else FERMO) and not self.aperti:
             self.giro.quit()
         return True
 

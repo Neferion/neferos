@@ -6,3 +6,6 @@ disable libvirt*.service
 disable libvirt*.socket
 
 enable neferos-vcache.service
+enable neferos-accensione.service
+enable neferos-etichette.service
+enable neferos-dconf.service
