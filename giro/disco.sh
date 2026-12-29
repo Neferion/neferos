@@ -9,9 +9,12 @@ progetto=$(realpath "$(dirname "$0")/..")
 
 rm -f "${disco}"
 truncate -s 100G "${disco}"
+# Di solito il sistema acceso si fida solo di quello che c'era nell'immagine: con i file cambiati bisogna dirgli di guardare la cartella
+opzioni=()
+[[ "${aggiorna}" != aggiorna ]] || opzioni=(--karg ostree.prepare-root.composefs=0)
 podman run --rm --privileged --pid=host --ipc=host --security-opt label=disable \
     -v /var/lib/containers:/var/lib/containers -v /dev:/dev -v "$(dirname "${disco}"):/lavoro" "${immagine}" \
-    bootc install to-disk --generic-image --via-loopback --skip-fetch-check --filesystem ext4 --wipe "/lavoro/$(basename "${disco}")"
+    bootc install to-disk --generic-image --via-loopback --skip-fetch-check --filesystem ext4 --wipe "${opzioni[@]}" "/lavoro/$(basename "${disco}")"
 
 giro=$(losetup --find --show --partscan "${disco}")
 dentro=$(mktemp -d)
@@ -39,6 +42,8 @@ if [[ "${aggiorna}" == aggiorna ]]; then
     for cartella in "${cartelle[@]}"; do cp -R "${cartella}/." "${sistema}/"; done
     [[ "${immagine}" != *gnome* ]] || cp "${dentro}/comandi.just" "${comandi}"
     rm "${dentro}/comandi.just"
+    desktop=$([[ "${immagine}" == *gnome* ]] && echo GNOME || echo "KDE Plasma")
+    sed -i "s/@DESKTOP@/${desktop}/" "${sistema}/usr/share/neferos/fastfetch-notte.jsonc"
     chroot "${sistema}" bash -c 'chmod 0755 /usr/bin/neferos-* /usr/libexec/neferos-*; rm -rf /usr/share/neferos/*/__pycache__
         glib-compile-schemas /usr/share/glib-2.0/schemas; systemctl enable neferos-accensione.service neferos-etichette.service neferos-vcache.service'
 fi

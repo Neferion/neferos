@@ -275,7 +275,6 @@
     "Il catalogo di addon più grande, con il suo programma ufficiale. Va bene anche per Minecraft Java.": "The largest add-on catalog, with its official program. It works for Minecraft Java too.",
     "Quello di Mojang, per la versione Java. Il pacchetto non è ufficiale.": "Mojang's own, for the Java edition. The package is unofficial.",
     "La versione di telefoni e console. Non è ufficiale, e serve il gioco comprato sul Play Store.": "The phone and console edition. Unofficial, and you need the game bought on the Play Store.",
-    "Processore, scheda madre e memoria nei dettagli, come CPU-Z.": "Processor, motherboard and memory in detail, like CPU-Z.",
     "Mette OptiScaler e la generazione di fotogrammi nei giochi che non li hanno. Regola anche contatore degli FPS e filtri. Occupa 1 GB.": "Adds OptiScaler and frame generation to games that don't have them. It also sets up the FPS counter and filters. Takes up 1 GB."
   },
   "avvisi": {
@@ -550,7 +549,7 @@
     "chat voce ts3 ts6": "voice chat",
     "shadowplay replay registra video clip nvidia app geforce experience medal": "record screen clip instant replay nvidia app geforce experience medal",
     "streaming twitch youtube diretta registra": "live stream record broadcast",
-    "gestione attività task manager processi termina bloccato cpu gpu ram memoria hwmonitor process lasso": "task manager processes kill end task frozen stuck memory hwmonitor process lasso",
+    "gestione attività task manager processi termina bloccato cpu gpu ram memoria hwmonitor process lasso cpu-z hwinfo": "task manager processes kill end task frozen stuck memory hwmonitor process lasso cpu-z hwinfo",
     "mangohud fps contatore overlay temperature afterburner rivatuner rtss capframex": "fps counter overlay temperatures afterburner rivatuner rtss capframex",
     "overclock undervolt ventole gpu afterburner msi adrenalin nvidia app": "fan curve undervolt overclock msi adrenalin nvidia app",
     "ventole dissipatore temperature pompa corsair icue nzxt hwinfo fan control": "fans cooler temperatures pump aio liquid cooling fan control",

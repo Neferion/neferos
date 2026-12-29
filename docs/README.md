@@ -87,7 +87,7 @@ Quando serve la password la chiede il Portale. Le poche voci che fanno domande i
 | **Negozi e launcher** | Steam, Heroic (Epic, GOG e Amazon), Battle.net, EA, Ubisoft, Rockstar, Epic, itch, Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
 | **Mod e addon** | Per [Final Fantasy XIV](#final-fantasy-xiv-con-le-mod), World of Warcraft e AION 2, e Amethyst per le mod dei giochi in solitaria: vedi [sotto](#mod-e-addon) |
 | **Proton** | GE-Proton, che poi si aggiorna da solo, e una riga di opzioni di avvio per Steam già pronta da copiare |
-| **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, ventole, i dettagli del processore, DLSS, FSR e XeSS, VPN, controller, mouse, volanti e luci |
+| **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, ventole, DLSS, FSR e XeSS, VPN, controller, mouse, volanti e luci |
 | **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
 | **Ottimizzazioni** | Quelle già attive, controllate sul momento, e quelle da accendere: profilo di energia, DLSS o FSR, V-Cache, scheduler, anti-cheat |
 | **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna, Boosteroid e Shadow PC. Per giocare da un altro PC o da una console di casa: Sunshine, Moonlight, Steam Link, chiaki-ng e XStreaming |

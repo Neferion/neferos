@@ -197,7 +197,7 @@ STRUMENTI = (
     )),
     Gruppo("Prestazioni", (
         Voce("missioncenter", "Mission Center", "Somiglia alla Gestione attività di Windows. Si apre con Ctrl+Maiusc+Esc.",
-             "flatpak", "io.missioncenter.MissionCenter", cerca="gestione attività task manager processi termina bloccato cpu gpu ram memoria hwmonitor process lasso", sito="https://missioncenter.io",
+             "flatpak", "io.missioncenter.MissionCenter", cerca="gestione attività task manager processi termina bloccato cpu gpu ram memoria hwmonitor process lasso cpu-z hwinfo", sito="https://missioncenter.io",
              avvio="org.neferos.Attivita"),
         Voce("mangojuice", "Mango Juice", "Decide cosa mostra il contatore degli FPS, e dove.",
              "flatpak", "io.github.radiolamp.mangojuice", cerca="mangohud fps contatore overlay temperature afterburner rivatuner rtss capframex", sito="https://github.com/radiolamp/mangojuice"),
@@ -206,8 +206,6 @@ STRUMENTI = (
         Voce("coolercontrol", "CoolerControl", "Temperature e curve delle ventole, anche dei dissipatori a liquido.",
              "portale", "CoolerControl", avvio="org.coolercontrol.CoolerControl", icona="gc-strumento", cerca="ventole dissipatore temperature pompa corsair icue nzxt hwinfo fan control", sito="https://docs.coolercontrol.org",
              logo="https://gitlab.com/coolercontrol/coolercontrol/-/raw/main/packaging/metadata/org.coolercontrol.CoolerControl.png"),
-        Voce("cpux", "CPU-X", "Processore, scheda madre e memoria nei dettagli, come CPU-Z.",
-             "flatpak", "io.github.thetumultuousunicornofdarkness.cpu-x", cerca="cpu-z cpuz hwinfo aida scheda madre ram frequenze tensioni modello", sito="https://thetumultuousunicornofdarkness.github.io/CPU-X"),
     )),
     Gruppo("DLSS, FSR e XeSS", (
         Voce("dlssupdater", "DLSS Updater", "Porta DLSS, FSR e XeSS all'ultima versione in tutti i giochi insieme, dopo averne fatto una copia.",

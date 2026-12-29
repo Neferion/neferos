@@ -220,7 +220,7 @@ def programmi(pc, quali):
     """Li installa il Gaming Center, li apre lui, e qui si fotografano. Poi si tolgono, così il disco non si riempie."""
     codice, elenco = pc.python("import catalogo, json\nprint(json.dumps({v.id: [v.nome, v.tipo, v.rif] for v in catalogo.tutte() if v.tipo in ('flatpak', 'appimage', 'pacchetto', 'web')}))")
     tutte = json.loads(elenco.splitlines()[-1])
-    nuovi = ("curseforge", "minecraft", "bedrock", "goverlay", "cpux")
+    nuovi = ("curseforge", "minecraft", "bedrock", "goverlay")
     for chi in tutte if quali == "tutti" else nuovi if quali == "nuovi" else quali.replace(",", " ").split():
         nome, tipo, rif = tutte[chi]
         dice(f"Programma: {nome}")
