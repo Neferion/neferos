@@ -240,11 +240,13 @@ Mentre il PC parte si accende l'eclisse della schermata di accesso, e quando l'a
 ![Tre momenti dell'accensione: solo il diamante, mezzo anello, l'eclisse intera](avvio.jpg)
 
 - **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire.
-- **Icone:** cartelle, cestino e programmi di sistema hanno le nostre. Tutti gli altri programmi tengono la loro, quella ufficiale.
+- **Icone:** cartelle, cestino e programmi di sistema hanno le nostre. Tutti gli altri programmi tengono la loro, quella ufficiale. Quelle dei servizi nel Portale e nel Gaming Center le scarica il PC la prima volta che le vedi, dalla pagina della loro app o dal loro sito.
 - **Terminale:** segue il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
 - **Dopo un aggiornamento** le novità dell'aspetto arrivano da sole al primo accesso, senza toccare quello che hai scelto tu nelle Impostazioni.
 
 ## Lingua
+
+Dalla chiavetta si parte in italiano, e all'inglese si passa dalla prima finestra. Quella del sistema si sceglie poi nella prima pagina dell'installatore.
 
 Portale, Gaming Center, guida ai giochi, avvisi e comandi parlano italiano e inglese, e seguono la lingua del sistema. Con il sistema in un'altra lingua sono in inglese. I comandi hanno anche un nome inglese: `neferos-look`, `neferos-startup` e `neferos-report`.
 

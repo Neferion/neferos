@@ -34,7 +34,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non apri il Gestore macchine virtuali e rispondi di sì.
 - **Accanto a Windows:** possono stare sullo stesso PC, anche sullo stesso disco. Per tornare in Windows c'è *Riavvia in Windows*, fra i programmi. [Come si fa](docs/iso.md#accanto-a-windows)
 - **Assistenti AI:** Claude, ChatGPT, Gemini e Copilot, dal Gaming Center.
-- **In italiano e in inglese:** Portale, Gaming Center, guida ai giochi e comandi seguono la lingua del sistema.
+- **In italiano e in inglese:** Portale, Gaming Center, guida ai giochi e comandi seguono la lingua del sistema. Anche l'installatore parla tutte e due.
 - **Si torna indietro:** dopo un aggiornamento la versione precedente resta nel menu di avvio. Se qualcosa va storto, riparti da quella.
 
 ## Provarla
@@ -55,7 +55,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 
 - La prova su altri PC veri, soprattutto con schede AMD (primo test intensivo 28/12/2026, su una RTX 4090)
 - La firma delle immagini
-- L'installatore in inglese, e le lingue oltre a queste due
+- Le lingue oltre a italiano e inglese
 - La configurazione per dare una GPU intera a una macchina virtuale
 
 ## Crediti e licenze

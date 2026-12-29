@@ -32,13 +32,13 @@ Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di 
 Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 14 giorni.
 
 1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino all'11 gennaio 2027:
-   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52351289644)
-   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52351300292)
-   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52351310009)
-   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52351320280)
+   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52445143071)
+   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52445145545)
+   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52445148317)
+   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52445150887)
 2. In fondo alla pagina, sotto *Artifacts*, clicca sul nome che finisce con `.iso`.
 
-Sono del 28 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
+Sono del 29 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
 
 Accanto al nome c'è l'impronta SHA-256. Per controllare che il file sia arrivato intero, in PowerShell: `Get-FileHash` seguito dal nome del file.
 
@@ -63,8 +63,8 @@ Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 Servono almeno 64 GB, e per giocare molti di più. Se lo spazio non basta l'installatore lo dice subito, prima di cancellare qualcosa.
 
 1. Accendi il PC dalla chiavetta. Il tasto per scegliere da dove partire cambia con la scheda madre: di solito è F8, F11 o F12.
-2. Scegli **Avvia NeferOS**. Se lo schermo resta nero, riprova con **Avvia NeferOS con la grafica di base**.
-3. Nella finestra di benvenuto premi **Installa NeferOS**.
+2. Scegli **Avvia NeferOS**. Se lo schermo resta nero, riprova con **Avvia con la grafica di base**.
+3. Nella finestra di benvenuto premi **Installa NeferOS**. Per avere tutto in inglese premi prima **English**: la scrivania riparte in pochi secondi, e cambia anche la tastiera.
 4. **Benvenuto:** lingua e tastiera sono già in italiano.
 5. **Data e ora:** con la rete collegata il fuso orario giusto si trova da solo. Se no, si sceglie *Europe* e *Rome*.
 6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello per NeferOS: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto. Poi scegli *Utilizza l'intero disco*, oppure *Condividi il disco* se lì c'è Windows e resta.
