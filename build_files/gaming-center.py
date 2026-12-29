@@ -50,7 +50,8 @@ def controlla_catalogo():
         if voce.icona.startswith("gc-"):
             trovata = (CARTELLA / f"icone/{voce.icona}.svg").exists()
         else:
-            trovata = not voce.icona or any(Path("/usr/share/icons").glob(f"*/apps/*/{voce.icona}.*"))
+            # I temi di KDE hanno apps/scalable, gli altri scalable/apps
+            trovata = not voce.icona or any(any(Path("/usr/share/icons").glob(f"*/{dove}/{voce.icona}.*")) for dove in ("apps/*", "*/apps"))
         if not trovata:
             problemi.append(f"{voce.id}: manca l'icona {voce.icona}")
         if voce.tipo == "pacchetto":
