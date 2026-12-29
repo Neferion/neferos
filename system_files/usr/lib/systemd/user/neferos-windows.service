@@ -1,5 +1,7 @@
 [Unit]
 Description=Mette "Riavvia in Windows" nel menu, se su questo PC c'è anche Windows
+# Serve solo alle persone, non a root e agli altri utenti di sistema
+ConditionUser=!@system
 # Sulla chiavetta, prima di installare, non serve
 ConditionPathExists=!/run/initramfs/live
 

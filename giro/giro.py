@@ -131,7 +131,7 @@ def entra(pc):
         pc.foto("accesso")
         if GNOME:
             pc.tasti("ret")
-            time.sleep(3)
+            pc.foto("accesso-password", 3)
         pc.scrivi(PASSWORD)
         pc.tasti("ret")
         for _ in range(20):
@@ -216,8 +216,43 @@ for secondi in (1800, 0):
         "ls -la /boot/grub2/neferos /boot/grub2/neferos/versioni; grub2-script-check /boot/grub2/custom.cfg; $neferos ricontrolla; $neferos diretto; test ! -e /boot/grub2/neferos; $neferos chiedi 10 neferos"))
 
 
+def disturbata(pc):
+    """L'aggiornamento di ogni giorno toglie i pezzi di Flatpak che nessun programma usa, anche quelli appena arrivati di uno che si sta installando."""
+    pulisci = "flatpak uninstall --system --unused --noninteractive -y"
+    pc.persona(f"{pulisci} >/dev/null 2>&1; true", 300)
+    racconta("installazione con un aggiornamento di mezzo", pc.python(f"""
+import sistema, subprocess, threading, time
+from catalogo import VOCI
+prima, tolti = sistema._pezzi(), []
+def disturba():
+    while len(tolti) < 2:
+        if sistema._pezzi() - prima:
+            visti = sistema._pezzi()
+            subprocess.run({pulisci!r}.split(), capture_output=True)
+            tolti.append(sorted(p.split("/")[1] for p in visti - sistema._pezzi()))
+            time.sleep(15)
+        time.sleep(0.3)
+threading.Thread(target=disturba, daemon=True).start()
+sistema.installa(sistema.in_silenzio(), VOCI["prism"])
+print("tolti mentre installava:", tolti); assert any(tolti), "non sono riuscito a disturbarla"
+arrivati = sistema._pezzi()
+print(subprocess.run(["flatpak", "update", "--system", "--noninteractive", "-y"], capture_output=True, text=True).stdout[-600:])
+mancavano = sorted(sistema._pezzi() - arrivati); print("mancavano:", mancavano); assert not mancavano
+""", 900))
+    prima = pc.root("coredumpctl list --no-legend --no-pager 2>/dev/null | wc -l")[1]
+    pc.apri("flatpak run org.prismlauncher.PrismLauncher")
+    pc.foto("installazione-disturbata", 20)
+    if pc.persona("flatpak ps --columns=application | grep -qx org.prismlauncher.PrismLauncher")[0] or pc.root("coredumpctl list --no-legend --no-pager 2>/dev/null | wc -l")[1] != prima:
+        difetti.append("installazione con un aggiornamento di mezzo: il programma non si apre")
+    pc.persona("flatpak kill org.prismlauncher.PrismLauncher; true")
+    racconta("installazione con un aggiornamento di mezzo: tolta", pc.python('import sistema\nfrom catalogo import VOCI\nsistema.togli(sistema.in_silenzio(), VOCI["prism"])', 300))
+
+
 def programmi(pc, quali):
     """Li installa il Gaming Center, li apre lui, e qui si fotografano. Poi si tolgono, così il disco non si riempie."""
+    # Senza nessuno davanti la scrivania si blocca, e nelle foto si vedrebbe solo quello
+    pc.apri("gnome-session-inhibit --inhibit idle sleep infinity" if GNOME else "kde-inhibit --power --screenSaver sleep infinity")
+    pc.tasti("ctrl")
     codice, elenco = pc.python("import catalogo, json\nprint(json.dumps({v.id: [v.nome, v.tipo, v.rif] for v in catalogo.tutte() if v.tipo in ('flatpak', 'appimage', 'pacchetto', 'web')}))")
     tutte = json.loads(elenco.splitlines()[-1])
     nuovi = ("curseforge", "minecraft", "bedrock", "goverlay")
@@ -236,6 +271,9 @@ print(f"installato in {{time.time() - inizio:.0f}} s")
         if codice:
             continue
         prima = pc.root("coredumpctl list --no-legend --no-pager 2>/dev/null | wc -l")[1]
+        if tipo == "web":
+            # Se il browser è già aperto ci pensa lui, e qui non si capirebbe
+            pc.persona("flatpak kill com.google.Chrome; sleep 2; true")
         pc.apri(f"python3 - <<'FINE'\n{NOSTRI}{'import gnome' if GNOME else ''}\nimport sistema, time\nfrom catalogo import VOCI\nsistema.avvia(VOCI[{chi!r}])\ntime.sleep(10)\nFINE")
         pc.foto(f"programma-{chi}", 28)
         if tipo == "flatpak":
@@ -303,6 +341,7 @@ try:
     lamentele(pc, "al secondo accesso")
     if scelte.programmi:
         programmi(pc, scelte.programmi)
+        disturbata(pc)
         lamentele(pc, "dopo i programmi")
     pc.foto("fine")
     (CARTELLA / "diario.txt").write_text(pc.root("journalctl --no-pager -o short-iso-precise", tempo=300)[1])

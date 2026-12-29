@@ -500,6 +500,7 @@
     "Serve il permesso di un amministratore, e non è arrivato.": "An administrator's permission is needed, and it didn't come.",
     "Flathub non è ancora pronto su questo PC. Riprova fra qualche minuto.": "Flathub isn't ready on this PC yet. Try again in a few minutes.",
     "Questo programma non si trova più nel suo negozio.": "This program can no longer be found in its store.",
+    "Chi fa questo programma ha appena cambiato versione, e su Flathub c'è ancora quella vecchia. Riprova fra qualche giorno.": "The maker of this app has just changed version, and Flathub still has the old one. Try again in a few days.",
     "L'archivio di GE-Proton non è fatto come mi aspettavo. Non ho installato niente.": "The GE-Proton archive isn't what I expected. I haven't installed anything.",
     "C'è un gioco aperto che usa GE-Proton. Riprova quando hai finito.": "A game that uses GE-Proton is open. Try again when you're done.",
     "tar non è riuscito": "tar failed",

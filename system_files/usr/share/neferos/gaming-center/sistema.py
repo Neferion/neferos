@@ -48,6 +48,8 @@ CACHE = Path(GLib.get_user_cache_dir()) / "neferos-gaming-center"
 CARTELLA = Path(__file__).resolve().parent
 PROTON_DI_STEAM = DATI / "Steam/compatibilitytools.d"
 PNG = b"\x89PNG"
+PROVE = 4  # quante volte si riprende un'installazione, se qualcun altro le toglie i pezzi
+PEZZO_SPARITO = re.compile(r"(file|content) object|not installed|no such file|opendir", re.I)
 VERSIONE_GE = ".neferos"  # il file, dentro la sua cartella, in cui scriviamo quale versione è
 GE = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest"
 # Chi apre i servizi messi nel menu, e dove sono i nostri disegni. Il Portale, che usa questo modulo, ci mette i suoi
@@ -134,6 +136,9 @@ def in_parole_semplici(errore):
             return dico("Serve il permesso di un amministratore, e non è arrivato."), tecnico
         if errore.matches(Flatpak.Error.quark(), Flatpak.Error.REMOTE_NOT_FOUND):
             return dico("Flathub non è ancora pronto su questo PC. Riprova fra qualche minuto."), tecnico
+        # Certi programmi Flathub non può copiarli, e li fa scaricare dal sito di chi li fa: se lì la versione cambia, il file non c'è più
+        if re.search(r"downloading .*status 4(04|10)", tecnico, re.I):
+            return dico("Chi fa questo programma ha appena cambiato versione, e su Flathub c'è ancora quella vecchia. Riprova fra qualche giorno."), tecnico
         # Senza rete Flatpak non dice "manca la rete": dice che il programma non esiste
         if errore.matches(Flatpak.Error.quark(), Flatpak.Error.REF_NOT_FOUND) and _flathub_risponde():
             return dico("Questo programma non si trova più nel suo negozio."), tecnico
@@ -179,8 +184,18 @@ def flatpak_installati():
     return trovati
 
 
-def _esegui(compito, transazione, verbo):
-    """Porta a termine una transazione di Flatpak mostrando un avanzamento unico per tutti i pezzi."""
+def _pezzi():
+    """Tutto quello che Flatpak ha su questo PC, come "runtime/org.kde.Platform/x86_64/6.10"."""
+    pezzi = set()
+    for _nome, impianto in _impianti():
+        with contextlib.suppress(GLib.Error):
+            pezzi |= {pezzo.format_ref() for pezzo in impianto.list_installed_refs(None)}
+    return pezzi
+
+
+def _esegui(compito, transazione, verbo, messi=None):
+    """Porta a termine una transazione di Flatpak mostrando un avanzamento unico per tutti i pezzi. In "messi" scrive quelli
+    che ha installato, con il loro deposito, anche se poi si ferma."""
     pesi, necessari, stato = {}, set(), {"fatti": 0, "totale": 1, "massimo": 0}
 
     def pronta(tr):
@@ -210,6 +225,8 @@ def _esegui(compito, transazione, verbo):
 
     def finita(_tr, operazione, _commit, _esito):
         stato["fatti"] += pesi.get(operazione.get_ref(), 1)
+        if messi is not None and operazione.get_operation_type() == Flatpak.TransactionOperationType.INSTALL:
+            messi[operazione.get_ref()] = operazione.get_remote()
 
     def errore(_tr, operazione, _errore, _dettagli):
         # Se manca un pezzo in più, come una traduzione, si va avanti: il programma funziona lo stesso
@@ -240,10 +257,24 @@ def installa_flatpak(compito, app, remoto="flathub", ramo="stable"):
         compito.avanti(None, dico("Aggiungo il deposito del produttore"))
         _aggiungi_deposito(impianto, "flathub", Path("/etc/flatpak/remotes.d/flathub.flatpakrepo").read_bytes(), compito)
         _aggiungi_deposito(impianto, remoto, _scarica(DEPOSITI[remoto]), compito)
-    transazione = Flatpak.Transaction.new_for_installation(impianto, compito.annulla)
-    transazione.add_default_dependency_sources()
-    transazione.add_install(remoto, f"app/{app}/{Flatpak.get_default_arch()}/{ramo}", None)
-    _esegui(compito, transazione, dico("Scarico"))
+    # Una volta al giorno il sistema si aggiorna, e toglie i pezzi che nessun programma usa: anche quelli appena scaricati qui, se il
+    # programma non è ancora arrivato. Allora si guarda che cosa manca e lo si rimette.
+    messi = {f"app/{app}/{Flatpak.get_default_arch()}/{ramo}": remoto}
+    for prova in range(PROVE):
+        presenti = _pezzi()
+        mancano = {pezzo: deposito for pezzo, deposito in messi.items() if pezzo not in presenti}
+        if not mancano:
+            break
+        transazione = Flatpak.Transaction.new_for_installation(impianto, compito.annulla)
+        transazione.add_default_dependency_sources()
+        for pezzo, deposito in mancano.items():
+            transazione.add_install(deposito, pezzo, None)
+        try:
+            _esegui(compito, transazione, dico("Scarico"), messi)
+        except GLib.Error as errore:
+            if compito.annulla.is_cancelled() or prova == PROVE - 1 or not PEZZO_SPARITO.search(errore.message):
+                raise
+            time.sleep(5)
 
 
 def togli_flatpak(compito, app):
