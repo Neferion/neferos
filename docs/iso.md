@@ -99,11 +99,16 @@ I comandi vanno in un terminale avviato come amministratore.
 1. **Copia i dati a cui tieni** su un altro disco.
 2. **Salva la chiave di ripristino di BitLocker.** Windows 11 può aver cifrato il disco da solo, anche se non l'hai chiesto: per saperlo c'è `manage-bde -status`. La chiave di solito è nel tuo account Microsoft, su [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey). Se il PC è dell'azienda, ce l'ha chi lo gestisce. BitLocker può restare acceso.
 3. **Spegni l'avvio rapido** con `powercfg /h off`. Se resta acceso Windows non si spegne mai del tutto, e da NeferOS i suoi dischi possono non aprirsi.
-4. **Con un disco solo, fai spazio:** apri `diskmgmt.msc`, tasto destro su C:, *Riduci volume*. Servono almeno 64 GB, cioè 65536 MB, ma con i giochi stai largo. Lo spazio che si libera lascialo vuoto, *Non allocata*.
+4. **Con due dischi, guarda da quale parte Windows.** A volte il suo avvio sta su un disco diverso da C:, e se cancelli quello Windows non si accende più. In PowerShell:
+   ```
+   Get-Disk | Format-Table Number, FriendlyName, Size, IsBoot, IsSystem
+   ```
+   Il disco per NeferOS deve avere `False` in tutte e due le ultime colonne. Se sotto `IsSystem` c'è `True` l'avvio di Windows è lì: prima di installare va spostato sul disco di Windows.
+5. **Con un disco solo, fai spazio:** apri `diskmgmt.msc`, tasto destro su C:, *Riduci volume*. Servono almeno 64 GB, cioè 65536 MB, ma con i giochi stai largo. Lo spazio che si libera lascialo vuoto, *Non allocata*.
 
 ### Mentre installi
 
-- **Due dischi:** scegli quello per NeferOS e *Utilizza l'intero disco*. Quello di Windows può restare collegato: l'installatore non lo tocca.
+- **Due dischi:** scegli quello per NeferOS e *Utilizza l'intero disco*. Quello di Windows può restare collegato: l'installatore non lo tocca, e se lo vede mette d'accordo l'ora.
 - **Un disco solo:** l'installatore vede Windows e propone già *Condividi il disco con altri sistemi operativi*. Lascia così. *Utilizza l'intero disco* cancellerebbe anche Windows.
 
 ### Dopo
@@ -113,7 +118,7 @@ All'accensione parte NeferOS. Per andare in Windows cerca **Riavvia in Windows**
 ![A sinistra «Riavvia in Windows» cercato fra i programmi, a destra la domanda prima di riavviare](windows.jpg)
 
 - **A PC spento** si sceglie dal menu di avvio della scheda madre, lo stesso della chiavetta. NeferOS lì si chiama *Bazzite*, perché l'avvio è il suo.
-- **Nel menu di avvio di NeferOS** Windows non c'è. Si può aggiungere dal Portale, in *Aiuto*, ma con BitLocker acceso da lì Windows chiede la chiave di ripristino. *Riavvia in Windows* lo evita, perché ad aprirlo è la scheda madre.
+- **Nel menu di avvio di NeferOS** Windows non c'è. Si può aggiungere dal Portale, in *Aiuto*, ma con BitLocker acceso da lì Windows chiede la chiave di ripristino, e qualche anti-cheat può non partire: è successo con quello di Battlefield 6. *Riavvia in Windows* li evita tutti e due, perché ad aprirlo è la scheda madre.
 - **L'ora** la mette d'accordo l'installatore, se vede Windows. Se in Windows è sbagliata, apri il Portale e in *Sistema* accendi *Ora giusta anche in Windows*.
 - **Se riparte sempre Windows**, per esempio dopo un suo aggiornamento grosso, nelle impostazioni UEFI rimetti *Bazzite* al primo posto.
 - **Se reinstalli Windows**, prima scollega il disco di NeferOS, se è un altro.
