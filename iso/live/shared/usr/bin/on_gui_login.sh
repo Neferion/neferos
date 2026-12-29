@@ -47,9 +47,18 @@ Installing NeferOS takes at least 8 GB. This PC has ${giga}, and the installatio
         --button="$(dico Spegni "Shut down"):0" --button="$(dico "Continua lo stesso" "Continue anyway"):1" && systemctl poweroff
 fi
 
-# Un altro Linux sulla partizione di avvio: l'installatore di Bazzite, da cui viene questo, lì si ferma
+# Un altro Linux sulla partizione di avvio: l'installatore di Bazzite, da cui viene questo, lì si ferma. Conta solo per quel disco, e
+# quindi si dice qual è. Con due dischi uguali il modello non basta: aiuta quello che c'è sopra
+descrivi() {
+    local modello spazio dentro
+    modello=$(lsblk -dno MODEL "$1" | xargs)
+    spazio=$(lsblk -dbno SIZE "$1" | awk '{g = $1 / 1e9; if (g >= 1000) printf "%.1f TB", g / 1000; else printf "%.0f GB", g}')
+    dentro=$(lsblk -bPno LABEL,FSTYPE,SIZE,TYPE "$1" | awk -F'"' '$8 == "part" && $6 > 1e9 {g = $6 / 1e9; printf "%s%s %.0f GB", n++ ? ", " : "", $2 ? "«" $2 "»" : $4 ? $4 : "?", g}' |
+        sed 's/&/\&amp;/g; s/</\&lt;/g')
+    echo "<b>${modello:-disco}, ${spazio/./,}</b> (${1#/dev/})${dentro:+$'\n'$(dico "Sopra ci sono anche" "It also holds"): ${dentro}}"
+}
 efi="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
-while read -r disco; do
+while read -r partizione; do
     # shellcheck disable=SC2016
     altri=$(sudo unshare -m bash -c '
         cartella=$(mktemp -d); mount -o ro -t vfat "$1" "$cartella" 2>/dev/null || exit 0
@@ -57,15 +66,23 @@ while read -r disco; do
         for uno in "$cartella"/EFI/*/; do
             nome=$(basename "$uno"); [[ "${nome,,}" == @(boot|fedora|microsoft) ]] && continue
             grub=("$uno"grub*.efi); ((${#grub[@]})) && echo "$nome"
-        done' _ "$disco" 2>/dev/null)
+        done' _ "${partizione}" 2>/dev/null)
     altri=${altri//$'\n'/, }
-    [[ -z "$altri" ]] || finestra "$(dico "<big><b>C'è già un altro Linux</b></big>
+    [[ -n "${altri}" ]] || continue
+    disco=$(descrivi "/dev/$(lsblk -dno PKNAME "${partizione}")")
+    finestra "$(dico "<big><b>Su un disco c'è un altro Linux</b></big>
 
-Sulla partizione di avvio ${disco} ho trovato: ${altri}.
-Installare NeferOS su quel disco non funziona. Scegline un altro, oppure cancellalo tutto se non ti serve più." "<big><b>Another Linux is already here</b></big>
+${disco}
+Il suo avvio si chiama: ${altri}.
 
-On the boot partition ${disco} I found: ${altri}.
-Installing NeferOS on that disk does not work. Choose another one, or erase it completely if you no longer need it.")" \
+Metti NeferOS su un altro disco? Allora non devi fare niente, vai avanti.
+Se invece la vuoi proprio su questo, va usato tutto intero: quello che c'è sopra si cancella." "<big><b>One disk has another Linux</b></big>
+
+${disco}
+Its startup entry is called: ${altri}.
+
+Installing NeferOS on a different disk? Then there is nothing to do, just continue.
+If you want it on this one, it has to use the whole disk: everything on it gets erased.")" \
         --button="$(dico "Ho capito" "Got it"):0"
 done < <(lsblk -rno PATH -Q "PARTTYPE == \"${efi}\"" 2>/dev/null)
 

@@ -141,6 +141,26 @@ cambia(
     ("rsync -aAXUHKP ", "rsync -aAXUHK --filter='-x security.selinux' --filter='-x system.*' --partial --info=stats1 "),
 )
 cambia(
+    "system_files/shared/usr/share/anaconda/post-scripts/restore-selinux-labels.ks",
+    # Qui dentro /sys/fs/selinux non c'è, e restorecon allora esce senza fare niente e senza dirlo. Restavano sbagliate 149 mila
+    # etichette, anche quelle delle password e della tastiera: da NeferOS la tastiera poi non si poteva più cambiare. setfiles
+    # lavora lo stesso. Non passa da un disco all'altro, quindi glieli si dice tutti
+    (re.compile(r"\A.*\Z", re.S), r"""%post --erroronfail --interpreter=/usr/bin/bash --log=/tmp/anacoda_custom_logs/restore-selinux-labels.log
+# Se la persona non ha dato un nome al PC, il suo è questo: altrimenti lo deciderebbe il router
+[[ -s /etc/hostname ]] || echo neferos >/etc/hostname
+
+# I diari dell'installazione arrivano dopo: la loro cartella prende l'etichetta adesso
+mkdir -p /var/log/anaconda
+contesti=/etc/selinux/targeted/contexts/files/file_contexts
+for posto in /etc $(findmnt --raw --noheadings --output TARGET --types btrfs,ext4,xfs | grep -E '^/(boot|var)(/|$)' | sort -u); do
+    echo "$posto"
+    setfiles "$contesti" "$posto" || echo "neferos: su $posto qualche etichetta non si può mettere"
+done
+echo "sbagliate, dopo: $(setfiles -n -v "$contesti" /etc /var 2>/dev/null | grep -c 'Would relabel')"
+%end
+"""),
+)
+cambia(
     "build.sh",
     ('"Memory Test (memtest86+) (Turn off Secure Boot in BIOS/UEFI Firmware Settings)"',
      '"Prova della memoria / Memory test (Secure Boot off)"'),

@@ -8,7 +8,8 @@ vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra
 passo. IMMAGINE è quella che il sistema installato deve seguire per gli aggiornamenti.
 
 Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavetta USB, dischi NVMe e, accanto a quello
-vuoto, uno con Windows che l'installazione non deve toccare. Le altre trovano quello che c'è in una macchina VMware:
+vuoto, uno con Windows che l'installazione non deve toccare. Quando si accende, un menu deve far scegliere fra i due, e tutti
+e due devono partire. Le altre trovano quello che c'è in una macchina VMware:
 lettore CD e un disco SCSI solo. Con queste si prova anche il disco cifrato: la password si scrive nella schermata di avvio.
 
 Con --accanto il disco è uno solo e ha già le partizioni di Windows 11, con dello spazio libero in mezzo: NeferOS ci si
@@ -133,14 +134,26 @@ runuser -u liveuser -- env XDG_RUNTIME_DIR="/run/user/$(id -u liveuser)" systemd
     return disco
 
 
-# Le partizioni che fa Windows 11 su un disco vuoto, con C: già rimpicciolita. Al posto del suo avvio c'è quello di Ubuntu,
-# firmato anche lui da Microsoft, che mostra una scritta: così si vede se parte, con Secure Boot acceso
-PARTIZIONI = r"""
+# Al posto dell'avvio di Windows c'è quello di Ubuntu, firmato anche lui da Microsoft, che mostra una scritta: così si vede se
+# parte, con Secure Boot acceso. avvio_finto lo mette nella partizione aperta in /tmp/windows
+FIRMATI = r"""
 set -eu
+mkdir -p /tmp/windows /tmp/firmati; cd /tmp/firmati
+apt-get download -q shim-signed grub-efi-amd64-signed 2>/dev/null; for deb in *.deb; do dpkg -x "$deb" .; done
+avvio_finto() {
+    cd /tmp/windows; mkdir -p EFI/Microsoft/Boot/Fonts EFI/Boot EFI/ubuntu
+    cp "$(find /tmp/firmati -name shimx64.efi.signed -o -name shimx64.efi.signed.latest | sort | tail -1)" EFI/Microsoft/Boot/bootmgfw.efi; cp EFI/Microsoft/Boot/bootmgfw.efi EFI/Boot/bootx64.efi
+    cp "$(find /tmp/firmati -name grubx64.efi.signed)" EFI/Microsoft/Boot/grubx64.efi
+    printf 'Windows 11' | iconv -t UTF-16LE >EFI/Microsoft/Boot/BCD
+    printf 'clear\necho "QUESTO E WINDOWS"\necho "QUESTO E WINDOWS"\nsleep 3600\n' >EFI/ubuntu/grub.cfg
+    df -h /tmp/windows; cd /
+}
+"""
+# Le partizioni che fa Windows 11 su un disco vuoto, con C: già rimpicciolita
+PARTIZIONI = FIRMATI + r"""
 modprobe nbd max_part=8; qemu-nbd -c /dev/nbd0 "$1"
 trap 'cd /; umount /tmp/windows 2>/dev/null || true; qemu-nbd -d /dev/nbd0 >/dev/null; while pgrep -x qemu-nbd >/dev/null; do sleep 0.3; done' EXIT
-udevadm settle; sleep 1; mkdir -p /tmp/windows /tmp/firmati; cd /tmp/firmati
-apt-get download -q shim-signed grub-efi-amd64-signed 2>/dev/null; for deb in *.deb; do dpkg -x "$deb" .; done
+udevadm settle; sleep 1
 sgdisk -n 1:0:+100M -t 1:ef00 -c '1:EFI system partition' -n 2:0:+16M -t 2:0c01 -c '2:Microsoft reserved partition' \
        -n 3:0:+50G -t 3:0700 -c '3:Basic data partition' -n 4:-750M:0 -t 4:2700 /dev/nbd0 >/dev/null
 partprobe /dev/nbd0; udevadm settle; sleep 2
@@ -153,12 +166,8 @@ if [ "$2" = bitlocker ]; then
     tar -xJOf bitlk.tar.xz bitlk-images/bitlk-aes-xts-128.img | dd of=/dev/nbd0p3 bs=1M conv=fsync status=none
     blkid -p /dev/nbd0p3 | grep BitLocker
 fi
-mount /dev/nbd0p1 /tmp/windows; cd /tmp/windows; mkdir -p EFI/Microsoft/Boot/Fonts EFI/Boot EFI/ubuntu
-cp "$(find /tmp/firmati -name shimx64.efi.signed -o -name shimx64.efi.signed.latest | sort | tail -1)" EFI/Microsoft/Boot/bootmgfw.efi; cp EFI/Microsoft/Boot/bootmgfw.efi EFI/Boot/bootx64.efi
-cp "$(find /tmp/firmati -name grubx64.efi.signed)" EFI/Microsoft/Boot/grubx64.efi
-printf 'Windows 11' | iconv -t UTF-16LE >EFI/Microsoft/Boot/BCD; head -c 28M /dev/urandom >EFI/Microsoft/Boot/Fonts/altro.ttf
-printf 'clear\necho "QUESTO E WINDOWS"\necho "QUESTO E WINDOWS"\nsleep 3600\n' >EFI/ubuntu/grub.cfg
-df -h /tmp/windows; cd /; umount /tmp/windows; sgdisk -p /dev/nbd0
+mount /dev/nbd0p1 /tmp/windows; avvio_finto; head -c 28M /dev/urandom >/tmp/windows/EFI/Microsoft/Boot/Fonts/altro.ttf
+umount /tmp/windows; sgdisk -p /dev/nbd0
 """
 IMPRONTE = r"""
 sha256sum /dev/nbd0p2 /dev/nbd0p3 /dev/nbd0p4; mount -o ro /dev/nbd0p1 /tmp/windows
@@ -199,14 +208,12 @@ class PC:
                     copia.write(bytes(65536))
         shutil.copyfile(OVMF / "OVMF_VARS_4M.ms.fd", self.variabili)
         if self.vero:
-            script = r"""
-set -eu
+            script = FIRMATI + r"""
 truncate -s 4G "$1"
 sgdisk -n 1:0:+200M -t 1:ef00 -n 2:0:+16M -t 2:0c01 -n 3:0:0 -t 3:0700 "$1" >/dev/null
-giro=$(losetup --find --show --partscan "$1"); udevadm settle; mkdir -p /tmp/windows
+giro=$(losetup --find --show --partscan "$1"); udevadm settle
 mkfs.vfat -F 32 "${giro}p1" >/dev/null; mkfs.ntfs -Q -L Windows "${giro}p3" >/dev/null
-mount "${giro}p1" /tmp/windows; mkdir -p /tmp/windows/EFI/Microsoft/Boot; echo prova >/tmp/windows/EFI/Microsoft/Boot/bootmgfw.efi
-umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
+mount "${giro}p1" /tmp/windows; avvio_finto; umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
 """
             subprocess.run(["sudo", "bash", "-c", script, "_", self.windows], check=True)
             self.intatto = impronta(self.windows)
@@ -566,6 +573,7 @@ da_rimettere() { restorecon -iRnv /boot /etc /var 2>/dev/null | grep '^Would rel
     mokutil --sb-state; bootc status --format yaml | grep "image: "; bootc upgrade --check
     pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"
     echo "SELinux: $(getenforce)"; echo "Nome: $(hostname)"; localectl status
+    echo "Accensione: $(cat /var/lib/neferos/accensione.json 2>/dev/null)"
     echo Servizi fermi:; systemctl --failed --no-legend --plain
     runuser -u prova -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user --failed --no-legend --plain
     echo "App Flatpak: $(flatpak list --system --app --columns=application | wc -l)"
@@ -693,6 +701,10 @@ def primo_avvio(pc):
     for serve in ("^SELinux: Enforcing$", "^Nome: neferos$", rf"^ *X11 Layout: {LINGUE[scelte.lingua][1]}$"):
         if not re.search(serve, prima, re.M):
             pc.difetti.append(f"nel sistema appena installato non trovo «{serve}»")
+    # Le immagini di prima il menu di accensione non ce l'hanno
+    menu = re.search(r"^Accensione: (\{.*)$", testo, re.M)
+    if menu and (scelte.accanto or pc.vero) and json.loads(menu[1])["chiede"] is (scelte.accanto == "bitlocker"):
+        pc.difetti.append(f"il menu di accensione non è come dovrebbe: {menu[1]}")
     if scelte.accanto:
         accanto(pc)
     pc.spegni()
@@ -702,6 +714,35 @@ def primo_avvio(pc):
         alla_scrivania(pc)
         rapporto(pc, 2)
         pc.spegni()
+        if menu and pc.vero:
+            accensione(pc)
+
+
+def accensione(pc):
+    """Con Windows su un altro disco, quando si accende il PC si sceglie. Che NeferOS parta da sola si è già visto all'accensione prima."""
+    dice("Riaccendo, e dal menu scelgo Windows")
+    pc.accendi()
+    pc.aspetta("Che cosa avvio|What should I start", 120)
+    pc.tasto("down")
+    time.sleep(1)
+    pc.schermo("menu-di-accensione")
+    pc.tasto("ret")
+    pc.aspetta("QUESTO E WINDOWS", 90)
+    pc.schermo("windows-dal-menu")
+    dice("Riaccendo, guardo le versioni di prima e torno a NeferOS")
+    pc.qmp("system_reset")
+    pc.aspetta("Che cosa avvio|What should I start", 120)
+    for tasto in ("down", "down", "ret"):
+        pc.tasto(tasto)
+        time.sleep(1)
+    pc.aspetta("Impostazioni del BIOS|BIOS settings", 30)
+    pc.schermo("versioni-di-prima")
+    pc.tasto("esc")
+    pc.aspetta("Che cosa avvio|What should I start", 30)
+    pc.tasto("ret")
+    pc.aspetta(rf"\b{UTENTE}\b", 300)
+    pc.schermo("neferos-dal-menu")
+    pc.spegni()
 
 
 def alla_scrivania(pc):
@@ -751,13 +792,13 @@ def accanto(pc):
     for giro in range(60):
         pc.tasto("down")
         time.sleep(0.4)
-        if giro % 6 == 5 and pc.cerca("GRUB version"):
+        if giro % 6 == 5 and pc.cerca("GRUB version|Che cosa avvio"):
             break
     pc.schermo("menu-di-avvio")
-    # Con questi caratteri la prima lettera non sempre si legge
-    if not pc.cerca("ndows Boot Man"):
+    # Con i caratteri di GRUB la prima lettera non sempre si legge
+    if not pc.cerca("ndows Boot Man|Windows"):
         raise SystemExit("nel menu di avvio Windows non c'è")
-    # L'ultima voce apre le impostazioni UEFI, e Windows sta subito sopra
+    # L'ultima voce apre le impostazioni UEFI, o nel nostro menu le versioni di prima. Windows sta subito sopra
     pc.tasto("end")
     pc.tasto("up")
     pc.schermo("menu-windows")
