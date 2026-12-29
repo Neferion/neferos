@@ -23,6 +23,9 @@ scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova ries
 La chiavetta parte in italiano. Con «--lingua en» si preme English nella prima finestra: la scrivania riparte, si torna una
 volta all'italiano e si preme English di nuovo. Da lì in poi testi e tastiera sono quelli americani, fino al sistema installato.
 
+Il sistema installato deve avere anche quello che da fuori non si vede: l'etichetta di SELinux giusta su ogni file, la
+tastiera scelta e il suo nome. Se una di queste cose manca la prova va avanti, per raccontare tutto, e fallisce alla fine.
+
 Con --aggiorna, prima di cominciare, nella chiavetta accesa si mettono i file di iso/installer/system_files, preparati da
 adatta.py con quello che c'è adesso nel progetto: così si provano senza rifare la ISO.
 """
@@ -35,6 +38,7 @@ import shutil
 import socket
 import subprocess
 import time
+from collections import Counter
 from pathlib import Path
 
 import cv2
@@ -57,6 +61,8 @@ OVMF = Path("/usr/share/OVMF")
 UTENTE, PASSWORD = "prova", "diamante2026"
 # Il trattino sulla tastiera americana sta altrove: se all'avvio la tastiera non fosse quella scelta, il disco non si aprirebbe
 FRASE = "eclisse-totale-2026"
+# Il luogo e la tastiera che deve avere il sistema installato
+LINGUE = {"it": ("it_IT", "it"), "en": ("en_US", "us")}
 # Che cosa deve dire il riquadro quando si ferma
 FERMA = {"disco": "il disco non risponde bene", "chiavetta": "la chiavetta non si legge bene"}
 CARTELLA.mkdir(parents=True, exist_ok=True)
@@ -167,6 +173,8 @@ def impronta(file):
 class PC:
     def __init__(self):
         self.disco, self.variabili, self.passo = CARTELLA / "disco.qcow2", CARTELLA / "variabili.fd", 0
+        # Quello che non va ma non impedisce di continuare
+        self.difetti = []
         self.vero, self.windows = "nvidia" in ISO.name, CARTELLA / "windows.raw"
         self.cifrato = not self.vero and not scelte.accanto
         grande = "14G" if GUASTO == "spazio" else "140G" if scelte.accanto else "80G"
@@ -549,10 +557,49 @@ def installa(pc):
     pc.riavvia()
 
 
+# Quando la scrivania è pronta, il sistema installato racconta sulla porta seriale com'è andata
+RAPPORTO = r"""
+for _ in $(seq 120); do pgrep -u prova -x "gnome-shell|plasmashell" >/dev/null && break; sleep 2; done; sleep 30
+da_rimettere() { restorecon -iRnv /boot /etc /var 2>/dev/null | grep '^Would relabel'; }
+{
+    echo; echo INIZIO
+    mokutil --sb-state; bootc status --format yaml | grep "image: "; bootc upgrade --check
+    pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"
+    echo "SELinux: $(getenforce)"; echo "Nome: $(hostname)"; localectl status
+    echo Servizi fermi:; systemctl --failed --no-legend --plain
+    runuser -u prova -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user --failed --no-legend --plain
+    echo "App Flatpak: $(flatpak list --system --app --columns=application | wc -l)"
+    echo Errori:; journalctl -b -p err --no-pager -o cat | grep -v "Failed to resolve group" | tail -n 25
+    echo Fermati da SELinux:; journalctl -b _TRANSPORT=audit --no-pager -o cat | grep denied |
+        sed -E 's/.*denied +//; s/ (pid|ino|dev|ses|permissive)=[^ ]*//g' | sort | uniq -c | sort -rn | head -n 25
+    if [ ! -e /var/prova-rapporto ]; then
+        # Il rimedio per chi ha installato da una ISO vecchia: deve bastare questo comando, e il PC deve ripartire
+        echo "Etichette da rimettere: $(da_rimettere | wc -l)"; da_rimettere | grep -v " /var/lib/flatpak/" | head -n 60
+        restorecon -iR /boot /etc /var
+        echo "Dopo averle rimesse: $(da_rimettere | wc -l)"; da_rimettere | head -n 10; localectl status
+        if [ "$ACCANTO" ]; then
+            # Che cosa sa di Windows il sistema appena installato
+            echo Accanto:; efibootmgr; timedatectl; df -h /boot/efi
+            echo "Nel menu: $(grep -c -i windows /boot/grub2/grub.cfg)"; HOME=/root ujust regenerate-grub
+            echo "Adesso: $(grep -c -i windows /boot/grub2/grub.cfg)"; grep -i ^menuentry /boot/grub2/grub.cfg
+        fi
+    fi
+    echo FINE
+} >/dev/ttyS0 2>&1
+[ ! -e /var/prova-rapporto ] || exit 0
+touch /var/prova-rapporto
+if [ "$ACCANTO" ]; then
+    # Si aggiorna, così il resto vale per l'immagine di adesso e non per quella della ISO, e riavvia in Windows con il comando di Bazzite
+    sleep 20; bootc upgrade >/dev/ttyS0 2>&1; /usr/bin/boot-windows
+fi
+"""
+
+
 def controlla_disco(pc):
-    """Dentro il disco: il sistema segue l'immagine giusta. Ci lascia anche un servizio che al primo avvio, quando la
-    scrivania è pronta, scrive un rapporto sulla porta seriale."""
+    """Dentro il disco: il sistema segue l'immagine giusta, e ogni file ha la sua etichetta. Ci lascia anche il rapporto."""
     dice("Guardo dentro il disco")
+    rapporto, etichette = CARTELLA / "rapporto.sh", CARTELLA / "etichette.txt"
+    rapporto.write_text(f"ACCANTO={scelte.accanto}\n{RAPPORTO}")
     script = r"""
 set -eu
 modprobe nbd max_part=8; qemu-nbd -c /dev/nbd0 "$1"
@@ -565,33 +612,41 @@ radice=$(lsblk -rno PATH,FSTYPE /dev/nbd0 | awk '$2 == "btrfs" {print $1}' | tai
 mount -o subvol=root "$radice" /tmp/dentro
 cd /tmp/dentro/ostree/deploy/*/deploy
 cat ./*.origin
-grep -hE '^(PRETTY_NAME|ID|VARIANT_ID)=' ./*.0/usr/lib/os-release
-grep -h ':1000:' ./*.0/etc/passwd; cat ./*.0/etc/locale.conf ./*.0/etc/vconsole.conf
-cd ./*.0/etc/systemd/system
-cat >prova-rapporto.service <<'FINE'
+cd ./*.0
+grep -hE '^(PRETTY_NAME|ID|VARIANT_ID)=' usr/lib/os-release
+grep -h ':1000:' etc/passwd; cat etc/locale.conf etc/vconsole.conf
+# Prima del primo avvio, che qualcosa la sistema da solo. Qui SELinux non c'è, e restorecon non farebbe niente: setfiles sì
+mount -o subvol=var "$radice" var; mount -o subvol=home "$radice" var/home
+mount -o ro "$(lsblk -rno PATH,LABEL /dev/nbd0 | awk '$2 == "bazzite_xboot" {print $1}')" boot
+chroot . setfiles -n -v /etc/selinux/targeted/contexts/files/file_contexts /boot /etc /var /var/home >"$4" 2>&1 || { tail -n 20 "$4"; exit 1; }
+umount boot var/home var
+cp "$3" etc/prova-rapporto.sh
+cat >etc/systemd/system/prova-rapporto.service <<'FINE'
 [Service]
-ExecStart=/usr/bin/bash -c 'for i in $$(seq 120); do pgrep -u prova -x "gnome-shell|plasmashell" >/dev/null && break; sleep 2; done; sleep 30; { echo; echo INIZIO; mokutil --sb-state; bootc status --format yaml | grep "image: "; bootc upgrade --check; pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"; echo Servizi fermi:; systemctl --failed --no-legend --plain; runuser -u prova -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user --failed --no-legend --plain; echo App Flatpak: $$(flatpak list --system --app --columns=application | wc -l); echo Errori:; journalctl -b -p err --no-pager -o cat | grep -v "Failed to resolve group" | tail -n 25; echo FINE; } >/dev/ttyS0 2>&1'
+ExecStart=/usr/bin/bash /etc/prova-rapporto.sh
 [Install]
 WantedBy=multi-user.target
 FINE
-mkdir -p multi-user.target.wants; ln -sf ../prova-rapporto.service multi-user.target.wants/
-setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 prova-rapporto.service multi-user.target.wants/prova-rapporto.service
+mkdir -p etc/systemd/system/multi-user.target.wants
+ln -sf ../prova-rapporto.service etc/systemd/system/multi-user.target.wants/
+setfattr -h -n security.selinux -v system_u:object_r:etc_t:s0 etc/prova-rapporto.sh
+setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 etc/systemd/system/{,multi-user.target.wants/}prova-rapporto.service
 """
     if scelte.accanto:
-        # Dopo il rapporto, una volta sola: che cosa sa di Windows il sistema appena installato. Poi si aggiorna, così il resto
-        # vale per l'immagine di adesso e non per quella della ISO, e riavvia in Windows con il comando di Bazzite
-        script = script.replace("echo FINE; } >/dev/ttyS0 2>&1", "[ -e /var/prova-accanto ] || { echo Accanto:; efibootmgr; timedatectl; df -h /boot/efi; "
-                                "echo Nel menu: $$(grep -c -i windows /boot/grub2/grub.cfg); HOME=/root ujust regenerate-grub; "
-                                "echo Adesso: $$(grep -c -i windows /boot/grub2/grub.cfg); grep -i ^menuentry /boot/grub2/grub.cfg; }; echo FINE; } >/dev/ttyS0 2>&1; "
-                                "[ -e /var/prova-accanto ] || { touch /var/prova-accanto; sleep 20; bootc upgrade >/dev/ttyS0 2>&1; /usr/bin/boot-windows; }")
         script += "cd /; umount -R /tmp/dentro\nsgdisk -p /dev/nbd0; mkdir -p /tmp/windows; mount -o ro /dev/nbd0p1 /tmp/windows; df -h /tmp/windows; find /tmp/windows/EFI -type f; umount /tmp/windows\necho IMPRONTE" + IMPRONTE
-    esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco, FRASE if pc.cifrato else ""], capture_output=True, text=True)
+    esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco, FRASE if pc.cifrato else "", rapporto, etichette],
+                           capture_output=True, text=True)
     print(esito.stdout, esito.stderr, flush=True)
     if esito.returncode or IMMAGINE not in esito.stdout:
         raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
-    luogo, tastiera = {"it": ("it_IT", "it"), "en": ("en_US", "us")}[scelte.lingua]
+    luogo, tastiera = LINGUE[scelte.lingua]
     if not re.search(rf'^LANG="?{luogo}\.', esito.stdout, re.M) or not re.search(rf'^KEYMAP="?{tastiera}"?$', esito.stdout, re.M):
         raise SystemExit(f"il sistema installato non parla {luogo}, o ha un'altra tastiera")
+    sbagliate = re.findall(r"^Would relabel (.+) from (<no context>|\S+) to (\S+)$", etichette.read_text(errors="replace"), re.M)
+    if sbagliate:
+        for (dove, prima, dopo), quante in Counter(("/".join(file.split("/")[:5]), prima, dopo) for file, prima, dopo in sbagliate).most_common(60):
+            print(f"{quante:7} {dove}  {prima} -> {dopo}", flush=True)
+        pc.difetti.append(f"{len(sbagliate)} file con l'etichetta di SELinux sbagliata, il primo è {sbagliate[0][0]}")
     if scelte.accanto:
         if esito.stdout.partition("IMPRONTE\n")[2] != pc.intatto:
             raise SystemExit("l'installazione ha toccato Windows")
@@ -632,6 +687,24 @@ def primo_avvio(pc):
     pc.aspetta("Reboot", 30)
     pc.tasto("ret")
     dice("Chiave accettata, aspetto la schermata di accesso")
+    alla_scrivania(pc)
+    testo = rapporto(pc, 1)
+    prima = testo.partition("\nEtichette da rimettere:")[0]
+    for serve in ("^SELinux: Enforcing$", "^Nome: neferos$", rf"^ *X11 Layout: {LINGUE[scelte.lingua][1]}$"):
+        if not re.search(serve, prima, re.M):
+            pc.difetti.append(f"nel sistema appena installato non trovo «{serve}»")
+    if scelte.accanto:
+        accanto(pc)
+    pc.spegni()
+    if not scelte.accanto:
+        dice("Riaccendo un'altra volta")
+        pc.accendi()
+        alla_scrivania(pc)
+        rapporto(pc, 2)
+        pc.spegni()
+
+
+def alla_scrivania(pc):
     # La prima volta Bazzite prepara il PC e lo riavvia, quindi la password del disco si scrive più di una volta
     disco = "password del disco"
     while pc.cifrato:
@@ -647,22 +720,25 @@ def primo_avvio(pc):
         pc.tasto("ret")
         time.sleep(12)
     entra(pc)
-    seriale = CARTELLA / "seriale.txt"
-    for _ in range(100):
+
+
+def rapporto(pc, avvio):
+    """Che cosa racconta il sistema installato, a questo avvio. Quello che serve sempre ci deve essere."""
+    for _ in range(200):
         time.sleep(3)
-        rapporto = seriale.read_text(errors="replace").replace("\r", "")
-        if "\nFINE\n" in rapporto:
+        rapporti = (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", "").split("\nINIZIO\n")
+        if len(rapporti) > avvio and "\nFINE\n" in rapporti[avvio]:
             break
+    else:
+        pc.schermo("SENZA-RAPPORTO")
+        raise SystemExit("il sistema installato non racconta com'è andata")
     pc.schermo("scrivania")
-    rapporto = rapporto.partition("\nINIZIO\n")[2]
-    print(rapporto, flush=True)
+    print(rapporti[avvio], flush=True)
     for serve in ("SecureBoot enabled", re.escape(IMMAGINE), "gnome-shell" if "gnome" in IMMAGINE else "plasmashell",
                   "No changes in|Update available"):
-        if not re.search(serve, rapporto):
+        if not re.search(serve, rapporti[avvio]):
             raise SystemExit(f"nel sistema installato non trovo «{serve}»")
-    if scelte.accanto:
-        accanto(pc)
-    pc.spegni()
+    return rapporti[avvio]
 
 
 def accanto(pc):
@@ -720,4 +796,6 @@ finally:
         pc.qmp("quit")
     for avanzo in ("disco.qcow2", "windows.raw", "schermo.png", "lettura.png", "variabili.fd"):
         (CARTELLA / avanzo).unlink(missing_ok=True)
+if pc.difetti:
+    raise SystemExit("Installata e riavviata, ma:\n- " + "\n- ".join(pc.difetti))
 dice("Si è fermata, e ha detto perché" if GUASTO else "Tutto a posto: installata, riavviata, dentro")

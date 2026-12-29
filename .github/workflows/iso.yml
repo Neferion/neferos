@@ -269,4 +269,5 @@ jobs:
             /mnt/prova/foto/*.png
             /mnt/prova/foto/seriale.txt
             /mnt/prova/foto/diari.tgz
+            /mnt/prova/foto/etichette.txt
           retention-days: 14
