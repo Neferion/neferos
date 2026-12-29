@@ -1,0 +1,18 @@
+[Unit]
+Description=La scelta fra NeferOS e Windows quando si accende il PC
+Documentation=https://github.com/Neferion/neferos/blob/main/docs/iso.md
+ConditionPathExists=/sys/firmware/efi
+ConditionPathExists=/boot/grub2/grub.cfg
+# Sulla chiavetta non c'e' niente da scegliere
+ConditionKernelCommandLine=!rd.live.image
+# Al primo avvio Bazzite puo' rifare il suo menu: il nostro viene dopo
+After=local-fs.target bazzite-hardware-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/neferos-accensione ricontrolla
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

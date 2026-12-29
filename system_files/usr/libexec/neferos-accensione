@@ -1,0 +1,427 @@
+#!/usr/bin/python3 -I
+"""La scelta fra NeferOS e Windows, quando si accende il PC.
+
+    neferos-accensione chiedi SECONDI CHI   un menu fa scegliere. Aspetta SECONDI, -1 per sempre, poi parte CHI: neferos, windows
+                                            o ultimo, cioè quello usato l'ultima volta
+    neferos-accensione diretto              parte NeferOS senza chiedere, come appena installata
+    neferos-accensione ricontrolla          lo lancia il sistema a ogni accensione. Finché la persona non sceglie, se sul PC c'è Windows il
+                                            menu lo mette da solo; poi lo rifà se cambiano i disegni, lo schermo, la lingua o Windows
+
+Il menu di GRUB che arriva con NeferOS mostra per un secondo le sue versioni, e Windows non c'è. «ujust configure-grub» cambia una
+variabile che quel menu non guarda, quindi da solo non fa niente. Qui non si tocca niente di suo: GRUB per ultimo legge custom.cfg, e da
+lì si apre il nostro menu. Da quello, con Esc, si torna al suo. Se NeferOS dal nostro non parte, il PC si riavvia da solo e usa il suo.
+
+Com'è adesso sta scritto in /var/lib/neferos/accensione.json: il Portale legge quello, perché i file di avvio li legge solo root.
+"""
+import fcntl
+import hashlib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+GRUB = Path("/boot/grub2")
+NOSTRO, AGGANCIO = GRUB / "neferos", GRUB / "custom.cfg"
+DISEGNI = Path("/usr/share/neferos/accensione")
+STATO, FILA = Path("/var/lib/neferos/accensione.json"), Path("/run/neferos-accensione.lock")
+UEFI = Path("/sys/firmware/efi")
+CHI = ("neferos", "windows", "ultimo")
+ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+AVVIO_WINDOWS = "EFI/Microsoft/Boot/bootmgfw.efi"
+# Le voci sono immagini. Queste scritte si vedono solo se la grafica di GRUB non parte
+VOCI = ("neferos", "windows", "altro", "adesso", "prima", "ancora", "bios")
+TESTI = {"it": ("Versioni di prima e BIOS", "NeferOS di adesso", "NeferOS di prima", "NeferOS di prima ancora", "Impostazioni del BIOS"),
+         "en": ("Earlier versions and BIOS", "Current NeferOS", "Previous NeferOS", "The NeferOS before that", "BIOS settings")}
+INIZIO, FINE = "### NeferOS: la scelta all'accensione. Si cambia dal Portale, in Sistema ###", "### fine NeferOS ###"
+
+# Le voci di NeferOS GRUB le crea una volta sola per accensione, e il suo menu le ha già create: chiederle di nuovo non dà niente. Con un
+# altro nome però per lui sono nuove. Perciò il nostro menu usa dei collegamenti a quelle vere, che seguono da soli gli aggiornamenti
+VERSIONI = 9
+
+BLOCCO = f"""{INIZIO}
+if [ -f ${{prefix}}/neferos/menu.cfg ]; then
+  load_env -f ${{prefix}}/neferos/ricordo neferos_salta
+  set neferos_salto="${{neferos_salta}}"
+  set neferos_salta=0
+  # Il nostro menu si apre solo se GRUB qui sa scrivere: è così che, se NeferOS non parte, si ricorda di saltarlo
+  if save_env -f ${{prefix}}/neferos/ricordo neferos_salta; then
+    if [ "${{neferos_salto}}" != 1 ]; then
+      set neferos_quale="${{default}}"
+      export neferos_quale boot kernelopts
+      configfile ${{prefix}}/neferos/menu.cfg
+      # Con Esc si torna qui, al menu di sempre
+      terminal_output console
+      set timeout=-1
+    fi
+  fi
+fi
+{FINE}
+"""
+MENU = """# Lo scrive neferos-accensione
+load_env -f ${prefix}/neferos/ricordo neferos_ultimo
+insmod all_video
+insmod gfxterm
+insmod gfxmenu
+insmod jpeg
+insmod png
+terminal_output console
+@SCHERMO@
+# Con la grafica ogni voce è un'immagine: la scritta di GRUB si toglie, o su certi schermi si intravede
+if [ -n "${neferos_tema}" ]; then
+  set theme=${neferos_tema}/theme.txt
+  set n=" "; set w=" "; set a=" "
+else
+  set n="NeferOS"; set w="Windows"; set a="@ALTRO@"
+fi
+export theme neferos_tema
+set timeout_style=menu
+set timeout=@SECONDI@
+set default=@CHI@
+menuentry "${n}" --id neferos --class neferos --unrestricted {
+  set neferos_ultimo=neferos
+  save_env -f ${prefix}/neferos/ricordo neferos_ultimo
+  configfile ${prefix}/neferos/parti.cfg
+}
+@WINDOWS@menuentry "${a}" --id altro --class altro --unrestricted {
+  configfile ${prefix}/neferos/altro.cfg
+}
+"""
+WINDOWS = """menuentry "${w}" --id windows --class windows --unrestricted {
+  set neferos_ultimo=windows
+  save_env -f ${prefix}/neferos/ricordo neferos_ultimo
+  insmod chain
+  # Certe schede madri, per fare presto, all'accensione preparano solo il disco da cui partono
+  search --no-floppy --fs-uuid --set=disco @UUID@
+  if [ -z "${disco}" ]; then
+    connectefi pciroot
+    search --no-floppy --fs-uuid --set=disco @UUID@
+  fi
+  # Se Windows non parte si torna al menu, e da lì NeferOS deve ritrovare i suoi file
+  set nostro="${root}"
+  set root="${disco}"
+  if chainloader /@AVVIO@; then boot; fi
+  set root="${nostro}"
+}
+"""
+# Avvia la versione di NeferOS chiesta in neferos_quale: 0 la più nuova, 1 quella di prima... Se non parte prova con un'altra, e se non parte
+# nemmeno quella riaccende il PC con il menu di sempre. È la prima voce, perché è lì che GRUB va a finire quando non trova le altre
+PARTI = """unset theme
+menuentry "GRUB" --id salta --unrestricted {
+  set neferos_salta=1
+  save_env -f ${prefix}/neferos/ricordo neferos_salta
+  reboot
+}
+blscfg ${prefix}/neferos/versioni
+set default=1
+set fallback=0
+if [ -f ${prefix}/../loader/entries/@DUE@ ]; then set fallback="2 0"; fi
+if [ "${neferos_quale}" = 1 ]; then set default=2; set fallback="1 0"; fi
+if [ "${neferos_quale}" = 2 ]; then set default=3; set fallback="1 0"; fi
+set timeout_style=hidden
+set timeout=0
+"""
+ALTRO = """set neferos_voci=2
+if [ -n "${neferos_tema}" ]; then
+  set a=" "; set p=" "; set c=" "; set b=" "
+else
+  set a="@ADESSO@"; set p="@PRIMA@"; set c="@ANCORA@"; set b="@BIOS@"
+fi
+menuentry "${a}" --class adesso --unrestricted { set neferos_quale=0; configfile ${prefix}/neferos/parti.cfg }
+if [ -f ${prefix}/../loader/entries/@DUE@ ]; then
+  set neferos_voci=3
+  menuentry "${p}" --class prima --unrestricted { set neferos_quale=1; configfile ${prefix}/neferos/parti.cfg }
+fi
+if [ -f ${prefix}/../loader/entries/@TRE@ ]; then
+  set neferos_voci=4
+  menuentry "${c}" --class ancora --unrestricted { set neferos_quale=2; configfile ${prefix}/neferos/parti.cfg }
+fi
+menuentry "${b}" --class bios { fwsetup }
+if [ -n "${neferos_tema}" ]; then set theme=${neferos_tema}/altro-${neferos_voci}.txt; fi
+set default=0
+set timeout=-1
+"""
+TEMA = """desktop-image: "sfondo.jpg"
+desktop-image-scale-method: "fitheight"
+desktop-color: "#01030a"
+title-text: ""
+terminal-left: "0" terminal-top: "0" terminal-width: "100%" terminal-height: "100%" terminal-border: "0"
++ image {{ left = {x} top = {titolo} file = "{testa}.png" }}
++ boot_menu {{
+  left = {menu} top = {lista} width = {largo} height = {alto}
+  item_color = "#00000000" selected_item_color = "#00000000"
+  item_height = {voce} item_spacing = {spazio} item_padding = 0 item_icon_space = 0
+  icon_width = {scritta} icon_height = {voce}
+  selected_item_pixmap_style = "scelta_*.png" item_pixmap_style = "altra_*.png"
+  scrollbar = false
+}}
+{resto}"""
+CONTO = """+ circular_progress {{
+  id = "__timeout__"
+  left = {left} top = {top} width = {lato} height = {alta}
+  center_bitmap = "vuoto.png" tick_bitmap = "tacca.png" num_ticks = 72 ticks_disappear = true start_angle = "-90 deg"
+}}
+"""
+
+
+def esci(motivo):
+    sys.exit(f"neferos-accensione: {motivo}")
+
+
+def chiedi_a(*comando):
+    try:
+        return subprocess.run(comando, capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def cerca_windows(prima=""):
+    """L'UUID della partizione da cui parte Windows, o "". Se ce n'è più d'uno vale quello che la scheda madre prova per primo, come
+    fa «Riavvia in Windows»."""
+    partizioni = json.loads(chiedi_a("lsblk", "--json", "--list", "--output", "PATH,PARTTYPE,PARTUUID,UUID,FSTYPE,MOUNTPOINTS") or '{"blockdevices": []}')["blockdevices"]
+    avvio = chiedi_a("efibootmgr").lower()
+    ordine = re.search(r"^bootorder: *(\S+)", avvio, re.M)
+    voci = dict(re.findall(r"^boot([0-9a-f]{4})(.*)$", avvio, re.M))
+    sue = [voci[n] for n in (ordine[1].split(",") if ordine else ()) if n in voci and re.search(r"windows boot manager|bootmgfw\.efi", voci[n])]
+    note = [m[1] for riga in sue if (m := re.search(r"gpt,([0-9a-f-]{36})", riga))]
+    buone = [p for p in partizioni if p["parttype"] == ESP and p["fstype"] == "vfat" and p["uuid"]]
+    buone.sort(key=lambda p: note.index(p["partuuid"].lower()) if (p["partuuid"] or "").lower() in note else len(note))
+    with tempfile.TemporaryDirectory() as punto:
+        for p in buone:
+            # Con Windows e NeferOS sullo stesso disco la partizione può essere una sola, e allora è già aperta
+            dove = next((m for m in p["mountpoints"] if m), None)
+            if dove or not subprocess.run(["mount", "-t", "vfat", "-o", "ro", p["path"], punto], capture_output=True).returncode:
+                trovato = Path(dove or punto, AVVIO_WINDOWS).is_file()
+                if not dove:
+                    subprocess.run(["umount", punto], check=True)
+                if trovato:
+                    return p["uuid"]
+    # Un disco lento può non essere ancora pronto: se la scheda madre Windows ce l'ha, non si toglie dal menu
+    return prima if sue else ""
+
+
+def c_e_bitlocker():
+    return "BitLocker" in chiedi_a("lsblk", "--raw", "--noheadings", "--output", "FSTYPE").split()
+
+
+def schermo():
+    """Quanto era grande lo schermo quando GRUB ha passato la mano: (3840, 2160), o (0, 0) se non si sa."""
+    try:
+        dati = Path("/sys/kernel/boot_params/data").read_bytes()
+    except OSError:
+        return 0, 0
+    largo, alto = (int.from_bytes(dati[qui:qui + 2], "little") for qui in (0x12, 0x14))
+    return (largo, alto) if largo >= 1024 and alto >= 700 and largo > alto else (0, 0)
+
+
+def schermi_collegati():
+    """Le misure che sanno fare gli schermi collegati, come "3840x2160". La scheda video può metterci qualche secondo a vederli."""
+    for _ in range(15):
+        misure = set()
+        for presa in Path("/sys/class/drm").glob("card*-*"):
+            if (presa / "status").read_text().strip() == "connected":
+                misure.update((presa / "modes").read_text().split())
+        if misure:
+            return misure
+        time.sleep(2)
+    return set()
+
+
+def misura(prima):
+    """Lo schermo per cui fare i disegni. Se quando si accende il PC il monitor è spento, la scheda madre ripiega su una misura piccola: quella
+    non conta, a meno che lo schermo di prima non ci sia più."""
+    ora, vecchia = schermo(), prima.get("schermo", "0x0")
+    if math.prod(ora) < math.prod(map(int, vecchia.split("x"))):
+        collegati = schermi_collegati()
+        if not collegati or vecchia in collegati:
+            return vecchia
+    return "x".join(map(str, ora))
+
+
+def lingua():
+    try:
+        return "it" if re.search(r'^LANG="?it', Path("/etc/locale.conf").read_text(), re.M) else "en"
+    except OSError:
+        return "en"
+
+
+def situazione(prima):
+    """Quello da cui dipende il menu: se cambia, va rifatto."""
+    impronta = hashlib.sha256(Path(__file__).read_bytes())
+    for file in sorted(DISEGNI.rglob("*.*")):
+        impronta.update(file.read_bytes())
+    return {"windows": cerca_windows(prima.get("windows", "")), "bitlocker": c_e_bitlocker(), "schermo": misura(prima), "lingua": lingua(),
+            "disegni": impronta.hexdigest()[:16]}
+
+
+def quota(punti, tutto, parte=None):
+    """Una distanza come la vuole il tema: una parte dello schermo, in centesimi, più qualche punto. Se si cambia monitor e GRUB deve usare
+    un'altra risoluzione, così le voci restano dentro lo schermo lo stesso."""
+    parte = round(punti * 100 / tutto) if parte is None else parte
+    return f"{parte}%{round(punti - tutto * parte / 100):+d}"
+
+
+def vesti(dove, largo, alto, voci, secondi, chi, parla):
+    """Mette in una cartella i disegni della misura giusta e i temi delle due pagine, con i posti calcolati per questo schermo."""
+    misura = next((m for m in (2160, 1440, 1080) if alto >= m * .83), 720)
+    z = misura / 1080
+    (dove / "icons").mkdir(parents=True)
+    for file in (DISEGNI / str(misura)).iterdir():
+        nome = re.sub(r"-(it|en)\.png$", ".png", file.name)
+        if nome == file.name or file.name.endswith(f"-{parla}.png"):
+            # Le scritte delle voci per GRUB sono icone, e le cerca lì dentro
+            shutil.copyfile(file, dove / ("icons" if nome.removesuffix(".png") in VOCI else "") / nome)
+
+    def pagina(file, testa, righe, note, conto):
+        centro, raggio = largo / 2 - .21 * 16 / 9 * alto, .197 * alto
+        x, riga, giro = centro + raggio + .212 * alto, 74 * z, raggio * 1.34
+        lista = alto / 2 - righe * riga / 2
+        resto = CONTO.format(left=quota(centro - giro, largo), top=quota(alto / 2 - giro, alto), lato=quota(giro * 2, largo), alta=quota(giro * 2, alto)) if conto else ""
+        for n, nota in enumerate(note):
+            resto += f'+ image {{ left = {quota(x, largo)} top = {quota(lista + righe * riga + (26 + 32 * n) * z, alto, 50)} file = "{nota}.png" }}\n'
+        (dove / file).write_text(TEMA.format(
+            testa=testa, x=quota(x, largo), titolo=quota(lista - 88 * z, alto, 50), menu=quota(x - 46 * z, largo), lista=quota(lista, alto, 50),
+            alto=round(righe * riga + 4), voce=round(66 * z) - 2 * round(12 * z), largo=min(round(560 * z), round(largo - x - 20 * z)),
+            spazio=round(8 * z) + 2 * round(12 * z), scritta=round(560 * z), resto=resto))
+
+    pagina("theme.txt", "titolo", voci, [f"nota-{chi}", "tasti"] if secondi > 0 else ["tasti"], secondi > 0)
+    for righe in (2, 3, 4):
+        pagina(f"altro-{righe}.txt", "titolo_altro", righe, ["nota_altro", "tasti_altro"] if righe > 2 else ["tasti_altro"], False)
+
+
+def nome_voce(numero):
+    """Come si chiama il file della versione numero: ostree-1.conf è la più vecchia. ostree in passato ci metteva anche il nome del sistema."""
+    for file in (GRUB.parent / "loader/entries").glob("ostree-*.conf"):
+        if trovato := re.fullmatch(r"ostree-\d+(.*\.conf)", file.name):
+            return f"ostree-{numero}{trovato[1]}"
+    return f"ostree-{numero}.conf"
+
+
+def collega(dove):
+    """I collegamenti alle voci di avvio. Quelle che ancora non ci sono restano collegamenti a vuoto, e GRUB li salta."""
+    dove.mkdir()
+    for numero in range(1, VERSIONI + 1):
+        (dove / f"neferos-{numero}.conf").symlink_to(f"../../../loader/entries/{nome_voce(numero)}")
+
+
+def scrivi_stato(**cose):
+    STATO.parent.mkdir(parents=True, exist_ok=True)
+    nuovo = STATO.with_suffix(".nuovo")
+    nuovo.write_text(json.dumps(cose) + "\n")
+    nuovo.chmod(0o644)
+    nuovo.replace(STATO)
+
+
+def aggancia(si):
+    """Il nostro pezzo dentro custom.cfg. Quello che una persona ci ha scritto di suo resta."""
+    altri = AGGANCIO.read_text() if AGGANCIO.exists() else ""
+    altri = re.sub(re.escape(INIZIO) + r".*?" + re.escape(FINE) + r"\n?", "", altri, flags=re.S)
+    testo = altri + (BLOCCO if si else "")
+    if not testo.strip():
+        AGGANCIO.unlink(missing_ok=True)
+        return
+    nuovo = GRUB / "custom.cfg.nuovo"
+    nuovo.write_text(testo)
+    if si:
+        controlla(nuovo)
+    nuovo.replace(AGGANCIO)
+
+
+def controlla(file):
+    esito = subprocess.run(["grub2-script-check", file], capture_output=True, text=True)
+    if esito.returncode:
+        esci(f"{file.name} non va bene: {esito.stderr.strip()}")
+
+
+def apri_boot():
+    """/boot di solito è in sola lettura: si apre qui dentro, e gli altri programmi non se ne accorgono. Vero se poi va richiusa."""
+    os.unshare(os.CLONE_NEWNS)
+    subprocess.run(["mount", "--make-rprivate", "/"], check=True)
+    aperta = re.search(r"^\S+ \S+ \S+ \S+ /boot (\S+) .*- \S+ \S+ (\S+)$", Path("/proc/self/mountinfo").read_text(), re.M)
+    if not aperta:
+        return False
+    # Può essere chiuso il disco intero, o solo questa porta
+    disco = "ro" in aperta[2].split(",")
+    if disco or "ro" in aperta[1].split(","):
+        subprocess.run(["mount", "-o", "remount,rw" if disco else "remount,bind,rw", "/boot"], check=True)
+    return disco
+
+
+def fai(ora, chiede, secondi=10, chi="neferos", deciso=True):
+    if chi == "windows" and not ora["windows"]:
+        chi = "neferos"
+    chiuso = apri_boot()
+    try:
+        if chiede:
+            nuovo, vecchio = GRUB / "neferos.nuovo", GRUB / "neferos.vecchio"
+            for avanzo in (nuovo, vecchio):
+                shutil.rmtree(avanzo, ignore_errors=True)
+            nuovo.mkdir(mode=0o700)
+            voci = 3 if ora["windows"] else 2
+            largo, alto = map(int, ora["schermo"].split("x"))
+            grafica = "set gfxmode=1024x768,auto\nif terminal_output gfxterm; then set neferos_tema=${prefix}/neferos/piccolo; fi"
+            vesti(nuovo / "piccolo", 1024, 768, voci, secondi, chi, ora["lingua"])
+            if alto:
+                vesti(nuovo / "giusto", largo, alto, voci, secondi, chi, ora["lingua"])
+                grafica = f"set gfxmode={largo}x{alto}\nif terminal_output gfxterm; then set neferos_tema=${{prefix}}/neferos/giusto\nelse\n{grafica}\nfi"
+            pezzi = {"SCHERMO": grafica, "SECONDI": str(secondi), "CHI": "${neferos_ultimo}" if chi == "ultimo" else chi, "DUE": nome_voce(2), "TRE": nome_voce(3),
+                     "WINDOWS": WINDOWS.replace("@UUID@", ora["windows"]).replace("@AVVIO@", AVVIO_WINDOWS) if ora["windows"] else ""}
+            pezzi |= dict(zip(("ALTRO", "ADESSO", "PRIMA", "ANCORA", "BIOS"), TESTI[ora["lingua"]]))
+            for nome, testo in (("menu.cfg", MENU), ("parti.cfg", PARTI), ("altro.cfg", ALTRO)):
+                (nuovo / nome).write_text(re.sub(r"@([A-Z]+)@", lambda m: pezzi[m[1]], testo))
+                controlla(nuovo / nome)
+            collega(nuovo / "versioni")
+            # Qui GRUB scrive l'ultimo avviato. Per lui un file di memoria è lungo 1024 lettere, né una di più né una di meno
+            ricordo = NOSTRO / "ricordo"
+            (nuovo / "ricordo").write_bytes(ricordo.read_bytes() if ricordo.is_file() and ricordo.stat().st_size == 1024 else b"# GRUB Environment Block\n".ljust(1024, b"#"))
+            os.sync()
+            if NOSTRO.exists():
+                NOSTRO.rename(vecchio)
+            nuovo.rename(NOSTRO)
+            shutil.rmtree(vecchio, ignore_errors=True)
+        aggancia(chiede)
+        if not chiede:
+            shutil.rmtree(NOSTRO, ignore_errors=True)
+        os.sync()
+    finally:
+        if chiuso:
+            subprocess.run(["mount", "-o", "remount,ro", "/boot"])
+    scrivi_stato(chiede=chiede, secondi=secondi, chi=chi, deciso=deciso, **ora)
+
+
+def main(argomenti):
+    if os.geteuid():
+        esci("serve root")
+    if not UEFI.exists():
+        esci("questo PC non parte in modalità UEFI")
+    # Il Portale e il controllo all'accensione non ci lavorano insieme
+    uno_alla_volta = open(FILA, "w")
+    fcntl.flock(uno_alla_volta, fcntl.LOCK_EX)
+    try:
+        prima = json.loads(STATO.read_text())
+    except (OSError, ValueError):
+        prima = {}
+    if len(argomenti) == 3 and argomenti[0] == "chiedi" and re.fullmatch(r"-1|[1-9]\d?", argomenti[1]) and argomenti[2] in CHI:
+        fai(situazione(prima), True, int(argomenti[1]), argomenti[2])
+    elif argomenti == ["diretto"]:
+        fai(situazione(prima), False, prima.get("secondi", 10), prima.get("chi", "neferos"))
+    elif argomenti == ["ricontrolla"]:
+        ora, deciso = situazione(prima), prima.get("deciso", False)
+        # Con BitLocker, dal menu Windows chiederebbe ogni volta la chiave di ripristino: lì decide la persona
+        chiede = prima["chiede"] if deciso else bool(ora["windows"]) and not ora["bitlocker"]
+        come_prima = prima and chiede == prima["chiede"] and all(prima.get(cosa) == valore for cosa, valore in ora.items())
+        c_e = (NOSTRO / "menu.cfg").exists() and AGGANCIO.exists() and INIZIO in AGGANCIO.read_text()
+        if not come_prima or c_e != chiede:
+            fai(ora, chiede, prima.get("secondi", 10), prima.get("chi", "neferos"), deciso)
+    else:
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

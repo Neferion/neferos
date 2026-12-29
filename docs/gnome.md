@@ -65,6 +65,7 @@ Le app, le estensioni e le scorciatoie di Bazzite restano tutte, e la costruzion
 - Steam e il Portale di Bazzite non si aprono più da soli per gli utenti creati su NeferOS. Se il tuo l'hai creato con Bazzite, si spengono con `ujust neferos-avvio leggero` e si rimettono con `ujust neferos-avvio completo`.
 - Se prima di passare a NeferOS hai già cambiato estensioni o icone del dock, al primo accesso le nostre si aggiungono alle tue. Succede una volta sola: poi decidi tu.
 - L'accesso porta alla scrivania e non alla panoramica.
+- Con la corrente attaccata il PC resta acceso anche se ti allontani, e lo schermo si spegne lo stesso. Bazzite GNOME dopo un quarto d'ora lo addormenta. Si cambia dal Portale NeferOS, in *Sistema*.
 
 ## Limiti noti
 

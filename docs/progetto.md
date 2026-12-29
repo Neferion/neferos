@@ -38,12 +38,13 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
 | `system_files/usr/share/neferos/portale/` | Il Portale NeferOS: testi in `voci.py`, comandi di Bazzite in `bazzite.py`, differenze fra KDE e GNOME in `pc.py` |
 | `inglese.json`, accanto a Portale, Gaming Center e installatore | Le frasi in inglese. Nel codice sono in italiano, dentro `dico()`; se a una manca la sua, la costruzione si ferma |
+| `system_files/usr/libexec/neferos-accensione` | Il menu che all'accensione chiede NeferOS o Windows. Si aggiunge a quello di Bazzite, che resta com'è: se il nostro non riesce ad avviare NeferOS, il PC riparte da solo con quello |
 | `system_files/usr/libexec/neferos-windows` | *Riavvia in Windows*: lo chiede alla scheda madre, senza passare dal menu di avvio |
 | `gnome/` | Tutto quello che è solo della [versione GNOME](gnome.md#come-viene-costruita) |
 | `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
 | `icone/` | Le icone: modelli 3D scritti in Python, da fotografare con Blender (`fai.py`), e le foto già pronte |
 | `iso/` | I pezzi della ISO |
-| `sfondi/` | Codice che disegna gli sfondi e la schermata di avvio |
+| `sfondi/` | Codice che disegna gli sfondi, la schermata di avvio e il menu all'accensione |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
 | `.github/workflows/build.yml` | Elenco delle immagini KDE e pubblicazione in `testing` |
@@ -90,7 +91,8 @@ Quando si prova una versione nuova:
 - [ ] Accensione e spegnimento: l'eclisse si vede, e fra l'anello chiuso e la schermata di accesso non ci sono salti
 - [ ] Un nuovo utente trova barra e dock già pronti, e il Portale NeferOS si apre da solo la prima volta e poi basta
 - [ ] Portale: cambia il tema, installa un programma, accende e spegne un interruttore che chiede la password
-- [ ] Con Windows sullo stesso PC, *Riavvia in Windows* lo apre senza che BitLocker chieda la chiave, e alla volta dopo riparte NeferOS. L'ora è giusta in tutti e due
+- [ ] Con Windows sullo stesso PC, il menu all'accensione apre tutti e due, e dal Portale si cambia chi parte da solo
+- [ ] *Riavvia in Windows* lo apre senza che BitLocker chieda la chiave, e alla volta dopo si torna al solito. L'ora è giusta in tutti e due
 - [ ] Gaming Center: installa, avvia e disinstalla un programma
 - [ ] Con il sistema in inglese, Portale, Gaming Center, guida e comandi sono in inglese
 - [ ] Guida ai giochi: *Prepara* su un gioco che ne ha bisogno, per esempio The Elder Scrolls Online. Steam si chiude e si riapre, e nelle proprietà del gioco, alla voce Compatibilità, c'è *GE-Proton (sempre l'ultimo)*

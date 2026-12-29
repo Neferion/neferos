@@ -205,6 +205,21 @@ def metti_ora_di_windows(compito, acceso):
     _con_permesso(compito, "timedatectl", "set-local-rtc", "1" if acceso else "0")
 
 
+ACCENSIONE = "/usr/libexec/neferos-accensione"
+
+
+def accensione():
+    """Com'è messo il menu che si vede quando si accende il PC, o None se questo PC non lo può avere: lo scrive neferos-accensione."""
+    try:
+        return json.loads(Path("/var/lib/neferos/accensione.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def metti_accensione(compito, com_e):
+    _con_permesso(compito, "pkexec", ACCENSIONE, *(("chiedi", str(com_e["secondi"]), com_e["chi"]) if com_e["chiede"] else ("diretto",)))
+
+
 # --- Interruttori nostri -----------------------------------------------------------------------
 
 
@@ -214,6 +229,37 @@ def macchine_virtuali():
 
 def accendi_macchine(compito, acceso):
     _con_permesso(compito, "pkexec", "/usr/libexec/neferos-virt", "on" if acceso else "off")
+
+
+RIPOSO = ("--file", "powerdevilrc", "--group", "AC", "--group", "SuspendAndShutdown")
+
+
+def riposo():
+    """Dopo quanti secondi il PC si addormenta da solo, se nessuno lo tocca e la corrente è attaccata. 0: mai."""
+    if GNOME:
+        energia = Gio.Settings.new("org.gnome.settings-daemon.plugins.power")
+        return 0 if energia.get_string("sleep-inactive-ac-type") == "nothing" else energia.get_int("sleep-inactive-ac-timeout")
+    if _leggi("kreadconfig6", *RIPOSO, "--key", "AutoSuspendAction", "--default", "1") == "0":
+        return 0
+    return int(_leggi("kreadconfig6", *RIPOSO, "--key", "AutoSuspendIdleTimeoutSec", "--default", "900"))
+
+
+def metti_riposo(secondi):
+    if GNOME:
+        energia = Gio.Settings.new("org.gnome.settings-daemon.plugins.power")
+        energia.set_string("sleep-inactive-ac-type", "suspend" if secondi else "nothing")
+        if secondi:
+            energia.set_int("sleep-inactive-ac-timeout", secondi)
+        Gio.Settings.sync()
+        return
+    for chiave, valore in (("AutoSuspendAction", 1 if secondi else 0), ("AutoSuspendIdleTimeoutSec", secondi or 900)):
+        subprocess.run(["kwriteconfig6", *RIPOSO, "--key", chiave, str(valore)], check=True, timeout=20)
+    # Chi gestisce l'energia legge il file quando parte, oppure quando glielo si dice
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync("org.kde.Solid.PowerManagement", "/org/kde/Solid/PowerManagement", "org.kde.Solid.PowerManagement", "refreshStatus", None, None, Gio.DBusCallFlags.NONE, 10000)
+    except GLib.Error as errore:
+        if not errore.matches(Gio.DBusError.quark(), Gio.DBusError.SERVICE_UNKNOWN):
+            raise
 
 
 STEAM = Path("/usr/share/neferos/autostart/steam.desktop")

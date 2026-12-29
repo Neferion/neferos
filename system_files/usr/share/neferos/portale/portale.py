@@ -48,7 +48,8 @@ class Scheda(gc.Scheda):
 
 
 class RigaBazzite(Adw.ActionRow):
-    """Una voce di Bazzite: a destra un interruttore, un pulsante o un menu, secondo quello che sa fare."""
+    """Una voce di Bazzite: a destra un interruttore, un pulsante o un menu, secondo quello che sa fare. Dove si sceglie fra più cose,
+    sul pulsante c'è scritto com'è adesso."""
 
     def __init__(self, finestra, azione):
         voce = azione.voce
@@ -69,14 +70,24 @@ class RigaBazzite(Adw.ActionRow):
             extra.pop("uninstall", None)
         elif azione.tipo == "comando":
             self.bottone = pulsante(voce.pulsante or dico("Avvia"), lambda: finestra.esegui(azione))
+        # Nel menu quella di adesso ha il segno: GTK lo mette da solo alle voci di un'azione che ricorda il suo stato
+        self.modo = Gio.SimpleAction.new_stateful("modo", GLib.VariantType.new("s"), GLib.Variant("s", ""))
+        self.modo.connect("activate", lambda _a, scelta: finestra.esegui(azione, scelta.get_string()))
+        azioni = Gio.SimpleActionGroup()
+        azioni.add_action(self.modo)
+        self.insert_action_group("riga", azioni)
         if extra:
             menu = Gio.Menu()
-            for nome, (scritta, _comando) in extra.items():
-                menu.append(scritta, f"win.bazzite::{azione.id}\t{nome}")
+            for nomi, come in (([n for n in extra if n in azione.modi], "riga.modo::{0}"), ([n for n in extra if n not in azione.modi], "win.bazzite::{1}\t{0}")):
+                parte = Gio.Menu()
+                for nome in nomi:
+                    parte.append(azione.dice(nome) or extra[nome][0], come.format(nome, azione.id))
+                if nomi:
+                    menu.append_section(None, parte)
             if self.leva or self.bottone:
                 self.add_suffix(Gtk.MenuButton(icon_name="gc-altro-symbolic", valign=Gtk.Align.CENTER, menu_model=menu, tooltip_text=dico("Altro"), css_classes=["flat", "circular"]))
             else:
-                self.bottone = Gtk.MenuButton(label=dico("Scegli"), valign=Gtk.Align.CENTER, menu_model=menu, width_request=96)
+                self.bottone = Gtk.MenuButton(label="…" if azione.si_legge else dico("Scegli"), valign=Gtk.Align.CENTER, menu_model=menu, width_request=96)
         if self.leva or self.bottone:
             self.add_suffix(self.leva or self.bottone)
             if not isinstance(self.bottone, Gtk.MenuButton):
@@ -88,6 +99,9 @@ class RigaBazzite(Adw.ActionRow):
         occupato = self.finestra.occupato(self.azione.id)
         adesso = self.finestra.stati.get(self.azione.id)
         self.giro.set_visible(occupato)
+        self.modo.set_enabled(not occupato)
+        self.modo.set_state(GLib.Variant("s", adesso or ""))
+        self.set_subtitle(f"{self.azione.voce.testo} {dico('Vale dal prossimo riavvio.')}" if self.azione.id in self.finestra.dal_riavvio else self.azione.voce.testo)
         for pezzo in (self.leva, self.bottone):
             if pezzo:
                 # Un interruttore non si tocca finché non si sa com'è messo
@@ -98,9 +112,12 @@ class RigaBazzite(Adw.ActionRow):
             self.leva.set_state(bazzite.installato(adesso))
             self.muto = False
         elif self.azione.tipo == "programma":
-            self.bottone.set_label(dico("Togli") if bazzite.installato(adesso) and "uninstall" in (self.azione.opzioni or {"uninstall": 1}) else dico("Installa"))
-        elif self.azione.tipo == "scelta" and adesso in self.azione.opzioni and self.azione.stato:
-            self.bottone.set_tooltip_text(dico("Adesso: {0}", self.azione.opzioni[adesso][0].lower()))
+            c_e = bazzite.installato(adesso)
+            si_toglie = "uninstall" in (self.azione.opzioni or {"uninstall": 1})
+            self.bottone.set_label((dico("Togli") if si_toglie else dico("Installato")) if c_e else dico("Installa"))
+            self.bottone.set_sensitive(not occupato and (si_toglie or not c_e))
+        elif self.azione.tipo == "scelta" and self.azione.si_legge and adesso is not None:
+            self.bottone.set_label(self.azione.dice(adesso) or dico("Scegli"))
 
     def _leva(self, _leva, acceso):
         if not self.muto:
@@ -120,7 +137,8 @@ class Portale(gc.Finestra):
         self.operaio = sistema.Operaio()
         self.fila = ThreadPoolExecutor(3)  # chi chiede a Bazzite com'è messa ogni voce
         self.compiti, self.presenti, self.schede = {}, set(), []
-        self.azioni, self.stati, self.righe, self.chiesti = bazzite.leggi(), {}, {}, set()
+        self.azioni, self.stati, self.righe, self.chiesti, self.dal_riavvio = bazzite.leggi(), {}, {}, set(), set()
+        self.accensioni = []  # le righe del menu di accensione, che cambiano insieme
         self.scheda_video, self.versione, self.riga_versione, self.temi, self.muto = None, None, None, [], False
         self.da_sapere = {"presenti", "scheda", "tema"}
         self.nostre = {v.id: v for s in voci.SEZIONI for g in s[4] if isinstance(g, voci.Gruppo) for v in g.voci if isinstance(v, voci.Nostra)}
@@ -301,7 +319,8 @@ class Portale(gc.Finestra):
         da_solo = Adw.PreferencesGroup()
         da_solo.add(self.riga(self.nostre["da-solo"]))
         tutti = Gtk.Button(label=dico("Tutti i programmi"), halign=Gtk.Align.START, action_name="win.vai", action_target=GLib.Variant("s", "programmi"))
-        windows = voci.Gruppo(dico("Hai anche Windows"), (self.nostre["riavvia-windows"],), dico("All'accensione parte NeferOS. Da qui torni in Windows quando vuoi, e lo trovi anche nel menu dei programmi."))
+        windows = voci.Gruppo(dico("Hai anche Windows"), (self.nostre["riavvia-windows"],), dico("Lo scegli dal menu che vedi quando accendi il PC, oppure ci vai da qui.")
+                              if (pc.accensione() or {}).get("chiede") else dico("All'accensione parte NeferOS. Da qui torni in Windows quando vuoi, e lo trovi anche nel menu dei programmi."))
         return pagina(quadro, blocco(dico("Come lo vuoi?"), self._scelta_del_tema(), testo=dico("Barra, dock, finestre e programmi cambiano insieme.")),
                       blocco(dico("Dove giochi?"), giochi, da_solo, testo=dico("Installa quello che usi: per avere i tuoi giochi basta entrare con il tuo account. Il resto è nel Gaming Center.")),
                       blocco(dico("E tutti i giorni?"), programmi, tutti), *filter(None, [self._elenco_righe(windows)]))
@@ -428,21 +447,84 @@ class Portale(gc.Finestra):
             "vcache", dico("Cambio i core dei giochi"), lambda c: sistema.accendi_vcache(c, acceso), dico("Fatto"), dico("Non è cambiato niente"),
             poi=lambda c: c.stato not in ("coda", "lavoro") and r.rileggi()), dico("Su questo processore sono i core {0}. Vale per i giochi che apri da adesso.", core))
 
-    def _riga_energia(self, voce):
-        nuova = Adw.ComboRow(title=voce.nome, subtitle=voce.testo, model=Gtk.StringList.new([dico("Risparmio"), dico("Bilanciato"), dico("Prestazioni")]))
-        stato = {"muto": True}
+    def _a_scelta(self, voce, scelte, cambia):
+        """Una riga nostra dove si sceglie fra più cose: quella di adesso è scritta a destra. La mette mostra(valore)."""
+        valori, stato = [valore for valore, _s in scelte], {"muto": True}
+        nuova = Adw.ComboRow(title=voce.nome, subtitle=voce.testo, use_markup=False, model=Gtk.StringList.new([scritta for _v, scritta in scelte]))
 
-        def ecco(profilo, _errore):
+        def mostra(valore):
             stato["muto"] = True
-            nuova.set_sensitive(profilo in gc.PROFILI)
-            if profilo in gc.PROFILI:
-                nuova.set_selected(gc.PROFILI.index(profilo))
+            nuova.set_selected(valori.index(valore) if valore in valori else Gtk.INVALID_LIST_POSITION)
             stato["muto"] = False
 
-        nuova.connect("map", lambda *_: in_disparte(gc.profilo_energia, ecco))
-        nuova.connect("notify::selected", lambda v, _p: stato["muto"] or in_disparte(
-            lambda: gc.imposta_energia(gc.PROFILI[v.get_selected()]), lambda _e, errore: in_disparte(gc.profilo_energia, ecco) if errore else None))
+        nuova.mostra = mostra
+        nuova.connect("notify::selected", lambda v, _p: stato["muto"] or v.get_selected() == Gtk.INVALID_LIST_POSITION or cambia(valori[v.get_selected()]))
         return nuova
+
+    def _riga_energia(self, voce):
+        def ecco(profilo, _errore):
+            nuova.set_sensitive(profilo in gc.PROFILI)
+            nuova.mostra(profilo)
+
+        nuova = self._a_scelta(voce, list(zip(gc.PROFILI, (dico("Risparmio"), dico("Bilanciato"), dico("Prestazioni")))), lambda profilo: in_disparte(
+            lambda: gc.imposta_energia(profilo), lambda _e, errore: in_disparte(gc.profilo_energia, ecco) if errore else None))
+        nuova.connect("map", lambda *_: in_disparte(gc.profilo_energia, ecco))
+        return nuova
+
+    def _riga_riposo(self, voce):
+        ecco = lambda secondi, _errore: nuova.mostra(secondi)  # noqa: E731
+        nuova = self._a_scelta(voce, [(0, dico("Il PC resta acceso")), (900, dico("Si addormenta dopo 15 minuti")), (1800, dico("Si addormenta dopo 30 minuti")), (3600, dico("Si addormenta dopo un'ora"))],
+                               lambda secondi: in_disparte(lambda: pc.metti_riposo(secondi), lambda _e, errore: in_disparte(pc.riposo, ecco) if errore else None))
+        nuova.connect("map", lambda *_: in_disparte(pc.riposo, ecco))
+        return nuova
+
+    # --- Quando si accende il PC ---
+
+    def _riga_accensione(self, voce):
+        """Il menu di accensione e i suoi due particolari stanno su tre righe: le ultime si vedono solo quando servono."""
+        if not pc.accensione():
+            return None
+        scelte = {"accensione": [(True, dico("Chiede cosa avviare")), (False, dico("Parte subito NeferOS"))],
+                  "accensione-chi": [("neferos", "NeferOS"), ("windows", "Windows"), ("ultimo", dico("L'ultimo che hai usato"))],
+                  "accensione-secondi": [(5, dico("{0} secondi", 5)), (10, dico("{0} secondi", 10)), (30, dico("{0} secondi", 30)), (-1, dico("Finché scegli"))]}
+        cosa = {"accensione": "chiede", "accensione-chi": "chi", "accensione-secondi": "secondi"}[voce.id]
+        nuova = self._a_scelta(voce, scelte[voce.id], lambda valore: self._cambia_accensione(cosa, valore))
+        nuova.cosa = cosa
+        self.accensioni.append(nuova)
+        nuova.connect("map", lambda *_: self._guarda_accensione())
+        self._guarda_accensione()
+        return nuova
+
+    _riga_accensione_chi = _riga_accensione_secondi = _riga_accensione
+
+    def _guarda_accensione(self):
+        com_e = pc.accensione()
+        occupato = self.occupato("accensione")
+        for nuova in self.accensioni if com_e else ():
+            nuova.set_sensitive(not occupato)
+            if not occupato:
+                nuova.mostra(com_e[nuova.cosa])
+            nuova.set_visible(nuova.cosa == "chiede" or com_e["chiede"] and (nuova.cosa == "secondi" or bool(com_e["windows"]) and com_e["secondi"] > 0))
+            if nuova.cosa == "chiede" and com_e["windows"] and com_e["bitlocker"]:
+                nuova.set_subtitle(dico("Windows ha BitLocker: partendo da questo menu chiede ogni volta la chiave di ripristino. Meglio «Riavvia in Windows»."))
+
+    def _cambia_accensione(self, cosa, valore):
+        com_e = {**pc.accensione(), cosa: valore}
+        self.lavora("accensione", dico("Cambio il menu di accensione"), lambda c: pc.metti_accensione(c, com_e), dico("Fatto. Lo vedi la prossima volta che accendi il PC."), dico("Il menu di accensione è rimasto com'era"),
+                    poi=lambda _c: self._guarda_accensione())
+
+    def _riga_cerca_windows(self, voce):
+        com_e = pc.accensione()
+        if not com_e:
+            return None
+
+        def cerca(compito):
+            pc.metti_accensione(compito, {**pc.accensione(), "chiede": True})
+            if not pc.accensione()["windows"]:
+                raise sistema.Problema(dico("Sui dischi collegati non c'è un Windows che la scheda madre sappia avviare. Se il suo disco è staccato, collegalo e riprova."))
+
+        return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: self.lavora(
+            "accensione", dico("Cerco Windows"), cerca, dico("Windows è nel menu. Lo vedi la prossima volta che accendi il PC."), dico("Windows non si trova"), poi=lambda _c: self._guarda_accensione())))
 
     def _riga_indietro(self, voce):
         return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, self._torna_indietro))
@@ -596,16 +678,17 @@ class Portale(gc.Finestra):
 
     def chiedi_stato(self, azione, davvero=False):
         """Com'è messa una voce. Si chiede una volta, quando si vede; davvero=True la richiede dopo che è cambiata."""
-        if azione.id in self.chiesti and not davvero or not (azione.stato or azione.cask or azione.id == "global-dlss"):
+        if azione.id in self.chiesti and not davvero or not azione.si_legge:
             return
         self.chiesti.add(azione.id)
 
-        def ecco(valore):
-            self.stati[azione.id] = valore
+        def ecco(valore, dopo):
+            self.stati[azione.id] = dopo or valore
+            (self.dal_riavvio.add if dopo else self.dal_riavvio.discard)(azione.id)
             for una in self.righe.get(azione.id, ()):
                 una.aggiorna()
 
-        self.fila.submit(lambda: GLib.idle_add(ecco, bazzite.stato(azione)))
+        self.fila.submit(lambda: GLib.idle_add(ecco, bazzite.stato(azione), bazzite.dal_riavvio(azione)))
 
     def esegui(self, azione, scelta="", sicuro=False):
         """Fa quello che dice una voce di Bazzite, dopo aver chiesto se serve."""
@@ -629,7 +712,7 @@ class Portale(gc.Finestra):
         togli = scelta in bazzite.TOLTO
         titolo = dico("Tolgo {0}", voce.nome) if scelta == "uninstall" else dico("Installo {0}", voce.nome) if azione.tipo == "programma" and scelta == "install" else voce.nome
         fine = dico("{0}: fatto", voce.nome) if not (azione.tipo == "programma" and scelta in ("install", "uninstall")) else dico("{0} non c'è più", voce.nome) if togli else dico("{0} è installato", voce.nome)
-        self.lavora(azione.id, titolo, lambda c: bazzite.fai(c, azione, scelta), dico("{0}. Vale dal prossimo riavvio.", fine) if voce.riavvio else fine, dico("{0}: è rimasto com'era", voce.nome),
+        self.lavora(azione.id, titolo, lambda c: bazzite.fai(c, azione, scelta), dico("{0}. Vale dal prossimo riavvio.", fine) if voce.riavvio else dico("{0}. Vale dal prossimo accesso.", fine) if voce.accesso else fine, dico("{0}: è rimasto com'era", voce.nome),
                     poi=lambda c: self._avanza(c, azione))
 
     def _avanza(self, compito, azione):
@@ -688,7 +771,7 @@ class Portale(gc.Finestra):
         self.dimentica(self.trovati)
         vecchia = self.trovate.get_first_child()
         if vecchia:
-            for elenco in self.righe.values():
+            for elenco in (*self.righe.values(), self.accensioni):
                 elenco[:] = [r for r in elenco if not r.is_ancestor(vecchia)]
             self.trovate.remove(vecchia)
 
@@ -712,7 +795,7 @@ class Portale(gc.Finestra):
         cards = sorted(((q, i, v) for i, v in enumerate(VOCI.values()) if v.tipo != "portale" and (q := quanto(v.nome, f"{v.cerca} {v.testo}")) is not None), key=lambda x: x[:2])
         windows = [w for w in DA_WINDOWS if quanto(w[0], w[1]) is not None]
         self._dimentica_le_trovate()
-        righe = [r for r in (self.riga(v) for _q, _i, v in punti[:12]) if r] + [self._riga_windows(*w) for w in windows]
+        righe = [r for r in (self.riga(v) for _q, _i, v in punti[:12]) if r and r.get_visible()] + [self._riga_windows(*w) for w in windows]
         if righe:
             scatola = Adw.PreferencesGroup()
             for una in righe:

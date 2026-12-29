@@ -1,5 +1,7 @@
 """La pagina della guida ai giochi, e la scheda che si apre su ognuno."""
 
+import time
+
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -10,7 +12,7 @@ import guida  # noqa: E402
 import prepara  # noqa: E402
 import sistema  # noqa: E402
 from catalogo import VOCI  # noqa: E402
-from lingua import dico, migliaia  # noqa: E402
+from lingua import decimale, dico, migliaia  # noqa: E402
 from pezzi import Comando, Griglia, blocco, etichetta, in_disparte, pagina, pulsante, riga, testata  # noqa: E402
 
 # Il simbolo e il colore di ogni giudizio: si riconoscono anche senza distinguere i colori
@@ -189,10 +191,12 @@ class SchedaGioco(Adw.Dialog):
         if nota := voce.get("nota"):
             colonna.append(etichetta(dico(nota), "nota"))
         self.azione = None
-        if self.gioco and self.c.proton:
-            self.azione = Azione()
+        if self.gioco:
             gruppo = Adw.PreferencesGroup()
-            gruppo.add(self.azione)
+            if self.c.proton:
+                self.azione = Azione()
+                gruppo.add(self.azione)
+            gruppo.add(self._su_questo_pc())
             colonna.append(gruppo)
         if self.c.proton:
             colonna.append(self._proton())
@@ -231,6 +235,19 @@ class SchedaGioco(Adw.Dialog):
             self.voto_riga.set_label(dico("Voto di oggi su ProtonDB: {0}, da {1} segnalazioni.", voto[0], migliaia(voto[1])) if voto[1] else
                                      dico("Voto di oggi su ProtonDB: {0}.", voto[0]))
             self.voto_riga.set_visible(True)
+
+    def _su_questo_pc(self):
+        """Quanto ci hai giocato e quanto spazio prende. Le ore le dice Steam, e sono quelle di chi ci è entrato per ultimo."""
+        minuti, g, frasi = self.finestra.scelte.minuti.get(self.chiave, 0), self.gioco, []
+        if minuti:
+            frasi.append(dico("Ci hai giocato {0} ore.", migliaia(round(minuti / 60))) if minuti >= 90 else dico("Ci hai giocato {0} min.", minuti))
+        elif not g.giocato:
+            frasi.append(dico("Non l'hai ancora aperto."))
+        if g.ultima:
+            frasi.append(dico("L'ultima volta il {0}.", guida.giorno(time.strftime("%Y-%m-%d", time.localtime(g.ultima)))))
+        if g.spazio:
+            frasi.append(dico("Occupa {0} GB.", decimale(g.spazio / 1e9, 0 if g.spazio > 1e10 else 1)))
+        return riga(dico("Su questo PC"), " ".join(frasi), "gc-emulatori-symbolic", coda=pulsante(dico("Disinstalla"), lambda: self._apri_in_steam("uninstall")))
 
     def _apri_in_steam(self, cosa):
         sistema._apri("steam", f"steam://{cosa}/{self.chiave}", self.finestra.gettone())

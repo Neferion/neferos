@@ -194,6 +194,7 @@ class Scelte:
     proton: dict = field(default_factory=dict)   # {numero: nome con cui Steam conosce quel Proton}; "0" vale per chi non ne ha uno suo
     opzioni: dict = field(default_factory=dict)  # {numero: riga}
     account: str = ""                            # di chi sono le opzioni: "" se nessuno è mai entrato
+    minuti: dict = field(default_factory=dict)   # {numero: quanto ci ha giocato}
 
 
 def _testo(file):
@@ -244,7 +245,9 @@ def _campo(voci, nome):
 
 def scelte():
     account = _account()
-    return Scelte(_campo(_dentro(CONFIG, PROTON), "name"), _campo(_dentro(_opzioni_di(account), GIOCHI), "LaunchOptions") if account else {}, account)
+    giochi = _dentro(_opzioni_di(account), GIOCHI) if account else []
+    minuti = {numero: int(quanti) for numero, quanti in _campo(giochi, "Playtime").items() if quanti.isdigit()}
+    return Scelte(_campo(_dentro(CONFIG, PROTON), "name"), _campo(giochi, "LaunchOptions"), account, minuti)
 
 
 def strumenti():

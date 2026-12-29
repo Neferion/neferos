@@ -113,12 +113,19 @@ I comandi vanno in un terminale avviato come amministratore.
 
 ### Dopo
 
-All'accensione parte NeferOS. Per andare in Windows cerca **Riavvia in Windows** fra i programmi: vale una volta sola, e a quella dopo riparte NeferOS. C'è anche nel Portale, alla prima pagina.
+Quando accendi il PC un menu chiede che cosa avviare: scegli con le frecce e premi Invio. Se per 10 secondi non tocchi niente parte NeferOS.
+
+![Il menu all'accensione: NeferOS, Windows, e la voce per le versioni di prima e il BIOS](accensione.jpg)
+
+Compare da solo se Windows è sul PC e il suo disco non è cifrato con BitLocker. Dal Portale, in *Sistema*, lo accendi e lo spegni, e scegli quanto aspetta e chi parte da solo: NeferOS, Windows o quello dell'ultima volta. Se hai appena collegato un disco con Windows e nel menu non c'è, sempre dal Portale, in *Aiuto*, lo cerchi con un pulsante.
+
+Da NeferOS puoi anche andarci direttamente: cerca **Riavvia in Windows** fra i programmi. Vale una volta sola, e a quella dopo si torna al solito.
 
 ![A sinistra «Riavvia in Windows» cercato fra i programmi, a destra la domanda prima di riavviare](windows.jpg)
 
-- **A PC spento** si sceglie dal menu di avvio della scheda madre, lo stesso della chiavetta. NeferOS lì si chiama *Bazzite*, perché l'avvio è il suo.
-- **Nel menu di avvio di NeferOS** Windows non c'è. Si può aggiungere dal Portale, in *Aiuto*, ma con BitLocker acceso da lì Windows chiede la chiave di ripristino, e qualche anti-cheat può non partire: è successo con quello di Battlefield 6. *Riavvia in Windows* li evita tutti e due, perché ad aprirlo è la scheda madre.
+- **Con BitLocker acceso** usa *Riavvia in Windows*. Dal menu si può, ma Windows chiede ogni volta la chiave di ripristino, e per questo resta spento finché non lo accendi tu.
+- **Se un gioco con l'anti-cheat non parte**, riavvia e passa da *Riavvia in Windows*: così ad aprirlo è la scheda madre, come su un PC con Windows da solo. È successo con Battlefield 6.
+- **Il menu di avvio della scheda madre** funziona sempre, è lo stesso della chiavetta. NeferOS lì si chiama *Bazzite*, perché l'avvio è il suo.
 - **L'ora** la mette d'accordo l'installatore, se vede Windows. Se in Windows è sbagliata, apri il Portale e in *Sistema* accendi *Ora giusta anche in Windows*.
 - **Se riparte sempre Windows**, per esempio dopo un suo aggiornamento grosso, nelle impostazioni UEFI rimetti *Bazzite* al primo posto.
 - **Se reinstalli Windows**, prima scollega il disco di NeferOS, se è un altro.

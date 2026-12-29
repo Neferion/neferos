@@ -5,6 +5,7 @@ la finestra (vedi Sportello). Quelli che hanno bisogno di parlare con la persona
 """
 
 import contextlib
+import json
 import os
 import re
 import signal
@@ -19,7 +20,7 @@ import yaml
 
 import sistema
 from lingua import dico
-from voci import FATTE_DA_NOI, SOLITE, Bazzite, di_bazzite
+from voci import FATTE_DA_NOI, SOLITE, STATI, Bazzite, di_bazzite
 
 FILE = Path("/usr/share/yafti/yafti.yml")
 RICETTE = Path("/usr/share/ublue-os/just")
@@ -48,11 +49,25 @@ class Azione:
     @property
     def tipo(self):
         nomi = set(self.opzioni)
-        if self.leva and (self.stato or self.id == "global-dlss") and not self.voce.terminale:
+        if self.leva and self.si_legge and not self.voce.terminale:
             return "leva"
-        if {"install", "uninstall"} <= nomi and self.stato and "install" not in self.voce.opzioni:
+        if "install" in nomi and self.stato and "install" not in self.voce.stati:
             return "programma"
         return "scelta" if nomi else "programma" if self.cask else "comando"
+
+    @property
+    def si_legge(self):
+        """Se di questa voce si può sapere com'è adesso."""
+        return bool(self.stato or self.cask or self.id in LI_GUARDIAMO_NOI)
+
+    @property
+    def modi(self):
+        """Le scelte che dicono com'è: ce n'è una alla volta, e nel menu quella di adesso ha il segno."""
+        return [nome for nome in self.opzioni if self.si_legge and nome not in self.voce.fa]
+
+    def dice(self, valore):
+        """Com'è adesso, con le parole da mostrare: sul pulsante, e nel menu accanto al segno. "" se non si sa."""
+        return self.voce.stati.get(valore) or STATI.get(valore) or (self.opzioni[valore][0] if valore in self.modi else "")
 
     @property
     def leva(self):
@@ -157,12 +172,81 @@ def _guscio(comando):
     return ["bash", "--noprofile", "--norc", "-lc", comando]
 
 
+def _terminale_ricco():
+    """Il comando di Bazzite aggiunge una riga al file della shell di chi lo lancia."""
+    shell = Path(os.environ.get("SHELL") or "/bin/bash").name
+    file = {"fish": sistema.CONFIG / "fish/config.fish", "zsh": Path(os.environ.get("ZDOTDIR") or Path.home()) / ".zshrc"}.get(shell, Path.home() / ".bashrc")
+    try:
+        return "enable" if "source /usr/share/bazzite-cli/bling." in file.read_text(encoding="utf-8", errors="replace") else "disable"
+    except OSError:
+        return "disable"
+
+
+ASTERISCHI = sistema.CONFIG / "neferos/asterischi"
+
+
+def _asterischi():
+    """Dove sta scritto lo può leggere solo root. La cartella però dice se è ancora quella dell'immagine, dove sono nascosti; se è
+    cambiata vale l'ultima scelta fatta da qui."""
+    try:
+        if os.stat("/etc/sudoers.d").st_mtime < 86400:
+            return "off"
+        return ASTERISCHI.read_text().strip()
+    except OSError:
+        return ""
+
+
+# Quelle di cui Bazzite non dice com'è adesso
+LI_GUARDIAMO_NOI = {
+    "global-dlss": lambda: "enable" if sistema.ambiente_acceso("dlss") else "disable",
+    "bazzite-cli": _terminale_ricco,
+    "password-asterisks": _asterischi,
+    "waydroid": lambda: "pronto" if os.path.exists("/var/lib/waydroid/waydroid.cfg") else "vuoto",
+}
+
+# Certe voci preparano la versione che parte al prossimo riavvio, e fino ad allora Bazzite risponde com'è quella accesa. Quello che la
+# persona ha già scelto si segna qui, insieme all'accensione in cui l'ha fatto: dopo il riavvio non vale più
+ATTESE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "neferos/dal-riavvio.json"
+
+
+def _accensione():
+    return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+
+
+def _attese():
+    try:
+        segnate = json.loads(ATTESE.read_text())
+        return segnate["scelte"] if segnate["accensione"] == _accensione() else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def dal_riavvio(azione):
+    """La scelta già fatta, che però vale dal prossimo riavvio. "" se non ce n'è."""
+    return _attese().get(azione.id, "") if azione.voce.riavvio else ""
+
+
+def _segna(azione, scelta):
+    scelte = {**_attese(), azione.id: scelta}
+    ATTESE.parent.mkdir(parents=True, exist_ok=True)
+    ATTESE.write_text(json.dumps({"accensione": _accensione(), "scelte": {nome: valore for nome, valore in scelte.items() if valore}}))
+
+
+def _pronta():
+    """L'impronta della versione che parte al prossimo riavvio, o "" se è quella accesa."""
+    try:
+        prima = json.loads(subprocess.run(["rpm-ostree", "status", "--json"], capture_output=True, text=True, timeout=30).stdout)["deployments"][0]
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, IndexError):
+        return ""
+    return "" if prima.get("booted") else str(prima.get("id"))
+
+
 def stato(azione):
     """Com'è adesso: il nome di una delle opzioni, oppure "" se non si sa."""
     if azione.cask:
         return "install" if (BREW / "Caskroom" / azione.cask).exists() else "uninstall"
-    if azione.id == "global-dlss":
-        return "enable" if sistema.ambiente_acceso("dlss") else "disable"
+    if azione.id in LI_GUARDIAMO_NOI:
+        return LI_GUARDIAMO_NOI[azione.id]()
     if not azione.stato:
         return ""
     try:
@@ -207,11 +291,25 @@ def fai(compito, azione, scelta=""):
             raise sistema.Problema(dico("Homebrew non è ancora pronto su questo PC. Si prepara da solo al primo avvio: riprova fra qualche minuto."))
     else:
         comando = azione.opzioni[scelta][1] if scelta else azione.comando
+    prima, aspettava = (_pronta(), dal_riavvio(azione)) if azione.voce.riavvio else ("", "")
     testo = esegui(compito, comando)
-    if scelta and (azione.stato or azione.cask) and scelta in {"install", "uninstall", *sum(COPPIE, ())}:
-        adesso = stato(azione)
-        if adesso and installato(adesso) == (scelta in TOLTO):
-            raise OSError(testo[-600:] or dico("nessuna risposta"))
+    if azione.id == "password-asterisks":
+        ASTERISCHI.parent.mkdir(parents=True, exist_ok=True)
+        ASTERISCHI.write_text(scelta)
+    if scelta not in azione.modi:
+        return
+    adesso = stato(azione)
+    fatto = not adesso or (installato(adesso) != (scelta in TOLTO) if scelta in {"install", "uninstall", *sum(COPPIE, ())} else adesso == scelta)
+    if azione.voce.riavvio:
+        preparata = _pronta() != prima
+        if fatto and aspettava and not preparata:
+            # Il comando guarda solo la versione accesa, e quella pronta per il riavvio non l'ha toccata
+            raise sistema.Problema(dico("La scelta di prima aspetta ancora il riavvio. Riavvia, e poi la cambi."))
+        if fatto or preparata:
+            _segna(azione, "" if fatto else scelta)
+            return
+    if not fatto:
+        raise OSError(testo[-600:] or dico("nessuna risposta"))
 
 
 def in_terminale(titolo, comando):

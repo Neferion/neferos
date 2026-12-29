@@ -42,6 +42,11 @@ apply-glossy-effect=false
 # Super+1, Super+2... restano quelli di GNOME
 hot-keys=false
 
+# Di suo, dopo un quarto d'ora che nessuno tocca niente, il PC si addormenta anche con la corrente attaccata: si fermano i
+# download, e chi torna lo trova "spento". Qui resta acceso. Lo schermo si spegne lo stesso, e con la batteria non cambia niente
+[org.gnome.settings-daemon.plugins.power]
+sleep-inactive-ac-type='nothing'
+
 [org.gnome.login-screen]
 logo='/usr/share/neferos/accesso.svg'
 

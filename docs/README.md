@@ -46,7 +46,7 @@ Molte scorciatoie sono le stesse.
 | Blocca il PC | `Windows + L`, uguale |
 | Microsoft Store | Bazaar, nel dock |
 | Un file `.exe` | Dal Gaming Center: Faugus Launcher per un gioco, Bottles per un programma |
-| Windows, se sul PC c'è anche lui | *Riavvia in Windows*, fra i programmi. [Come convivono](iso.md#accanto-a-windows) |
+| Windows, se sul PC c'è anche lui | Si sceglie all'accensione, oppure con *Riavvia in Windows* fra i programmi. [Come convivono](iso.md#accanto-a-windows) |
 
 **Se un gioco si blocca:** premi `Windows + Ctrl + Esc` e fai clic sul gioco. Si chiude subito.
 
@@ -63,7 +63,7 @@ Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra 
 | **Programmi** | Browser, chat, ufficio, foto e video, già scelti. Tutti gli altri sono in Bazaar |
 | **Film e musica** | Netflix, RaiPlay, DAZN, Spotify e gli altri, ognuno nella sua finestra |
 | **Dispositivi** | Bluetooth, schermo e HDR, luci, mouse, controller, cuffie, TV e dischi |
-| **Sistema** | Versione e canale, energia, lingua, macchine virtuali, menu di avvio, riavvio in Windows |
+| **Sistema** | Versione e canale, energia, riposo, lingua, macchine virtuali, e la scelta fra NeferOS e Windows all'accensione |
 | **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. E la tabella per chi viene da Windows |
 
 <details>
@@ -87,7 +87,7 @@ Quando serve la password la chiede il Portale. Le poche voci che fanno domande i
 | **Negozi e launcher** | Steam, Heroic (Epic, GOG e Amazon), Battle.net, EA, Ubisoft, Rockstar, Epic, itch, Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
 | **Mod e addon** | Per [Final Fantasy XIV](#final-fantasy-xiv-con-le-mod), World of Warcraft e AION 2, e Amethyst per le mod dei giochi in solitaria: vedi [sotto](#mod-e-addon) |
 | **Proton** | GE-Proton, che poi si aggiorna da solo, e una riga di opzioni di avvio per Steam già pronta da copiare |
-| **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, ventole, aggiornamento di DLSS, FSR e XeSS, VPN, controller, mouse, volanti e luci |
+| **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, ventole, i dettagli del processore, DLSS, FSR e XeSS, VPN, controller, mouse, volanti e luci |
 | **Emulatori** | RetroDECK, RetroArch e gli emulatori delle singole console |
 | **Ottimizzazioni** | Quelle già attive, controllate sul momento, e quelle da accendere: profilo di energia, DLSS o FSR, V-Cache, scheduler, anti-cheat |
 | **Cloud gaming** | GeForce NOW, Xbox Cloud Gaming, Amazon Luna, Boosteroid e Shadow PC. Per giocare da un altro PC o da una console di casa: Sunshine, Moonlight, Steam Link, chiaki-ng e XStreaming |
@@ -174,7 +174,7 @@ Per correggere un consiglio, o aggiungere una nota a un gioco, c'è [`guida/a-ma
 
 Hanno una sezione loro nel Gaming Center. Dove l'account corre un rischio, c'è scritto.
 
-- **World of Warcraft:** WowUp installa e aggiorna gli addon. La versione *CurseForge* prende quelli di CurseForge, la versione *Wago* quelli di Wago, TukUI e GitHub. La prima volta chiede dov'è il gioco: con Battle.net installato dal Gaming Center è `Games/battlenet/drive_c/Program Files (x86)/World of Warcraft`.
+- **World of Warcraft:** CurseForge, con il suo programma ufficiale, oppure WowUp, che è a codice aperto. La versione *CurseForge* di WowUp prende gli stessi addon, la versione *Wago* quelli di Wago, TukUI e GitHub. La prima volta chiedono dov'è il gioco: con Battle.net installato dal Gaming Center è `Games/battlenet/drive_c/Program Files (x86)/World of Warcraft`.
 - **AION 2:** si installa da Steam. Il misuratore dei tuoi danni è nel gioco, con `Ctrl + X`. Quelli esterni qui non funzionano, perché leggono la rete con un driver di Windows.
 - **Giochi in solitaria:** Amethyst fa quello che su Windows fa Vortex, con le mod di Nexus Mods e Thunderstore per un centinaio di giochi.
 
@@ -225,7 +225,7 @@ NeferOS è uguale su schermi SDR e HDR: sfondi, icone e temi sono in SDR, e Plas
 
 - **Ingrandimento:** Plasma lo sceglie in base al monitor. Per cambiarlo: *Impostazioni di sistema → Schermo e video → Configurazione dello schermo → Scala*. Su un 4K da 27 o 32 pollici di solito va bene 150%.
 - **Accendere l'HDR:** nella stessa pagina, *Abilita HDR*. Compare solo se il monitor lo supporta. Subito dopo usa *Calibra la luminosità HDR*, così il desktop non resta troppo scuro.
-- **Giochi in HDR:** con una versione recente di GE-Proton, nelle opzioni di avvio di Steam scrivi `PROTON_ENABLE_WAYLAND=1 %command%`, poi attiva l'HDR nelle impostazioni del gioco. Se il gioco si chiude da solo, togli l'opzione e usa gamescope. Non ancora provato su NeferOS.
+- **Giochi in HDR:** scegli GE-Proton, nelle opzioni di avvio di Steam scrivi `PROTON_ENABLE_WAYLAND=1 %command%` e poi attiva l'HDR nelle impostazioni del gioco. Le altre opzioni che si trovano in giro, come `PROTON_ENABLE_HDR=1` e `DXVK_HDR=1`, non servono più. Se nel gioco l'HDR non compare, rifai *Calibra la luminosità HDR* e tieni la luminosità normale sotto il massimo del monitor: quando sono uguali, il gioco crede che lo schermo non sia HDR. Se il gioco si chiude da solo, togli l'opzione.
 
 ## Aspetto
 
@@ -274,11 +274,13 @@ Si scrivono nel terminale, l'icona con `>` nel dock. Nessuno è indispensabile. 
 - **La luce fa il giro ma il desktop non arriva:** premi `Esc`. Al posto del disegno compaiono i messaggi del sistema, e l'ultima riga dice che cosa sta aspettando.
 - **Barra, dock o colori sono sbagliati:** `ujust neferos-aspetto` rimette tutto a posto.
 - **Il menu globale non compare in alcune app:** funziona con le app KDE e Qt, mentre molte app GTK ed Electron non lo supportano.
+- **Il PC si addormenta da solo, o vuoi che lo faccia:** nel Portale, in *Sistema*, c'è *Se ti allontani*. Con la corrente attaccata NeferOS resta acceso, così un download arriva in fondo. Lo schermo si spegne lo stesso.
 - **Un'app Flatpak ha un aspetto diverso:** quelle fatte con le librerie recenti di GNOME prendono colori e pulsanti di NeferOS. Quelle KDE prendono i colori e non la forma dei pulsanti.
 
 Con il driver Nvidia 620, presente nell'immagine `neferos-nvidia` a dicembre 2026:
 
 - **Schermo nero per circa 3 secondi al risveglio del monitor o del PC:** difetto del driver. La [correzione](https://github.com/NVIDIA/open-gpu-kernel-modules/pull/1572) è stata proposta a Nvidia e non è ancora inclusa.
+- **Schermo che resta nero al risveglio, con un cavo HDMI:** il PC è acceso, è il driver che non riaccende lo schermo. Stacca e riattacca il cavo. È successo con una RTX 4090, e [altri l'hanno segnalato a Nvidia](https://forums.developer.nvidia.com/t/391844).
 - **Desktop bloccato durante un gioco pesante:** può succedere quando la memoria video si riempie ([segnalazione](https://github.com/ublue-os/bazzite/issues/6398)). Abbassa la qualità delle texture.
 - **Un secondo di ritardo con due monitor identici:** aggiungi l'opzione di avvio `nvidia_drm.fbdev=0`.
 

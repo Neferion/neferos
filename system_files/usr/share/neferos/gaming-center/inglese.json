@@ -194,8 +194,8 @@
     "Le mod per l'aspetto di personaggi e oggetti. Trova da solo il gioco di XIVLauncher. Lo installa Lutris.": "Mods for the look of characters and items. It finds XIVLauncher's game by itself. Lutris installs it.",
     "Filtri grafici e preset, anche quelli nati per GShade. Lavora con XIVLauncher. Scarica 500 MB.": "Graphics filters and presets, including the ones made for GShade. Works with XIVLauncher. Downloads 500 MB.",
     "Misura danni e cure, al posto di ACT. È un plugin: si aggiunge dal gioco, aperto con XIVLauncher.": "Measures damage and healing, in place of ACT. It's a plugin: you add it from inside the game, opened with XIVLauncher.",
-    "Gli addon qui sono ammessi: Blizzard ha regole apposta per chi li fa. La prima volta WowUp chiede dov'è il gioco: con Battle.net installato da qui è in Games/battlenet/drive_c/Program Files (x86)/World of Warcraft.": "Add-ons are allowed here: Blizzard has rules just for the people who make them. The first time, WowUp asks where the game is: with Battle.net installed from here, it's in Games/battlenet/drive_c/Program Files (x86)/World of Warcraft.",
-    "Gli addon di CurseForge, in un programma a codice aperto fatto solo per WoW.": "CurseForge add-ons, in an open-source program made just for WoW.",
+    "Gli addon qui sono ammessi: Blizzard ha regole apposta per chi li fa. La prima volta questi programmi chiedono dov'è il gioco: con Battle.net installato da qui è in Games/battlenet/drive_c/Program Files (x86)/World of Warcraft.": "Add-ons are allowed here: Blizzard has rules just for the people who make them. The first time, these programs ask where the game is: with Battle.net installed from here, it's in Games/battlenet/drive_c/Program Files (x86)/World of Warcraft.",
+    "Gli stessi addon, in un programma a codice aperto fatto solo per WoW.": "The same add-ons, in an open-source program made just for WoW.",
     "Lo stesso programma, ma con gli addon di Wago, TukUI e GitHub. Fa a meno di CurseForge.": "The same program, but with add-ons from Wago, TukUI and GitHub. It does without CurseForge.",
     "Il gioco si installa da Steam. Per i tuoi danni ha già un misuratore: Ctrl+X. Quelli esterni su Linux non funzionano, perché leggono la rete con un driver di Windows.": "You install the game from Steam. It already has a meter for your own damage: Ctrl+X. The external ones don't work on Linux, because they read the network through a Windows driver.",
     "Orari degli eventi, mappe, oggetti e build. Si apre nel browser, in inglese.": "Event timers, maps, items and builds. Opens in your browser.",
@@ -215,7 +215,7 @@
     "Decide cosa mostra il contatore degli FPS, e dove.": "Decides what the FPS counter shows, and where.",
     "Ventole, consumi e frequenze della scheda video.": "Fans, power draw and clocks of the graphics card.",
     "Temperature e curve delle ventole, anche dei dissipatori a liquido.": "Temperatures and fan curves, for liquid coolers too.",
-    "Cambia i file dentro i giochi. Fallo solo in quelli in solitaria: online un anti-cheat può bloccarti l'account.": "It swaps files inside your games. Only do it in single-player ones: online, an anti-cheat can ban your account.",
+    "Cambiano i file dentro i giochi. Fallo solo in quelli in solitaria: online un anti-cheat può bloccarti l'account.": "They swap files inside your games. Only do it in single-player ones: online, an anti-cheat can ban your account.",
     "Porta DLSS, FSR e XeSS all'ultima versione in tutti i giochi insieme, dopo averne fatto una copia.": "Brings DLSS, FSR and XeSS to the latest version in all your games at once, after making a backup.",
     "Protegge la connessione, ma di solito alza un po' il ping.": "It protects your connection, but usually raises your ping a little.",
     "A codice aperto, con un piano gratuito senza limiti di traffico. Pacchetto non ufficiale.": "Open source, with a free plan that has no data limits. Unofficial package.",
@@ -271,7 +271,12 @@
     "Giochi in streaming, dal cloud o da casa tua.": "Streamed games, from the cloud or from your own home.",
     "Assistenti AI": "AI assistants",
     "Claude, ChatGPT, Gemini e Copilot, ognuno nella sua finestra.": "Claude, ChatGPT, Gemini and Copilot, each in its own window.",
-    "DLSS, FSR e XeSS": "DLSS, FSR and XeSS"
+    "DLSS, FSR e XeSS": "DLSS, FSR and XeSS",
+    "Il catalogo di addon più grande, con il suo programma ufficiale. Va bene anche per Minecraft Java.": "The largest add-on catalog, with its official program. It works for Minecraft Java too.",
+    "Quello di Mojang, per la versione Java. Il pacchetto non è ufficiale.": "Mojang's own, for the Java edition. The package is unofficial.",
+    "La versione di telefoni e console. Non è ufficiale, e serve il gioco comprato sul Play Store.": "The phone and console edition. Unofficial, and you need the game bought on the Play Store.",
+    "Processore, scheda madre e memoria nei dettagli, come CPU-Z.": "Processor, motherboard and memory in detail, like CPU-Z.",
+    "Mette OptiScaler e la generazione di fotogrammi nei giochi che non li hanno. Regola anche contatore degli FPS e filtri. Occupa 1 GB.": "Adds OptiScaler and frame generation to games that don't have them. It also sets up the FPS counter and filters. Takes up 1 GB."
   },
   "avvisi": {
     "Prepara": "Set up",
@@ -340,7 +345,13 @@
     " e ": " and ",
     " Lo usa il {0}%.": " {0}% of players use it.",
     "Rimetti": "Put back",
-    "Verifica": "Verify"
+    "Verifica": "Verify",
+    "Ci hai giocato {0} ore.": "Played for {0} hours.",
+    "Ci hai giocato {0} min.": "Played for {0} min.",
+    "Non l'hai ancora aperto.": "You haven't opened it yet.",
+    "L'ultima volta il {0}.": "Last played on {0}.",
+    "Occupa {0} GB.": "Takes up {0} GB.",
+    "Su questo PC": "On this PC"
   },
   "ffxiv": {
     "Non trovo Final Fantasy XIV. Installa XIVLauncher, fagli scaricare il gioco e poi riprova.": "I can't find Final Fantasy XIV. Install XIVLauncher, let it download the game, then try again.",

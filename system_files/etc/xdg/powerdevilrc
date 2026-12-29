@@ -1,0 +1,5 @@
+# KDE dopo un quarto d'ora che nessuno tocca niente addormenta il PC, anche con la corrente attaccata: si fermano i download, e chi
+# torna lo trova "spento". Qui resta acceso. Lo schermo si spegne lo stesso, e con la batteria non cambia niente.
+# Ognuno lo cambia dal Portale, in Sistema, o dalle Impostazioni
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0

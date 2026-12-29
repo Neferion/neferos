@@ -1,0 +1,12 @@
+#!/usr/bin/bash
+# Le ISO di NeferOS fino al 29 dicembre 2026 lasciavano sbagliate molte etichette di SELinux in /etc e in /var: per esempio la
+# tastiera non si poteva cambiare. Chi ha installato con quelle non deve fare niente: a un avvio si guarda qualche file, e se non
+# sono a posto si rimettono tutte. Dopo, questo programma finisce in un attimo. Lo lancia neferos-etichette.service
+set -euo pipefail
+source /usr/share/neferos/lingua.sh
+guarda=(/etc/passwd /etc/shadow /etc/X11/xorg.conf.d/00-keyboard.conf /var/lib /var/log /var/lib/flatpak)
+
+[[ -n "$(restorecon -inv "${guarda[@]}")" ]] || exit 0
+dico "Rimetto a posto le etichette di SELinux" "Putting the SELinux labels right"
+# Senza uscire da questi dischi: le cartelle personali e i dischi dei giochi non c'entrano
+restorecon -iRx /etc /var

@@ -105,6 +105,17 @@ controlla "Riavvia in Windows: permesso" python3 -c "import xml.dom.minidom as x
 controlla "Riavvia in Windows: ci si guarda a ogni accesso" bash -c '
     systemctl --global is-enabled neferos-windows.service &&
     XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-windows.service'
+controlla "scelta all'accensione: Windows, schermi, lingue e GRUB" python3 /ctx/accensione.py
+controlla "scelta all'accensione: ci si guarda a ogni avvio" bash -c '
+    systemctl is-enabled neferos-accensione.service neferos-etichette.service &&
+    systemd-analyze verify --man=no --recursive-errors=no neferos-accensione.service neferos-etichette.service'
+controlla "scelta all'accensione: permesso" python3 -c "import xml.dom.minidom as x; assert 'neferos-accensione' in x.parse('/usr/share/polkit-1/actions/org.neferos.accensione.policy').toxml()"
+# Il Portale legge la stessa impostazione con cui il desktop decide se addormentare il PC
+controlla "di partenza il PC con la corrente attaccata non si addormenta" env GSETTINGS_BACKEND=memory python3 -c "
+import sys
+sys.path[:0] = ['/usr/share/neferos/portale', '/usr/share/neferos/gaming-center']
+import pc
+assert pc.riposo() == 0, pc.riposo()"
 # Schermata di avvio. Quella di Bazzite resta solo se di Plymouth non si trova il modulo giusto: vedi 40-avvio.sh
 if grep -q '^Theme=neferos$' /usr/share/plymouth/plymouthd.defaults; then
     controlla "avvio: tutti i disegni, nelle tre misure" bash -c '

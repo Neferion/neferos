@@ -140,6 +140,8 @@ class Installato:
     arriva: bool    # si sta ancora scaricando
     giocato: bool   # è già stato aperto almeno una volta
     quando: float   # quando Steam ha toccato la sua scheda
+    spazio: int     # quanti byte occupa
+    ultima: int     # l'ultima partita, 0 se non si sa
 
 
 def di_steam():
@@ -148,7 +150,7 @@ def di_steam():
     for cartella in librerie():
         for file in cartella.glob("appmanifest_*.acf"):
             try:
-                campi = dict(re.findall(r'^\s*"(appid|name|StateFlags|LastPlayed)"\s+"(.*)"\s*$', file.read_text(errors="replace"), re.M))
+                campi = dict(re.findall(r'^\s*"(appid|name|StateFlags|LastPlayed|SizeOnDisk)"\s+"(.*)"\s*$', file.read_text(errors="replace"), re.M))
                 quando = file.stat().st_mtime
             except OSError:
                 continue
@@ -156,7 +158,8 @@ def di_steam():
             if campi.get("appid", "").isdigit() and nome and not re.match(r"Proton\b|Steam Linux Runtime|Steamworks Common", nome):
                 stato = campi.get("StateFlags", "4")
                 giocato = campi.get("LastPlayed", "0") != "0" or (cartella / f"compatdata/{campi['appid']}/pfx").exists()
-                giochi[campi["appid"]] = Installato(nome, not (stato.isdigit() and int(stato) & 4), giocato, quando)
+                spazio, ultima = (int(campi.get(campo, "")) if campi.get(campo, "").isdigit() else 0 for campo in ("SizeOnDisk", "LastPlayed"))
+                giochi[campi["appid"]] = Installato(nome, not (stato.isdigit() and int(stato) & 4), giocato, quando, spazio, ultima)
     return giochi
 
 

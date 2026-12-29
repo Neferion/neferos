@@ -1,6 +1,7 @@
 """Controlli sul Portale NeferOS, da usare durante la build.
 
-  voci       ogni voce è completa, quello che apre c'è, e la password arriva a chi la chiede. Le voci di Bazzite che
+  voci       ogni voce è completa, quello che apre c'è, e la password arriva a chi la chiede. Di ogni voce dove si sceglie fra
+             più cose si sa dire com'è adesso, anche quando la scelta vale dal prossimo riavvio. Le voci di Bazzite che
              mancano o sono nuove non bloccano niente: il Portale se ne accorge da solo, e qui si segnalano
   finestra   la finestra si apre, gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto). Con il
              sistema in inglese controlla anche che non sia rimasto niente in italiano
@@ -70,7 +71,46 @@ def controlla_voci():
                 problemi.append(f"la password arriva così: {uscita.stdout!r} {uscita.stderr}")
     if chieste != [False, True, False, True]:
         problemi.append(f"password sbagliata o nuova richiesta: {chieste}")
+    problemi += controlla_stati(azioni)
     print(f"{len(azioni)} voci di Bazzite, {len(nostre)} nostre, {len(programmi)} programmi e servizi")
+    return problemi
+
+
+def controlla_stati(azioni):
+    """Dove si sceglie fra più cose il pulsante dice qual è quella di adesso. Quelle che Bazzite ha aggiunto dopo si segnalano e basta."""
+    problemi, nuove = [], {v.id for v in bazzite.novita(azioni)}
+    for nome, azione in azioni.items():
+        if azione.tipo != "scelta":
+            continue
+        mute = [modo for modo in azione.modi if not azione.dice(modo)]
+        if mute or not azione.si_legge:
+            detto = f"{nome}: non si sa dire com'è adesso{': ' if mute else ''}{', '.join(mute)}"
+            print(f"::warning::Portale: {detto}") if nome in nuove else problemi.append(detto)
+    # Un interruttore che vale dal prossimo riavvio, con un rpm-ostree finto. Il primo comando prepara davvero una versione, il
+    # secondo la toglie, il terzo rinuncia senza dirlo
+    pronta, accesa = [""], ["disable"]
+    voce = voci.Bazzite("prova", "Prova", "Prova", riavvio=True)
+    azione = bazzite.Azione(voce, opzioni={"enable": ("", "enable"), "disable": ("", "disable")}, stato="sì")
+    veri = {n: getattr(bazzite, n) for n in ("stato", "_pronta", "esegui", "ATTESE")}
+    with tempfile.TemporaryDirectory() as prov:
+        bazzite.ATTESE, bazzite.stato, bazzite._pronta = Path(prov, "attese.json"), lambda _a: accesa[0], lambda: pronta[0]
+        for prepara, scelta, dopo in (("nuova", "enable", "enable"), ("", "disable", "")):
+            bazzite.esegui = lambda _c, _comando, p=prepara: pronta.__setitem__(0, p) or ""
+            bazzite.fai(None, azione, scelta)
+            if bazzite.dal_riavvio(azione) != dopo:
+                problemi.append(f"dopo «{scelta}» dal riavvio vale {bazzite.dal_riavvio(azione)!r}")
+        bazzite.esegui = lambda *_: ""
+        try:
+            bazzite.fai(None, azione, "enable")
+            problemi.append("un comando che non fa niente sembra riuscito")
+        except OSError:
+            pass
+        accesa[0] = "enable"  # e uno che cambia subito
+        bazzite.fai(None, azione, "enable")
+        if bazzite.dal_riavvio(azione):
+            problemi.append("quello che vale già adesso non deve aspettare il riavvio")
+    for nome, vero in veri.items():
+        setattr(bazzite, nome, vero)
     return problemi
 
 
@@ -122,6 +162,8 @@ def controlla_finestra():
         elif finestra.cerca.get_text():
             finestra.cerca.set_text("")
             return True
+        elif pc.accensione() and [r.get_selected() for r in finestra.accensioni if r.get_visible()] != [0, 2, 1]:
+            problemi.append(f"il menu di accensione si mostra così: {[(r.cosa, r.get_visible(), r.get_selected()) for r in finestra.accensioni]}")
         elif domande:
             domande.pop()()
             return True
@@ -141,6 +183,7 @@ def controlla_windows():
 
     # Su KDE deve comparire la domanda, su GNOME, che chiede da sé, il racconto di quello che non è andato
     pc.c_e_windows, pc.riavvia_in_windows = lambda: True, rotta
+    pc.accensione = lambda: {"chiede": True, "secondi": 10, "chi": "ultimo", "windows": "AAAA-BBBB", "bitlocker": True}
     return controlla_finestra()
 
 

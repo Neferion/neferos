@@ -32,7 +32,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 - **Un portale per cominciare:** al primo accesso si apre il *Portale NeferOS*. Tema, programmi, film, dispositivi, aggiornamenti e aiuto stanno lì, spiegati con parole semplici. Quello di Bazzite resta nel menu.
 - **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi, schermata di avvio, cartelle e icone di sistema sono originali. I programmi degli altri tengono la loro icona ufficiale.
 - **Macchine virtuali:** QEMU/KVM e virt-manager già installati, con TPM virtuale per Windows 11. Restano spente finché non apri il Gestore macchine virtuali e rispondi di sì.
-- **Accanto a Windows:** possono stare sullo stesso PC, anche sullo stesso disco. Per tornare in Windows c'è *Riavvia in Windows*, fra i programmi. [Come si fa](docs/iso.md#accanto-a-windows)
+- **Accanto a Windows:** possono stare sullo stesso PC, anche sullo stesso disco. All'accensione un menu chiede quale dei due avviare. [Come si fa](docs/iso.md#accanto-a-windows)
 - **Assistenti AI:** Claude, ChatGPT, Gemini e Copilot, dal Gaming Center.
 - **In italiano e in inglese:** Portale, Gaming Center, guida ai giochi e comandi seguono la lingua del sistema. Anche l'installatore parla tutte e due.
 - **Si torna indietro:** dopo un aggiornamento la versione precedente resta nel menu di avvio. Se qualcosa va storto, riparti da quella.

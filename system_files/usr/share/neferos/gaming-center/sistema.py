@@ -802,6 +802,8 @@ def trova_desktop(nome):
 def installa(compito, voce):
     if voce.tipo == "flatpak":
         installa_flatpak(compito, voce.rif, voce.remoto, voce.ramo)
+        if voce.cartelle:
+            subprocess.run(["flatpak", "override", "--user", *(f"--filesystem={cartella}" for cartella in voce.cartelle), voce.rif], check=True, capture_output=True)
     elif voce.tipo == "web":
         installa_web(compito, voce)
     elif voce.tipo == "steam":

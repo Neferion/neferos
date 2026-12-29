@@ -37,6 +37,7 @@ class Voce:
     logo: str = ""       # dove il produttore pubblica il suo logo: un PNG o una pagina, e di riserva altri dopo uno spazio
     menu: str = "Game"   # categoria nel menu, per i servizi nel browser
     avvio: str = ""      # nome del file .desktop da aprire, se non è quello del programma
+    cartelle: tuple = () # per i flatpak: cartelle della persona che deve vedere, oltre a quelle che ha già
 
     def __post_init__(self):
         for campo in ("nome", "testo"):
@@ -105,8 +106,12 @@ NEGOZI = (
         Voce("ffxiv", "Final Fantasy XIV", "Il launcher ufficiale, per chi non l'ha comprato su Steam. Lo installa Lutris.",
              "lutris", "final-fantasy-xiv-online-official|final-fantasy-xiv-online", icona="gc-gioco", cerca="ffxiv ff14 square enix", sito="https://www.finalfantasyxiv.com",
              logo="https://eu.finalfantasyxiv.com/"),
+        Voce("minecraft", "Minecraft Launcher", "Quello di Mojang, per la versione Java. Il pacchetto non è ufficiale.",
+             "flatpak", "com.mojang.Minecraft", cerca="minecraft java mojang microsoft", sito="https://www.minecraft.net"),
         Voce("prism", "Prism Launcher", "Minecraft Java, con mod e modpack.",
              "flatpak", "org.prismlauncher.PrismLauncher", cerca="minecraft java forge fabric modpack curseforge", sito="https://prismlauncher.org"),
+        Voce("bedrock", "Minecraft Bedrock Launcher", "La versione di telefoni e console. Non è ufficiale, e serve il gioco comprato sul Play Store.",
+             "flatpak", "io.mrarm.mcpelauncher", cerca="minecraft bedrock pocket edition android xbox realms", sito="https://minecraft-linux.github.io"),
         Voce("sober", "Sober", "Per giocare a Roblox.",
              "flatpak", "org.vinegarhq.Sober", cerca="roblox", sito="https://sober.vinegarhq.org"),
         Voce("bolt", "Bolt Launcher", "RuneScape e Old School RuneScape.",
@@ -143,13 +148,16 @@ MOD = (
              logo="https://raw.githubusercontent.com/marzent/IINACT/main/images/icon.png"),
     ), "Lavorano tutti sulla stessa cartella del gioco, quindi vanno d'accordo. Square Enix però vieta i programmi non suoi: può sospendere chi li usa."),
     Gruppo("World of Warcraft", (
-        Voce("wowupcf", "WowUp (CurseForge)", "Gli addon di CurseForge, in un programma a codice aperto fatto solo per WoW.",
+        Voce("curseforge", "CurseForge", "Il catalogo di addon più grande, con il suo programma ufficiale. Va bene anche per Minecraft Java.",
+             "flatpak", "com.overwolf.curseforge", cerca="wow world of warcraft addon overwolf weakauras dbm minecraft mod modpack hytale",
+             sito="https://www.curseforge.com", cartelle=("~/Games",)),
+        Voce("wowupcf", "WowUp (CurseForge)", "Gli stessi addon, in un programma a codice aperto fatto solo per WoW.",
              "appimage", "https://github.com/WowUp/WowUp.CF/releases/latest/download/latest-linux.yml|wowup-cf", icona="gc-mod",
              cerca="wow world of warcraft addon curseforge weakauras dbm", sito="https://wowup.io", logo="https://wowup.io/assets/icons/apple-touch-icon.png"),
         Voce("wowup", "WowUp (Wago)", "Lo stesso programma, ma con gli addon di Wago, TukUI e GitHub. Fa a meno di CurseForge.",
              "appimage", "https://github.com/WowUp/WowUp/releases/latest/download/latest-linux.yml|wowup", icona="gc-mod",
              cerca="wow world of warcraft addon wago elvui tukui weakauras", sito="https://wowup.io", logo="https://wowup.io/assets/icons/apple-touch-icon.png"),
-    ), "Gli addon qui sono ammessi: Blizzard ha regole apposta per chi li fa. La prima volta WowUp chiede dov'è il gioco: "
+    ), "Gli addon qui sono ammessi: Blizzard ha regole apposta per chi li fa. La prima volta questi programmi chiedono dov'è il gioco: "
        "con Battle.net installato da qui è in Games/battlenet/drive_c/Program Files (x86)/World of Warcraft."),
     Gruppo("AION 2", (
         Voce("aion2hub", "AION2 Hub", "Orari degli eventi, mappe, oggetti e build. Si apre nel browser, in inglese.",
@@ -198,13 +206,17 @@ STRUMENTI = (
         Voce("coolercontrol", "CoolerControl", "Temperature e curve delle ventole, anche dei dissipatori a liquido.",
              "portale", "CoolerControl", avvio="org.coolercontrol.CoolerControl", icona="gc-strumento", cerca="ventole dissipatore temperature pompa corsair icue nzxt hwinfo", sito="https://docs.coolercontrol.org",
              logo="https://gitlab.com/coolercontrol/coolercontrol/-/raw/main/packaging/metadata/org.coolercontrol.CoolerControl.png"),
+        Voce("cpux", "CPU-X", "Processore, scheda madre e memoria nei dettagli, come CPU-Z.",
+             "flatpak", "io.github.thetumultuousunicornofdarkness.cpu-x", cerca="cpu-z cpuz hwinfo aida scheda madre ram frequenze tensioni modello", sito="https://thetumultuousunicornofdarkness.github.io/CPU-X"),
     )),
     Gruppo("DLSS, FSR e XeSS", (
         Voce("dlssupdater", "DLSS Updater", "Porta DLSS, FSR e XeSS all'ultima versione in tutti i giochi insieme, dopo averne fatto una copia.",
              "flatpak", "io.github.recol.dlss-updater", icona="gc-strumento", cerca="dlss fsr xess dll aggiornare upscaling frame generation nvidia rtx dlss swapper",
              sito="https://github.com/Recol/DLSS-Updater", logo="https://raw.githubusercontent.com/Recol/DLSS-Updater/main/dlss_updater/icons/dlss_updater.png",
              remoto="dlss-updater", ramo="master"),
-    ), "Cambia i file dentro i giochi. Fallo solo in quelli in solitaria: online un anti-cheat può bloccarti l'account."),
+        Voce("goverlay", "Goverlay", "Mette OptiScaler e la generazione di fotogrammi nei giochi che non li hanno. Regola anche contatore degli FPS e filtri. Occupa 1 GB.",
+             "flatpak", "io.github.benjamimgois.goverlay", cerca="optiscaler lossless scaling lsfg frame generation dlss fsr xess mangohud vkbasalt reshade filtri fps swapper", sito="https://github.com/benjamimgois/goverlay"),
+    ), "Cambiano i file dentro i giochi. Fallo solo in quelli in solitaria: online un anti-cheat può bloccarti l'account."),
     Gruppo("VPN", (
         Voce("protonvpn", "Proton VPN", "A codice aperto, con un piano gratuito senza limiti di traffico. Pacchetto non ufficiale.",
              "flatpak", "com.protonvpn.www", cerca="protonvpn privacy rete gratis nordvpn", sito="https://protonvpn.com/it"),

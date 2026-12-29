@@ -2,7 +2,9 @@
 etc/xdg/autostart
 usr/bin
 usr/lib/systemd
+usr/libexec/neferos-accensione
 usr/libexec/neferos-aggiorna-ora
+usr/libexec/neferos-etichette
 usr/libexec/neferos-lavoro
 usr/libexec/neferos-password
 usr/libexec/neferos-vcache
@@ -13,6 +15,7 @@ usr/share/applications/org.neferos.GamingCenter.desktop
 usr/share/applications/org.neferos.Portale.desktop
 usr/share/fontconfig
 usr/share/icons
+usr/share/neferos/accensione
 usr/share/neferos/gaming-center
 usr/share/neferos/portale
 usr/share/neferos/fastfetch-notte.jsonc

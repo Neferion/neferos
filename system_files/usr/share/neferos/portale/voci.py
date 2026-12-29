@@ -33,12 +33,16 @@ class Bazzite:
     terminale: bool = False  # fa domande, o mostra un risultato da leggere: si apre in un terminale
     chiedi: str = ""         # prima di cominciare, cosa succede
     riavvio: bool = False    # vale dal prossimo riavvio
+    accesso: bool = False    # vale dal prossimo accesso
     cerca: str = ""
     scheda: str = ""         # serve solo con una scheda video di questa marca
+    stati: dict = field(default_factory=dict, hash=False)    # com'è adesso, quando non bastano le parole solite
+    fa: tuple = ()           # le scelte che fanno una cosa e basta, e quindi non dicono com'è adesso
 
     def __post_init__(self):
         _traduci(self, "nome", "testo", "pulsante", "chiedi")
-        object.__setattr__(self, "opzioni", {scelta: dico(scritta) for scelta, scritta in self.opzioni.items()})
+        for campo in ("opzioni", "stati"):
+            object.__setattr__(self, campo, {scelta: dico(scritta) for scelta, scritta in getattr(self, campo).items()})
 
 
 @dataclass(frozen=True)
@@ -64,6 +68,8 @@ class Gruppo:
 
 
 SOLITE = {"enable": dico("Accendi"), "disable": dico("Spegni"), "install": dico("Installa"), "uninstall": dico("Togli"), "update": dico("Aggiorna")}
+STATI = {"enable": dico("Acceso"), "disable": dico("Spento"), "disabled": dico("Spento"), "install": dico("Installato"), "uninstall": dico("Non installato"),
+         "on": dico("Acceso"), "off": dico("Spento"), "start": dico("Acceso fino al riavvio")}
 
 GIOCHI = (
     Gruppo("Per cominciare", (
@@ -75,32 +81,34 @@ GIOCHI = (
     Gruppo("Qualità dell'immagine", (
         Bazzite("global-dlss", "DLSS più recente in tutti i giochi", "GE-Proton sostituisce il DLSS vecchio dei giochi con l'ultimo. Vale dal prossimo accesso.", cerca="nvidia rtx upscaling", scheda="nvidia"),
         Bazzite("global-fsr4", "FSR 4 in tutti i giochi", "Per le schede AMD. La guida fa qualche domanda, in inglese.", terminale=True, cerca="amd radeon upscaling", scheda="amd", opzioni={
-            "setup": "Prepara, un passo alla volta", "extract": "Installa la versione 4.1.2", "enable": "Usa la versione installata", "enable-manifest": "Lascia scegliere a Proton",
-            "select-model": "Cambia modello", "flatpak-permissions": "Permettilo a Heroic e agli altri", "disable": "Spegni"}),
+            "setup": "Prepara, un passo alla volta", "extract": "Installa la versione 4.1.2", "select-model": "Cambia modello", "flatpak-permissions": "Permettilo a Heroic e agli altri"},
+                stati={"enable": "La versione installata", "enable-manifest": "Quella che sceglie Proton"}, fa=("setup", "extract", "select-model", "flatpak-permissions")),
         Bazzite("lsfg-vk v2", "Generazione di fotogrammi", "Lossless Scaling, con qualsiasi gioco. Devi averlo comprato su Steam.", cerca="lossless scaling frame generation fps lsfg"),
     )),
     Gruppo("Steam", (
-        Bazzite("steam-icons", "Desktop pulito", "Steam mette sul desktop un'icona per ogni gioco. Con questo spariscono da sole a ogni accesso.", opzioni={"remove": "Toglile adesso"}, cerca="icone collegamenti"),
+        Bazzite("steam-icons", "Desktop pulito", "Steam mette sul desktop un'icona per ogni gioco. Con questo spariscono da sole a ogni accesso.", opzioni={"remove": "Toglile adesso"}, fa=("remove",), cerca="icone collegamenti"),
         Bazzite("boot-to-windows", "Riavvia in Windows da Steam", "Aggiunge a Steam una voce che riavvia il PC in Windows, se hai anche quello.", "Aggiungi", terminale=True, cerca="dual boot"),
-        Bazzite("proton-plus", "ProtonPlus", "Tutte le altre versioni di Proton, in ordine.", opzioni={"add-to-steam": "Mettilo anche in Steam a tutto schermo"}, cerca="ge-proton versioni"),
-        Bazzite("amethyst-mod-manager", "Amethyst Mod Manager", "Le mod di molti giochi in un posto solo, sullo stile di Mod Organizer 2.", opzioni={"install-beta": "Installa la versione di prova", "add-to-steam": "Mettilo anche in Steam a tutto schermo"}, cerca="mod skyrim fallout"),
+        Bazzite("proton-plus", "ProtonPlus", "Tutte le altre versioni di Proton, in ordine.", opzioni={"add-to-steam": "Mettilo anche in Steam a tutto schermo"}, fa=("add-to-steam",), cerca="ge-proton versioni"),
+        Bazzite("amethyst-mod-manager", "Amethyst Mod Manager", "Le mod di molti giochi in un posto solo, sullo stile di Mod Organizer 2.", opzioni={"install-beta": "Installa la versione di prova", "add-to-steam": "Mettilo anche in Steam a tutto schermo"}, fa=("install-beta", "add-to-steam"), cerca="mod skyrim fallout"),
         Bazzite("boxtron", "Boxtron", "Fa partire i vecchi giochi DOS di Steam con il DOSBox di Linux.", cerca="dos dosbox"),
         Bazzite("steamcmd", "SteamCMD", "Steam senza finestra, per chi tiene acceso un server di gioco.", cerca="server dedicato"),
     )),
     Gruppo("Sul divano", (
-        Bazzite("decky-loader", "Decky Loader", "I plugin per Steam a tutto schermo, nati per Steam Deck.", opzioni={"install-prerelease": "Installa la versione di prova"}, cerca="steam deck plugin big picture"),
+        Bazzite("decky-loader", "Decky Loader", "I plugin per Steam a tutto schermo, nati per Steam Deck.", stati={"install-prerelease": "La versione di prova"}, cerca="steam deck plugin big picture"),
         Bazzite("decky-lossless-scaling", "Lossless Scaling per Decky", "Regola la generazione di fotogrammi senza uscire dal gioco.", cerca="plugin decky"),
         Bazzite("decky-framegen", "OptiScaler per Decky", "Per scegliere, gioco per gioco, upscaling e generazione di fotogrammi.", cerca="plugin decky fsr xess dlss"),
         Bazzite("decky-bazzite-buddy", "Bazzite Buddy per Decky", "Le novità di Bazzite dentro Steam a tutto schermo.", cerca="plugin decky"),
         Bazzite("emudeck", "EmuDeck", "Installa e configura gli emulatori, e li mette in Steam. I giochi li metti tu.", cerca="emulatori retro console"),
         Bazzite("htpc-auto-hdr", "HDR automatico in Steam a tutto schermo", "Si accende con i giochi che lo usano e poi si spegne.", cerca="tv salotto",
                 chiedi="Finora è provato solo con schede AMD e con TV e schermi esterni. Quando l'HDR cambia, lo schermo può restare nero per un attimo."),
-        Bazzite("default-deck-session", "Cosa si apre all'accensione", "Steam a tutto schermo, oppure il desktop.", opzioni={"set-to-game-mode": "Steam a tutto schermo", "set-default-desktop": "Desktop"}),
+        Bazzite("default-deck-session", "Cosa si apre all'accensione", "Steam a tutto schermo, oppure il desktop.", opzioni={"set-to-game-mode": "Steam a tutto schermo", "set-default-desktop": "Desktop"},
+                stati={"game": "Steam a tutto schermo", "desktop": "Desktop"}, fa=("set-to-game-mode", "set-default-desktop")),
         Bazzite("configure-opengamepadui", "OpenGamepadUI", "Un menu veloce sopra i giochi, in modalità gioco."),
     )),
     Gruppo("Giocare da un altro schermo", (
         Bazzite("sunshine", "Sunshine", "Manda i giochi di questo PC al telefono, alla TV o a un altro computer, che li ricevono con Moonlight.", terminale=True, cerca="moonlight streaming gamestream", opzioni={
-            "enable": "Accendi", "enable-brew": "Accendi la versione per la modalità gioco", "disable": "Spegni", "portal": "Apri le impostazioni", "vmon": "Schermo virtuale, solo con KDE"}),
+            "portal": "Apri le impostazioni", "vmon": "Schermo virtuale, solo con KDE"},
+                stati={"enable-brew": "Acceso, per la modalità gioco"}, fa=("update", "portal", "vmon")),
         Bazzite("punktfunk", "Punktfunk", "Fa lo stesso lavoro, con la sua app per telefoni e PC.", cerca="streaming moonlight"),
     )),
 )
@@ -119,7 +127,8 @@ SVILUPPO = (
         Bazzite("davinci-resolve", "DaVinci Resolve", "Montaggio video professionale. Prima va scaricato dal sito di Blackmagic: la guida ti dice come.", terminale=True, cerca="video montaggio blackmagic"),
         Bazzite("resilio-sync", "Resilio Sync", "Tiene uguali le cartelle di più computer.", cerca="sincronizza file"),
         Bazzite("waydroid", "App Android", "Waydroid mette un Android intero dentro il PC. La prima volta va preparato.", terminale=True, cerca="waydroid telefono apk", opzioni={
-            "init": "Prepara", "configure": "Configura", "gpu": "Scegli la scheda video", "reset": "Ricomincia da capo", "helper": "Installa Waydroid Helper"}),
+            "init": "Prepara", "configure": "Configura", "gpu": "Scegli la scheda video", "reset": "Ricomincia da capo", "helper": "Installa Waydroid Helper"},
+                stati={"pronto": "Pronto", "vuoto": "Da preparare"}, fa=("init", "configure", "gpu", "reset", "helper")),
     )),
 )
 
@@ -132,8 +141,8 @@ DISPOSITIVI = (
     )),
     Gruppo("Mouse, tastiere e luci", (
         Bazzite("openrgb", "OpenRGB", "Le luci di scheda madre, RAM, ventole e tastiere di ogni marca.", cerca="rgb led asus aura msi corsair"),
-        Bazzite("openrazer", "Dispositivi Razer", "Il driver, e un programma per luci e tasti.", cerca="synapse rgb mouse", riavvio=True, opzioni={
-            "install-razer-genie": "Installa con Razer Genie", "install-polychromatic": "Installa con Polychromatic", "install": "Installa solo il driver", "uninstall": "Togli tutto"}),
+        Bazzite("openrazer", "Dispositivi Razer", "Il driver, e un programma per luci e tasti.", cerca="synapse rgb mouse", accesso=True, stati={
+            "install-razer-genie": "Con Razer Genie", "install-polychromatic": "Con Polychromatic", "install": "Solo il driver"}),
         Bazzite("restore-input-remapper", "Cambia tasti", "Input Remapper riassegna i tasti di tastiera, mouse e controller.", cerca="input remapper macro"),
         Bazzite("opentabletdriver", "Tavolette grafiche", "OpenTabletDriver, per Wacom, Huion, XP-Pen e altre.", cerca="penna disegno wacom"),
     )),
@@ -151,16 +160,17 @@ DISPOSITIVI = (
         Bazzite("displaylink", "Dock e adattatori DisplayLink", "Per le dock USB che portano anche il video.", cerca="monitor usb", riavvio=True),
         Bazzite("configure-amd-hdmi21", "HDMI 2.1 con le schede AMD", "Più risoluzione e frequenza sul cavo HDMI. Con certi schermi l'immagine può sfarfallare.", cerca="4k 120 hz", scheda="amd", riavvio=True),
         Bazzite("cec-sleep-standby", "Spegni la TV insieme al PC", "Quando il PC si sospende, la TV va in attesa. Serve una scheda video o un adattatore con HDMI-CEC.", cerca="hdmi cec salotto"),
-        Bazzite("cec-mode", "Chi comanda la TV", "La strada che fanno i comandi HDMI-CEC.", opzioni={"dgpu": "La scheda video, per i PC da salotto", "native": "Il collegamento diretto, per le console portatili"}, cerca="hdmi cec"),
+        Bazzite("cec-mode", "Chi comanda la TV", "La strada che fanno i comandi HDMI-CEC. Per un PC da salotto va bene la scheda video, per una console portatile il collegamento diretto.", cerca="hdmi cec",
+                stati={"dgpu": "La scheda video", "native": "Il collegamento diretto", "disabled": "Nessuno"}),
     )),
     Gruppo("Portatili e raffreddamento", (
-        Bazzite("coolercontrol", "CoolerControl", "Temperature e curve delle ventole.", cerca="ventole dissipatore", riavvio=True),
-        Bazzite("asus", "Portatili ASUS", "Ventole, luci e profili, con ROG Control Center.", terminale=True, cerca="rog asusctl", riavvio=True),
+        Bazzite("coolercontrol", "CoolerControl", "Temperature e curve delle ventole.", cerca="ventole dissipatore"),
+        Bazzite("asus", "Portatili ASUS", "Ventole, luci e profili, con ROG Control Center.", terminale=True, cerca="rog asusctl"),
     )),
     Gruppo("Dischi e rete", (
         Bazzite("automounting", "Dischi interni pronti all'avvio", "I dischi Linux che hanno un nome si aprono da soli.", cerca="mount partizioni btrfs ext4"),
-        Bazzite("steamos-automount", "Dischi e schede SD pronti quando li colleghi", "Spegnilo se non vuoi che si apra da solo anche il disco di Windows.", cerca="usb ntfs mount"),
-        Bazzite("wake-on-lan", "Accendi il PC da lontano", "Wake-on-LAN, con il cavo di rete. Va permesso anche nel BIOS.", opzioni={"force-enable": "Accendi, e controlla a ogni avvio"}, cerca="wol rete"),
+        Bazzite("steamos-automount", "Schede SD pronte quando le inserisci", "Quelle nel lettore del PC si aprono da sole, come su Steam Deck.", cerca="microsd lettore mount"),
+        Bazzite("wake-on-lan", "Accendi il PC da lontano", "Wake-on-LAN, con il cavo di rete. Va permesso anche nel BIOS.", stati={"force-enable": "Acceso, e si ricontrolla a ogni avvio"}, cerca="wol rete"),
     )),
 )
 
@@ -168,6 +178,7 @@ SISTEMA = (
     Gruppo("Processore ed energia", (
         Nostra("energia", "Profilo di energia", "Prestazioni tiene alte le frequenze. Consuma e scalda di più.", cerca="prestazioni risparmio batteria"),
         Nostra("vcache", "Giochi sui core con la 3D V-Cache", "", cerca="x3d ryzen 7950x3d 9950x3d"),
+        Nostra("riposo", "Se ti allontani", "Con la corrente attaccata. Quando il PC si addormenta si fermano anche i download.", cerca="sospensione sospendi standby si spegne da solo inattivo schermo nero"),
     )),
     Gruppo("Lingua", (
         Nostra("lingua", "Lingua di menu e programmi", "Le finestre di NeferOS parlano italiano e inglese. Vale dal prossimo accesso.", "Apri", "language english italiano inglese traduzione"),
@@ -177,20 +188,20 @@ SISTEMA = (
         Nostra("virt-manager", "Gestore macchine virtuali", "Qui le crei e le accendi.", "Apri", "virtualbox vmware qemu"),
     )),
     Gruppo("Da un altro computer", (
-        Bazzite("ssh-service", "Terminale da un altro PC", "Con SSH, chi conosce la tua password entra dalla rete di casa.", opzioni={"start": "Accendi fino al riavvio"}, cerca="ssh remoto"),
+        Bazzite("ssh-service", "Terminale da un altro PC", "Con SSH, chi conosce la tua password entra dalla rete di casa.", cerca="ssh remoto"),
         Bazzite("tailscale", "Tailscale", "Collega i tuoi dispositivi come se fossero nella stessa casa. Serve un account.", cerca="vpn rete remoto"),
         Bazzite("cockpit", "Cockpit", "Gestisce il PC da una pagina del browser. Ha bisogno di SSH acceso.", cerca="web amministrazione"),
     )),
     Gruppo("Accensione", (
-        Nostra("riavvia-windows", "Riavvia in Windows", "Una volta sola: a quella dopo riparte NeferOS.", "Riavvia", "dual boot altro sistema bitlocker"),
+        Nostra("accensione", "Quando accendi il PC", "Un menu ti fa scegliere cosa avviare, oppure parte subito NeferOS.", cerca="menu di avvio grub dual boot windows scelta sistema"),
+        Nostra("accensione-chi", "Se non scegli", "Cosa parte quando il menu finisce di aspettare.", cerca="menu di avvio grub dual boot windows predefinito"),
+        Nostra("accensione-secondi", "Quanto aspetta il menu", "Se tocchi una freccia, il conto si ferma.", cerca="menu di avvio grub timeout secondi"),
+        Nostra("riavvia-windows", "Riavvia in Windows", "Una volta sola, senza passare dal menu. È la strada giusta se Windows ha BitLocker, o per i giochi con gli anti-cheat più severi.", "Riavvia", "dual boot altro sistema bitlocker"),
         Nostra("ora-windows", "Ora giusta anche in Windows", "I due sistemi leggono l'orologio del PC in modo diverso. Accendilo se in Windows l'ora è sbagliata.", cerca="orologio fuso orario dual boot"),
-        Bazzite("hide-grub", "Menu di avvio", "L'elenco da cui scegliere il sistema, prima che parta.", opzioni={"hide": "Nascosto", "unhide": "Nascosto, ma non se c'è anche Windows", "show": "Sempre visibile"}, cerca="grub dual boot windows"),
-        Bazzite("grub-timeout", "Quanto aspetta il menu", "Poi parte da solo.", terminale=True, cerca="grub secondi", opzioni={
-            "no-timeout": "Finché scegli", "instant": "Per niente. Con Maiusc compare", "1-second": "1 secondo", "3-seconds": "3 secondi", "5-seconds": "5 secondi", "10-seconds": "10 secondi", "custom": "Un altro tempo"}),
         Bazzite("Reboot to UEFI", "Entra nel BIOS", "Riavvia e apre le impostazioni della scheda madre.", "Riavvia", chiedi="Il PC si riavvia subito. Prima salva quello che stai facendo.", cerca="uefi firmware scheda madre"),
     )),
     Gruppo("Copie e spazio", (
-        Bazzite("snapper", "Copie automatiche dei tuoi file", "Per ritrovare un file cancellato o cambiato. Stanno sullo stesso disco: non sono un backup.", opzioni={"wipe": "Spegni e cancella le copie", "btrfs-assistant": "Guarda le copie"}, cerca="snapshot btrfs backup"),
+        Bazzite("snapper", "Copie automatiche dei tuoi file", "Per ritrovare un file cancellato o cambiato. Stanno sullo stesso disco: non sono un backup.", opzioni={"wipe": "Spegni e cancella le copie", "btrfs-assistant": "Guarda le copie"}, fa=("wipe", "btrfs-assistant"), cerca="snapshot btrfs backup"),
         Bazzite("configure-beesd", "Risparmia spazio con i file doppi", "Le parti uguali si scrivono una volta sola. Fa qualche domanda, in inglese.", "Prepara", terminale=True, cerca="bees btrfs deduplica"),
     )),
     Gruppo("Per chi sa cosa sta facendo", (
@@ -199,9 +210,9 @@ SISTEMA = (
         Bazzite("save-panics", "Tieni traccia dei blocchi", "Se il PC si blocca del tutto, al riavvio trovi scritto perché.", cerca="panic crash kernel", riavvio=True),
         Bazzite("watchdog", "Watchdog", "Fa ripartire il PC quando il sistema si blocca del tutto.", cerca="nowatchdog blocco", riavvio=True),
         Bazzite("reisub", "Tasti di emergenza", "REISUB riavvia un PC bloccato perdendo meno dati. Chi sta alla tastiera, però, può saltare certe protezioni.", cerca="sysrq reisub"),
-        Bazzite("intel-i915-sleep-fix", "Risparmio energia delle vecchie schede Intel", "Da cambiare se un portatile non si risveglia dalla sospensione.", riavvio=True, cerca="i915 sospensione", scheda="intel", opzioni={
+        Bazzite("intel-i915-sleep-fix", "Risparmio energia delle vecchie schede Intel", "Da cambiare se un portatile non si risveglia dalla sospensione.", riavvio=True, cerca="i915 sospensione", scheda="intel", stati={
             "auto": "Automatico", "disable": "Spento", "level-1": "Livello 1", "level-2": "Livello 2", "level-3": "Livello 3", "level-4": "Livello 4", "unset": "Come all'inizio"}),
-        Bazzite("password-asterisks", "Asterischi nel terminale", "Compaiono mentre scrivi la password.", opzioni={"on": "Mostra", "off": "Nascondi"}, cerca="sudo password"),
+        Bazzite("password-asterisks", "Asterischi nel terminale", "Compaiono mentre scrivi la password.", stati={"on": "Visibili", "off": "Nascosti"}, cerca="sudo password"),
         Bazzite("benchmark", "Prova il processore", "Un minuto di calcoli a tutta forza, poi il punteggio.", "Prova", terminale=True, cerca="cpu test"),
     )),
 )
@@ -212,7 +223,7 @@ AIUTO = (
         Bazzite("fix-proton-hang", "Un gioco non si chiude", "Chiude di colpo tutti i giochi e i programmi per Windows.", "Chiudi tutto", chiedi="Quello che non hai salvato nei giochi aperti si perde.", cerca="bloccato proton wine"),
         Bazzite("fix-reset-steam", "Steam non si apre più", "Riscarica i file di Steam. Giochi e salvataggi restano.", "Ripara", chiedi="Steam si chiude e si riscarica. Giochi, salvataggi, musica e controller restano, ma poi dovrai rientrare con il tuo account.", cerca="errore steam ripara"),
         Nostra("indietro", "Dopo un aggiornamento va peggio", "Al prossimo riavvio parte la versione di prima. I tuoi file non si toccano.", "Torna indietro", "rollback downgrade"),
-        Bazzite("regenerate-grub", "Windows non compare all'avvio", "Cerca di nuovo gli altri sistemi e rifà il menu. Con BitLocker, da lì Windows chiede ogni volta la chiave: meglio «Riavvia in Windows», in Sistema.", "Cerca", cerca="dual boot grub bitlocker"),
+        Nostra("cerca-windows", "Windows non compare all'accensione", "Lo cerca su tutti i dischi, e lo mette nel menu che vedi quando accendi il PC.", "Cerca", "dual boot grub menu di avvio"),
         Bazzite("update-nvidia-runtime", "Un programma non usa la scheda NVIDIA", "Allinea il driver dei programmi a quello del sistema.", "Allinea", cerca="flatpak driver lento"),
     )),
     Gruppo("Per chiedere aiuto", (
@@ -344,6 +355,7 @@ IN_STEAM = {"netflix": "netflix", "primevideo": "amazon-prime-video", "disneyplu
 # vanno tenute lontane davvero: riporterebbero il PC a Bazzite, o si aspettano un'immagine sua.
 FATTE_DA_NOI = {
     "bazaar": "Programmi", "update-bazzite": "Sistema", "virtualization": "Sistema",
+    "hide-grub": "Sistema, accensione", "grub-timeout": "Sistema, accensione", "regenerate-grub": "Aiuto",  # il menu di avvio qui è il nostro
     "rebase-bazzite-stable": "Sistema, canale", "rebase-bazzite-testing": "Sistema, canale", "rollback-bazzite": "Aiuto", "verify-image": "non serve",
     **dict.fromkeys(IN_STEAM.values(), "Film e musica, e Gaming Center"),
 }

@@ -91,11 +91,11 @@ def finto_steam():
     scrivi("config/loginusers.vdf", {"users": {"76561197960265733": {"AccountName": "altro", "MostRecent": "0"},
                                                "76561197960287930": {"AccountName": "nefer", "MostRecent": "1"}}})
     for account in ("5", "22202"):
-        scrivi(f"userdata/{account}/config/localconfig.vdf", dentro(steam.GIOCHI, {"1091500": {"LaunchOptions": 'mangohud "a b" %command%'}}))
+        scrivi(f"userdata/{account}/config/localconfig.vdf", dentro(steam.GIOCHI, {"1091500": {"LaunchOptions": 'mangohud "a b" %command%', "Playtime": "7540"}}))
     # Assetto Corsa vuole GE-Proton, Space Marine 2 Proton 9.0, The Witcher 3 un'opzione, Isaac la versione per Windows
     for numero, nome, stato in (("244210", "Assetto Corsa", "4"), ("2183900", "Space Marine 2", "4"), ("292030", "The Witcher 3", "4"),
                                 ("250900", "Isaac", "1026"), ("1091500", "Cyberpunk 2077", "4"), ("1671200", "Honkai", "4"), ("1172470", "Apex", "4")):
-        scrivi(f"steamapps/appmanifest_{numero}.acf", {"AppState": {"appid": numero, "name": nome, "StateFlags": stato}})
+        scrivi(f"steamapps/appmanifest_{numero}.acf", {"AppState": {"appid": numero, "name": nome, "StateFlags": stato, "SizeOnDisk": "85000000000", "LastPlayed": "1798000000" if numero == "1091500" else "0"}})
     scrivi(f"compatibilitytools.d/{prepara.GE}/compatibilitytool.vdf", {"compatibilitytools": {"compat_tools": {prepara.GE: {"install_path": "."}}}})
     (steam.STRUMENTI / prepara.GE / ".neferos").write_text("GE-Proton1-1")
 
@@ -204,7 +204,7 @@ def controlla_finestra():
             app.finestra.cerca.set_text("world of warcraft")
             return True
         elif schede:
-            if [f.get_child().voce.id for f in app.finestra.trovati] != ["battlenet", "wowupcf", "wowup"]:
+            if [f.get_child().voce.id for f in app.finestra.trovati] != ["battlenet", "curseforge", "wowupcf", "wowup"]:
                 problemi.append("cercando World of Warcraft non escono Battle.net e i suoi addon")
             if [f.get_child().chiave for f in app.finestra.trovati_giochi] != ["world of warcraft"]:
                 problemi.append("cercando World of Warcraft non esce la sua guida")

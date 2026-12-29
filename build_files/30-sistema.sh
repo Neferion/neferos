@@ -3,7 +3,7 @@
 set -euo pipefail
 
 chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,neferos-portale,gamemoderun} /usr/libexec/neferos-*
-systemctl enable neferos-vcache.service
+systemctl enable neferos-vcache.service neferos-accensione.service neferos-etichette.service
 
 # Gaming Center e Portale: si compilano adesso, perche' nel sistema acceso /usr non si puo' scrivere.
 # Python di solito controlla la data dei file, e qui e' sempre la stessa: gli si dice di non guardarla.

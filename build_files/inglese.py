@@ -72,7 +72,7 @@ def nei_cataloghi():
         for gruppo in (g for lista in gruppi for g in lista):
             obbligate |= {gruppo.titolo: chi, gruppo.testo: chi}
             for voce in gruppo.voci:
-                obbligate |= dict.fromkeys((voce.testo, *(getattr(voce, "opzioni", None) or {}).values(), getattr(voce, "pulsante", ""), getattr(voce, "chiedi", "")), chi)
+                obbligate |= dict.fromkeys((voce.testo, *(getattr(voce, "opzioni", None) or {}).values(), *(getattr(voce, "stati", None) or {}).values(), getattr(voce, "pulsante", ""), getattr(voce, "chiedi", "")), chi)
                 libere |= {voce.nome: chi, voce.cerca: f"{chi}, parole da cercare"}
     bazaar = voci.BAZAAR
     obbligate |= dict.fromkeys((bazaar.testo, bazaar.pulsante, *(t for riga in voci.DA_WINDOWS for t in riga[:2]), *voci.SU_GNOME.values()), "voci")
