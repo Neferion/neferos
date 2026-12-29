@@ -328,14 +328,16 @@ class Portale(gc.Finestra):
 
     # --- Aspetto ---
 
-    def _tessera(self, titolo, immagine, scelta, gruppo):
+    def _tessera(self, titolo, immagine, scelta, gruppo, altezza=150):
         """Un'immagine da scegliere, con il nome sotto."""
         figura = Gtk.Picture.new_for_filename(str(immagine))
         figura.set_content_fit(Gtk.ContentFit.COVER)
         figura.add_css_class("anteprima")
-        figura.set_size_request(-1, 150)
+        # Resta intera anche in una finestra larga: senza la cornice sparirebbero la barra e il dock
+        cornice = Gtk.AspectFrame(child=figura, ratio=16 / 9, obey_child=False)
+        cornice.set_size_request(-1, altezza)
         dentro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        dentro.append(figura)
+        dentro.append(cornice)
         dentro.append(etichetta(titolo, "nome", xalign=0.5))
         tessera = Gtk.ToggleButton(child=dentro, css_classes=["flat", "scelta"], group=gruppo[0] if gruppo else None)
         tessera.connect("toggled", lambda b: b.get_active() and not self.muto and scelta())
@@ -347,7 +349,8 @@ class Portale(gc.Finestra):
         fila, gruppo = Gtk.Box(spacing=14, homogeneous=True), []
         nomi = {"notte": dico("Notte"), "giorno": dico("Giorno"), "auto": dico("Giorno e notte da soli")}
         for tema in pc.temi():
-            fila.append(self._tessera(nomi[tema], CARTELLA / f"{'gnome' if pc.GNOME else 'kde'}-{tema}.jpg", lambda t=tema: self._metti_tema(t), gruppo))
+            fila.append(self._tessera(nomi[tema], CARTELLA / f"{'gnome' if pc.GNOME else 'kde'}-{tema}.jpg", lambda t=tema: self._metti_tema(t), gruppo,
+                                      altezza=150 if len(pc.temi()) > 2 else 234))
         self.temi.append(dict(zip(pc.temi(), gruppo)))  # la stessa scelta sta in Inizio e in Aspetto
         fila.connect("map", lambda *_: in_disparte(pc.tema, self._ecco_il_tema))
         return fila
