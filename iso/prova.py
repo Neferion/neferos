@@ -574,6 +574,7 @@ da_rimettere() { restorecon -iRnv /boot /etc /var 2>/dev/null | grep '^Would rel
     pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"
     echo "SELinux: $(getenforce)"; echo "Nome: $(hostname)"; localectl status
     echo "Accensione: $(cat /var/lib/neferos/accensione.json 2>/dev/null)"
+    echo "Servizi nostri spenti: $(systemctl list-unit-files 'neferos*.service' --state=disabled --no-legend --plain | tr -s ' ' | cut -d' ' -f1 | tr '\n' ' ')"
     echo Servizi fermi:; systemctl --failed --no-legend --plain
     runuser -u prova -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user --failed --no-legend --plain
     echo "App Flatpak: $(flatpak list --system --app --columns=application | wc -l)"
@@ -698,7 +699,7 @@ def primo_avvio(pc):
     alla_scrivania(pc)
     testo = rapporto(pc, 1)
     prima = testo.partition("\nEtichette da rimettere:")[0]
-    for serve in ("^SELinux: Enforcing$", "^Nome: neferos$", rf"^ *X11 Layout: {LINGUE[scelte.lingua][1]}$"):
+    for serve in ("^SELinux: Enforcing$", "^Nome: neferos$", rf"^ *X11 Layout: {LINGUE[scelte.lingua][1]}$", "^Servizi nostri spenti: *$"):
         if not re.search(serve, prima, re.M):
             pc.difetti.append(f"nel sistema appena installato non trovo «{serve}»")
     # Le immagini di prima il menu di accensione non ce l'hanno
