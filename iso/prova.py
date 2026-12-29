@@ -722,11 +722,24 @@ def primo_avvio(pc):
             accensione(pc)
 
 
+def menu_di_accensione(pc):
+    """Aspetta il nostro menu tenendo premuta la freccia: resta su dieci secondi, e leggere lo schermo a volte ne prende di più."""
+    for giro in range(180):
+        pc.tasto("down")
+        time.sleep(0.4)
+        if giro % 6 == 5 and pc.cerca("Che cosa avvio|What should I start"):
+            pc.tasto("home")
+            time.sleep(1)
+            return
+    pc.schermo("SENZA-MENU")
+    raise SystemExit("all'accensione non compare il menu di NeferOS")
+
+
 def accensione(pc):
     """Con Windows sul PC, quando si accende si sceglie. Che NeferOS parta da sola si è già visto all'accensione prima."""
     dice("Riaccendo, e dal menu scelgo Windows")
     pc.accendi()
-    pc.aspetta("Che cosa avvio|What should I start", 120)
+    menu_di_accensione(pc)
     pc.tasto("down")
     time.sleep(1)
     pc.schermo("menu-di-accensione")
@@ -735,14 +748,15 @@ def accensione(pc):
     pc.schermo("windows-dal-menu")
     dice("Riaccendo, guardo le versioni di prima e torno a NeferOS")
     pc.qmp("system_reset")
-    pc.aspetta("Che cosa avvio|What should I start", 120)
-    for tasto in ("down", "down", "ret"):
+    menu_di_accensione(pc)
+    for tasto in ("end", "ret"):
         pc.tasto(tasto)
         time.sleep(1)
     pc.aspetta("Impostazioni del BIOS|BIOS settings", 30)
     pc.schermo("versioni-di-prima")
     pc.tasto("esc")
     pc.aspetta("Che cosa avvio|What should I start", 30)
+    pc.tasto("home")
     pc.tasto("ret")
     pc.aspetta(rf"\b{UTENTE}\b", 300)
     pc.schermo("neferos-dal-menu")

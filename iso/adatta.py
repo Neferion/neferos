@@ -146,8 +146,9 @@ cambia(
     # etichette, anche quelle delle password e della tastiera: da NeferOS la tastiera poi non si poteva più cambiare. setfiles
     # lavora lo stesso. Non passa da un disco all'altro, quindi glieli si dice tutti
     (re.compile(r"\A.*\Z", re.S), r"""%post --erroronfail --interpreter=/usr/bin/bash --log=/tmp/anacoda_custom_logs/restore-selinux-labels.log
-# Se la persona non ha dato un nome al PC, il suo è questo: altrimenti lo deciderebbe il router
-[[ -s /etc/hostname ]] || echo neferos >/etc/hostname
+# L'installatore non chiede il nome del PC, e quello che ci lascia può venire dal router. Si cambia poi dalle Impostazioni
+echo "nome lasciato dall'installatore: $(cat /etc/hostname 2>/dev/null)"
+echo neferos >/etc/hostname
 
 # I diari dell'installazione arrivano dopo: la loro cartella prende l'etichetta adesso
 mkdir -p /var/log/anaconda

@@ -103,11 +103,10 @@ WINDOWS = """menuentry "${w}" --id windows --class windows --unrestricted {
     connectefi pciroot
     search --no-floppy --fs-uuid --set=disco @UUID@
   fi
-  # Se Windows non parte si torna al menu, e da lì NeferOS deve ritrovare i suoi file
-  set nostro="${root}"
-  set root="${disco}"
-  if chainloader /@AVVIO@; then boot; fi
-  set root="${nostro}"
+  # Il comando "boot" non si scrive: lo dà GRUB quando la voce finisce, come nel suo menu. Dato da qui, con Secure Boot acceso certi PC
+  # si bloccano: shim 16 ha cambiato una struttura che GRUB 2.12 legge alla vecchia maniera, e il caso decide dove lui va a scrivere.
+  # Il disco sta nel percorso e "root" non cambia, così se Windows non parte dal menu si avvia NeferOS
+  chainloader (${disco})/@AVVIO@
 }
 """
 # Avvia la versione di NeferOS chiesta in neferos_quale: 0 la più nuova, 1 quella di prima... Se non parte prova con un'altra, e se non parte
@@ -374,11 +373,12 @@ def fai(ora, chiede, secondi=10, chi="neferos", deciso=True):
             nuovo.mkdir(mode=0o700)
             voci = 3 if ora["windows"] else 2
             largo, alto = map(int, ora["schermo"].split("x"))
-            grafica = "set gfxmode=1024x768,auto\nif terminal_output gfxterm; then set neferos_tema=${prefix}/neferos/piccolo; fi"
+            # A 32 bit, come lo schermo del firmware: nelle macchine virtuali GRUB sceglie da solo 24, e quello che scrive Windows si vede a pezzi
+            grafica = "set gfxmode=1024x768x32,1024x768,auto\nif terminal_output gfxterm; then set neferos_tema=${prefix}/neferos/piccolo; fi"
             vesti(nuovo / "piccolo", 1024, 768, voci, secondi, chi, ora["lingua"])
             if alto:
                 vesti(nuovo / "giusto", largo, alto, voci, secondi, chi, ora["lingua"])
-                grafica = f"set gfxmode={largo}x{alto}\nif terminal_output gfxterm; then set neferos_tema=${{prefix}}/neferos/giusto\nelse\n{grafica}\nfi"
+                grafica = f"set gfxmode={largo}x{alto}x32,{largo}x{alto}\nif terminal_output gfxterm; then set neferos_tema=${{prefix}}/neferos/giusto\nelse\n{grafica}\nfi"
             pezzi = {"SCHERMO": grafica, "SECONDI": str(secondi), "CHI": "${neferos_ultimo}" if chi == "ultimo" else chi, "DUE": nome_voce(2), "TRE": nome_voce(3),
                      "WINDOWS": WINDOWS.replace("@UUID@", ora["windows"]).replace("@AVVIO@", AVVIO_WINDOWS) if ora["windows"] else ""}
             pezzi |= dict(zip(("ALTRO", "ADESSO", "PRIMA", "ANCORA", "BIOS"), TESTI[ora["lingua"]]))
