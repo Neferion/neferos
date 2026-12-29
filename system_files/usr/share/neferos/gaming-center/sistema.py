@@ -36,7 +36,7 @@ gi.require_version("Flatpak", "1.0")
 from gi.repository import Flatpak, Gio, GLib  # noqa: E402
 
 import steam  # noqa: E402
-from catalogo import BROWSER, DEPOSITI, VOCI  # noqa: E402
+from catalogo import BROWSER, DEPOSITI, FLATHUB, VOCI  # noqa: E402
 from lingua import decimale, dico  # noqa: E402
 from prepara import GE as NOSTRO_GE  # noqa: E402
 from steam import Problema  # noqa: E402
@@ -48,7 +48,6 @@ CACHE = Path(GLib.get_user_cache_dir()) / "neferos-gaming-center"
 CARTELLA = Path(__file__).resolve().parent
 PROTON_DI_STEAM = DATI / "Steam/compatibilitytools.d"
 PNG = b"\x89PNG"
-ICONE_FLATHUB = "https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/"
 VERSIONE_GE = ".neferos"  # il file, dentro la sua cartella, in cui scriviamo quale versione è
 GE = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest"
 # Chi apre i servizi messi nel menu, e dove sono i nostri disegni. Il Portale, che usa questo modulo, ci mette i suoi
@@ -874,7 +873,7 @@ def icona_da_flathub(app):
         if locale.exists():
             return locale
     try:
-        dati = _scarica(f"{ICONE_FLATHUB}{app}.png", 10)
+        dati = _scarica(f"{FLATHUB}{app}.png", 10)
     except (OSError, ValueError):
         return None
     if not dati.startswith(PNG):
@@ -936,19 +935,20 @@ def _angoli_tondi(dati):
         return dati
     with Image.open(io.BytesIO(dati)) as aperta:
         logo = aperta.convert("RGBA")
-    if logo.getchannel("A").getbbox() != (0, 0, *logo.size):
-        return dati  # ha già il suo margine
-    # Appena dentro l'angolo: sul bordo anche un quadrato può essere sfumato
-    if logo.getpixel((logo.width * 3 // 100, logo.height * 3 // 100))[3] > 200:
-        larga, alta = logo.width * 4, logo.height * 4  # disegnata grande e poi rimpicciolita, per avere i bordi lisci
-        maschera = Image.new("L", (larga, alta))
-        ImageDraw.Draw(maschera).rounded_rectangle((0, 0, larga - 1, alta - 1), radius=larga * 0.225, fill=255)
-        logo.putalpha(maschera.resize(logo.size, Image.Resampling.LANCZOS))
-    margine = logo.width // 14  # quanto ne hanno le icone del tema, così fra le altre non sembra più grande
-    foglio = Image.new("RGBA", (logo.width + 2 * margine, logo.height + 2 * margine))
-    foglio.paste(logo, (margine, margine))
+    logo.thumbnail((256, 256), Image.Resampling.LANCZOS)
+    if logo.getchannel("A").getbbox() == (0, 0, *logo.size):
+        # Appena dentro l'angolo: sul bordo anche un quadrato può essere sfumato
+        if logo.getpixel((logo.width * 3 // 100, logo.height * 3 // 100))[3] > 200:
+            larga, alta = logo.width * 4, logo.height * 4  # disegnata grande e poi rimpicciolita, per avere i bordi lisci
+            maschera = Image.new("L", (larga, alta))
+            ImageDraw.Draw(maschera).rounded_rectangle((0, 0, larga - 1, alta - 1), radius=larga * 0.225, fill=255)
+            logo.putalpha(maschera.resize(logo.size, Image.Resampling.LANCZOS))
+        margine = logo.width // 14  # quanto ne hanno le icone del tema, così fra le altre non sembra più grande
+        foglio = Image.new("RGBA", (logo.width + 2 * margine, logo.height + 2 * margine))
+        foglio.paste(logo, (margine, margine))
+        logo = foglio
     uscita = io.BytesIO()
-    foglio.save(uscita, "PNG")
+    logo.save(uscita, "PNG")
     return uscita.getvalue()
 
 
