@@ -709,6 +709,9 @@ def primo_avvio(pc):
     if scelte.accanto:
         accanto(pc)
     pc.spegni()
+    if scelte.accanto == "windows":
+        # Adesso gira l'immagine aggiornata, che alla prima accensione ha preparato il suo menu
+        accensione(pc)
     if not scelte.accanto:
         dice("Riaccendo un'altra volta")
         pc.accendi()
@@ -720,7 +723,7 @@ def primo_avvio(pc):
 
 
 def accensione(pc):
-    """Con Windows su un altro disco, quando si accende il PC si sceglie. Che NeferOS parta da sola si è già visto all'accensione prima."""
+    """Con Windows sul PC, quando si accende si sceglie. Che NeferOS parta da sola si è già visto all'accensione prima."""
     dice("Riaccendo, e dal menu scelgo Windows")
     pc.accendi()
     pc.aspetta("Che cosa avvio|What should I start", 120)
