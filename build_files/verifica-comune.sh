@@ -113,6 +113,9 @@ if grep -q '^Theme=neferos$' /usr/share/plymouth/plymouthd.defaults; then
             [[ $(find "${misura}" -name "*-*.bmp" | wc -l) == $(grep -o "q([0-9, ]*);" neferos.script | wc -l) ]] || exit 1
             for file in buio.bmp punta.png stella.png lucchetto.png campo.png pallino.png; do test -s "${misura}/${file}" || exit 1; done
         done'
+    # Prima che il disco sia aperto Plymouth sa scrivere solo questi segni: gli altri diventano un rettangolo vuoto
+    controlla "avvio: nelle scritte nessun segno speciale" \
+        python3 -c "open('/usr/share/plymouth/themes/neferos/neferos.script', encoding='ascii').read()"
     controlla "avvio: il modulo di Plymouth si carica" python3 -I -c "
 import ctypes, os
 for libreria in ('libply.so.5', 'libply-splash-core.so.5', 'libply-splash-graphics.so.5'):

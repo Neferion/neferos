@@ -108,14 +108,15 @@ Plymouth.SetDisplayHotplugFunction(prepara);
 # --- Scritte: password del disco, messaggi, aggiornamenti ---
 
 chiede = 0; domanda = ""; chiesta = ""; sbagliata = 0; risposta = ""; pallini = 0; messaggio = ""; titolo = ""; quanto = ""; visti = "";
-# Qui la lingua del PC non si puo' sapere: le poche scritte sono in italiano e in inglese
-if (modo == "updates" || modo == "system-upgrade") titolo = "Aggiorno il sistema  ·  Updating";
-if (modo == "firmware-upgrade") titolo = "Aggiorno il firmware  ·  Updating";
-if (modo == "system-reset") titolo = "Ripristino il sistema  ·  Resetting";
+# Qui la lingua del PC non si puo' sapere: le poche scritte sono in italiano e in inglese, una riga per una. Senza accenti
+# e altri segni speciali: prima che il disco sia aperto Plymouth non li sa disegnare, e al loro posto mette un rettangolo
+if (modo == "updates" || modo == "system-upgrade") titolo = "Aggiorno il sistema\nUpdating";
+if (modo == "firmware-upgrade") titolo = "Aggiorno il firmware\nUpdating";
+if (modo == "system-reset") titolo = "Ripristino il sistema\nResetting";
 
 fun scritta(chi, testo, y, grande, forza)
 {
-  # una riga in mezzo allo schermo. y si conta dal centro del disco, in misure del disegno
+  # una scritta in mezzo allo schermo. y si conta dal centro del disco, in misure del disegno
   if (testo == "") { riga[chi] = NULL; return; }
   local.t = Image.Text(testo, 1, 1, 1, forza, "Sans " + Math.Int(grande * s + 0.5) + "px", "center");
   riga[chi] = Sprite(t);
@@ -124,11 +125,11 @@ fun scritta(chi, testo, y, grande, forza)
 
 fun scritte()
 {
-  local.avviso = ""; if (titolo != "") avviso = "Non spegnere il PC  ·  Don't turn off the PC";
+  local.avviso = ""; if (titolo != "") avviso = "Non spegnere il PC\nDon't turn off the PC";
   scritta("messaggio", messaggio, (Window.GetY() + alta - oy) / s - 552.96 - 64, 18, 0.8);
-  scritta("titolo", titolo, -46, 20, 0.92);
+  scritta("titolo", titolo, -58, 20, 0.92);
   scritta("quanto", quanto, 8, 46, 0.95);
-  scritta("avviso", avviso, 66, 14, 0.6);
+  scritta("avviso", avviso, 72, 14, 0.6);
   campo();
 }
 
@@ -157,17 +158,17 @@ Plymouth.SetKeyboardInputFunction(tasto);
 fun tasti()
 {
   # Si chiede solo dopo il primo tasto: se la tastiera non c'e' ancora, a questa domanda Plymouth si chiude di colpo
-  local.testo = ""; if (tastiera) { if (Plymouth.GetCapslockState()) testo = "Maiuscole attive  ·  Caps Lock is on"; }
+  local.testo = ""; if (tastiera) { if (Plymouth.GetCapslockState()) testo = "Maiuscole attive\nCaps Lock is on"; }
   if (testo == visti) return;
-  scritta("tasti", testo, 58, 14, 0.8); global.visti = testo;
+  scritta("tasti", testo, 66, 14, 0.8); global.visti = testo;
 }
 
 fun password(testo, quante)
 {
   # se la stessa domanda torna, quella di prima era sbagliata. Lo si dice finche' non si ricomincia a scrivere
   if (!chiede) { global.sbagliata = testo == chiesta; global.chiesta = testo; }
-  if (String(testo).SubString(0, 32) == "Please enter passphrase for disk") testo = "Scrivi la password del disco  ·  Enter the disk password";
-  if (sbagliata && quante == 0) testo = "Non era quella giusta. Riprova  ·  That wasn't right. Try again";
+  if (String(testo).SubString(0, 32) == "Please enter passphrase for disk") testo = "Scrivi la password del disco\nEnter the disk password";
+  if (sbagliata && quante == 0) testo = "Non era quella giusta. Riprova\nThat wasn't right. Try again";
   global.chiede = 1; global.domanda = testo; global.pallini = quante; campo();
 }
 fun chiedi(testo, scritto) { global.chiede = 2; global.domanda = testo; global.risposta = scritto; campo(); }
@@ -179,7 +180,7 @@ Plymouth.SetDisplayNormalFunction(normale);
 fun dici(testo)
 {
   # quello che Bazzite dice la prima volta, quando prepara il PC
-  if (testo == "Preparing System - Please wait, this may take a while") testo = "Preparo il PC: qualche minuto, poi si riavvia da solo  ·  Preparing the PC: a few minutes, then it restarts by itself";
+  if (testo == "Preparing System - Please wait, this may take a while") testo = "Preparo il PC: qualche minuto, poi si riavvia da solo\nPreparing the PC: a few minutes, then it restarts by itself";
   global.messaggio = testo; scritte();
 }
 fun zitto(testo) { global.messaggio = ""; scritte(); }
