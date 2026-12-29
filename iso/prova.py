@@ -20,8 +20,8 @@ c'è un disco cifrato vero, fatto con Windows: è uno di quelli con cui si prova
 Con --guasto si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non
 scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installatore si ferma e dice perché.
 
-La chiavetta parte in italiano. Con «--lingua en» si preme English nella prima finestra: la scrivania riparte, e da lì in poi
-testi e tastiera sono quelli americani, fino al sistema installato.
+La chiavetta parte in italiano. Con «--lingua en» si preme English nella prima finestra: la scrivania riparte, si torna una
+volta all'italiano e si preme English di nuovo. Da lì in poi testi e tastiera sono quelli americani, fino al sistema installato.
 
 Con --aggiorna, prima di cominciare, nella chiavetta accesa si mettono i file di iso/installer/system_files, preparati da
 adatta.py con quello che c'è adesso nel progetto: così si provano senza rifare la ISO.
@@ -419,19 +419,26 @@ umount /tmp/windows; losetup -d "$giro"; chmod 666 "$1"
         (CARTELLA / "diari.tgz").write_bytes(base64.b64decode(codice[:len(codice) // 4 * 4]))
 
 
-def benvenuto(pc, lingua=scelte.lingua):
+def cambia_lingua(pc, lingua):
+    """L'ultimo pulsante della finestra di benvenuto porta il nome dell'altra lingua."""
     global schermo_in
+    pc.premi({"it": r"\bItaliano\b", "en": r"\bEnglish\b"}[lingua], ultima=True)
+    schermo_in = lingua
+    # Se la scrivania non ripartisse da sola, qui si resterebbe davanti alla schermata di accesso
+    pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 240)
+    time.sleep(10)
+    pc.schermo(f"adesso-{lingua}")
+
+
+def benvenuto(pc, lingua=scelte.lingua):
     # La ISO Nvidia, senza una scheda Nvidia, prima avvisa: è giusto così
     pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 420)
     if lingua != schermo_in:
         time.sleep(6)
         pc.schermo("altra-lingua")
-        pc.premi(r"\bEnglish\b", ultima=True)
-        schermo_in = lingua
-        # Se la scrivania non ripartisse da sola, qui si resterebbe davanti alla schermata di accesso
-        pc.aspetta("Benvenuto in NeferOS|Continua lo stesso", 240)
-        time.sleep(10)
-        pc.schermo("lingua-cambiata")
+        # Chi preme per sbaglio deve poter tornare indietro
+        for altra in ("en", "it", "en"):
+            cambia_lingua(pc, altra)
     if pc.cerca("Continua lo stesso"):
         pc.schermo("avviso")
         pc.premi("Continua lo stesso")
