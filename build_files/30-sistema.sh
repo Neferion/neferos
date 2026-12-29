@@ -5,6 +5,9 @@ set -euo pipefail
 chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,neferos-portale,gamemoderun} /usr/libexec/neferos-*
 systemctl enable neferos-vcache.service neferos-accensione.service neferos-etichette.service
 
+# Bazzite ha il correttore ortografico solo per l'inglese: chi scriveva in italiano vedeva sottolineata ogni parola
+bash /ctx/riprova.sh dnf5 install -y --setopt=install_weak_deps=False hunspell-it
+
 # Gaming Center e Portale: si compilano adesso, perche' nel sistema acceso /usr non si puo' scrivere.
 # Python di solito controlla la data dei file, e qui e' sempre la stessa: gli si dice di non guardarla.
 python3 -m compileall -q --invalidation-mode unchecked-hash /usr/share/neferos/gaming-center /usr/share/neferos/portale

@@ -5,8 +5,8 @@ ConditionPathExists=/sys/firmware/efi
 ConditionPathExists=/boot/grub2/grub.cfg
 # Sulla chiavetta non c'e' niente da scegliere
 ConditionKernelCommandLine=!rd.live.image
-# Al primo avvio Bazzite puo' rifare il suo menu: il nostro viene dopo
-After=local-fs.target bazzite-hardware-setup.service
+# Al primo avvio Bazzite puo' rifare il suo menu: il nostro viene dopo. Gli altri due aprono e chiudono /boot
+After=local-fs.target bazzite-hardware-setup.service greenboot-healthcheck.service bootloader-update.service
 
 [Service]
 Type=oneshot

@@ -25,7 +25,7 @@ from voci import FATTE_DA_NOI, SOLITE, STATI, Bazzite, di_bazzite
 FILE = Path("/usr/share/yafti/yafti.yml")
 RICETTE = Path("/usr/share/ublue-os/just")
 BREW = Path("/home/linuxbrew/.linuxbrew")
-TOLTO = {"uninstall", "disable", "remove", "off"}  # gli stati che vogliono dire "non c'è" o "è spento"
+TOLTO = {"uninstall", "not-installed", "disable", "remove", "off"}  # gli stati che vogliono dire "non c'è" o "è spento"
 COPPIE = (("enable", "disable"), ("add", "remove"), ("create", "remove"))  # le scelte che diventano un interruttore
 
 # Quello che i comandi aggiungono per chi li guarda in un terminale: una finestrella prima, e "premi Invio" dopo
@@ -186,14 +186,11 @@ ASTERISCHI = sistema.CONFIG / "neferos/asterischi"
 
 
 def _asterischi():
-    """Dove sta scritto lo può leggere solo root. La cartella però dice se è ancora quella dell'immagine, dove sono nascosti; se è
-    cambiata vale l'ultima scelta fatta da qui."""
+    """Dove sta scritto lo può leggere solo root: vale l'ultima scelta fatta da qui. All'inizio sono nascosti."""
     try:
-        if os.stat("/etc/sudoers.d").st_mtime < 86400:
-            return "off"
         return ASTERISCHI.read_text().strip()
     except OSError:
-        return ""
+        return "off"
 
 
 # Quelle di cui Bazzite non dice com'è adesso

@@ -105,6 +105,7 @@ controlla "Riavvia in Windows: permesso" python3 -c "import xml.dom.minidom as x
 controlla "Riavvia in Windows: ci si guarda a ogni accesso" bash -c '
     systemctl --global is-enabled neferos-windows.service &&
     XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-windows.service'
+controlla "correttore ortografico in italiano" test -s /usr/share/hunspell/it_IT.dic
 controlla "scelta all'accensione: Windows, schermi, lingue e GRUB" python3 /ctx/accensione.py
 controlla "scelta all'accensione: ci si guarda a ogni avvio" bash -c '
     systemctl is-enabled neferos-accensione.service neferos-etichette.service &&

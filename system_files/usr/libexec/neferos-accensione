@@ -13,6 +13,7 @@ lì si apre il nostro menu. Da quello, con Esc, si torna al suo. Se NeferOS dal 
 
 Com'è adesso sta scritto in /var/lib/neferos/accensione.json: il Portale legge quello, perché i file di avvio li legge solo root.
 """
+import errno
 import fcntl
 import hashlib
 import json
@@ -342,19 +343,28 @@ def apri_boot():
     """/boot di solito è in sola lettura: si apre qui dentro, e gli altri programmi non se ne accorgono. Vero se poi va richiusa."""
     os.unshare(os.CLONE_NEWNS)
     subprocess.run(["mount", "--make-rprivate", "/"], check=True)
-    aperta = re.search(r"^\S+ \S+ \S+ \S+ /boot (\S+) .*- \S+ \S+ (\S+)$", Path("/proc/self/mountinfo").read_text(), re.M)
-    if not aperta:
+    GRUB.stat()  # se systemd la apre solo quando serve, adesso serve
+    aperte = re.findall(r"^\S+ \S+ \S+ \S+ /boot (\S+) .*- \S+ \S+ (\S+)$", Path("/proc/self/mountinfo").read_text(), re.M)
+    if not aperte:
         return False
-    # Può essere chiuso il disco intero, o solo questa porta
-    disco = "ro" in aperta[2].split(",")
-    if disco or "ro" in aperta[1].split(","):
+    # Possono essere due, una sull'altra: conta quella sopra. E può essere chiuso il disco intero, o solo questa porta
+    porta, disco = ("ro" in opzioni.split(",") for opzioni in aperte[-1])
+    if porta or disco:
         subprocess.run(["mount", "-o", "remount,rw" if disco else "remount,bind,rw", "/boot"], check=True)
     return disco
+
+
+def c_e():
+    """Se il nostro menu è al suo posto, tutto o un pezzo."""
+    return NOSTRO.exists() or AGGANCIO.exists() and INIZIO in AGGANCIO.read_text()
 
 
 def fai(ora, chiede, secondi=10, chi="neferos", deciso=True):
     if chi == "windows" and not ora["windows"]:
         chi = "neferos"
+    if not chiede and not c_e():
+        scrivi_stato(chiede=chiede, secondi=secondi, chi=chi, deciso=deciso, **ora)
+        return
     chiuso = apri_boot()
     try:
         if chiede:
@@ -415,8 +425,8 @@ def main(argomenti):
         # Con BitLocker, dal menu Windows chiederebbe ogni volta la chiave di ripristino: lì decide la persona
         chiede = prima["chiede"] if deciso else bool(ora["windows"]) and not ora["bitlocker"]
         come_prima = prima and chiede == prima["chiede"] and all(prima.get(cosa) == valore for cosa, valore in ora.items())
-        c_e = (NOSTRO / "menu.cfg").exists() and AGGANCIO.exists() and INIZIO in AGGANCIO.read_text()
-        if not come_prima or c_e != chiede:
+        intero = (NOSTRO / "menu.cfg").exists() and AGGANCIO.exists() and INIZIO in AGGANCIO.read_text()
+        if not come_prima or (not intero if chiede else c_e()):
             fai(ora, chiede, prima.get("secondi", 10), prima.get("chi", "neferos"), deciso)
     else:
         print(__doc__, file=sys.stderr)
@@ -424,4 +434,12 @@ def main(argomenti):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    for giro in range(6):
+        try:
+            main(sys.argv[1:])
+            break
+        except OSError as errore:
+            # Anche chi controlla l'accensione, o prepara un aggiornamento, apre e chiude /boot: se l'ha richiusa adesso si riprova
+            if errore.errno != errno.EROFS or giro == 5:
+                raise
+            time.sleep(5)

@@ -250,6 +250,8 @@ Dalla chiavetta si parte in italiano, e all'inglese si passa dalla prima finestr
 
 Portale, Gaming Center, guida ai giochi, avvisi e comandi parlano italiano e inglese, e seguono la lingua del sistema. Con il sistema in un'altra lingua sono in inglese. I comandi hanno anche un nome inglese: `neferos-look`, `neferos-startup` e `neferos-report`.
 
+Il correttore ortografico c'è in tutte e due le lingue.
+
 Si cambia in *Impostazioni di sistema → Lingua e ora → Regione e lingua*, e vale dal prossimo accesso. Ci si arriva anche dal Portale: *Sistema → Lingua di menu e programmi*. Le scritte della schermata di avvio sono in tutte e due le lingue, perché lì il PC non sa ancora chi sta per accedere.
 
 ## Comandi

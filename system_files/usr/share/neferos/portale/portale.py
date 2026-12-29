@@ -457,7 +457,7 @@ class Portale(gc.Finestra):
             nuova.set_selected(valori.index(valore) if valore in valori else Gtk.INVALID_LIST_POSITION)
             stato["muto"] = False
 
-        nuova.mostra = mostra
+        nuova.mostra, nuova.valori = mostra, valori
         nuova.connect("notify::selected", lambda v, _p: stato["muto"] or v.get_selected() == Gtk.INVALID_LIST_POSITION or cambia(valori[v.get_selected()]))
         return nuova
 
@@ -472,8 +472,13 @@ class Portale(gc.Finestra):
         return nuova
 
     def _riga_riposo(self, voce):
-        ecco = lambda secondi, _errore: nuova.mostra(secondi)  # noqa: E731
-        nuova = self._a_scelta(voce, [(0, dico("Il PC resta acceso")), (900, dico("Si addormenta dopo 15 minuti")), (1800, dico("Si addormenta dopo 30 minuti")), (3600, dico("Si addormenta dopo un'ora"))],
+        def ecco(secondi, _errore):
+            if secondi and secondi not in nuova.valori:  # uno scelto dalle Impostazioni
+                nuova.valori.append(secondi)
+                nuova.get_model().append(dico("Dorme dopo {0} min", round(secondi / 60)))
+            nuova.mostra(secondi)
+
+        nuova = self._a_scelta(voce, [(0, dico("Il PC resta acceso")), *((minuti * 60, dico("Dorme dopo {0} min", minuti)) for minuti in (15, 30)), (3600, dico("Dorme dopo un'ora"))],
                                lambda secondi: in_disparte(lambda: pc.metti_riposo(secondi), lambda _e, errore: in_disparte(pc.riposo, ecco) if errore else None))
         nuova.connect("map", lambda *_: in_disparte(pc.riposo, ecco))
         return nuova

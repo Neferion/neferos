@@ -148,7 +148,7 @@ def comandi(pc):
     for lingua in ("it", "en"):
         for comando in ("neferos-x3d stato", "neferos-virt stato", "neferos-avvio stato", "neferos-rapporto"):
             racconta(f"ujust {comando} [{lingua}]", pc.persona(f"ujust {comando}", lingua=lingua))
-        racconta(f"saluto del terminale [{lingua}]", pc.persona("script -qec /usr/libexec/neferos-saluto /dev/null | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g'", lingua=lingua))
+        racconta(f"saluto del terminale [{lingua}]", pc.persona("""python3 -c 'import pty; pty.spawn(["/usr/libexec/neferos-saluto"])' | sed 's/\\x1b\\[[0-9;?]*[a-zA-Z]//g'""", lingua=lingua))
     racconta("neferos-windows, senza Windows", pc.persona("/usr/libexec/neferos-windows c-e; test $? = 1"))
 
 
@@ -159,7 +159,7 @@ import bazzite, time
 for nome, a in sorted(bazzite.leggi().items()):
     if a.tipo == "comando": continue
     inizio = time.time(); s = bazzite.stato(a); durata = time.time() - inizio
-    strano = a.si_legge and (not s or a.tipo == "scelta" and not a.dice(s))
+    strano = a.si_legge and (not s or a.tipo == "scelta" and not a.dice(s) or a.tipo == "programma" and s not in a.modi and s not in bazzite.TOLTO)
     print(f"{'STRANO ' if strano else ''}{nome} [{a.tipo}]: {s or '?'} = {a.dice(s) or '-'}" + (f"  ({durata:.1f} s)" if durata > 2 else ""))
 """, 300))
     difetti.extend(f"Portale, {riga}" for riga in re.findall(r"^STRANO (.*)$", testo, re.M))
@@ -221,7 +221,7 @@ def programmi(pc, quali):
     codice, elenco = pc.python("import catalogo, json\nprint(json.dumps({v.id: [v.nome, v.tipo, v.rif] for v in catalogo.tutte() if v.tipo in ('flatpak', 'appimage', 'pacchetto', 'web')}))")
     tutte = json.loads(elenco.splitlines()[-1])
     nuovi = ("curseforge", "minecraft", "bedrock", "goverlay", "cpux")
-    for chi in tutte if quali == "tutti" else nuovi if quali == "nuovi" else quali.split(","):
+    for chi in tutte if quali == "tutti" else nuovi if quali == "nuovi" else quali.replace(",", " ").split():
         nome, tipo, rif = tutte[chi]
         dice(f"Programma: {nome}")
         codice, testo = pc.python(f"""
@@ -236,13 +236,17 @@ print(f"installato in {{time.time() - inizio:.0f}} s")
         if codice:
             continue
         prima = pc.root("coredumpctl list --no-legend --no-pager 2>/dev/null | wc -l")[1]
-        pc.python(f"import sistema, time\nfrom catalogo import VOCI\nsistema.avvia(VOCI[{chi!r}])\ntime.sleep(10)")
-        pc.foto(f"programma-{chi}", 18)
+        pc.apri(f"python3 - <<'FINE'\n{NOSTRI}{'import gnome' if GNOME else ''}\nimport sistema, time\nfrom catalogo import VOCI\nsistema.avvia(VOCI[{chi!r}])\ntime.sleep(10)\nFINE")
+        pc.foto(f"programma-{chi}", 28)
         if tipo == "flatpak":
             acceso = pc.persona(f"flatpak ps --columns=application | grep -qx {rif}")[0] == 0
             if not acceso:
                 difetti.append(f"{nome}: dopo l'avvio non è acceso")
             pc.persona(f"flatpak override --user --show {rif}; flatpak kill {rif}; true")
+        elif tipo == "web":
+            if pc.persona(f"pgrep -f -- '--app={rif}' >/dev/null")[0]:
+                difetti.append(f"{nome}: dopo l'avvio non è acceso")
+            pc.persona("flatpak kill com.google.Chrome; true")
         else:
             pc.tasti("alt", "f4")
         dopo = pc.root("coredumpctl list --no-legend --no-pager 2>/dev/null | wc -l")[1]
@@ -266,7 +270,7 @@ def lamentele(pc, quando):
     racconta(f"errori del sistema, {quando}", pc.root("journalctl -b -p err --no-pager -o short-monotonic | tail -60"))
     racconta(f"fermati da SELinux, {quando}", pc.root("journalctl -b _TRANSPORT=audit --no-pager -o cat | grep denied | sed -E 's/.*denied +//; s/ (pid|ino|dev|ses|permissive)=[^ ]*//g' | sort | uniq -c | sort -rn | head -40; true"))
     diario = racconta(f"lamentele della sessione, {quando}", pc.root(r"""journalctl -b _UID=1000 -p warning --no-pager -o short-monotonic | cut -c1-400 | awk '{ riga = $0; sub(/^\[[^]]*\] /, "", riga); gsub(/\[[0-9]+\]/, "", riga); if (!visto[riga]++) print }' | tail -250"""))
-    for guasto in ("Traceback (most recent call last)", "JS ERROR", "org.neferos"):
+    for guasto in ("Traceback (most recent call last)", "JS ERROR", "plasmoids/org.neferos", "neferos@neferion"):
         if guasto in diario:
             difetti.append(f"nel diario della sessione c'è «{guasto}», {quando}")
 
@@ -275,10 +279,12 @@ dice("Accendo")
 pc = PC()
 try:
     aspetta(pc, "true", 420, "la porta per entrare")
-    GNOME = pc.root("command -v gnome-shell >/dev/null")[0] == 0
     # Il primo avvio prepara il PC, e se cambia qualcosa lo riavvia
     time.sleep(40)
     aspetta(pc, "true", 420, "la porta, dopo il primo avvio")
+    aspetta(pc, "ls /usr/bin/gnome-shell /usr/bin/plasmashell 2>/dev/null | grep -q shell", 60, "il desktop")
+    GNOME = "gnome" in pc.root("ls /usr/bin/gnome-shell /usr/bin/plasmashell 2>/dev/null")[1]
+    dice("GNOME" if GNOME else "KDE")
     entra(pc)
     pc.foto("primo-accesso")
     lamentele(pc, "al primo accesso")

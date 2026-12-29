@@ -443,9 +443,8 @@
     "Windows è nel menu. Lo vedi la prossima volta che accendi il PC.": "Windows is in the menu. You'll see it the next time you turn on the PC.",
     "Windows non si trova": "Windows wasn't found",
     "Il PC resta acceso": "The PC stays on",
-    "Si addormenta dopo 15 minuti": "Goes to sleep after 15 minutes",
-    "Si addormenta dopo 30 minuti": "Goes to sleep after 30 minutes",
-    "Si addormenta dopo un'ora": "Goes to sleep after an hour"
+    "Dorme dopo {0} min": "Sleeps after {0} min",
+    "Dorme dopo un'ora": "Sleeps after an hour"
   },
   "bazzite": {
     "Lavoro": "Working",
