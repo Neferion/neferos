@@ -102,7 +102,7 @@ class PC:
 
     def python(self, codice, tempo=120, lingua=""):
         """Un pezzo di Python nella sessione, che può usare i nostri programmi."""
-        return self.persona(f"python3 - <<'FINE_DEL_PEZZO'\n{NOSTRI}{codice}\nFINE_DEL_PEZZO", tempo, lingua)
+        return self.persona(f"python3 - <<'FINE_DEL_PEZZO'\n{NOSTRI}{'import gnome' if GNOME else ''}\n{codice}\nFINE_DEL_PEZZO", tempo, lingua)
 
 
 def racconta(titolo, esito, deve_riuscire=True):
@@ -125,7 +125,7 @@ def aspetta(pc, comando, secondi, cosa):
 def entra(pc):
     """Dalla schermata di accesso alla scrivania, con la password. Al primo avvio Bazzite prepara il PC e può riavviarlo da solo."""
     scrivania = f"pgrep -u {UTENTE} -x 'plasmashell|gnome-shell' >/dev/null"
-    aspetta(pc, "systemctl is-active --quiet display-manager.service && ! pgrep -f bazzite-hardware-setup >/dev/null", 600, "la schermata di accesso")
+    aspetta(pc, "systemctl is-active --quiet display-manager.service && [ $(systemctl show -P ActiveState bazzite-hardware-setup.service) != activating ]", 600, "la schermata di accesso")
     for _ in range(4):
         time.sleep(25)
         pc.foto("accesso")
@@ -236,8 +236,8 @@ print(f"installato in {{time.time() - inizio:.0f}} s")
         if codice:
             continue
         prima = pc.root("coredumpctl list --no-legend --no-pager 2>/dev/null | wc -l")[1]
-        pc.python(f"import sistema, time\nfrom catalogo import VOCI\nsistema.avvia(VOCI[{chi!r}])\ntime.sleep(3)")
-        pc.foto(f"programma-{chi}", 25)
+        pc.python(f"import sistema, time\nfrom catalogo import VOCI\nsistema.avvia(VOCI[{chi!r}])\ntime.sleep(10)")
+        pc.foto(f"programma-{chi}", 18)
         if tipo == "flatpak":
             acceso = pc.persona(f"flatpak ps --columns=application | grep -qx {rif}")[0] == 0
             if not acceso:

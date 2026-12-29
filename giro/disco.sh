@@ -33,7 +33,12 @@ if [[ "${aggiorna}" == aggiorna ]]; then
         done <"${progetto}/gnome/condivisi.txt"
         cartelle=("${progetto}/gnome/system_files")
     fi
+    # Nella versione GNOME i comandi ujust li mette insieme la costruzione: quelli dell'immagine restano
+    comandi=${sistema}/usr/share/ublue-os/just/95-neferos.just
+    cp "${comandi}" "${dentro}/comandi.just"
     for cartella in "${cartelle[@]}"; do cp -R "${cartella}/." "${sistema}/"; done
+    [[ "${immagine}" != *gnome* ]] || cp "${dentro}/comandi.just" "${comandi}"
+    rm "${dentro}/comandi.just"
     chroot "${sistema}" bash -c 'chmod 0755 /usr/bin/neferos-* /usr/libexec/neferos-*; rm -rf /usr/share/neferos/*/__pycache__
         glib-compile-schemas /usr/share/glib-2.0/schemas; systemctl enable neferos-accensione.service neferos-etichette.service neferos-vcache.service'
 fi
