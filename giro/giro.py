@@ -280,6 +280,7 @@ print(f"installato in {{time.time() - inizio:.0f}} s")
             acceso = pc.persona(f"flatpak ps --columns=application | grep -qx {rif}")[0] == 0
             if not acceso:
                 difetti.append(f"{nome}: dopo l'avvio non è acceso")
+                racconta(f"{nome}: che cosa dice da terminale", pc.persona(f"timeout 25 flatpak run {rif} {'--verbose' if chi == 'retroarch' else ''} 2>&1 | tail -n 60", 60), False)
             pc.persona(f"flatpak override --user --show {rif}; flatpak kill {rif}; true")
         elif tipo == "web":
             if pc.persona(f"pgrep -f -- '--app={rif}' >/dev/null")[0]:
