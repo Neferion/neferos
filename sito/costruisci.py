@@ -10,6 +10,7 @@ Servono pillow, markdown-it-py e i caratteri, che npm mette in sito/node_modules
 """
 import argparse
 import gzip
+import hashlib
 import html
 import json
 import os
@@ -110,6 +111,11 @@ def iso():
     return tutte
 
 
+def firmati(testo):
+    """Accanto ai nostri file di stile e di programma mette la loro impronta: chi ha in memoria quelli di prima non li mescola con la pagina nuova."""
+    return re.sub(r'"/([\w-]+\.(?:css|js))"', lambda p: f'"/{p[1]}?{hashlib.sha256((QUI / p[1]).read_bytes()).hexdigest()[:8]}"', testo)
+
+
 def in_lingua(testo, lingua):
     return re.sub(r"\[\[(.*?)\|\|(.*?)\]\]", lambda p: p[1 if lingua == "it" else 2], testo, flags=re.S)
 
@@ -133,7 +139,7 @@ def pagina(lingua, via, altra, dentro, valori, stile="", programmi=("sito.js",),
     testo = re.sub(r"\{\{([\w-]+)\}\}", lambda p: in_lingua(str(valori[p[1]]), lingua), in_lingua(testo, lingua))
     dove = USCITA / via / "index.html"
     dove.parent.mkdir(parents=True, exist_ok=True)
-    dove.write_text(testo)
+    dove.write_text(firmati(testo))
 
 
 def guida_intera(valori):
