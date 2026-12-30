@@ -245,7 +245,7 @@ EMULATORI = (
     Gruppo("Una console alla volta", (
         Voce("duckstation", "DuckStation", "PlayStation.", "flatpak", "org.duckstation.DuckStation", icona="", cerca="ps1 psx emulatore", sito="https://www.duckstation.org"),
         Voce("pcsx2", "PCSX2", "PlayStation 2.", "flatpak", "net.pcsx2.PCSX2", cerca="ps2 emulatore", sito="https://pcsx2.net"),
-        Voce("rpcs3", "RPCS3", "PlayStation 3.", "flatpak", "net.rpcs3.RPCS3", cerca="ps3 emulatore", sito="https://rpcs3.net"),
+        Voce("rpcs3", "RPCS3", "PlayStation 3. La prima volta avvisa che il pacchetto non è fatto da loro: rispondi di sì.", "flatpak", "net.rpcs3.RPCS3", cerca="ps3 emulatore", sito="https://rpcs3.net"),
         Voce("ppsspp", "PPSSPP", "PSP.", "flatpak", "org.ppsspp.PPSSPP", cerca="psp emulatore", sito="https://www.ppsspp.org"),
         Voce("dolphin", "Dolphin", "GameCube e Wii.", "flatpak", "org.DolphinEmu.dolphin-emu", cerca="gamecube wii emulatore", sito="https://dolphin-emu.org"),
         Voce("cemu", "Cemu", "Wii U.", "flatpak", "info.cemu.Cemu", cerca="wii u emulatore", sito="https://cemu.info"),
