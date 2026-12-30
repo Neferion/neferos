@@ -2,10 +2,11 @@
 """Un giro dentro NeferOS: accende un'immagine in un PC virtuale, entra come una persona, apre tutto quello che è nostro, lo fotografa e
 racconta che cosa si è lamentato. È più rapido della prova delle ISO, perché salta l'installazione: serve a cercare i bug del sistema.
 
-    giro.py DISCO CARTELLA CHIAVE [--programmi nuovi|tutti|ID,ID...]
+    giro.py DISCO CARTELLA CHIAVE [--programmi nuovi|tutti|ID,ID...] [--foto]
 
 DISCO l'ha preparato disco.sh, e CHIAVE è quella privata per entrarci. In CARTELLA restano le foto e i diari. Con --programmi installa dal
-Gaming Center quelli chiesti, li apre e li fotografa: è il modo per sapere se su NeferOS funzionano davvero.
+Gaming Center quelli chiesti, li apre e li fotografa: è il modo per sapere se su NeferOS funzionano davvero. Con --foto fa soltanto le foto
+della guida.
 """
 import argparse
 import json
@@ -16,10 +17,13 @@ import subprocess
 import time
 from pathlib import Path
 
+import foto
+
 scelte = argparse.ArgumentParser()
 for nome in ("disco", "cartella", "chiave"):
     scelte.add_argument(nome, type=lambda p: Path(p).resolve())
 scelte.add_argument("--programmi", default="")
+scelte.add_argument("--foto", action="store_true")
 scelte = scelte.parse_args()
 CARTELLA = scelte.cartella
 CARTELLA.mkdir(parents=True, exist_ok=True)
@@ -74,6 +78,10 @@ class PC:
     def tasti(self, *nomi):
         self.qmp("send-key", keys=[{"type": "qcode", "data": n} for n in nomi])
         time.sleep(0.15)
+
+    def fuori_dai_piedi(self):
+        """Il puntatore sul bordo a destra, dove nelle foto non si vede."""
+        self.qmp("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": v}} for a, v in (("x", 32767), ("y", 19000))])
 
     def scrivi(self, testo):
         for lettera in testo:
@@ -324,8 +332,13 @@ try:
     aspetta(pc, "ls /usr/bin/gnome-shell /usr/bin/plasmashell 2>/dev/null | grep -q shell", 60, "il desktop")
     GNOME = "gnome" in pc.root("ls /usr/bin/gnome-shell /usr/bin/plasmashell 2>/dev/null")[1]
     dice("GNOME" if GNOME else "KDE")
+    if GNOME and scelte.foto:
+        foto.prima_di_entrare(pc, UTENTE)
     entra(pc)
     pc.foto("primo-accesso")
+    if scelte.foto:
+        foto.tutte(pc, GNOME, UTENTE, racconta)
+        raise SystemExit(1 if difetti else 0)
     lamentele(pc, "al primo accesso")
     pc.persona("pkill -f bin/neferos-portale; true")
     comandi(pc)

@@ -4,6 +4,8 @@
 # Con "aggiorna" ci copia sopra i file che ci sono adesso nel progetto: così si prova una correzione prima di pubblicarla.
 set -euo pipefail
 immagine=$1 disco=$2 chiave=$3 aggiorna=${4:-}
+# La lingua del sistema: LINGUA=en_US per averlo in inglese
+lingua=${LINGUA:-it_IT}
 progetto=$(realpath "$(dirname "$0")/..")
 . "$(dirname "$0")/persona.sh"
 
@@ -48,14 +50,14 @@ if [[ "${aggiorna}" == aggiorna ]]; then
         glib-compile-schemas /usr/share/glib-2.0/schemas; systemctl enable neferos-accensione.service neferos-etichette.service neferos-vcache.service'
 fi
 
-# Come la lascia l'installatore: una persona amministratrice, in italiano
+# Come la lascia l'installatore: una persona amministratrice, con la tastiera italiana
 chroot "${sistema}" bash -euc '
-    useradd -m -G wheel -s /bin/bash "$1"; chpasswd <<<"$1:$2"
-    printf "LANG=\"it_IT.UTF-8\"\n" >/etc/locale.conf; printf "KEYMAP=\"it\"\nXKBLAYOUT=\"it\"\n" >/etc/vconsole.conf
+    useradd -m -c Neferion -G wheel -s /bin/bash "$1"; chpasswd <<<"$1:$2"
+    printf "LANG=\"%s.UTF-8\"\n" "$3" >/etc/locale.conf; printf "KEYMAP=\"it\"\nXKBLAYOUT=\"it\"\n" >/etc/vconsole.conf
     mkdir -p /etc/X11/xorg.conf.d
     printf "Section \"InputClass\"\n        Identifier \"system-keyboard\"\n        MatchIsKeyboard \"on\"\n        Option \"XkbLayout\" \"it\"\nEndSection\n" >/etc/X11/xorg.conf.d/00-keyboard.conf
     ln -sf ../usr/share/zoneinfo/Europe/Rome /etc/localtime; echo neferos >/etc/hostname
-    systemctl enable sshd.service; mkdir -p -m 0700 /var/roothome/.ssh' _ "${UTENTE}" "${PASSWORD}"
+    systemctl enable sshd.service; mkdir -p -m 0700 /var/roothome/.ssh' _ "${UTENTE}" "${PASSWORD}" "${lingua}"
 install -m 0600 "${chiave}" "${sistema}/var/roothome/.ssh/authorized_keys"
 # Qui SELinux non c'è: le etichette si scrivono a mano, come fa l'installatore
 chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var /usr/share/neferos /usr/libexec /usr/bin /usr/lib/systemd

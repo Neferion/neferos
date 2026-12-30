@@ -1,6 +1,6 @@
 ---
 name: Giro nel sistema
-run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}
+run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
 
 # Accende NeferOS in un PC virtuale, entra come una persona, apre tutti i nostri programmi, li fotografa e racconta che cosa si e'
 # lamentato. Si lancia a mano. E' piu' rapido delle ISO perche' salta l'installazione, e non pubblica niente.
@@ -28,9 +28,20 @@ on:
         description: Programmi del Gaming Center da installare e aprire. nuovi, tutti, oppure i nomi separati da virgole
         type: string
         default: ''
+      lingua:
+        description: Lingua del sistema
+        type: choice
+        default: it_IT
+        options:
+          - it_IT
+          - en_US
+      foto:
+        description: Fa soltanto le foto della guida
+        type: boolean
+        default: false
 
 concurrency:
-  group: giro-${{ inputs.quale }}-${{ inputs.canale }}-${{ inputs.programmi }}
+  group: giro-${{ inputs.quale }}-${{ inputs.canale }}-${{ inputs.programmi }}-${{ inputs.lingua }}-${{ inputs.foto }}
   cancel-in-progress: true
 
 permissions:
@@ -66,16 +77,18 @@ jobs:
         env:
           IMMAGINE: ghcr.io/${{ github.repository_owner }}/${{ inputs.quale }}:${{ inputs.canale }}
           AGGIORNA: ${{ inputs.aggiorna && 'aggiorna' || '' }}
+          LINGUA: ${{ inputs.lingua }}
         run: |
           sudo podman pull -q "${IMMAGINE,,}"
-          sudo giro/disco.sh "${IMMAGINE,,}" /mnt/giro/disco.raw /mnt/giro/chiave.pub "${AGGIORNA}"
+          sudo LINGUA="${LINGUA}" giro/disco.sh "${IMMAGINE,,}" /mnt/giro/disco.raw /mnt/giro/chiave.pub "${AGGIORNA}"
           sudo chmod 666 /mnt/giro/disco.raw
           df -h / /mnt
 
       - name: Accendi, entra e fai il giro
         env:
           PROGRAMMI: ${{ inputs.programmi }}
-        run: python3 giro/giro.py /mnt/giro/disco.raw /mnt/giro/foto /mnt/giro/chiave --programmi "${PROGRAMMI}"
+          FOTO: ${{ inputs.foto && '--foto' || '' }}
+        run: python3 giro/giro.py /mnt/giro/disco.raw /mnt/giro/foto /mnt/giro/chiave --programmi "${PROGRAMMI}" ${FOTO}
 
       - name: Conserva le foto
         if: always()
