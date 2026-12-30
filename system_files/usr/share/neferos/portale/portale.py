@@ -26,7 +26,7 @@ from pezzi import Griglia, blocco, etichetta, in_disparte, pagina, pulsante, rig
 
 ID = "org.neferos.Portale"
 CARTELLA = Path(__file__).resolve().parent
-GUIDA = f"https://github.com/Neferion/neferos/blob/main/docs/{'' if ITALIANO else 'en/'}README.md"
+GUIDA = f"https://neferos.org/{'guida/ogni-giorno/' if ITALIANO else 'en/guide/every-day/'}"
 SEGNO = sistema.CONFIG / "neferos/portale-visto"
 
 VOCI.update({v.id: v for v in voci.programmi()})
