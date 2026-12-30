@@ -812,12 +812,14 @@ def accanto(pc):
         time.sleep(0.4)
         if giro % 6 == 5 and pc.cerca("GRUB version|Che cosa avvio"):
             break
+    # L'ultima voce apre le impostazioni UEFI, o nel nostro menu le versioni di prima. Windows sta subito sopra, e va cercato prima di
+    # sceglierlo: scritto nero su bianco non si legge
+    pc.tasto("end")
+    time.sleep(1)
     pc.schermo("menu-di-avvio")
     # Con i caratteri di GRUB la prima lettera non sempre si legge
     if not pc.cerca("ndows Boot Man|Windows"):
         raise SystemExit("nel menu di avvio Windows non c'è")
-    # L'ultima voce apre le impostazioni UEFI, o nel nostro menu le versioni di prima. Windows sta subito sopra
-    pc.tasto("end")
     pc.tasto("up")
     pc.schermo("menu-windows")
     pc.tasto("ret")
