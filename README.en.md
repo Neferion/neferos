@@ -74,4 +74,7 @@ Unless otherwise stated, the files in this repository are distributed under the 
 
 NeferOS is an independent project. It is not affiliated with or endorsed by Bazzite, Universal Blue, Fedora or Apple. The trademarks mentioned belong to their respective owners.
 
-Made by Neferion & Claude AI
+Made by Neferion (Massimiliano) & Claude AI
+I really want to give a huge and special thanks and many hugs to https://github.com/Delfioh/ Delfioh that is and will always be my ispirer in everything, who has always been my inspiration for everything, without him this project, like many others past, present, and future, would never have existed.
+
+Thanks Andre ❤️! 
