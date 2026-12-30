@@ -75,6 +75,6 @@ Dove non è indicato altro, i file di questo repository sono distribuiti con lic
 NeferOS è un progetto indipendente. Non è affiliato né approvato da Bazzite, Universal Blue, Fedora o Apple. I marchi citati appartengono ai rispettivi proprietari.
 
 Fatto da Neferion (Massimilian) & Claude AI
-Ringrazio https://github.com/Delfioh/ Delfioh che è sempre stato il mio ispiratore su tutto, senza di lui questo progetto come tanti altri passati, presenti e futuri non ci sarebbero mai stati!
+Vorrei dare un grandissimo ringraziamento speciale e tanti abbraccioni a https://github.com/Delfioh/ Delfioh che è sempre stato il mio ispiratore su tutto, senza di lui questo progetto come tanti altri passati, presenti e futuri non ci sarebbero mai stati e mai esistiti!
 
-Grazie Andre ❤️! 
+Grazie mille Andre ❤️! 
