@@ -15,8 +15,19 @@ set -euo pipefail
 secchio="${R2_BUCKET:-neferos-iso}" casa="${ISO_CASA:-https://iso.neferos.org}"
 # Le somme di controllo nuove di Amazon qui non servono: l'impronta la mettiamo noi, e alla fine si ricontrolla il peso
 export AWS_DEFAULT_REGION=auto AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
-r2() { aws --endpoint-url "${R2_ENDPOINT%/}" "$@"; }
+r2() { aws --endpoint-url "${R2_ENDPOINT}" "$@"; }
 racconta() { tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"; }
+
+# Le chiavi si incollano a mano: uno spazio, un a capo o il nome del bucket in fondo all'indirizzo non devono fermare tutto
+senza_spazi() { tr -d '[:space:]' <<<"$1"; }
+AWS_ACCESS_KEY_ID="$(senza_spazi "${AWS_ACCESS_KEY_ID:-}")" AWS_SECRET_ACCESS_KEY="$(senza_spazi "${AWS_SECRET_ACCESS_KEY:-}")"
+R2_ENDPOINT="$(senza_spazi "${R2_ENDPOINT:-}")"
+if [[ "${R2_ENDPOINT}" =~ ^(https?://)?([^/]+) ]]; then R2_ENDPOINT="${BASH_REMATCH[1]:-https://}${BASH_REMATCH[2]}"; fi
+export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+if ((${#AWS_ACCESS_KEY_ID} == 64 && ${#AWS_SECRET_ACCESS_KEY} == 32)); then
+    echo "::error::Le due chiavi di R2 sono scambiate: quella corta va in R2_ACCESS_KEY_ID, quella lunga in R2_SECRET_ACCESS_KEY"
+    exit 1
+fi
 
 # La versione è quella scritta dentro la ISO, nel sistema che parte dalla chiavetta: il progetto intanto può essere andato avanti
 versione_dentro() {
