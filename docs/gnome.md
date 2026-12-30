@@ -75,6 +75,7 @@ Le app, le estensioni e le scorciatoie di Bazzite restano tutte, e la costruzion
 - **Menu globale:** GNOME non lo prevede. Al suo posto c'è il nome dell'app con le sue azioni.
 - **Aggiornamento del sistema** di Bazzite è un'app nata per KDE e tiene i suoi colori.
 
+<!-- se: github -->
 ## Come viene costruita
 
 Tutto quello che è solo di questa versione sta nella cartella `gnome/`, e la costruzione è in `.github/workflows/build-gnome.yml`. I colori non sono scritti a mano: `gnome/build_files/tema.py` legge i fogli di stile di GNOME che sono nell'immagine e li riscrive in blu e oro, così un aggiornamento di GNOME non li lascia indietro.

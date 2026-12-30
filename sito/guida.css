@@ -1,0 +1,143 @@
+/* La guida. A sinistra l'eclisse, che si accende man mano che vai avanti; a destra i passi, lungo un filo */
+.barra { background: #030616 }
+.barra .alla-guida { color: var(--oro) }
+.capitoli { display: flex; gap: 0 32px; max-width: calc(1180px + 2 * var(--lato)); margin: 0 auto; padding: 14px var(--lato) 0; overflow-x: auto; scrollbar-width: none }
+.capitoli a { flex: none; display: flex; align-items: center; gap: 11px; min-height: 44px; color: var(--ombra); font-size: 16px; text-decoration: none }
+.capitoli a::before, .passi i { content: ""; flex: none; width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid currentColor }
+.capitoli a:hover { color: var(--oro) }
+.capitoli a[aria-current] { color: var(--carta) }
+.capitoli a[aria-current]::before { border-color: var(--oro); background: var(--oro) }
+
+.guida { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: clamp(40px, 6.5vw, 92px); max-width: calc(1180px + 2 * var(--lato)); margin: 0 auto; padding: 44px var(--lato) 40px }
+
+/* --- La colonna a sinistra */
+.lato { position: sticky; top: 48px; align-self: start; max-height: calc(100svh - 48px); padding: 12px 0 28px; overflow: auto; scrollbar-width: none }
+.adesso { display: none }
+.luna { position: relative; width: min(244px, 31svh); aspect-ratio: 1; margin: 0 0 6px }
+.luna img, .luna svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.luna img { opacity: var(--luce, .34); mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); transition: opacity .6s }
+.luna path { fill: rgb(163 175 220 / .42); transition: fill .3s }
+.luna path.acceso { fill: #ffe0a6 }
+.luna p { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; margin: 0; max-width: none; line-height: 1 }
+.luna b { font: 350 clamp(34px, 7svh, 54px)/1 Geologica, sans-serif; font-variation-settings: "SHRP" 100; color: var(--carta) }
+.luna span { margin-top: 6px; font-size: 14px; color: var(--ombra) }
+.luna.intera img { animation: lampo 1.4s ease-out }
+@keyframes lampo { 18% { filter: brightness(1.9) } }
+.fatte { display: inline; font-size: 15px; color: var(--ombra) }
+#riprendi { margin-left: 5px; font-size: 15px }
+#riprendi[hidden] { display: none }
+#indice { margin-top: 14px; font-size: 16px; line-height: 1.35 }
+#indice ol, #indice ul { margin: 0; padding: 0; list-style: none }
+#indice p { margin: 18px 0 4px; font-size: 15px; color: var(--ombra) }
+#indice a { display: flex; align-items: center; gap: 13px; min-height: 35px; color: #cfd5f0; text-decoration: none }
+#indice a:hover, #indice a[aria-current] { color: var(--oro) }
+.passi i { margin-left: 2px; color: #7f8cc4 }
+.passi a[aria-current] i, .passi .mezzo, .passi .pieno { color: var(--oro) }
+.passi .mezzo { background: linear-gradient(135deg, transparent 50%, currentColor 50%) }
+.passi .pieno { background: currentColor }
+
+/* --- Il testo */
+main { --colonna: 60px }
+main h1 { font-size: clamp(42px, 5vw, 68px) }
+main h2:focus { outline: 0 }
+main h2 { font-size: clamp(30px, 3vw, 42px); line-height: 1.12; scroll-margin-top: 24px }
+main h3 { margin: 44px 0 0; font: 400 24px/1.25 Geologica, Inter, sans-serif; font-variation-settings: "SHRP" 100; scroll-margin-top: 24px }
+main p, main li, main td, main th, main dd { color: #d9def5 }
+main strong { color: var(--carta); font-weight: 600 }
+main > p, main section > * { margin: 18px 0 0 }
+main > h1 + p { margin-top: 20px; font-size: 20px; line-height: 1.5 }
+main .su-github { margin-top: 12px; font-size: 16px }
+main img { border-radius: 12px; box-shadow: 0 0 0 1px var(--filo) }
+main p:has(> img) { max-width: none; margin-top: 30px }
+main section { margin-top: clamp(72px, 8vw, 104px) }
+main section > ul, main section > ol:not(.cose), main li > ul, main li > ol { padding-left: 22px }
+main section li + li, main li ul { margin-top: 10px }
+main ul:has(> [data-se]) { padding: 0; list-style: none }
+blockquote { max-width: 66ch; padding: 16px 20px; border: 1px solid #b98d4f; border-radius: 12px; background: rgb(255 196 112 / .1) }
+main > blockquote { margin: 30px 0 0 }
+blockquote p { margin: 0; color: var(--carta) }
+code { font: .9em/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere }
+main :not(pre) > code { padding: .14em .4em; border-radius: 5px; background: rgb(163 175 220 / .16); color: var(--carta) }
+.breve { white-space: nowrap }
+.comando { position: relative; max-width: 720px }
+main section > .comando, li .comando { margin: 14px 0 }
+.comando pre { margin: 0; padding: 15px 96px 15px 18px; border-radius: 10px; background: var(--pannello); white-space: pre-wrap }
+.comando code { color: var(--carta) }
+.comando button { position: absolute; right: 6px; top: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 7px; background: var(--pannello); color: var(--oro); font: 600 15px Inter, sans-serif; cursor: pointer }
+.comando button:hover { background: #1f2a63 }
+.tavola { max-width: 820px; overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.5 }
+th { padding: 0 20px 10px 0; font-weight: 600; text-align: left; color: var(--ombra) !important }
+td { padding: 12px 20px 12px 0; border-top: 1px solid var(--filo); vertical-align: top }
+td:first-child { min-width: 9em }
+main details { max-width: 66ch; padding: 14px 0; border-block: 1px solid var(--filo) }
+main details + details { margin-top: 0; border-top: 0 }
+main summary { cursor: pointer; color: var(--carta) }
+main details > :not(summary) { margin: 14px 0 0 }
+main details > .tavola { margin-bottom: 4px }
+
+/* --- I passi: numeri e rombi stanno in una colonna, il testo nell'altra */
+.passo, .arrivo { position: relative; padding-left: var(--colonna) }
+.passo::before { content: ""; position: absolute; left: 17px; top: 64px; bottom: calc(-1 * clamp(72px, 8vw, 104px) + 12px); width: 1px; background: var(--filo) }
+.passo h2 { position: relative }
+.passo h2 span { position: absolute; right: 100%; width: var(--colonna); padding-left: 17px; color: var(--oro); font-size: 1.12em; line-height: 1 }
+.cose { padding: 0; list-style: none; counter-reset: cosa }
+main .cose > li { position: relative; max-width: none; counter-increment: cosa }
+main .cose > li + li { margin-top: 20px }
+.cose > li > div { max-width: 62ch }
+.tacca { position: absolute; left: calc(-1 * var(--colonna) - 5px); top: -9px; display: grid; place-items: center; width: 46px; height: 46px; cursor: pointer }
+.tacca::after { content: counter(cosa); position: relative; grid-area: 1 / 1; font: 600 13px/1 Inter, sans-serif; color: var(--ombra); pointer-events: none }
+.tacca span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.tacca input { appearance: none; grid-area: 1 / 1; width: 23px; height: 23px; margin: 0; border: 1.5px solid #7f8cc4; border-radius: 2px; background: var(--notte); transform: rotate(45deg); cursor: pointer; transition: background .2s, border-color .2s }
+.tacca:hover input, .ora .tacca input { border-color: var(--oro) }
+.ora .tacca::after { color: var(--oro) }
+.tacca input:checked { border-color: var(--oro); background: var(--oro) }
+.tacca:has(:checked)::after { color: #241503 }
+.fatta > div, .fatta > div * { color: var(--ombra) }
+html:not(.vivo) .avanti { display: none }
+.avanti { min-height: 48px; margin-top: 10px; padding: 0 22px; border: 1px solid #b98d4f; border-radius: 10px; background: none; color: var(--oro); font: 600 17px Inter, sans-serif; cursor: pointer }
+.avanti:hover { background: rgb(255 196 112 / .12) }
+
+.domanda { max-width: 720px; padding: clamp(20px, 2.6vw, 32px); border-radius: 16px; background: var(--pannello) }
+#quale { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 36px }
+.domanda legend { color: var(--carta) }
+.domanda.iso { border: 0; max-width: 440px; padding: clamp(20px, 2.6vw, 32px) }
+.telefono { display: flex; align-items: center; gap: 24px; max-width: 660px }
+main .telefono img { flex: none; border-radius: 8px; box-shadow: none }
+.telefono p { margin: 0 }
+[hidden] { display: none !important }
+
+@media (max-width: 899px) {
+  .capitoli { gap: 0 26px }
+  .guida { display: block; padding-top: 24px; padding-bottom: 96px }
+  .telefono { display: none }
+  #quale { grid-template-columns: minmax(0, 1fr) }
+  main { --colonna: 48px }
+  .passo, .arrivo { padding-left: 0 }
+  .passo::before { display: none }
+  .passo h2 span { position: static; display: block; width: auto; padding: 0 0 10px; font-size: 44px }
+  main .cose > li { padding-left: var(--colonna) }
+  .tacca { left: -9px }
+  /* L'indice diventa una striscia in basso, come il dock: si apre toccandola */
+  .lato { position: fixed; inset: auto 0 0; z-index: 4; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; max-height: none; padding: 0; overflow: visible; background: #030616; border-top: 1px solid var(--filo) }
+  .luna { width: 56px; margin: 4px 0 4px 12px; pointer-events: none }
+  .luna p { display: none }
+  .lato:not(:has(.luna)) .adesso { grid-column: 1 / -1; padding-left: var(--lato) }
+  .adesso { display: block; min-height: 64px; padding: 8px 18px 8px 12px; border: 0; background: none; color: var(--carta); font: 16px/1.35 Inter, sans-serif; text-align: left; cursor: pointer }
+  .adesso small { display: block; font-size: 14px; color: var(--ombra) }
+  .adesso small::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 -1px 9px; border: solid currentColor; border-width: 1.5px 0 0 1.5px; transform: rotate(45deg) }
+  .adesso[aria-expanded=true] small::after { margin-bottom: 3px; transform: rotate(225deg) }
+  .adesso b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .fatte { display: none }
+  #riprendi { position: absolute; right: 0; top: 0; line-height: 64px; padding: 0 18px; background: linear-gradient(90deg, transparent, #030616 24px); padding-left: 40px }
+  #indice { display: none; position: absolute; inset: auto 0 100%; max-height: 66svh; margin: 0; padding: 14px var(--lato); overflow: auto; background: #070d2c; border-top: 1px solid var(--filo) }
+  #indice.aperto { display: block }
+  #indice a { min-height: 46px }
+}
+@media (max-width: 640px) {
+  th, td { padding-right: 14px }
+  td:first-child { min-width: 7em }
+  .comando pre { padding-right: 18px; padding-bottom: 54px }
+  .comando button { top: auto; bottom: 6px }
+}
+@media print { .lato, .capitoli, .barra, footer, .avanti, .telefono { display: none } }

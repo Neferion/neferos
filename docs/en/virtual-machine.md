@@ -6,6 +6,7 @@ It's the safest way to look at it: it runs in a window and doesn't touch your PC
 
 These settings are for VMware Workstation Pro, version 26H2 or later.
 
+<!-- se: github -->
 - [Creating the machine](#creating-the-machine)
 - [Installing](#installing)
 - [If something's wrong](#if-somethings-wrong)

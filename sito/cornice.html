@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="{{lingua}}">
+<head>
+<meta charset="utf-8">
+<title>{{titolo}}</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<link rel="canonical" href="https://neferos.org/{{qui}}">
+<link rel="alternate" hreflang="it" href="https://neferos.org/{{it}}">
+<link rel="alternate" hreflang="en" href="https://neferos.org/{{en}}">
+<link rel="alternate" hreflang="x-default" href="https://neferos.org/{{en}}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://neferos.org/{{qui}}">
+<meta property="og:locale" content="[[it_IT||en_US]]">
+<meta property="og:title" content="{{titolo}}">
+<meta property="og:description" content="{{in-breve}}">
+<meta property="og:image" content="https://neferos.org/img/{{lingua}}/anteprima.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{{descrizione}}">
+<meta name="theme-color" content="#04081f">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/caratteri/geologica.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/stile.css">
+{{stile}}</head>
+<body>
+{{salta}}
+<header class="barra">
+  <a class="marchio" href="{{casa}}"><img src="/logo.svg" width="22" height="22" alt="">NeferOS</a>
+  <nav aria-label="[[Sito||Website]]">
+    <a href="{{casa}}#giochi">[[Giochi||Games]]</a>
+    <a href="{{casa}}#windows">Windows</a>
+    <a href="{{casa}}#aspetto">[[Aspetto||Look]]</a>
+    <a class="alla-guida" href="{{guida}}">[[Guida||Guide]]</a>
+    <a class="scarica" href="{{casa}}#scarica">[[Scarica||Download]]</a>
+  </nav>
+  <a class="lingua" href="/{{altra}}" hreflang="[[en||it]]" lang="[[en||it]]">[[English||Italiano]]</a>
+</header>
+
+{{dentro}}
+<footer>
+  <div>
+    <p class="marchio"><img src="/logo.svg" width="28" height="28" alt="">NeferOS</p>
+    <p>[[Fatto da Neferion &amp; Claude AI, sopra il lavoro di <a href="https://bazzite.gg">Bazzite</a> e Fedora.||Made by Neferion &amp; Claude AI, on top of the work of <a href="https://bazzite.gg">Bazzite</a> and Fedora.]]</p>
+  </div>
+  <ul>
+    <li><a href="https://github.com/Neferion/neferos">[[Il codice su GitHub||The code on GitHub]]</a></li>
+    <li><a href="https://github.com/Neferion/neferos/issues">[[Segnala un problema||Report a problem]]</a></li>
+    <li><a href="https://github.com/Neferion/neferos/blob/main/[[docs/progetto||docs/en/project]].md">[[Come è fatta||How it's made]]</a></li>
+  </ul>
+  <p class="piccolo">[[NeferOS è un progetto indipendente: non è affiliato né approvato da Bazzite, Universal Blue, Fedora, Valve o Microsoft, e i marchi citati sono dei rispettivi proprietari. Il codice è Apache-2.0, sfondi e icone CC BY-SA 4.0, e i dati di ProtonDB hanno licenza ODbL. Questo sito non usa cookie e non carica niente da altri siti.||NeferOS is an independent project: it is not affiliated with or endorsed by Bazzite, Universal Blue, Fedora, Valve or Microsoft, and the trademarks mentioned belong to their respective owners. The code is Apache-2.0, wallpapers and icons CC BY-SA 4.0, and ProtonDB's data is under the ODbL license. This site uses no cookies and loads nothing from other sites.]]</p>
+</footer>
+{{programmi}}</body>
+</html>

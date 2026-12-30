@@ -1,15 +1,15 @@
 ---
 name: Sito
 
-# Costruisce neferos.org e lo mette su GitHub Pages: quando cambia qualcosa nel sito o nelle foto della guida, e ogni giorno dopo la
-# guida ai giochi, cosi' la ricerca ha i dati di oggi. L'indirizzo si sceglie nelle impostazioni del repository, alla voce Pages.
+# Costruisce neferos.org e lo mette su GitHub Pages: quando cambia qualcosa nel sito o nella guida, che nasce dalle pagine di docs/, e
+# ogni giorno dopo la guida ai giochi, cosi' la ricerca ha i dati di oggi. L'indirizzo si sceglie nelle impostazioni del repository, alla voce Pages.
 on:
   push:
     branches:
       - main
     paths:
       - 'sito/**'
-      - 'docs/**/*.jpg'
+      - 'docs/**'
       - 'system_files/usr/share/neferos/versione'
       - '.github/workflows/sito.yml'
   workflow_run:
@@ -47,7 +47,7 @@ jobs:
       - name: Costruisci
         run: |
           npm ci --prefix sito --no-audit --no-fund
-          pip install --quiet --break-system-packages pillow
+          pip install --quiet --break-system-packages pillow markdown-it-py
           python3 sito/costruisci.py "${RUNNER_TEMP}/sito" | tee -a "${GITHUB_STEP_SUMMARY}"
 
       - name: Prepara la pubblicazione

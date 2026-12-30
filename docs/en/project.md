@@ -54,12 +54,12 @@ NeferOS is a [bootc](https://bootc-dev.github.io/bootc/) image built on top of B
 | `iso/` | The parts of the ISO |
 | `giro/` | Turns on an image in a virtual PC, opens all our programs, photographs them and reports what complained. You start it from GitHub, *Giro nel sistema* ("Tour of the system"). With the *foto* option it takes the pictures for these pages instead, in Italian or English |
 | `sfondi/` | Code that draws the wallpapers, the boot screen and the startup menu |
-| `sito/` | The website, neferos.org: a single page written in both languages (`pagina.html`) and the program that builds it, `costruisci.py` |
+| `sito/` | The website, neferos.org. `costruisci.py` builds it: the front page is `casa.html`, the guide comes from these same pages through `guida.py` |
 | `strumenti/logo-terminale.py` | Draws the terminal logo |
 | `strumenti/cerca-mela.py` | Checks that the Apple logo isn't in the icons |
 | `strumenti/foto-guida.py` | Crops the pictures from the tour and puts them in these pages |
 | `strumenti/documenti.py` | Checks these pages: links and pictures that exist, same sections and same commands in both languages |
-| `docs/`, `docs/en/` | These pages and their pictures, in Italian and English |
+| `docs/`, `docs/en/` | These pages and their pictures, in Italian and English. They can be read on the website too: the hidden comments, like `<!-- passo -->`, tell it how to show them, and are explained in `sito/guida.py` |
 | `.github/workflows/build.yml` | List of the KDE images and publication in `testing` |
 | `.github/workflows/build-gnome.yml` | The same for GNOME |
 | `.github/workflows/stabile.yml` | Every Saturday it tests a version from `testing` and takes it to `latest` |

@@ -75,6 +75,7 @@ Bazzite's apps, extensions and shortcuts all stay, and the build stops if one is
 - **Global menu:** GNOME doesn't have one. In its place there's the name of the app with its actions.
 - **System Updater**, from Bazzite, is an app made for KDE and keeps its own colors.
 
+<!-- se: github -->
 ## How it's built
 
 Everything that belongs only to this version is in the `gnome/` folder, and the build is in `.github/workflows/build-gnome.yml`. The colors aren't written by hand: `gnome/build_files/tema.py` reads the GNOME style sheets inside the image and rewrites them in blue and gold, so a GNOME update doesn't leave them behind.

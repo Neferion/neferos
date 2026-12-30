@@ -52,12 +52,12 @@ NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sop
 | `iso/` | I pezzi della ISO |
 | `giro/` | Accende un'immagine in un PC virtuale, apre tutti i nostri programmi, li fotografa e racconta che cosa si è lamentato. Si lancia da GitHub, *Giro nel sistema*. Con l'opzione *foto* fa invece le foto di queste pagine, in italiano o in inglese |
 | `sfondi/` | Codice che disegna gli sfondi, la schermata di avvio e il menu all'accensione |
-| `sito/` | Il sito, neferos.org: una pagina sola scritta nelle due lingue (`pagina.html`) e il programma che la costruisce, `costruisci.py` |
+| `sito/` | Il sito, neferos.org. Lo costruisce `costruisci.py`: la prima pagina è `casa.html`, la guida nasce da queste stesse pagine con `guida.py` |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
 | `strumenti/foto-guida.py` | Ritaglia le foto del giro e le mette in queste pagine |
 | `strumenti/documenti.py` | Controlla queste pagine: collegamenti e foto che esistono, stesse sezioni e stessi comandi nelle due lingue |
-| `docs/`, `docs/en/` | Queste pagine e le loro foto, in italiano e in inglese |
+| `docs/`, `docs/en/` | Queste pagine e le loro foto, in italiano e in inglese. Si leggono anche sul sito: i commenti nascosti, come `<!-- passo -->`, gli dicono come mostrarle, e sono spiegati in `sito/guida.py` |
 | `.github/workflows/build.yml` | Elenco delle immagini KDE e pubblicazione in `testing` |
 | `.github/workflows/build-gnome.yml` | Lo stesso per GNOME |
 | `.github/workflows/stabile.yml` | Ogni sabato prova una versione di `testing` e la porta in `latest` |

@@ -1,53 +1,7 @@
-<!DOCTYPE html>
-<html lang="{{lingua}}">
-<head>
-<meta charset="utf-8">
-<title>[[NeferOS, un Linux per giocare||NeferOS, a Linux for playing]]</title>
-<!--anteprima-->
-<meta name="claude:search" content="[[Il sito di NeferOS, un sistema operativo Linux per giocare: in cima si cerca un gioco e si vede se gira, più sotto ci sono foto del sistema, mille giochi disegnati come rombi, e la scelta della ISO da scaricare. Blu notte e oro, con un'eclisse e le dune.||The website of NeferOS, a Linux operating system for playing: at the top you search for a game and see whether it runs, below there are pictures of the system, a thousand games drawn as diamonds, and the choice of the ISO to download. Midnight blue and gold, with an eclipse and dunes.]]">
-<!--/anteprima-->
-<!--pubblico-->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
-<link rel="canonical" href="https://neferos.org/[[||en/]]">
-<link rel="alternate" hreflang="it" href="https://neferos.org/">
-<link rel="alternate" hreflang="en" href="https://neferos.org/en/">
-<link rel="alternate" hreflang="x-default" href="https://neferos.org/en/">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://neferos.org/[[||en/]]">
-<meta property="og:locale" content="[[it_IT||en_US]]">
-<meta property="og:title" content="[[NeferOS, un Linux per giocare||NeferOS, a Linux for playing]]">
-<meta property="og:description" content="[[Siediti e gioca. Un sistema operativo gratuito per il PC, che ti dice prima se un gioco parte.||Sit down and play. A free operating system for your PC, which tells you beforehand whether a game runs.]]">
-<meta property="og:image" content="https://neferos.org/img/{{lingua}}/anteprima.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<!--/pubblico-->
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="[[Un sistema operativo gratuito per il PC, basato su Linux. Driver e Steam ci sono già, e prima ancora di scaricare un gioco sai se parte.||A free operating system for your PC, based on Linux. Drivers and Steam are already there, and you know whether a game runs before you even download it.]]">
-<meta name="theme-color" content="#04081f">
-<link rel="icon" href="{{su}}logo.svg" type="image/svg+xml">
-<link rel="preload" href="{{su}}caratteri/geologica.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{{su}}stile.css">
-</head>
-<body>
-<a class="salta" href="#gioco">[[Vai alla ricerca dei giochi||Skip to the game search]]</a>
-
-<header class="barra">
-  <a class="marchio" href="#inizio"><img src="{{su}}logo.svg" width="22" height="22" alt="">NeferOS</a>
-  <nav aria-label="[[Pagina||Page]]">
-    <a href="#giochi">[[Giochi||Games]]</a>
-    <a href="#windows">Windows</a>
-    <a href="#aspetto">[[Aspetto||Look]]</a>
-    <a href="https://github.com/Neferion/neferos/blob/main/{{guida}}/README.md">[[Guida||Guide]]</a>
-    <a class="scarica" href="#scarica">[[Scarica||Download]]</a>
-  </nav>
-  <a class="lingua" href="[[en/||../]]{{indice}}" hreflang="[[en||it]]" lang="[[en||it]]">[[English||Italiano]]</a>
-</header>
-
 <main>
 <section class="cielo" id="inizio">
   <div class="sole" aria-hidden="true">
-    <img src="{{su}}img/eclisse.webp" width="1800" height="1800" alt="">
+    <img src="/img/eclisse.webp" width="1800" height="1800" alt="">
     <svg id="anello" viewBox="0 0 2160 2160"></svg>
   </div>
   <div class="menu">
@@ -67,7 +21,7 @@
 
 <section class="dune">
   <figure class="schermo">
-    <img src="{{su}}img/{{lingua}}/desktop.webp" width="1920" height="1080" alt="[[La scrivania di NeferOS con il Gaming Center aperto, barra in alto e dock in basso||The NeferOS desktop with the Gaming Center open, a bar at the top and a dock at the bottom]]">
+    <img src="/img/{{lingua}}/desktop.webp" width="1920" height="1080" alt="[[La scrivania di NeferOS con il Gaming Center aperto, barra in alto e dock in basso||The NeferOS desktop with the Gaming Center open, a bar at the top and a dock at the bottom]]">
   </figure>
   <dl class="tre">
     <div><dt>[[Gli aggiornamenti aspettano||Updates wait]]</dt><dd>[[Partono da soli. Se stai giocando, aspettano che tu abbia finito.||They start on their own. If you're playing, they wait until you've finished.]]</dd></div>
@@ -83,13 +37,13 @@
     <p>[[E se il suo anti-cheat chiude la porta a Linux lo sai subito, non dopo cento giga di download.||And if its anti-cheat shuts the door on Linux you know right away, not after a hundred-gigabyte download.]]</p>
   </div>
   <div class="sovrapposte">
-    <img class="scheda" loading="lazy" src="{{su}}img/{{lingua}}/guida-scheda.webp" width="{{guida-scheda-w}}" height="{{guida-scheda-h}}" alt="[[La scheda di The Elder Scrolls Online: gira a 51 giocatori su 53, gli serve GE-Proton, e c'è il pulsante Prepara||The card of The Elder Scrolls Online: it runs for 51 players out of 53, it needs GE-Proton, and there is the Set up button]]">
-    <img class="avvisi" loading="lazy" src="{{su}}img/{{lingua}}/avvisi.webp" width="{{avvisi-w}}" height="{{avvisi-h}}" alt="[[Due avvisi: Apex Legends su Linux non si può giocare, The Elder Scrolls Online vuole GE-Proton||Two notifications: Apex Legends can't be played on Linux, The Elder Scrolls Online needs GE-Proton]]">
+    <img class="scheda" loading="lazy" src="/img/{{lingua}}/guida-scheda.webp" width="{{guida-scheda-w}}" height="{{guida-scheda-h}}" alt="[[La scheda di The Elder Scrolls Online: gira a 51 giocatori su 53, gli serve GE-Proton, e c'è il pulsante Prepara||The card of The Elder Scrolls Online: it runs for 51 players out of 53, it needs GE-Proton, and there is the Set up button]]">
+    <img class="avvisi" loading="lazy" src="/img/{{lingua}}/avvisi.webp" width="{{avvisi-w}}" height="{{avvisi-h}}" alt="[[Due avvisi: Apex Legends su Linux non si può giocare, The Elder Scrolls Online vuole GE-Proton||Two notifications: Apex Legends can't be played on Linux, The Elder Scrolls Online needs GE-Proton]]">
   </div>
 </section>
 
 <section class="fila larga">
-  <img loading="lazy" src="{{su}}img/{{lingua}}/gaming-center.webp" width="{{gaming-center-w}}" height="{{gaming-center-h}}" alt="[[Il Gaming Center alla pagina dei negozi: Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic e itch||The Gaming Center on the stores page: Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic and itch]]">
+  <img loading="lazy" src="/img/{{lingua}}/gaming-center.webp" width="{{gaming-center-w}}" height="{{gaming-center-h}}" alt="[[Il Gaming Center alla pagina dei negozi: Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic e itch||The Gaming Center on the stores page: Steam, Heroic, Battle.net, EA, Ubisoft, Rockstar, Epic and itch]]">
   <div class="parole">
     <h2>[[Tutti i negozi in una finestra||Every store in one window]]</h2>
     <p>[[Steam è già installato. Epic, GOG, Battle.net, EA e Ubisoft si installano e si avviano dal Gaming Center, insieme a mod, emulatori, cloud gaming, registrazione e luci della tastiera.||Steam is already installed. Epic, GOG, Battle.net, EA and Ubisoft are installed and launched from the Gaming Center, along with mods, emulators, cloud gaming, recording and keyboard lights.]]</p>
@@ -116,9 +70,9 @@
     <h2>[[Windows può restare||Windows can stay]]</h2>
     <p>[[NeferOS e Windows stanno sullo stesso PC, anche sullo stesso disco. Quando lo accendi, un menu ti chiede quale vuoi.||NeferOS and Windows live on the same PC, even on the same disk. When you turn it on, a menu asks which one you want.]]</p>
     <p>[[Un aggiornamento ti dà problemi? Dallo stesso menu riparti dalla versione di prima, e i tuoi file restano dove sono.||Trouble after an update? From the same menu you start the previous version again, and your files stay where they are.]]</p>
-    <p><a href="https://github.com/Neferion/neferos/blob/main/{{guida}}/[[iso.md#accanto-a-windows||install.md#next-to-windows]]">[[Come metterli sullo stesso PC||How to put them on the same PC]]</a></p>
+    <p><a href="{{guida}}[[#preparare-windows-se-resta||#preparing-windows-if-it-stays]]">[[Come metterli sullo stesso PC||How to put them on the same PC]]</a></p>
   </div>
-  <img loading="lazy" src="{{su}}img/{{lingua}}/accensione.webp" width="680" height="380" alt="[[Il menu quando accendi il PC. Che cosa avvio? NeferOS, Windows, versioni di prima e BIOS||The menu when you turn on the PC. What should I start? NeferOS, Windows, earlier versions and BIOS]]">
+  <img loading="lazy" src="/img/{{lingua}}/accensione.webp" width="680" height="380" alt="[[Il menu quando accendi il PC. Che cosa avvio? NeferOS, Windows, versioni di prima e BIOS||The menu when you turn on the PC. What should I start? NeferOS, Windows, earlier versions and BIOS]]">
 </section>
 
 <section class="giorno" id="aspetto">
@@ -127,12 +81,12 @@
     <p>[[I temi sono due, e se vuoi si alternano da soli all'alba e al tramonto. Barra in alto, dock in basso, un diamante per chiudere le finestre. Sfondi, cartelle e icone di sistema sono disegnati per NeferOS.||There are two themes, and if you like they take turns by themselves at sunrise and sunset. A bar at the top, a dock at the bottom, a diamond to close windows. Wallpapers, folders and system icons are drawn for NeferOS.]]</p>
   </div>
   <figure class="schermo">
-    <img loading="lazy" src="{{su}}img/{{lingua}}/desktop-giorno.webp" width="1920" height="1080" alt="[[Il tema Giorno: finestre chiare sullo sfondo delle dune di giorno||The Day theme: light windows on the daytime dunes]]">
+    <img loading="lazy" src="/img/{{lingua}}/desktop-giorno.webp" width="1920" height="1080" alt="[[Il tema Giorno: finestre chiare sullo sfondo delle dune di giorno||The Day theme: light windows on the daytime dunes]]">
   </figure>
 </section>
 
 <section class="fila larga">
-  <img loading="lazy" src="{{su}}img/{{lingua}}/portale.webp" width="{{portale-w}}" height="{{portale-h}}" alt="[[La prima pagina del Portale NeferOS||The first page of the NeferOS Portal]]">
+  <img loading="lazy" src="/img/{{lingua}}/portale.webp" width="{{portale-w}}" height="{{portale-h}}" alt="[[La prima pagina del Portale NeferOS||The first page of the NeferOS Portal]]">
   <div class="parole">
     <h2>[[E quando non giochi||And when you're not playing]]</h2>
     <p>[[Al primo accesso si apre il Portale: tema, programmi, film, dispositivi e aiuto, spiegati con parole semplici.||The Portal opens the first time you log in: theme, programs, movies, devices and help, explained in simple words.]]</p>
@@ -167,33 +121,13 @@
       <p><b id="nome-iso">neferos-nvidia</b><span id="giga">{{prima-giga}} GB</span></p>
       <a class="oro" id="scarica-iso" href="{{prima-iso}}">[[Scarica la ISO||Download the ISO]]</a>
       <p class="nota" id="nota-iso"></p>
-      <details id="impronta" hidden><summary>[[Controlla che sia arrivata intera||Check that it arrived whole]]</summary><p>[[In PowerShell scrivi <code>Get-FileHash</code> e il nome del file. Deve venire:||In PowerShell type <code>Get-FileHash</code> and the name of the file. It has to give:]]</p><code></code></details>
-    </div>
+{{impronta}}    </div>
   </form>
   <ol>
     <li><b>[[Mettila su una chiavetta||Put it on a USB drive]]</b> [[da almeno 16 GB, con Fedora Media Writer. Quello che c'è sopra si cancella.||of at least 16 GB, with Fedora Media Writer. What's on it is erased.]]</li>
     <li><b>[[Avvia il PC da lì.||Start your PC from it.]]</b> [[Di solito il tasto è F8, F11 o F12. Puoi guardarti in giro senza toccare niente.||The key is usually F8, F11 or F12. You can look around without touching anything.]]</li>
     <li><b>[[Installala||Install it]]</b> [[su un disco tutto suo o accanto a Windows. L'installatore ti dice quanto manca.||on a disk of its own or next to Windows. The installer tells you how long is left.]]</li>
   </ol>
-  <p><a href="https://github.com/Neferion/neferos/blob/main/{{guida}}/[[iso.md||install.md]]">[[La guida passo per passo||The step-by-step guide]]</a></p>
+  <p><a href="{{guida}}">[[La guida passo per passo||The step-by-step guide]]</a></p>
 </section>
 </main>
-
-<footer>
-  <div>
-    <p class="marchio"><img src="{{su}}logo.svg" width="28" height="28" alt="">NeferOS</p>
-    <p>[[Fatto da Neferion &amp; Claude AI, sopra il lavoro di <a href="https://bazzite.gg">Bazzite</a> e Fedora.||Made by Neferion &amp; Claude AI, on top of the work of <a href="https://bazzite.gg">Bazzite</a> and Fedora.]]</p>
-  </div>
-  <ul>
-    <li><a href="https://github.com/Neferion/neferos">[[Il codice su GitHub||The code on GitHub]]</a></li>
-    <li><a href="https://github.com/Neferion/neferos/issues">[[Segnala un problema||Report a problem]]</a></li>
-    <li><a href="https://github.com/Neferion/neferos/blob/main/{{guida}}/[[progetto||project]].md">[[Come è fatta||How it's made]]</a></li>
-  </ul>
-  <p class="piccolo">[[NeferOS è un progetto indipendente: non è affiliato né approvato da Bazzite, Universal Blue, Fedora, Valve o Microsoft, e i marchi citati sono dei rispettivi proprietari. Il codice è Apache-2.0, sfondi e icone CC BY-SA 4.0, e i dati di ProtonDB hanno licenza ODbL. Questo sito non usa cookie e non carica niente da altri siti.||NeferOS is an independent project: it is not affiliated with or endorsed by Bazzite, Universal Blue, Fedora, Valve or Microsoft, and the trademarks mentioned belong to their respective owners. The code is Apache-2.0, wallpapers and icons CC BY-SA 4.0, and ProtonDB's data is under the ODbL license. This site uses no cookies and loads nothing from other sites.]]</p>
-</footer>
-<script type="application/json" id="alias">{{alias}}</script>
-<script type="application/json" id="esempi">{{esempi}}</script>
-<script type="application/json" id="iso">{{iso}}</script>
-<script src="{{su}}sito.js" data-su="{{su}}"></script>
-</body>
-</html>

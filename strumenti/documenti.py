@@ -68,7 +68,9 @@ for italiana, inglese in COPPIE.items():
         if quante[0] != quante[1]:
             problemi.append(f"{inglese}: {quante[1]} {cosa}, in italiano sono {quante[0]}")
     for cosa, qui, la in (("codice", Counter(map(in_inglese, codice(una))), Counter(codice(altra))),
-                          ("indirizzi", Counter(re.findall(r"\((https?://[^)]+)\)", una)), Counter(re.findall(r"\((https?://[^)]+)\)", altra)))):
+                          ("indirizzi", Counter(re.findall(r"\((https?://[^)]+)\)", una)), Counter(re.findall(r"\((https?://[^)]+)\)", altra.replace("neferos.org/en/guide/", "neferos.org/guida/").replace("https://neferos.org/en/", "https://neferos.org")))),
+                          # Le istruzioni nascoste per la guida sul sito: vedi sito/guida.py
+                          ("istruzioni per il sito", Counter(re.findall(r"<!-- (\w+: ?[a-z ]*|passo) ?", una)), Counter(re.findall(r"<!-- (\w+: ?[a-z ]*|passo) ?", altra)))):
         if qui != la:
             problemi.append(f"{inglese}, {cosa}: manca {sorted((qui - la).elements())}, in più {sorted((la - qui).elements())}")
     if Counter(Path(f).name for f in re.findall(r"^!\[[^\]]*\]\(([^)]+)\)", una, re.M)) != Counter(Path(f).name for f in re.findall(r"^!\[[^\]]*\]\(([^)]+)\)", altra, re.M)):

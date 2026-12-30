@@ -4,8 +4,10 @@
 
 Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la sua pagina](gnome.md), ma la parte sui giochi è la stessa.
 
+<!-- se: github -->
 **Non ce l'hai ancora?** [Installarla](iso.md) · [Guardarla in una macchina virtuale](macchina-virtuale.md)
 
+<!-- se: github -->
 - [Primi passi](#primi-passi)
 - [Se vieni da Windows](#se-vieni-da-windows)
 - [Portale NeferOS](#portale-neferos)

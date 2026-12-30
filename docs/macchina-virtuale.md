@@ -6,6 +6,7 @@
 
 Queste impostazioni sono per VMware Workstation Pro, versione 26H2 o successiva.
 
+<!-- se: github -->
 - [Creare la macchina](#creare-la-macchina)
 - [Installare](#installare)
 - [Se qualcosa non va](#se-qualcosa-non-va)

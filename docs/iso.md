@@ -8,17 +8,27 @@ Avvii il PC da una chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi
 
 > NeferOS è alla 1.0 RC 1, l'ultimo gradino prima della 1.0: prima di installarla copia i tuoi dati da un'altra parte. Se vuoi solo guardarla, puoi farlo in una [macchina virtuale](macchina-virtuale.md).
 
-- [Quale scegliere](#quale-scegliere)
-- [Scaricare la ISO](#scaricare-la-iso)
-- [Preparare la chiavetta](#preparare-la-chiavetta)
-- [Installare su un PC](#installare-su-un-pc)
-- [Accanto a Windows](#accanto-a-windows)
-- [Dopo l'installazione](#dopo-linstallazione)
-- [Da Bazzite, senza reinstallare](#da-bazzite-senza-reinstallare)
-- [Tornare indietro](#tornare-indietro)
+<!-- se: github -->
+Sul sito questa guida ti segue passo per passo, e mostra solo quello che riguarda il tuo PC: **[neferos.org/guida](https://neferos.org/guida/)**
 
+<!-- se: github -->
+1. [Quale scegliere](#quale-scegliere)
+2. [Scaricare la ISO](#scaricare-la-iso)
+3. [Preparare la chiavetta](#preparare-la-chiavetta)
+4. [Preparare Windows, se resta](#preparare-windows-se-resta)
+5. [Installare su un PC](#installare-su-un-pc)
+6. [La schermata blu](#la-schermata-blu)
+7. [Primi passi](README.md#primi-passi)
+
+<!-- se: github -->
+Se ti serve: [Accanto a Windows](#accanto-a-windows) · [Secure Boot e avvio](#secure-boot-e-avvio) · [Da Bazzite, senza reinstallare](#da-bazzite-senza-reinstallare) · [Tornare indietro](#tornare-indietro)
+
+<!-- passo -->
 ## Quale scegliere
 
+<!-- qui: scelta -->
+
+<!-- se: github -->
 | Scheda video | Desktop KDE | Desktop GNOME |
 |---|---|---|
 | Nvidia GTX 16xx e RTX | `neferos-nvidia` | `neferos-gnome-nvidia` |
@@ -27,12 +37,19 @@ Avvii il PC da una chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi
 
 Non sai quale desktop prendere? **KDE**: è quello su cui NeferOS è nata ed è il più provato. [GNOME](gnome.md) è appena arrivata.
 
+Non sai che scheda video hai? In Windows premi `Ctrl + Maiusc + Esc`, apri *Prestazioni* e poi *GPU*: il nome è in alto a destra.
+
 Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di installare. I processori AMD e Intel usano la stessa immagine.
 
+<!-- passo -->
 ## Scaricare la ISO
 
+<!-- qui: scarica -->
+
+<!-- se: github -->
 Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 90 giorni.
 
+<!-- se: github -->
 1. Entra in GitHub, poi apri quella che ti serve. Queste sono della 1.0 RC 1, e restano fino al 30 marzo 2027:
    - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52755605834)
    - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52755393361)
@@ -44,12 +61,16 @@ Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene 
 
 Quello che è uscito dopo il 30 dicembre arriva da solo, con il primo aggiornamento.
 
+<!-- se: github -->
 Accanto al nome c'è l'impronta SHA-256. Per controllare che il file sia arrivato intero, in PowerShell: `Get-FileHash` seguito dal nome del file.
 
+<!-- se: github -->
 La spunta verde accanto al titolo vuol dire che GitHub l'ha provata davvero: in un PC virtuale con Secure Boot acceso l'ha installata, ha riavviato ed è entrato nel desktop.
 
+<!-- se: github -->
 **È scaduta?** Chi può modificare il progetto ne fa una nuova da [Costruisci le ISO](https://github.com/Neferion/neferos/actions/workflows/iso.yml), con **Run workflow**. Costruzione e prova insieme durano da una a due ore, e la nuova compare nell'elenco con il suo nome.
 
+<!-- passo -->
 ## Preparare la chiavetta
 
 Serve da almeno 16 GB, e tutto quello che contiene viene cancellato. Da Windows, in un terminale:
@@ -60,9 +81,33 @@ winget install Fedora.FedoraMediaWriter
 
 Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
 
+<!-- passo -->
+## Preparare Windows, se resta
+
+NeferOS e Windows possono stare sullo stesso PC. **Meglio su due dischi:** ognuno ha il suo avvio, e se un giorno ne togli uno l'altro parte lo stesso. Va bene anche un disco solo, diviso in due.
+
+<!-- qui: windows -->
+
+<!-- se: windows -->
+I comandi vanno in un terminale avviato come amministratore.
+
+<!-- se: windows -->
+1. **Copia i dati a cui tieni** su un altro disco.
+2. **Salva la chiave di ripristino di BitLocker.** Windows 11 può aver cifrato il disco da solo, anche se non l'hai chiesto: per saperlo c'è `manage-bde -status`. La chiave di solito è nel tuo account Microsoft, su [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey). Se il PC è dell'azienda, ce l'ha chi lo gestisce. BitLocker può restare acceso.
+3. **Spegni l'avvio rapido** con `powercfg /h off`. Se resta acceso Windows non si spegne mai del tutto, e da NeferOS i suoi dischi possono non aprirsi.
+4. **Con due dischi, guarda da quale parte Windows.** <!-- se: due dischi --> A volte il suo avvio sta su un disco diverso da C:, e se cancelli quello Windows non si accende più. In PowerShell:
+   ```
+   Get-Disk | Format-Table Number, FriendlyName, Size, IsBoot, IsSystem
+   ```
+   Il disco per NeferOS deve avere `False` in tutte e due le ultime colonne. Se sotto `IsSystem` c'è `True` l'avvio di Windows è lì: prima di installare va spostato sul disco di Windows.
+5. **Con un disco solo, fai spazio:** <!-- se: un disco --> apri `diskmgmt.msc`, tasto destro su C:, *Riduci volume*. Servono almeno 64 GB, cioè 65536 MB, ma con i giochi stai largo. Lo spazio che si libera lascialo vuoto, *Non allocata*.
+
+<!-- passo -->
 ## Installare su un PC
 
-> *Utilizza l'intero disco* cancella **tutto** quello che c'è sul disco che scegli. Prima fai una copia dei dati. Se sul PC c'è Windows e vuoi tenerlo, leggi prima [Accanto a Windows](#accanto-a-windows).
+<!-- qui: telefono -->
+
+> *Utilizza l'intero disco* cancella **tutto** quello che c'è sul disco che scegli. Prima fai una copia dei dati. Se sul PC c'è Windows e vuoi tenerlo, prima [preparalo](#preparare-windows-se-resta).
 
 Servono almeno 64 GB, e per giocare molti di più. Se lo spazio non basta l'installatore lo dice subito, prima di cancellare qualcosa.
 
@@ -71,7 +116,10 @@ Servono almeno 64 GB, e per giocare molti di più. Se lo spazio non basta l'inst
 3. Nella finestra di benvenuto premi **Installa NeferOS**. Per avere tutto in inglese premi prima **English**: la scrivania riparte in pochi secondi, e cambia anche la tastiera.
 4. **Benvenuto:** lingua e tastiera sono già in italiano.
 5. **Data e ora:** con la rete collegata il fuso orario giusto si trova da solo. Se no, si sceglie *Europe* e *Rome*.
-6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello per NeferOS: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto. Poi scegli *Utilizza l'intero disco*, oppure *Condividi il disco* se lì c'è Windows e resta.
+6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello per NeferOS: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto. Poi:
+   - **Se Windows è su un altro disco** <!-- se: due dischi --> scegli *Utilizza l'intero disco*. Quello di Windows può restare collegato: l'installatore non lo tocca, e se lo vede mette d'accordo l'ora.
+   - **Se Windows è lì, e resta,** <!-- se: un disco --> l'installatore lo vede e propone già *Condividi il disco con altri sistemi operativi*. Lascia così: *Utilizza l'intero disco* cancellerebbe anche Windows.
+   - **Se Windows non c'è, o lo cancelli,** <!-- se: senza windows --> scegli *Utilizza l'intero disco*.
 7. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione, dentro l'eclisse. Il primo avvio la chiede due volte, perché il PC si prepara e riparte da solo. È facoltativo, e se la dimentichi i dati sono persi.
 8. **Creare account:** nome utente e password.
 9. **Verifica e installa:** ricontrolla il disco, poi premi il pulsante in basso, **Cancella i dati e installa** o **Installa**. In fondo alla finestra vedi che cosa sta facendo, quanto manca e la console con tutto quello che succede. Può volerci anche più di mezz'ora: fa tutto da sola.
@@ -81,7 +129,8 @@ Servono almeno 64 GB, e per giocare molti di più. Se lo spazio non basta l'inst
 
 **Se si ferma**, lo stesso riquadro dice che cosa è successo e che cosa fare. *Copia tutto* copia la console, da incollare quando chiedi aiuto.
 
-### La schermata blu
+<!-- passo -->
+## La schermata blu
 
 Al primo riavvio compare una schermata blu, ed **è normale**: il PC chiede se ti fidi della chiave di Bazzite, che serve a partire con Secure Boot. Succede una volta sola.
 
@@ -92,30 +141,14 @@ Al primo riavvio compare una schermata blu, ed **è normale**: il PC chiede se t
 
 Se premi *Continue boot* per sbaglio e poi NeferOS non parte, spegni Secure Boot nelle impostazioni UEFI, avvia NeferOS e lancia `ujust enroll-secure-boot-key`. Al riavvio ritrovi la schermata blu: fai i passi giusti, poi riaccendi Secure Boot.
 
+<!-- se: github -->
+Adesso NeferOS è tua. Il settimo passo è cominciare a usarla: i [primi passi](README.md#primi-passi).
+
+<!-- passo: README.md#primi-passi -->
+
 ## Accanto a Windows
 
-NeferOS e Windows possono stare sullo stesso PC. **Meglio su due dischi:** ognuno ha il suo avvio, e se un giorno ne togli uno l'altro parte lo stesso. Va bene anche un disco solo, diviso in due.
-
-### Prima, da Windows
-
-I comandi vanno in un terminale avviato come amministratore.
-
-1. **Copia i dati a cui tieni** su un altro disco.
-2. **Salva la chiave di ripristino di BitLocker.** Windows 11 può aver cifrato il disco da solo, anche se non l'hai chiesto: per saperlo c'è `manage-bde -status`. La chiave di solito è nel tuo account Microsoft, su [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey). Se il PC è dell'azienda, ce l'ha chi lo gestisce. BitLocker può restare acceso.
-3. **Spegni l'avvio rapido** con `powercfg /h off`. Se resta acceso Windows non si spegne mai del tutto, e da NeferOS i suoi dischi possono non aprirsi.
-4. **Con due dischi, guarda da quale parte Windows.** A volte il suo avvio sta su un disco diverso da C:, e se cancelli quello Windows non si accende più. In PowerShell:
-   ```
-   Get-Disk | Format-Table Number, FriendlyName, Size, IsBoot, IsSystem
-   ```
-   Il disco per NeferOS deve avere `False` in tutte e due le ultime colonne. Se sotto `IsSystem` c'è `True` l'avvio di Windows è lì: prima di installare va spostato sul disco di Windows.
-5. **Con un disco solo, fai spazio:** apri `diskmgmt.msc`, tasto destro su C:, *Riduci volume*. Servono almeno 64 GB, cioè 65536 MB, ma con i giochi stai largo. Lo spazio che si libera lascialo vuoto, *Non allocata*.
-
-### Mentre installi
-
-- **Due dischi:** scegli quello per NeferOS e *Utilizza l'intero disco*. Quello di Windows può restare collegato: l'installatore non lo tocca, e se lo vede mette d'accordo l'ora.
-- **Un disco solo:** l'installatore vede Windows e propone già *Condividi il disco con altri sistemi operativi*. Lascia così. *Utilizza l'intero disco* cancellerebbe anche Windows.
-
-### Dopo
+Come si mettono sullo stesso PC è nei passi qui sopra: prima si [prepara Windows](#preparare-windows-se-resta), poi si [installa](#installare-su-un-pc). Qui c'è come convivono.
 
 Quando accendi il PC un menu chiede che cosa avviare: scegli con le frecce e premi Invio. Se per 10 secondi non tocchi niente parte NeferOS.
 
@@ -147,9 +180,7 @@ Quello che hai salvato in NeferOS si perde: prima copialo.
 2. Apri `diskmgmt.msc` ed elimina le partizioni di NeferOS. Con un disco solo sono le due subito dopo C:, una da 2 GB e una grande. La *Partizione di sistema EFI* e quella di *ripristino* servono a Windows: lasciale stare.
 3. Tasto destro su C:, *Estendi volume*, e Windows si riprende lo spazio.
 
-## Dopo l'installazione
-
-Per cominciare a giocare ci sono i [primi passi](README.md#primi-passi).
+## Secure Boot e avvio
 
 - **Accendere Secure Boot più tardi:** registra prima la chiave di Bazzite con `ujust enroll-secure-boot-key`, altrimenti il sistema non parte. La password chiesta al riavvio è `universalblue`.
 - **NeferOS non compare più all'avvio:** riparti dalla chiavetta e scegli **Ripara l'avvio**. È uno strumento di Bazzite ancora in prova.

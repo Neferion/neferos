@@ -4,8 +4,10 @@
 
 How to use it every day. This is about the KDE version; the GNOME one has [its own page](gnome.md), but the part about games is the same.
 
+<!-- se: github -->
 **Don't have it yet?** [Install it](install.md) · [Look at it in a virtual machine](virtual-machine.md)
 
+<!-- se: github -->
 - [First steps](#first-steps)
 - [If you come from Windows](#if-you-come-from-windows)
 - [NeferOS Portal](#neferos-portal)

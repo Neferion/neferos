@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Costruisce il sito di NeferOS: due pagine, italiana e inglese, dallo stesso modello.
+"""Costruisce il sito di NeferOS, https://neferos.org, in italiano e in inglese.
 
-    python3 sito/costruisci.py USCITA [--guida guida.json.gz] [--anteprima]
+    python3 sito/costruisci.py USCITA [--guida guida.json.gz]
 
-Nel modello (pagina.html) ogni frase è scritta nelle due lingue, una accanto all'altra: [[Scarica||Download]]. Le foto sono quelle della guida,
-in docs/ e docs/en/. I giochi arrivano dalla guida ai giochi, quella che scaricano anche i PC: senza --guida la prende dal ramo «guida».
-Servono pillow e i caratteri, che npm mette in sito/node_modules (vedi package.json).
+Nei modelli ogni frase è scritta nelle due lingue, una accanto all'altra: [[Scarica||Download]]. cornice.html è quello che le pagine hanno in comune,
+casa.html la prima pagina, guida.html la guida: il suo testo sta in docs/, lo stesso che si legge su GitHub (vedi guida.py), e anche le foto.
+I giochi arrivano dalla guida ai giochi, quella che scaricano anche i PC: senza --guida la prende dal ramo «guida».
+Servono pillow, markdown-it-py e i caratteri, che npm mette in sito/node_modules (vedi package.json).
 """
 import argparse
 import gzip
+import html
 import json
 import os
 import re
@@ -19,6 +21,8 @@ from collections import Counter
 from pathlib import Path
 
 from PIL import Image
+
+import guida as pagine_guida
 
 QUI = Path(__file__).resolve().parent
 PROGETTO = QUI.parent
@@ -35,7 +39,6 @@ MESI = {"it": "gennaio febbraio marzo aprile maggio giugno luglio agosto settemb
 leggi = argparse.ArgumentParser()
 leggi.add_argument("uscita", type=Path)
 leggi.add_argument("--guida", type=Path)
-leggi.add_argument("--anteprima", action="store_true", help="per farla vedere prima di pubblicarla")
 scelte = leggi.parse_args()
 USCITA = scelte.uscita
 
@@ -107,23 +110,53 @@ def iso():
     return tutte
 
 
-def pagina(lingua, valori):
-    testo = (QUI / "pagina.html").read_text()
-    testo = re.sub(r"\[\[(.*?)\|\|(.*?)\]\]", lambda p: p[1 if lingua == "it" else 2], testo, flags=re.S)
-    # Quello che serve soltanto a farla vedere in privato, o soltanto quando è in rete
-    testo = re.sub(r"<!--{0}-->.*?<!--/{0}-->\n?".format("pubblico" if scelte.anteprima else "anteprima"), "", testo, flags=re.S)
-    testo = re.sub(r"<!--/?(pubblico|anteprima)-->\n", "", testo)
+def in_lingua(testo, lingua):
+    return re.sub(r"\[\[(.*?)\|\|(.*?)\]\]", lambda p: p[1 if lingua == "it" else 2], testo, flags=re.S)
+
+
+def pagina(lingua, via, altra, dentro, valori, stile="", programmi=("sito.js",), dati=(), salta=""):
+    """Una pagina intera: «dentro» nella cornice, con le frasi della sua lingua e i valori al loro posto."""
+    casa = "" if lingua == "it" else "en/"
     tutte = {nome: voce | ({"giorno": data_scritta(voce["giorno"], lingua)} if "giorno" in voce else {}) for nome, voce in valori["iso"].items()}
     migliaia = f"{valori['quanti'] // 1000 * 1000:,}"
-    valori = valori | {"indice": "index.html" if scelte.anteprima else "", "lingua": lingua, "su": "" if lingua == "it" else "../", "guida": "docs" if lingua == "it" else "docs/en",
-                       "giorno": data_scritta(valori["data"], lingua), "iso": json.dumps(tutte, separators=(",", ":")), "prima-iso": tutte["neferos-nvidia"]["da"],
-                       "prima-giga": str(tutte["neferos-nvidia"]["giga"]).replace(".", "," if lingua == "it" else "."),
-                       "migliaia": migliaia.replace(",", ".") if lingua == "it" else migliaia,
-                       "versione": (PROGETTO / "system_files/usr/share/neferos/versione").read_text().strip()}
-    testo = re.sub(r"\{\{([\w-]+)\}\}", lambda p: str(valori[p[1]]), testo)
-    dove = USCITA / ("index.html" if lingua == "it" else "en/index.html")
+    valori = valori | {
+        "lingua": lingua, "qui": via, "altra": altra, "it": via if lingua == "it" else altra, "en": altra if lingua == "it" else via,
+        "casa": "" if via == casa else f"/{casa}", "guida": f"/{next(iter(pagine_guida.PAGINE[lingua].values()))}",
+        "giorno": data_scritta(valori["data"], lingua), "migliaia": migliaia.replace(",", ".") if lingua == "it" else migliaia,
+        "iso": json.dumps(tutte, separators=(",", ":")), "prima-iso": tutte["neferos-nvidia"]["da"],
+        "prima-giga": str(tutte["neferos-nvidia"]["giga"]).replace(".", "," if lingua == "it" else "."),
+        "versione": (PROGETTO / "system_files/usr/share/neferos/versione").read_text().strip(),
+        "stile": "".join(f'<link rel="stylesheet" href="/{s}">\n' for s in ([stile] if stile else [])), "salta": salta,
+        "programmi": "".join(f'<script type="application/json" id="{d}">{{{{{d}}}}}</script>\n' for d in dati) + "".join(f'<script src="/{p}"></script>\n' for p in programmi)}
+    testo = (QUI / "cornice.html").read_text().replace("{{dentro}}", dentro).replace("{{programmi}}", valori.pop("programmi"))
+    testo = testo.replace("{{impronta}}", (QUI / "pezzi/impronta.html").read_text())
+    testo = re.sub(r"\{\{([\w-]+)\}\}", lambda p: in_lingua(str(valori[p[1]]), lingua), in_lingua(testo, lingua))
+    dove = USCITA / via / "index.html"
     dove.parent.mkdir(parents=True, exist_ok=True)
     dove.write_text(testo)
+
+
+def guida_intera(valori):
+    """La guida, dai file di docs/. Se un collegamento porta a un punto che non c'è, ci si ferma."""
+    fatte, punti = {}, {}
+    for lingua, elenco in pagine_guida.PAGINE.items():
+        def foto_guida(da, lingua=lingua):
+            nome = f"{lingua}/guida/{da.stem}"
+            return (f"img/{nome}.webp", *foto(da, nome, 1520, qualita=84))
+        for file, via in elenco.items():
+            fatte[lingua, file] = p = pagine_guida.Pagina(lingua, file, foto_guida).costruisci()
+            punti[via] = p.punti
+    for (lingua, file), p in fatte.items():
+        rotti = [f"{via}#{punto}" for via, punto in p.collegamenti if punto and punto not in punti[via]]
+        assert not rotti, f"{file}: collegamenti che non portano da nessuna parte: {rotti}"
+    for (lingua, file), p in fatte.items():
+        altra = "en" if lingua == "it" else "it"
+        via, gemella = pagine_guida.PAGINE[lingua][file], list(pagine_guida.PAGINE[altra].values())[list(pagine_guida.PAGINE[lingua]).index(file)]
+        in_breve = html.escape(p.descrizione[:200].rsplit(". ", 1)[0].rstrip(".") + "." if len(p.descrizione) > 160 else p.descrizione)
+        nome = p.titolo + ("[[, passo per passo||, step by step]]" if p.passi else "" if "NeferOS" in p.titolo else ", NeferOS")
+        pagina(lingua, via, gemella, pagine_guida.corpo(p), valori | {"titolo": nome, "descrizione": in_breve, "in-breve": in_breve}, stile="guida.css",
+               programmi=("iso.js", "guida.js") if p.passi else ("guida.js",), dati=("iso",) if p.passi else (),
+               salta='<a class="salta" href="#contenuto">[[Vai al testo||Skip to the text]]</a>')
 
 
 shutil.rmtree(USCITA, ignore_errors=True)
@@ -145,17 +178,24 @@ shutil.copy(caratteri / "geologica/files/geologica-latin-full-normal.woff2", USC
 shutil.copy(caratteri / "inter/files/inter-latin-wght-normal.woff2", USCITA / "caratteri/inter.woff2")
 for nome in ("geologica", "inter"):  # la loro licenza, la OFL, chiede di viaggiare insieme ai caratteri
     shutil.copy(caratteri / nome / "LICENSE", USCITA / f"caratteri/{nome}-LICENSE.txt")
-for nome in ("stile.css", "sito.js"):
+for nome in ("stile.css", "guida.css", "sito.js", "iso.js", "guida.js"):
     shutil.copy(QUI / nome, USCITA)
 shutil.copy(PROGETTO / "system_files/usr/share/pixmaps/neferos-logo.svg", USCITA / "logo.svg")
+CASA = {"titolo": "[[NeferOS, un Linux per giocare||NeferOS, a Linux for playing]]",
+        "in-breve": "[[Siediti e gioca. Un sistema operativo gratuito per il PC, che ti dice prima se un gioco parte.||Sit down and play. A free operating system for your PC, which tells you beforehand whether a game runs.]]",
+        "descrizione": "[[Un sistema operativo gratuito per il PC, basato su Linux. Driver e Steam ci sono già, e prima ancora di scaricare un gioco sai se parte.||A free operating system for your PC, based on Linux. Drivers and Steam are already there, and you know whether a game runs before you even download it.]]"}
+for lingua, via, altra in (("it", "", "en/"), ("en", "en/", "")):
+    pagina(lingua, via, altra, (QUI / "casa.html").read_text(), valori | CASA, programmi=("iso.js", "sito.js"), dati=("alias", "esempi", "iso"),
+           salta='<a class="salta" href="#gioco">[[Vai alla ricerca dei giochi||Skip to the game search]]</a>')
+guida_intera(valori)
 for lingua in ("it", "en"):
-    pagina(lingua, valori)
-if not scelte.anteprima:
-    for lingua in ("it", "en"):
-        shutil.copy(sfondi / f"anteprima-{lingua}.jpg", USCITA / "img" / lingua / "anteprima.jpg")
-    shutil.copy(QUI / "404.html", USCITA)
-    (USCITA / "CNAME").write_text("neferos.org\n")
-    (USCITA / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://neferos.org/sitemap.xml\n")
-    (USCITA / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                                        "  <url><loc>https://neferos.org/</loc></url>\n  <url><loc>https://neferos.org/en/</loc></url>\n</urlset>\n")
-print({k: v for k, v in valori.items() if k not in ("alias", "esempi", "iso")})
+    shutil.copy(sfondi / f"anteprima-{lingua}.jpg", USCITA / "img" / lingua / "anteprima.jpg")
+    shutil.copy(sfondi / f"telefono-{lingua}.svg", USCITA / "img")
+foto(sfondi / "eclisse.jpg", "eclisse-piccola", 560, riquadro=(330, 330, 1830, 1830))
+shutil.copy(QUI / "404.html", USCITA)
+(USCITA / "CNAME").write_text("neferos.org\n")
+(USCITA / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://neferos.org/sitemap.xml\n")
+vie = ["", "en/", *(via for elenco in pagine_guida.PAGINE.values() for via in elenco.values())]
+(USCITA / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                    + "".join(f"  <url><loc>https://neferos.org/{via}</loc></url>\n" for via in vie) + "</urlset>\n")
+print({k: v for k, v in valori.items() if k in ("bene", "mano", "resto", "fermi", "quanti", "data")}, len(vie), "pagine")

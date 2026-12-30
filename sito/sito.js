@@ -1,7 +1,6 @@
-// Il sito di NeferOS: la ricerca dei giochi con l'anello intorno all'eclisse, il campo dei mille rombi e la scelta della ISO.
-// Senza JavaScript la pagina si legge lo stesso, e le ISO si trovano dalla guida.
+// La prima pagina: la ricerca dei giochi con l'anello intorno all'eclisse, e il campo dei mille rombi. Senza JavaScript si legge lo stesso.
 {
-  const $ = (id) => document.getElementById(id), it = document.documentElement.lang === 'it', su = document.currentScript.dataset.su
+  const $ = (id) => document.getElementById(id), it = document.documentElement.lang === 'it'
   const T = it ? {
     stati: ['Gira', 'Con un accorgimento', 'Fa i capricci', 'Di solito non gira', "Bloccato dall'anti-cheat", 'Da soli sì, online no', "L'online non dovrebbe andare", 'Giocabile da poco', 'Se ne sa poco'],
     quasi: 'Gira quasi sempre', con: 'Con ', funziona: (s, t) => s ? `Funziona a ${s} giocator${s === 1 ? 'e' : 'i'} su ${t}.` : `Non funziona a nessuno dei ${t} che l'hanno provato.`,
@@ -10,9 +9,7 @@
     blocco: 'Il suo anti-cheat non accetta Linux, e nessuna impostazione lo cambia.', solo: "Da soli si gioca. L'online lo blocca il suo anti-cheat.",
     online: 'Il suo anti-cheat su Linux non funziona. Se ha una parte da giocare da soli, quella può andare.', nuovo: "Valve l'ha sistemato da poco.",
     pochi: "L'hanno provato in pochi.", nessuno: "Nessuno ha raccontato com'è su Linux. La maggior parte dei giochi parte da sola.",
-    cerco: 'Carico i giochi.', vuoto: (q) => `Nessun gioco si chiama «${q}». Prova con una parola sola.`, rete: 'I giochi non si sono caricati. Controlla la rete e riprova.',
-    vm: 'In una macchina virtuale va bene questa, anche se il tuo PC ha una Nvidia.', punto: ',',
-    github: 'Per ora sta su GitHub, e per scaricarla serve un account.', fatta: (g) => `Fatta il ${g}, e provata installandola in un PC virtuale.`
+    cerco: 'Carico i giochi.', vuoto: (q) => `Nessun gioco si chiama «${q}». Prova con una parola sola.`, rete: 'I giochi non si sono caricati. Controlla la rete e riprova.'
   } : {
     stati: ['Runs', 'With a tweak', 'Acts up', "Usually doesn't run", 'Blocked by its anti-cheat', 'Alone yes, online no', "Online shouldn't work", 'Playable since recently', 'Little is known'],
     quasi: 'Runs almost always', con: 'With ', funziona: (s, t) => s ? `Works for ${s} player${s === 1 ? '' : 's'} out of ${t}.` : `Works for none of the ${t} who tried it.`,
@@ -21,9 +18,7 @@
     blocco: "Its anti-cheat doesn't accept Linux, and no setting changes that.", solo: 'You can play alone. Its anti-cheat blocks online play.',
     online: "Its anti-cheat doesn't work on Linux. If there is a part to play alone, that may work.", nuovo: 'Valve fixed it recently.',
     pochi: 'Only a few have tried it.', nessuno: 'Nobody has told what it is like on Linux. Most games start without any help.',
-    cerco: 'Loading the games.', vuoto: (q) => `No game is called "${q}". Try a single word.`, rete: "The games didn't load. Check your connection and try again.",
-    vm: 'In a virtual machine this is the right one, even if your PC has an Nvidia card.', punto: '.',
-    github: "For now it's on GitHub, and you need an account to download it.", fatta: (g) => `Made on ${g}, and tested by installing it in a virtual PC.`
+    cerco: 'Loading the games.', vuoto: (q) => `No game is called "${q}". Try a single word.`, rete: "The games didn't load. Check your connection and try again."
   }
   const PROTON = ['', 'GE-Proton', 'Proton Experimental', 'DW-Proton', it ? 'un Proton più vecchio' : 'an older Proton']
   const [BENE, MANO, CAPRICCI, NO, BLOCCO, SOLO, ONLINE, NUOVO] = [0, 1, 2, 3, 4, 5, 6, 7]   // l'ultimo, 8, vuol dire che se ne sa poco
@@ -74,7 +69,7 @@
   const casella = $('gioco'), elenco = $('elenco'), dettaglio = $('dettaglio'), ALIAS = JSON.parse($('alias').textContent), ESEMPI = JSON.parse($('esempi').textContent)
   let giochi, arrivano, trovati = ESEMPI, scelto = 0
   const semplice = (t) => t.replace(/'/g, '').normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-  const carica = () => arrivano ??= fetch(su + 'giochi.json').then((r) => { if (!r.ok) throw r.status; return r.json() }).then((righe) => { giochi = righe.map((g) => [` ${semplice(g[0])} `, g]) })
+  const carica = () => arrivano ??= fetch('/giochi.json').then((r) => { if (!r.ok) throw r.status; return r.json() }).then((righe) => { giochi = righe.map((g) => [` ${semplice(g[0])} `, g]) })
     .catch((errore) => { arrivano = undefined; throw errore })
   const cerca = (testo) => {
     testo = semplice(testo); testo = ALIAS[testo] ?? testo.split(' ').map((p) => ALIAS[p] ?? p).join(' ')
@@ -141,15 +136,5 @@
   campo.addEventListener('pointermove', indica); campo.addEventListener('pointerdown', indica)
   campo.addEventListener('pointerleave', () => { sopra = -1; disegna(); chi.textContent = '' })
   const misura = new ResizeObserver(disegna); misura.observe(campo)
-  fetch(su + 'mille.json').then((r) => r.json()).then((righe) => { mille = righe; disegna() }).catch(() => { campo.hidden = true })
-
-  // --- Quale ISO
-  const ISO = JSON.parse($('iso').textContent), modulo = $('quale'), impronta = $('impronta')
-  const proponi = () => {
-    const { scheda, desktop } = Object.fromEntries(new FormData(modulo)), nome = ['neferos', desktop, scheda === 'vm' ? '' : scheda].filter(Boolean).join('-'), { giga, da, giorno, sha256 } = ISO[nome]
-    $('nome-iso').textContent = nome; $('giga').textContent = `${String(giga).replace('.', T.punto)} GB`
-    $('scarica-iso').href = da; impronta.hidden = !sha256; impronta.querySelector('details > code').textContent = (sha256 || '').toUpperCase()
-    $('nota-iso').textContent = [scheda === 'vm' && T.vm, giorno ? T.fatta(giorno) : T.github].filter(Boolean).join(' ')
-  }
-  modulo.addEventListener('change', proponi); modulo.addEventListener('submit', (e) => e.preventDefault()); proponi()
+  fetch('/mille.json').then((r) => r.json()).then((righe) => { mille = righe; disegna() }).catch(() => { campo.hidden = true })
 }

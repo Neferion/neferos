@@ -8,17 +8,27 @@ You start the PC from a USB drive, look at NeferOS without touching anything and
 
 > NeferOS is at 1.0 RC 1, the last step before 1.0: before installing it, copy your data somewhere else. If you only want to look at it, you can do that in a [virtual machine](virtual-machine.md).
 
-- [Which one to choose](#which-one-to-choose)
-- [Downloading the ISO](#downloading-the-iso)
-- [Preparing the USB drive](#preparing-the-usb-drive)
-- [Installing on a PC](#installing-on-a-pc)
-- [Next to Windows](#next-to-windows)
-- [After installing](#after-installing)
-- [From Bazzite, without reinstalling](#from-bazzite-without-reinstalling)
-- [Going back](#going-back)
+<!-- se: github -->
+On the website this guide follows you step by step, and shows only what concerns your PC: **[neferos.org/en/guide](https://neferos.org/en/guide/)**
 
+<!-- se: github -->
+1. [Which one to choose](#which-one-to-choose)
+2. [Downloading the ISO](#downloading-the-iso)
+3. [Preparing the USB drive](#preparing-the-usb-drive)
+4. [Preparing Windows, if it stays](#preparing-windows-if-it-stays)
+5. [Installing on a PC](#installing-on-a-pc)
+6. [The blue screen](#the-blue-screen)
+7. [First steps](README.md#first-steps)
+
+<!-- se: github -->
+If you need it: [Next to Windows](#next-to-windows) · [Secure Boot and startup](#secure-boot-and-startup) · [From Bazzite, without reinstalling](#from-bazzite-without-reinstalling) · [Going back](#going-back)
+
+<!-- passo -->
 ## Which one to choose
 
+<!-- qui: scelta -->
+
+<!-- se: github -->
 | Graphics card | KDE desktop | GNOME desktop |
 |---|---|---|
 | Nvidia GTX 16xx and RTX | `neferos-nvidia` | `neferos-gnome-nvidia` |
@@ -27,12 +37,19 @@ You start the PC from a USB drive, look at NeferOS without touching anything and
 
 Don't know which desktop to pick? **KDE**: it's the one NeferOS was born on, and the most tested. [GNOME](gnome.md) has only just arrived.
 
+Don't know which graphics card you have? In Windows press `Ctrl + Shift + Esc`, open *Performance* and then *GPU*: the name is at the top right.
+
 If the PC's graphics card isn't the right one for the ISO, a warning appears before you install. AMD and Intel processors use the same image.
 
+<!-- passo -->
 ## Downloading the ISO
 
+<!-- qui: scarica -->
+
+<!-- se: github -->
 The ISOs weigh 7 to 9 GB. You need a GitHub account to download them, and GitHub keeps them for 90 days.
 
+<!-- se: github -->
 1. Sign in to GitHub, then open the one you need. These are 1.0 RC 1, and stay until March 30, 2027:
    - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52755605834)
    - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52755393361)
@@ -44,12 +61,16 @@ The ISOs weigh 7 to 9 GB. You need a GitHub account to download them, and GitHub
 
 Whatever came out after December 30 arrives by itself, with the first update.
 
+<!-- se: github -->
 Next to the name there is the SHA-256 fingerprint. To check that the file arrived in one piece, in PowerShell: `Get-FileHash` followed by the name of the file.
 
+<!-- se: github -->
 The green tick next to the title means that GitHub really tried it: in a virtual PC with Secure Boot on it installed it, restarted and got to the desktop.
 
+<!-- se: github -->
 **Has it expired?** Anyone who can edit the project makes a new one from [Costruisci le ISO](https://github.com/Neferion/neferos/actions/workflows/iso.yml) ("Build the ISOs"), with **Run workflow**. Building and testing take one to two hours in all, and the new one appears in the list with its name.
 
+<!-- passo -->
 ## Preparing the USB drive
 
 It has to be at least 16 GB, and everything on it is erased. From Windows, in a terminal:
@@ -60,9 +81,33 @@ winget install Fedora.FedoraMediaWriter
 
 Open Fedora Media Writer, choose *Select .iso file*, then the ISO and the USB drive.
 
+<!-- passo -->
+## Preparing Windows, if it stays
+
+NeferOS and Windows can share the same PC. **Two disks are better:** each has its own startup, and if one day you remove one the other still starts. A single disk, split in two, is fine too.
+
+<!-- qui: windows -->
+
+<!-- se: windows -->
+The commands go in a terminal started as administrator.
+
+<!-- se: windows -->
+1. **Copy the data you care about** to another disk.
+2. **Save the BitLocker recovery key.** Windows 11 may have encrypted the disk on its own, even if you didn't ask: `manage-bde -status` tells you. The key is usually in your Microsoft account, at [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey). If the PC belongs to your company, whoever manages it has the key. BitLocker can stay on.
+3. **Turn off fast startup** with `powercfg /h off`. If it stays on Windows never shuts down completely, and its disks may not open from NeferOS.
+4. **With two disks, look at which one Windows starts from.** <!-- se: due dischi --> Sometimes its startup files are on a different disk from C:, and if you erase that one Windows won't start any more. In PowerShell:
+   ```
+   Get-Disk | Format-Table Number, FriendlyName, Size, IsBoot, IsSystem
+   ```
+   The disk for NeferOS must have `False` in both of the last two columns. If there is `True` under `IsSystem`, Windows starts from there: before installing, that has to be moved to the Windows disk.
+5. **With a single disk, make room:** <!-- se: un disco --> open `diskmgmt.msc`, right-click on C:, *Shrink Volume*. You need at least 64 GB, that is 65536 MB, but with games give it plenty. Leave the space you free up empty, *Unallocated*.
+
+<!-- passo -->
 ## Installing on a PC
 
-> *Use entire disk* erases **everything** on the disk you choose. Make a copy of your data first. If there is Windows on the PC and you want to keep it, read [Next to Windows](#next-to-windows) first.
+<!-- qui: telefono -->
+
+> *Use entire disk* erases **everything** on the disk you choose. Make a copy of your data first. If there is Windows on the PC and you want to keep it, [prepare it](#preparing-windows-if-it-stays) first.
 
 You need at least 64 GB, and many more for playing. If there isn't enough space the installer says so right away, before erasing anything.
 
@@ -71,7 +116,10 @@ You need at least 64 GB, and many more for playing. If there isn't enough space 
 3. In the welcome window press **English**: the desktop restarts in a few seconds, and the keyboard changes too. Then press **Install NeferOS**.
 4. **Welcome:** choose the language and the keyboard.
 5. **Date and time:** with the network connected the right time zone is found automatically. If not, you choose it from the list.
-6. **Installation method:** if the PC has more than one disk, the installer doesn't choose any. Press *Change destination* and tick **only** the one for NeferOS: you'll recognize it by its name, its size and the system already installed on it, which is written next to it. Then choose *Use entire disk*, or *Share disk with other operating systems* if Windows is there and stays.
+6. **Installation method:** if the PC has more than one disk, the installer doesn't choose any. Press *Change destination* and tick **only** the one for NeferOS: you'll recognize it by its name, its size and the system already installed on it, which is written next to it. Then:
+   - **If Windows is on another disk** <!-- se: due dischi --> choose *Use entire disk*. The Windows one can stay connected: the installer doesn't touch it, and if it sees it, it makes the two agree on the time.
+   - **If Windows is there, and stays,** <!-- se: un disco --> the installer sees it and already suggests *Share disk with other operating systems*. Leave it like that: *Use entire disk* would erase Windows too.
+   - **If there is no Windows, or you're erasing it,** <!-- se: senza windows --> choose *Use entire disk*.
 7. **Storage configuration:** *Encrypt my data* asks for a password every time you turn on the PC, inside the eclipse. The first start asks for it twice, because the PC sets itself up and restarts on its own. It's optional, and if you forget it the data is lost.
 8. **Create Account:** user name and password.
 9. **Review and install:** check the disk again, then press the button at the bottom, **Erase data and install** or **Install**. At the bottom of the window you see what it's doing, how long is left and the console with everything that happens. It can take more than half an hour: it does everything by itself.
@@ -81,7 +129,8 @@ You need at least 64 GB, and many more for playing. If there isn't enough space 
 
 **If it stops**, the same panel says what happened and what to do. *Copy all* copies the console, to paste when you ask for help.
 
-### The blue screen
+<!-- passo -->
+## The blue screen
 
 At the first restart a blue screen appears, and **it's normal**: the PC is asking whether you trust Bazzite's key, which is needed to start with Secure Boot. It happens only once.
 
@@ -92,30 +141,14 @@ At the first restart a blue screen appears, and **it's normal**: the PC is askin
 
 If you press *Continue boot* by mistake and then NeferOS doesn't start, turn off Secure Boot in the UEFI settings, start NeferOS and run `ujust enroll-secure-boot-key`. When you restart you'll find the blue screen again: follow the right steps, then turn Secure Boot back on.
 
+<!-- se: github -->
+Now NeferOS is yours. The seventh step is to start using it: the [first steps](README.md#first-steps).
+
+<!-- passo: README.md#first-steps -->
+
 ## Next to Windows
 
-NeferOS and Windows can share the same PC. **Two disks are better:** each has its own startup, and if one day you remove one the other still starts. A single disk, split in two, is fine too.
-
-### First, from Windows
-
-The commands go in a terminal started as administrator.
-
-1. **Copy the data you care about** to another disk.
-2. **Save the BitLocker recovery key.** Windows 11 may have encrypted the disk on its own, even if you didn't ask: `manage-bde -status` tells you. The key is usually in your Microsoft account, at [aka.ms/myrecoverykey](https://aka.ms/myrecoverykey). If the PC belongs to your company, whoever manages it has the key. BitLocker can stay on.
-3. **Turn off fast startup** with `powercfg /h off`. If it stays on Windows never shuts down completely, and its disks may not open from NeferOS.
-4. **With two disks, look at which one Windows starts from.** Sometimes its startup files are on a different disk from C:, and if you erase that one Windows won't start any more. In PowerShell:
-   ```
-   Get-Disk | Format-Table Number, FriendlyName, Size, IsBoot, IsSystem
-   ```
-   The disk for NeferOS must have `False` in both of the last two columns. If there is `True` under `IsSystem`, Windows starts from there: before installing, that has to be moved to the Windows disk.
-5. **With a single disk, make room:** open `diskmgmt.msc`, right-click on C:, *Shrink Volume*. You need at least 64 GB, that is 65536 MB, but with games give it plenty. Leave the space you free up empty, *Unallocated*.
-
-### While you install
-
-- **Two disks:** choose the one for NeferOS and *Use entire disk*. The Windows one can stay connected: the installer doesn't touch it, and if it sees it, it makes the two agree on the time.
-- **A single disk:** the installer sees Windows and already suggests *Share disk with other operating systems*. Leave it like that. *Use entire disk* would erase Windows too.
-
-### Afterwards
+How to put them on the same PC is in the steps above: first you [prepare Windows](#preparing-windows-if-it-stays), then you [install](#installing-on-a-pc). Here is how they live together.
 
 When you turn on the PC a menu asks what to start: choose with the arrows and press Enter. If you don't touch anything for 10 seconds, NeferOS starts.
 
@@ -147,9 +180,7 @@ What you've saved in NeferOS is lost: copy it first.
 2. Open `diskmgmt.msc` and delete the NeferOS partitions. With a single disk they are the two right after C:, one of 2 GB and a big one. Windows needs the *EFI System Partition* and the *Recovery* one: leave them alone.
 3. Right-click on C:, *Extend Volume*, and Windows takes its space back.
 
-## After installing
-
-To start playing, there are the [first steps](README.md#first-steps).
+## Secure Boot and startup
 
 - **Turning on Secure Boot later:** first enroll Bazzite's key with `ujust enroll-secure-boot-key`, otherwise the system won't start. The password asked at the restart is `universalblue`.
 - **NeferOS no longer appears at startup:** start again from the USB drive and choose **Repair startup**. It's a Bazzite tool that is still being tested.

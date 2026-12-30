@@ -98,7 +98,7 @@ a { color: var(--oro); text-underline-offset: .2em; text-decoration-thickness: 1
 .giorno + .fila { padding-top: var(--aria) }
 
 .scarico { max-width: calc(1240px + 2 * var(--lato)); margin: 0 auto; padding: var(--aria) var(--lato) }
-form { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); gap: 24px clamp(24px, 3vw, 48px); margin: 40px 0 0; padding: clamp(20px, 3vw, 40px); border-radius: 18px; background: var(--pannello) }
+.scarico form { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); gap: 24px clamp(24px, 3vw, 48px); margin: 40px 0 0; padding: clamp(20px, 3vw, 40px); border-radius: 18px; background: var(--pannello) }
 fieldset { margin: 0; padding: 0; border: 0 }
 legend { padding: 0 0 8px; font-size: 21px; font-weight: 400 }
 fieldset label { display: flex; align-items: center; gap: 12px; min-height: 46px; cursor: pointer }
@@ -113,10 +113,10 @@ input[type=radio]:checked { border-color: var(--oro); background: var(--oro) }
 .iso summary { cursor: pointer }
 .iso details p { margin: 10px 0 6px }
 .iso details > code { display: block; overflow-wrap: anywhere; color: var(--carta) }
-ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(28px, 4vw, 64px); margin: 44px 0 0; padding: 0; list-style: none; counter-reset: passo }
-ol li { counter-increment: passo; padding-left: 46px; position: relative }
-ol li::before { content: counter(passo); position: absolute; left: 0; top: -.12em; font: 350 40px/1 Geologica, sans-serif; color: var(--oro) }
-ol b { color: var(--carta) }
+.scarico ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(28px, 4vw, 64px); margin: 44px 0 0; padding: 0; list-style: none; counter-reset: passo }
+.scarico ol li { counter-increment: passo; padding-left: 46px; position: relative }
+.scarico ol li::before { content: counter(passo); position: absolute; left: 0; top: -.12em; font: 350 40px/1 Geologica, sans-serif; color: var(--oro) }
+.scarico ol b { color: var(--carta) }
 
 /* E qui il sole va giù */
 footer { --cima: clamp(260px, 27vw, 420px); position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px 60px; padding: var(--cima) var(--lato) 40px;
@@ -137,14 +137,15 @@ footer a { color: #ffdca8 }
   .fila, .larga { grid-template-columns: minmax(0, 1fr) }
   .larga > img { order: 1 }
   .giorno .parole { grid-template-columns: minmax(0, 1fr) }
-  form { grid-template-columns: minmax(0, 1fr) }
+  .scarico form { grid-template-columns: minmax(0, 1fr) }
   .iso { padding: 22px 0 0; border: 0; border-top: 1px solid var(--filo) }
-  .tre, ol { grid-template-columns: minmax(0, 1fr) }
+  .tre, .scarico ol { grid-template-columns: minmax(0, 1fr) }
   footer { grid-template-columns: minmax(0, 1fr) }
 }
 @media (max-width: 640px) {
   .barra { gap: 18px }
-  .barra nav a:not(.scarica) { display: none }
+  .barra nav { gap: 18px }
+  .barra nav a:not(.scarica, .alla-guida) { display: none }
   #elenco span { font-size: 14px }
   .sovrapposte { padding-left: 24px }
   .avvisi { width: 78% }
