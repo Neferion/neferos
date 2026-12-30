@@ -47,28 +47,15 @@ If the PC's graphics card isn't the right one for the ISO, a warning appears bef
 <!-- qui: scarica -->
 
 <!-- se: github -->
-The ISOs weigh 7 to 9 GB. You need a GitHub account to download them, and GitHub keeps them for 90 days.
+You download it from the website, without an account: **[neferos.org/en/download](https://neferos.org/en/download/)**. Choose your graphics card and desktop, and press *Download the ISO*. It weighs 7 to 9 GB.
 
 <!-- se: github -->
-1. Sign in to GitHub, then open the one you need. These are 1.0 RC 1, and stay until March 30, 2027:
-   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52755605834)
-   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52755393361)
-   - [`neferos-nvidia-legacy`](https://github.com/Neferion/neferos/actions/runs/52755426976)
-   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52772460911)
-   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52755404478)
-   - [`neferos-gnome-nvidia-legacy`](https://github.com/Neferion/neferos/actions/runs/52755438791)
-2. At the bottom of the page, under *Artifacts*, click on the name that ends in `.iso`.
+There you also find the day it was made and the SHA-256 fingerprint. To check that the file arrived in one piece, in PowerShell type `Get-FileHash` and the name of the file.
 
-Whatever came out after December 30 arrives by itself, with the first update.
+Whatever came out after that day arrives by itself, with the first update.
 
 <!-- se: github -->
-Next to the name there is the SHA-256 fingerprint. To check that the file arrived in one piece, in PowerShell: `Get-FileHash` followed by the name of the file.
-
-<!-- se: github -->
-The green tick next to the title means that GitHub really tried it: in a virtual PC with Secure Boot on it installed it, restarted and got to the desktop.
-
-<!-- se: github -->
-**Has it expired?** Anyone who can edit the project makes a new one from [Costruisci le ISO](https://github.com/Neferion/neferos/actions/workflows/iso.yml) ("Build the ISOs"), with **Run workflow**. Building and testing take one to two hours in all, and the new one appears in the list with its name.
+Every ISO is really tested before it gets to the website: in a virtual PC with Secure Boot on it is installed, restarts and gets to the desktop.
 
 <!-- passo -->
 ## Preparing the USB drive

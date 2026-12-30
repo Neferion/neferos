@@ -8,7 +8,7 @@ A Linux desktop inspired by gaming and simplicity, in midnight blue and gold. It
 
 > **Version 1.0 RC 1.** "RC" means release candidate: if nothing big comes up in the next few weeks, it becomes 1.0. Since December 29, 2026 it has been running on a real PC, with an RTX 4090 and Windows 11 on another disk. On everything else it has only been tested in virtual machines, and the images are not signed yet. Back up your data before installing it.
 
-**[neferos.org](https://neferos.org/en/)** · [Try it](#try-it) · [Guide](docs/en/README.md) · [GNOME version](docs/en/gnome.md) · [How it's made](docs/en/project.md)
+**[neferos.org](https://neferos.org/en/)** · [Try it](#try-it) · [Guide](docs/en/README.md) · [What's new](docs/en/changelog.md) · [GNOME version](docs/en/gnome.md) · [How it's made](docs/en/project.md)
 
 NeferOS is based on [Bazzite](https://bazzite.gg): the kernel, the drivers and the updates come from there. It adds the rest alongside, without removing or changing Bazzite's apps.
 
@@ -45,6 +45,7 @@ It works with AMD and Intel processors, and with AMD, Intel and Nvidia graphics 
 
 | You want to | Start here |
 |---|---|
+| Download it | [neferos.org/en/download](https://neferos.org/en/download/) |
 | Install it on a PC, from a USB drive | [Installing NeferOS](docs/en/install.md) |
 | Look at it without touching your PC | [In a virtual machine](docs/en/virtual-machine.md) |
 | Switch from Bazzite, without reinstalling | [From Bazzite](docs/en/install.md#from-bazzite-without-reinstalling) |
@@ -57,7 +58,6 @@ The desktop is KDE Plasma. There is also a version with **GNOME**, separate and 
 
 - Testing on other real PCs: with AMD and Intel graphics cards, laptops, and with the GNOME desktop
 - Signed images
-- A permanent address for downloading the ISOs, which expire on GitHub after 90 days
 - Languages other than Italian and English
 - The setup for giving a whole GPU to a virtual machine
 

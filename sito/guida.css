@@ -101,7 +101,14 @@ html:not(.vivo) .avanti { display: none }
 .domanda { max-width: 720px; padding: clamp(20px, 2.6vw, 32px); border-radius: 16px; background: var(--pannello) }
 #quale { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 36px }
 .domanda legend { color: var(--carta) }
-.domanda.iso { border: 0; max-width: 440px; padding: clamp(20px, 2.6vw, 32px) }
+.iso { display: flex; flex-direction: column; gap: 14px; max-width: 440px }
+main .iso p, main .iso details { margin: 0 }
+.iso b { display: block; font-size: 20px; color: var(--carta); overflow-wrap: anywhere }
+.iso .oro { justify-content: center }
+main .iso .nota, main .iso details { padding: 0; border: 0; font-size: 15px; color: var(--ombra) }
+main .iso summary { color: inherit }
+main .iso details p { margin: 10px 0 6px }
+.iso details > code { display: block; color: var(--carta) }
 .telefono { display: flex; align-items: center; gap: 24px; max-width: 660px }
 main .telefono img { flex: none; border-radius: 8px; box-shadow: none }
 .telefono p { margin: 0 }

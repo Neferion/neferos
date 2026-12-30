@@ -22,6 +22,8 @@ GITHUB = "https://github.com/Neferion/neferos/blob/main/"
 # Il file di docs/, e dove si trova sul sito
 PAGINE = {"it": {"docs/iso.md": "guida/", "docs/README.md": "guida/ogni-giorno/", "docs/gnome.md": "guida/gnome/", "docs/macchina-virtuale.md": "guida/macchina-virtuale/"},
           "en": {"docs/en/install.md": "en/guide/", "docs/en/README.md": "en/guide/every-day/", "docs/en/gnome.md": "en/guide/gnome/", "docs/en/virtual-machine.md": "en/guide/virtual-machine/"}}
+# Le novità non sono un capitolo della guida: stanno nella pagina per scaricare NeferOS
+NOVITA = {"it": ("docs/novita.md", "scarica/"), "en": ("docs/en/changelog.md", "en/download/")}
 ISTRUZIONE = re.compile(r"<!-- *(passo|se|qui)(?:: *(.+?))? *-->")
 
 
@@ -41,11 +43,11 @@ def blocchi(pezzi):
 
 
 class Pagina:
-    def __init__(self, lingua, file, foto):
-        self.lingua, self.file, self.foto = lingua, file, foto
+    def __init__(self, lingua, file, foto, scala=0):
+        self.lingua, self.file, self.foto, self.scala = lingua, file, foto, scala   # scala: di quanti livelli scendono i titoli
         self.md = MarkdownIt("commonmark", {"html": True}).enable("table")
         self.punti, self.parti, self.collegamenti, self.passi, self.titolo, self.descrizione = set(), [], [], 0, "", ""
-        for nome in ("heading_open", "image", "fence", "code_inline", "table_open", "table_close", "html_block", "html_inline", "link_open"):
+        for nome in ("heading_open", "heading_close", "image", "fence", "code_inline", "table_open", "table_close", "html_block", "html_inline", "link_open"):
             self.md.add_render_rule(nome, self._regola(nome))
 
     # --- Come si scrive ogni pezzo
@@ -55,12 +57,16 @@ class Pagina:
 
     def _heading_open(self, pezzi, n, *_):
         testo = "".join(p.content for p in pezzi[n + 1].children if p.type in ("text", "code_inline"))
-        return f'<{pezzi[n].tag} id="{self._punto(ancora(testo))}">'
+        return f'<h{int(pezzi[n].tag[1]) + self.scala} id="{self._punto(ancora(testo))}">'
+
+    def _heading_close(self, pezzi, n, *_):
+        return f"</h{int(pezzi[n].tag[1]) + self.scala}>\n"
 
     def _punto(self, nome):
-        assert nome not in self.punti, f"{self.file}: il punto #{nome} c'è due volte"
-        self.punti.add(nome)
-        return nome
+        # Se un titolo torna, GitHub ci aggiunge un numero: «corretto», «corretto-1»
+        numero = next(n for n in range(99) if (nome if not n else f"{nome}-{n}") not in self.punti)
+        self.punti.add(nome if not numero else f"{nome}-{numero}")
+        return nome if not numero else f"{nome}-{numero}"
 
     def _image(self, pezzi, n, *_):
         da = (PROGETTO / self.dove).parent / pezzi[n].attrs["src"]
@@ -95,7 +101,7 @@ class Pagina:
             return dove
         file, _, punto = dove.partition("#")
         meta = ((PROGETTO / self.dove).parent / file).resolve().relative_to(PROGETTO).as_posix() if file else self.dove
-        via = PAGINE[self.lingua].get(meta)
+        via = (PAGINE[self.lingua] | dict([NOVITA[self.lingua]])).get(meta)
         if via is None:
             return GITHUB + dove if not file else GITHUB + meta + (f"#{punto}" if punto else "")
         self.collegamenti.append((via, punto))
@@ -263,3 +269,13 @@ def corpo(pagina):
             testo += f'<section>\n<h2 id="{p["nome"]}">{p["titolo"]}</h2>\n{p["testo"]}</section>\n'
     return pezzo("../guida").replace("{{capitoli}}", capitoli).replace("{{luna}}", pezzo("luna") if passi else "").replace("{{indice}}", indice) \
         .replace("{{nome-pagina}}", pagina.titolo).replace("{{inizio}}", apertura[:primo] + su_github + apertura[primo:]).replace("{{parti}}", testo)
+
+
+def uscite(pagina):
+    """Le versioni, dalla più nuova: a sinistra il numero e il giorno, a destra che cosa cambia. Il rombo è a metà finché è una candidata."""
+    testo = ""
+    for parte in pagina.parti[1:]:
+        giorno, resto = re.fullmatch(r"<p><em>(.+?)</em></p>\n(.*)", parte["testo"], re.S).groups()
+        stato = "mezzo" if "RC" in parte["titolo"] else "pieno" if re.match(r"\d", parte["titolo"]) else ""
+        testo += f'  <article>\n<header><h3 id="{parte["nome"]}"><i class="{stato}" aria-hidden="true"></i>{parte["titolo"]}</h3><p>{giorno}</p></header>\n<div>\n{resto}</div>\n  </article>\n'
+    return testo

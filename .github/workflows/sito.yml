@@ -10,7 +10,6 @@ on:
     paths:
       - 'sito/**'
       - 'docs/**'
-      - 'system_files/usr/share/neferos/versione'
       - '.github/workflows/sito.yml'
   workflow_run:
     workflows:

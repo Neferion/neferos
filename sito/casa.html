@@ -15,7 +15,7 @@
       <li role="option"><b>Apex Legends</b><span>[[Bloccato dall'anti-cheat||Blocked by its anti-cheat]]</span></li>
     </ul>
     <p id="dettaglio" aria-live="polite">[[Sono circa {{migliaia}} giochi, aggiornati ogni giorno.||There are about {{migliaia}} games, updated every day.]]</p>
-    <p class="azioni"><a class="oro" href="#scarica">[[Scarica NeferOS||Download NeferOS]]</a> [[Versione {{versione}}||Version {{versione}}]]</p>
+    <p class="azioni"><a class="oro" href="{{scarica}}">[[Scarica NeferOS||Download NeferOS]]</a> [[Versione {{versione}}||Version {{versione}}]]</p>
   </div>
 </section>
 
@@ -99,35 +99,9 @@
   </div>
 </section>
 
-<section class="scarico" id="scarica">
-  <div class="parole">
-    <h2>[[Scarica la {{versione}}||Download {{versione}}]]</h2>
-    <p>[[RC vuol dire candidata: diventa la 1.0 se nelle prossime settimane non esce niente di grosso. Finora gira su un PC vero con una RTX 4090, il resto è provato in macchine virtuali. Prima di installarla copia i tuoi dati.||RC means release candidate: it becomes 1.0 if nothing big comes up in the next few weeks. So far it runs on one real PC with an RTX 4090, the rest has been tested in virtual machines. Back up your data before installing it.]]</p>
-  </div>
-  <form id="quale">
-    <fieldset>
-      <legend>[[Che scheda video hai?||Which graphics card do you have?]]</legend>
-      <label><input type="radio" name="scheda" value="nvidia" checked> Nvidia RTX [[o||or]] GTX 16xx</label>
-      <label><input type="radio" name="scheda" value="nvidia-legacy"> Nvidia GTX 900 [[o||or]] GTX 10xx</label>
-      <label><input type="radio" name="scheda" value=""> AMD [[o||or]] Intel</label>
-      <label><input type="radio" name="scheda" value="vm"> [[La provo in una macchina virtuale||I'm trying it in a virtual machine]]</label>
-    </fieldset>
-    <fieldset>
-      <legend>[[Quale desktop vuoi?||Which desktop do you want?]]</legend>
-      <label><input type="radio" name="desktop" value="" checked> KDE, [[il più provato||the most tested]]</label>
-      <label><input type="radio" name="desktop" value="gnome"> GNOME, [[più giovane||younger]]</label>
-    </fieldset>
-    <div class="iso" aria-live="polite">
-      <p><b id="nome-iso">neferos-nvidia</b><span id="giga">{{prima-giga}} GB</span></p>
-      <a class="oro" id="scarica-iso" href="{{prima-iso}}">[[Scarica la ISO||Download the ISO]]</a>
-      <p class="nota" id="nota-iso"></p>
-{{impronta}}    </div>
-  </form>
-  <ol>
-    <li><b>[[Mettila su una chiavetta||Put it on a USB drive]]</b> [[da almeno 16 GB, con Fedora Media Writer. Quello che c'è sopra si cancella.||of at least 16 GB, with Fedora Media Writer. What's on it is erased.]]</li>
-    <li><b>[[Avvia il PC da lì.||Start your PC from it.]]</b> [[Di solito il tasto è F8, F11 o F12. Puoi guardarti in giro senza toccare niente.||The key is usually F8, F11 or F12. You can look around without touching anything.]]</li>
-    <li><b>[[Installala||Install it]]</b> [[su un disco tutto suo o accanto a Windows. L'installatore ti dice quanto manca.||on a disk of its own or next to Windows. The installer tells you how long is left.]]</li>
-  </ol>
-  <p><a href="{{guida}}">[[La guida passo per passo||The step-by-step guide]]</a></p>
+<section class="fine parole" id="scarica">
+  <h2>[[Scarica la {{versione}}||Download {{versione}}]]</h2>
+  <p>[[RC vuol dire candidata: diventa la 1.0 se nelle prossime settimane non esce niente di grosso. Finora gira su un PC vero con una RTX 4090, il resto è provato in macchine virtuali. Prima di installarla copia i tuoi dati.||RC means release candidate: it becomes 1.0 if nothing big comes up in the next few weeks. So far it runs on one real PC with an RTX 4090, the rest has been tested in virtual machines. Back up your data before installing it.]]</p>
+  <p class="azioni"><a class="oro" href="{{scarica}}">[[Scegli la tua||Choose yours]]</a> <a href="{{guida}}">[[La guida passo per passo||The step-by-step guide]]</a></p>
 </section>
 </main>

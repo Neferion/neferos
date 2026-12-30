@@ -71,7 +71,7 @@ a { color: var(--oro); text-underline-offset: .2em; text-decoration-thickness: 1
 .larga { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr) }
 .fila > img, .scheda, .avvisi { border-radius: 14px; box-shadow: 0 0 0 1px var(--filo) }
 .parole > p, .parole > ul { margin: 18px 0 0 }
-.parole > p, .mille dd, .scarico p, .scarico li, .parole li { color: #cfd5f0 }
+.parole > p, .mille dd, .parole li { color: #cfd5f0 }
 .parole > ul { padding-left: 20px }
 .parole li { margin-top: 6px }
 .sovrapposte { position: relative; padding: 0 0 72px clamp(40px, 9vw, 130px) }
@@ -97,26 +97,16 @@ a { color: var(--oro); text-underline-offset: .2em; text-decoration-thickness: 1
 .giorno .schermo img { box-shadow: 0 0 0 1px rgb(60 40 10 / .12), 0 40px 80px -24px rgb(70 48 20 / .55) }
 .giorno + .fila { padding-top: var(--aria) }
 
-.scarico { max-width: calc(1240px + 2 * var(--lato)); margin: 0 auto; padding: var(--aria) var(--lato) }
-.scarico form { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); gap: 24px clamp(24px, 3vw, 48px); margin: 40px 0 0; padding: clamp(20px, 3vw, 40px); border-radius: 18px; background: var(--pannello) }
+.fine { max-width: calc(1240px + 2 * var(--lato)); margin: 0 auto; padding: calc(var(--aria) / 1.4) var(--lato) var(--aria) }
+.fine .azioni { margin-top: 28px }
+
+/* Le scelte, nella pagina per scaricare e nella guida */
 fieldset { margin: 0; padding: 0; border: 0 }
 legend { padding: 0 0 8px; font-size: 21px; font-weight: 400 }
 fieldset label { display: flex; align-items: center; gap: 12px; min-height: 46px; cursor: pointer }
 /* Le scelte sono i pulsanti a diamante delle finestre: vuoto, o pieno */
 input[type=radio] { appearance: none; flex: none; width: 14px; height: 14px; margin: 0 3px; border: 1.5px solid var(--ombra); transform: rotate(45deg); cursor: pointer }
 input[type=radio]:checked { border-color: var(--oro); background: var(--oro) }
-.iso { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding-left: clamp(0px, 3vw, 40px); border-left: 1px solid var(--filo) }
-.iso p { margin: 0 }
-.iso b { display: block; font-size: 20px; color: var(--carta); overflow-wrap: anywhere }
-.iso .oro { justify-content: center }
-.iso .nota, .iso details { font-size: 15px; color: var(--ombra) }
-.iso summary { cursor: pointer }
-.iso details p { margin: 10px 0 6px }
-.iso details > code { display: block; overflow-wrap: anywhere; color: var(--carta) }
-.scarico ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(28px, 4vw, 64px); margin: 44px 0 0; padding: 0; list-style: none; counter-reset: passo }
-.scarico ol li { counter-increment: passo; padding-left: 46px; position: relative }
-.scarico ol li::before { content: counter(passo); position: absolute; left: 0; top: -.12em; font: 350 40px/1 Geologica, sans-serif; color: var(--oro) }
-.scarico ol b { color: var(--carta) }
 
 /* E qui il sole va giù */
 footer { --cima: clamp(260px, 27vw, 420px); position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px 60px; padding: var(--cima) var(--lato) 40px;
@@ -137,9 +127,7 @@ footer a { color: #ffdca8 }
   .fila, .larga { grid-template-columns: minmax(0, 1fr) }
   .larga > img { order: 1 }
   .giorno .parole { grid-template-columns: minmax(0, 1fr) }
-  .scarico form { grid-template-columns: minmax(0, 1fr) }
-  .iso { padding: 22px 0 0; border: 0; border-top: 1px solid var(--filo) }
-  .tre, .scarico ol { grid-template-columns: minmax(0, 1fr) }
+  .tre { grid-template-columns: minmax(0, 1fr) }
   footer { grid-template-columns: minmax(0, 1fr) }
 }
 @media (max-width: 640px) {

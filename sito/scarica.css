@@ -1,0 +1,72 @@
+/* La pagina per scaricare. Mentre scegli il desktop, la foto accanto diventa quella: vedi quello che stai per prendere */
+.barra { background: #030616 }
+.barra .scarica { color: var(--oro) }
+.pagina-scarica { max-width: calc(1240px + 2 * var(--lato)); margin: 0 auto; padding: clamp(36px, 4.5vw, 64px) var(--lato) 40px }
+.pagina-scarica h1 { font-size: clamp(42px, 5vw, 68px) }
+.pagina-scarica p, .pagina-scarica li, .pagina-scarica dd { color: #d9def5 }
+.pagina-scarica i { display: inline-block; flex: none; width: 11px; height: 11px; border: 1.5px solid var(--oro); transform: rotate(45deg) }
+i.mezzo { background: linear-gradient(135deg, transparent 50%, var(--oro) 50%) }
+i.pieno { background: var(--oro) }
+
+.prendila { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 38px clamp(32px, 4.5vw, 72px); align-items: start }
+.testa { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 10px clamp(24px, 3vw, 48px) }
+.testa p { margin: 0 }
+.versione { display: flex; align-items: center; gap: 15px; padding-bottom: 8px }
+.versione i { width: 14px; height: 14px; margin-left: 3px }
+.versione b { font: 350 clamp(24px, 2.2vw, 30px)/1.2 Geologica, sans-serif; font-variation-settings: "SHRP" 100; color: var(--carta) }
+.testa .versione + p { grid-column: 1 / -1 }
+.ritratto { position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--filo), 0 40px 90px -30px rgb(2 4 18 / .9) }
+.ritratto img { width: 100%; transition: opacity .45s }
+.ritratto #gnome { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: 0 }
+[data-desktop=gnome] #gnome { opacity: 1 }
+#quale { position: relative; z-index: 1 }
+#quale fieldset + fieldset { margin-top: 24px }
+#quale label { min-height: 44px }
+.esito { margin-top: 26px }
+.esito .oro { justify-content: center; width: 100%; min-height: 56px; font-size: 19px }
+.esito p { margin: 14px 0 0 }
+.esito b { color: var(--carta); font-weight: 600; overflow-wrap: anywhere }
+.esito .nota { margin-top: 6px; font-size: 15px; color: var(--ombra) }
+
+.pagina-scarica section + section { margin-top: clamp(72px, 8.5vw, 116px) }
+.pagina-scarica h2 { scroll-margin-top: 24px }
+.serve dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px clamp(24px, 3vw, 48px); margin: 30px 0 0 }
+.serve dt { font-weight: 600; font-size: 18px }
+.serve dd { margin: 6px 0 0 }
+.serve > p { margin: 34px 0 0 }
+
+/* Le versioni: il numero a sinistra resta in vista mentre a destra scorre che cosa cambia */
+.novita article { display: grid; grid-template-columns: 258px minmax(0, 1fr); gap: 16px clamp(28px, 3.4vw, 52px); margin-top: 40px; padding-top: 36px; border-top: 1px solid var(--filo) }
+.novita header { position: sticky; top: 76px; align-self: start }
+.novita h3 { display: flex; align-items: center; gap: 14px; margin: 0; font: 350 28px/1.2 Geologica, sans-serif; font-variation-settings: "SHRP" 100; scroll-margin-top: 90px }
+.novita h3 i { margin-left: 2px }
+.novita header p { margin: 6px 0 0 28px; font-size: 15px; color: var(--ombra) }
+.novita article p, .novita article ul { margin: 0 }
+.novita h4 { margin: 28px 0 10px; font-size: 18px; font-weight: 600; color: var(--oro) }
+.novita ul { padding-left: 20px }
+.novita li + li { margin-top: 9px }
+.novita p + ul { margin-top: 12px }
+.novita strong { color: var(--carta); font-weight: 600 }
+.novita code, .tutte p code { padding: .14em .4em; border-radius: 5px; background: rgb(163 175 220 / .16); color: var(--carta); font: .9em/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace }
+.altrove { margin: 34px 0 0 }
+
+.tutte > p { margin: 18px 0 0 }
+.elenco { margin: 28px 0 32px; padding: 0; list-style: none; border-top: 1px solid var(--filo) }
+.elenco li { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; align-items: center; gap: 6px clamp(20px, 3vw, 44px); max-width: none; padding: 15px 0; border-bottom: 1px solid var(--filo) }
+.elenco p { margin: 0; max-width: none }
+.elenco a { font-weight: 550; overflow-wrap: anywhere }
+.elenco span { display: block; font-size: 15px; color: var(--ombra) }
+.elenco code { width: 32ch; font: 13px/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; word-break: break-all; color: var(--ombra) }
+.elenco b { font-weight: 550; white-space: nowrap; text-align: right }
+
+@media (max-width: 999px) {
+  .prendila { grid-template-columns: minmax(0, 1fr) }
+  .testa { grid-template-columns: minmax(0, 1fr) }
+  .serve dl { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .novita article { grid-template-columns: minmax(0, 1fr) }
+  .novita header { position: static }
+  .elenco li { grid-template-columns: minmax(0, 1fr) auto; align-items: start }
+  .elenco code { grid-column: 1 / -1; grid-row: 2 }
+}
+@media (min-width: 640px) and (max-width: 999px) { #quale { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px } #quale fieldset + fieldset { margin: 0 } .esito { grid-column: 1 / -1 } }
+@media (max-width: 520px) { .serve dl { grid-template-columns: minmax(0, 1fr); gap: 18px } }

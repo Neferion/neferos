@@ -13,7 +13,7 @@ from pathlib import Path
 
 RADICE = Path(__file__).resolve().parent.parent
 COPPIE = {"README.md": "README.en.md", "docs/README.md": "docs/en/README.md", "docs/iso.md": "docs/en/install.md", "docs/gnome.md": "docs/en/gnome.md",
-          "docs/macchina-virtuale.md": "docs/en/virtual-machine.md", "docs/progetto.md": "docs/en/project.md"}
+          "docs/macchina-virtuale.md": "docs/en/virtual-machine.md", "docs/progetto.md": "docs/en/project.md", "docs/novita.md": "docs/en/changelog.md"}
 # Come si dicono in inglese le parole che stanno dentro ai comandi
 PAROLE = {"neferos-aspetto": "neferos-look", "neferos-avvio": "neferos-startup", "neferos-rapporto": "neferos-report", "stato": "status", "spento": "off",
           "escludi": "exclude", "includi": "include", "leggero": "light", "completo": "full", "giorno": "day", "notte": "night", "iniziale": "initial",
@@ -68,7 +68,7 @@ for italiana, inglese in COPPIE.items():
         if quante[0] != quante[1]:
             problemi.append(f"{inglese}: {quante[1]} {cosa}, in italiano sono {quante[0]}")
     for cosa, qui, la in (("codice", Counter(map(in_inglese, codice(una))), Counter(codice(altra))),
-                          ("indirizzi", Counter(re.findall(r"\((https?://[^)]+)\)", una)), Counter(re.findall(r"\((https?://[^)]+)\)", altra.replace("neferos.org/en/guide/", "neferos.org/guida/").replace("https://neferos.org/en/", "https://neferos.org")))),
+                          ("indirizzi", Counter(re.findall(r"\((https?://[^)]+)\)", una)), Counter(re.findall(r"\((https?://[^)]+)\)", altra.replace("neferos.org/en/guide/", "neferos.org/guida/").replace("neferos.org/en/download/", "neferos.org/scarica/").replace("https://neferos.org/en/", "https://neferos.org/")))),
                           # Le istruzioni nascoste per la guida sul sito: vedi sito/guida.py
                           ("istruzioni per il sito", Counter(re.findall(r"<!-- (\w+: ?[a-z ]*|passo) ?", una)), Counter(re.findall(r"<!-- (\w+: ?[a-z ]*|passo) ?", altra)))):
         if qui != la:
@@ -78,6 +78,7 @@ for italiana, inglese in COPPIE.items():
 
 versione = (RADICE / "system_files/usr/share/neferos/versione").read_text().strip()
 problemi += [f"{nome}: non dice che siamo alla {versione}" for nome in ("README.md", "README.en.md") if f" {versione}.**" not in pagine[nome]]
+problemi += [f"{nome}: la prima versione non è la {versione}" for nome in ("docs/novita.md", "docs/en/changelog.md") if titoli(pagine[nome])[1] != ("##", versione)]
 
 if "--rete" in sys.argv:
     for sito in sorted(siti):

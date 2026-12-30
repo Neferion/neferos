@@ -40,7 +40,7 @@ NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sop
 | `build_files/aspetto/programmi.py` | Dà a ogni programma la sua icona: quella ufficiale ai programmi degli altri, le nostre a quelli di sistema, alle cartelle e al cestino |
 | `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
-| `system_files/usr/share/neferos/versione` | Il numero di versione. Si cambia solo qui, e in cima al README |
+| `system_files/usr/share/neferos/versione` | Il numero di versione. Si cambia solo qui, in cima al README e nelle [novità](novita.md) |
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
 | `system_files/usr/share/neferos/portale/` | Il Portale NeferOS: testi in `voci.py`, comandi di Bazzite in `bazzite.py`, differenze fra KDE e GNOME in `pc.py` |
 | `inglese.json`, accanto a Portale, Gaming Center e installatore | Le frasi in inglese. Nel codice sono in italiano, dentro `dico()`; se a una manca la sua, la costruzione si ferma |
@@ -52,7 +52,7 @@ NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sop
 | `iso/` | I pezzi della ISO |
 | `giro/` | Accende un'immagine in un PC virtuale, apre tutti i nostri programmi, li fotografa e racconta che cosa si è lamentato. Si lancia da GitHub, *Giro nel sistema*. Con l'opzione *foto* fa invece le foto di queste pagine, in italiano o in inglese |
 | `sfondi/` | Codice che disegna gli sfondi, la schermata di avvio e il menu all'accensione |
-| `sito/` | Il sito, neferos.org. Lo costruisce `costruisci.py`: la prima pagina è `casa.html`, la guida nasce da queste stesse pagine con `guida.py` |
+| `sito/` | Il sito, neferos.org. Lo costruisce `costruisci.py`: la prima pagina è `casa.html`, quella per scaricare `scarica.html`, la guida e le [novità](novita.md) nascono da queste stesse pagine con `guida.py` |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
 | `strumenti/foto-guida.py` | Ritaglia le foto del giro e le mette in queste pagine |
@@ -150,8 +150,8 @@ Solo su un PC vero:
 - [ ] Provarla su altri PC veri, con schede AMD, e con GNOME
 - [ ] [Firmare le immagini](#firma)
 - [x] Portare tutto in `latest`, anche GNOME, e aggiornarlo con regolarità: altrimenti chi lo usa resta senza correzioni di sicurezza
-- [ ] Un posto fisso per le ISO: quelle su GitHub scadono dopo 90 giorni
-- [ ] Il nome: al 30 dicembre 2026 non risultano altri sistemi operativi che si chiamano NeferOS. C'è però un servizio per aziende di nome Neferos, che non c'entra con i sistemi operativi. I registri dei marchi non sono ancora stati guardati
+- [x] Un posto fisso per le ISO: `iso.neferos.org`
+- [x] Il nome: al 30 dicembre 2026 non risultano altri sistemi operativi che si chiamano NeferOS. Su TMview l'unico marchio uguale è neozelandese, per cosmetici, e scaduto. C'è anche un servizio per aziende di nome Neferos, che non c'entra con i sistemi operativi
 - [ ] I marchi di Fedora: i loghi sono già quelli generici, resta da sostituire `fedora-release`, come chiedono le [regole sui Remix](https://fedoraproject.org/wiki/Remix)
 - [ ] Il nome Bazzite, che si vede ancora nei suoi programmi, nella voce di avvio della scheda madre e in `os-release`, dove serve ai suoi strumenti
 
