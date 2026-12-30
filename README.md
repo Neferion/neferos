@@ -8,7 +8,7 @@ Desktop Linux ispirato al gaming e alla semplicità, in blu notte e oro. È pens
 
 > **Versione 1.0 RC 1.** «RC» vuol dire candidata: se nelle prossime settimane non esce niente di grosso, diventa la 1.0. Dal 29 dicembre 2026 gira su un PC vero, con una RTX 4090 e Windows 11 su un altro disco. Su tutto il resto è provata solo in macchine virtuali, e le immagini non sono ancora firmate. Prima di installarla copia i tuoi dati.
 
-**[Provala](#provarla)** · [Guida](docs/README.md) · [Versione GNOME](docs/gnome.md) · [Come è fatta](docs/progetto.md)
+**[neferos.org](https://neferos.org)** · [Provala](#provarla) · [Guida](docs/README.md) · [Versione GNOME](docs/gnome.md) · [Come è fatta](docs/progetto.md)
 
 NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamenti arrivano da lì. Aggiunge il resto accanto, senza togliere o cambiare le app di Bazzite.
 
@@ -66,7 +66,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 - [Bazzite](https://github.com/ublue-os/bazzite) e [image-template](https://github.com/ublue-os/image-template) di Universal Blue, Apache-2.0
 - Forme di finestre, menu e pannelli, icone piccole e cursori: [WhiteSur](https://github.com/vinceliuice/WhiteSur-kde) di Vince Liuice, GPL-3.0. I temi Notte e Giorno ne sono una versione modificata, con la [stessa licenza](build_files/aspetto/LICENSE): li crea `build_files/aspetto/tema.py`
 - Versione GNOME: i colori nascono dai fogli di stile di [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) e [Dash to Dock](https://github.com/micheleg/dash-to-dock), GPL-2.0-or-later, di [Blur my Shell](https://github.com/aunetx/blur-my-shell), GPL-3.0, e di [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), LGPL-2.1. Li riscrive `gnome/build_files/tema.py`, GPL-3.0-or-later
-- Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1
+- Caratteri [Inter](https://github.com/rsms/inter) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), OFL-1.1. Sul sito c'è anche [Geologica](https://github.com/googlefonts/geologica), con la stessa licenza
 - Guida ai giochi: contiene informazioni di [ProtonDB](https://www.protondb.com), rese disponibili con licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Anti-cheat da [AreWeAntiCheatYet](https://areweanticheatyet.com), MIT, e correzioni da [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes), BSD-2-Clause. Il file pubblicato nel ramo `guida` ha la stessa licenza dei dati di ProtonDB
 - Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi e la schermata di avvio è in `sfondi/`, i modelli 3D delle icone in `icone/`
 

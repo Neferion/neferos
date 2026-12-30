@@ -10,6 +10,7 @@ Servono pillow e i caratteri, che npm mette in sito/node_modules (vedi package.j
 import argparse
 import gzip
 import json
+import os
 import re
 import shutil
 import unicodedata
@@ -22,6 +23,7 @@ from PIL import Image
 QUI = Path(__file__).resolve().parent
 PROGETTO = QUI.parent
 GUIDA = "https://raw.githubusercontent.com/Neferion/neferos/guida/guida.json.gz"
+CASA_ISO = os.environ.get("ISO_CASA", "https://iso.neferos.org")
 STATI = ("bene", "mano", "capricci", "no", "blocco", "solo", "online", "nuovo", "poche")
 COME = {"ge": 1, "exp": 2, "dw": 3, "vecchio": 4, "linux": 5}
 # Gli stessi che non saltano fuori nemmeno nel Gaming Center
@@ -85,17 +87,37 @@ def giochi():
             "data": guida["fatta"], "alias": json.dumps(guida["alias"], separators=(",", ":")), "esempi": json.dumps([riga(guida["steam"][n]) for n in ESEMPI], ensure_ascii=False)}
 
 
+def data_scritta(data, lingua):
+    anno, mese, giorno = data.split("-")
+    nome_mese = MESI[lingua][int(mese) - 1]
+    return f"{int(giorno)} {nome_mese} {anno}" if lingua == "it" else f"{nome_mese} {int(giorno)}, {anno}"
+
+
+def iso():
+    """Le ISO da scaricare: dal loro posto fisso, dove iso/online.sh lascia una scheda per ognuna, o dalla pagina di GitHub se lì non ci sono ancora."""
+    tutte = {}
+    for nome, (giga, esecuzione) in json.loads((QUI / "iso.json").read_text()).items():
+        try:
+            chiedi = urllib.request.Request(f"{CASA_ISO}/{nome}.json", headers={"User-Agent": "Mozilla/5.0 (il sito di NeferOS)"})
+            scheda = json.loads(urllib.request.urlopen(chiedi, timeout=20).read())
+            tutte[nome] = {"giga": round(scheda["byte"] / 1e9, 1), "da": f"{CASA_ISO}/{scheda['file']}", "giorno": scheda["giorno"], "sha256": scheda["sha256"]}
+        except (OSError, ValueError, KeyError) as errore:
+            print(f"{nome}: per ora da GitHub ({errore})")
+            tutte[nome] = {"giga": giga, "da": f"https://github.com/Neferion/neferos/actions/runs/{esecuzione}"}
+    return tutte
+
+
 def pagina(lingua, valori):
     testo = (QUI / "pagina.html").read_text()
     testo = re.sub(r"\[\[(.*?)\|\|(.*?)\]\]", lambda p: p[1 if lingua == "it" else 2], testo, flags=re.S)
     # Quello che serve soltanto a farla vedere in privato, o soltanto quando è in rete
     testo = re.sub(r"<!--{0}-->.*?<!--/{0}-->\n?".format("pubblico" if scelte.anteprima else "anteprima"), "", testo, flags=re.S)
     testo = re.sub(r"<!--/?(pubblico|anteprima)-->\n", "", testo)
-    anno, mese, giorno = valori["data"].split("-")
-    nome_mese = MESI[lingua][int(mese) - 1]
+    tutte = {nome: voce | ({"giorno": data_scritta(voce["giorno"], lingua)} if "giorno" in voce else {}) for nome, voce in valori["iso"].items()}
     migliaia = f"{valori['quanti'] // 1000 * 1000:,}"
     valori = valori | {"indice": "index.html" if scelte.anteprima else "", "lingua": lingua, "su": "" if lingua == "it" else "../", "guida": "docs" if lingua == "it" else "docs/en",
-                       "giorno": f"{int(giorno)} {nome_mese} {anno}" if lingua == "it" else f"{nome_mese} {int(giorno)}, {anno}",
+                       "giorno": data_scritta(valori["data"], lingua), "iso": json.dumps(tutte, separators=(",", ":")), "prima-iso": tutte["neferos-nvidia"]["da"],
+                       "prima-giga": str(tutte["neferos-nvidia"]["giga"]).replace(".", "," if lingua == "it" else "."),
                        "migliaia": migliaia.replace(",", ".") if lingua == "it" else migliaia,
                        "versione": (PROGETTO / "system_files/usr/share/neferos/versione").read_text().strip()}
     testo = re.sub(r"\{\{([\w-]+)\}\}", lambda p: str(valori[p[1]]), testo)
@@ -106,7 +128,7 @@ def pagina(lingua, valori):
 
 shutil.rmtree(USCITA, ignore_errors=True)
 USCITA.mkdir(parents=True)
-valori = giochi()
+valori = giochi() | {"iso": iso()}
 sfondi = QUI / "originali"
 foto(sfondi / "eclisse.jpg", "eclisse", 1800, qualita=80)
 for nome in ("notte", "giorno", "tramonto"):
@@ -136,4 +158,4 @@ if not scelte.anteprima:
     (USCITA / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://neferos.org/sitemap.xml\n")
     (USCITA / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                         "  <url><loc>https://neferos.org/</loc></url>\n  <url><loc>https://neferos.org/en/</loc></url>\n</urlset>\n")
-print({k: v for k, v in valori.items() if k not in ("alias", "esempi")})
+print({k: v for k, v in valori.items() if k not in ("alias", "esempi", "iso")})

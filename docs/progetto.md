@@ -66,6 +66,7 @@ NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sop
 | `.github/workflows/guida.yml` | Ogni giorno ricostruisce la guida ai giochi e la pubblica nel ramo `guida` |
 | `.github/workflows/sito.yml` | Costruisce il sito e lo pubblica: quando cambia, e ogni giorno dopo la guida ai giochi |
 | `.github/workflows/iso.yml` | Costruisce e prova le ISO |
+| `.github/workflows/iso-online.yml` | Porta le ISO provate al loro posto fisso, poi rifà il sito |
 | `neferos.env` | Impostazioni del progetto |
 
 I programmi del Gaming Center sono elencati in `catalogo.py`, uno per riga. A ogni build un controllo avvisa se qualcuno è sparito dal suo negozio.
@@ -77,6 +78,8 @@ Il workflow scarica l'installatore di Bazzite a una versione fissa, `iso/adatta.
 Le immagini di NeferOS non vengono toccate: la ISO prende quelle già pubblicate, e il PC installato continua a seguire il canale scelto quando è stata costruita.
 
 In fondo alla finestra dell'installatore c'è un riquadro nostro, con lo stato e la console. Lo riempie `neferos-installazione`, che legge il diario di sistema e guarda i dati arrivare sul disco: non tocca niente, e se si ferma lui l'installazione va avanti lo stesso. Per vedere se spiega bene un problema, il workflow sa anche provare una ISO già fatta con una chiavetta rovinata, un disco che si rompe o uno troppo piccolo.
+
+Quando una ISO del canale stabile passa la prova, *Metti online le ISO* la copia al suo posto fisso, `iso.neferos.org`, un magazzino di Cloudflare R2. Poi rifà il sito, che da quel momento scarica quella, e toglie la vecchia. Il lavoro lo fa `iso/online.sh`, con le chiavi che stanno nei segreti del repository: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` e `R2_SECRET_ACCESS_KEY`. Se mancano, la ISO resta su GitHub per 90 giorni e il sito manda lì.
 
 Con l'opzione *lingua* la prova si fa in inglese: preme **English** nella prima finestra e continua così fino al desktop installato.
 

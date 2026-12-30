@@ -109,7 +109,10 @@ input[type=radio]:checked { border-color: var(--oro); background: var(--oro) }
 .iso p { margin: 0 }
 .iso b { display: block; font-size: 20px; color: var(--carta); overflow-wrap: anywhere }
 .iso .oro { justify-content: center }
-.iso .nota { font-size: 15px; color: var(--ombra) }
+.iso .nota, .iso details { font-size: 15px; color: var(--ombra) }
+.iso summary { cursor: pointer }
+.iso details p { margin: 10px 0 6px }
+.iso details > code { display: block; overflow-wrap: anywhere; color: var(--carta) }
 ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(28px, 4vw, 64px); margin: 44px 0 0; padding: 0; list-style: none; counter-reset: passo }
 ol li { counter-increment: passo; padding-left: 46px; position: relative }
 ol li::before { content: counter(passo); position: absolute; left: 0; top: -.12em; font: 350 40px/1 Geologica, sans-serif; color: var(--oro) }

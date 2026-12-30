@@ -1,0 +1,130 @@
+---
+name: Metti online le ISO
+run-name: Metti online le ISO di ${{ inputs.esecuzioni || github.event.workflow_run.id }}
+
+# Porta le ISO dal deposito di GitHub, che le butta dopo 90 giorni e vuole un account, al loro posto fisso: iso.neferos.org.
+# Parte da sola quando una ISO per il canale stabile ha passato la sua prova, e alla fine rifa' il sito. Come funziona: iso/online.sh
+on:
+  workflow_run:
+    workflows:
+      - Costruisci le ISO
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      esecuzioni:
+        description: Il numero dell'esecuzione che ha fatto la ISO. Se sono piu' di una, separati da uno spazio
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+
+jobs:
+  quali:
+    name: Quali ISO
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      elenco: ${{ steps.elenco.outputs.elenco }}
+    steps:
+      - name: Cerca quelle che hanno passato la prova
+        id: elenco
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ESECUZIONI: ${{ inputs.esecuzioni || github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          elenco='[]'
+          for esecuzione in ${ESECUZIONI}; do
+            [[ "${esecuzione}" =~ ^[0-9]+$ ]]
+            questa="repos/${GITHUB_REPOSITORY}/actions/runs/${esecuzione}"
+            provate="$(gh api "${questa}/jobs?per_page=100" -q '.jobs[] | select(.conclusion == "success" and (.name | startswith("Prova "))) | .name[6:]')"
+            file="$(gh api "${questa}/artifacts?per_page=100" -q '.artifacts[] | select((.expired | not) and (.name | test("^neferos[a-z-]*-latest-[0-9]{8}[.]iso$"))) | .name')"
+            for iso in ${file}; do
+              nome="${iso%-latest-*}"
+              if grep -qxF "${nome}" <<<"${provate}"; then
+                elenco="$(jq -c --arg nome "${nome}" --arg file "${iso}" --arg esecuzione "${esecuzione}" '. + [$ARGS.named]' <<<"${elenco}")"
+              else
+                echo "::warning::${iso}, dell'esecuzione ${esecuzione}, non ha passato la prova: resta su GitHub"
+              fi
+            done
+          done
+          echo "${elenco}"
+          echo "elenco=${elenco}" >> "${GITHUB_OUTPUT}"
+
+  metti:
+    name: Metti online ${{ matrix.iso.nome }}
+    needs: quali
+    if: needs.quali.outputs.elenco != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        iso: ${{ fromJson(needs.quali.outputs.elenco) }}
+    steps:
+      - name: Scarica il progetto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Prepara lo spazio
+        run: sudo install -d -o "$(id -u)" /mnt/iso && df -h /mnt
+
+      - name: Scarica la ISO
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ matrix.iso.file }}
+          path: /mnt/iso
+          merge-multiple: true
+          run-id: ${{ matrix.iso.esecuzione }}
+          github-token: ${{ github.token }}
+
+      - name: Mettila al suo posto
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          NOME: ${{ matrix.iso.nome }}
+          ESECUZIONE: ${{ matrix.iso.esecuzione }}
+        run: iso/online.sh metti "$(find /mnt/iso -name '*.iso' | head -1)" "${NOME}" "${ESECUZIONE}"
+
+  sito:
+    name: Rifai il sito e togli le vecchie
+    needs: metti
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Scarica il progetto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Rifai il sito
+        if: env.AWS_ACCESS_KEY_ID != ''
+        run: |
+          adesso="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run sito.yml --ref main
+          ultima() { gh run list --workflow sito.yml --created ">=${adesso}" --limit 1 --json databaseId -q '.[0].databaseId // empty'; }
+          for _ in {1..24}; do [[ -n "$(ultima)" ]] && break; sleep 5; done
+          # Se nel frattempo qualcun altro l'ha fatto ripartire, la nostra viene annullata e vale quella dopo
+          until numero="$(ultima)"; gh run watch "${numero}" --exit-status --interval 10 > /dev/null; do
+            [[ "$(gh run view "${numero}" --json conclusion -q .conclusion)" == cancelled ]]
+          done
+
+      - name: Togli quelle che il sito non indica piu'
+        if: env.AWS_ACCESS_KEY_ID != ''
+        run: iso/online.sh pulisci

@@ -11,7 +11,8 @@
     online: 'Il suo anti-cheat su Linux non funziona. Se ha una parte da giocare da soli, quella può andare.', nuovo: "Valve l'ha sistemato da poco.",
     pochi: "L'hanno provato in pochi.", nessuno: "Nessuno ha raccontato com'è su Linux. La maggior parte dei giochi parte da sola.",
     cerco: 'Carico i giochi.', vuoto: (q) => `Nessun gioco si chiama «${q}». Prova con una parola sola.`, rete: 'I giochi non si sono caricati. Controlla la rete e riprova.',
-    vm: 'In una macchina virtuale va bene questa, anche se il tuo PC ha una Nvidia.', punto: ','
+    vm: 'In una macchina virtuale va bene questa, anche se il tuo PC ha una Nvidia.', punto: ',',
+    github: 'Per ora sta su GitHub, e per scaricarla serve un account.', fatta: (g) => `Fatta il ${g}, e provata installandola in un PC virtuale.`
   } : {
     stati: ['Runs', 'With a tweak', 'Acts up', "Usually doesn't run", 'Blocked by its anti-cheat', 'Alone yes, online no', "Online shouldn't work", 'Playable since recently', 'Little is known'],
     quasi: 'Runs almost always', con: 'With ', funziona: (s, t) => s ? `Works for ${s} player${s === 1 ? '' : 's'} out of ${t}.` : `Works for none of the ${t} who tried it.`,
@@ -21,7 +22,8 @@
     online: "Its anti-cheat doesn't work on Linux. If there is a part to play alone, that may work.", nuovo: 'Valve fixed it recently.',
     pochi: 'Only a few have tried it.', nessuno: 'Nobody has told what it is like on Linux. Most games start without any help.',
     cerco: 'Loading the games.', vuoto: (q) => `No game is called "${q}". Try a single word.`, rete: "The games didn't load. Check your connection and try again.",
-    vm: 'In a virtual machine this is the right one, even if your PC has an Nvidia card.', punto: '.'
+    vm: 'In a virtual machine this is the right one, even if your PC has an Nvidia card.', punto: '.',
+    github: "For now it's on GitHub, and you need an account to download it.", fatta: (g) => `Made on ${g}, and tested by installing it in a virtual PC.`
   }
   const PROTON = ['', 'GE-Proton', 'Proton Experimental', 'DW-Proton', it ? 'un Proton più vecchio' : 'an older Proton']
   const [BENE, MANO, CAPRICCI, NO, BLOCCO, SOLO, ONLINE, NUOVO] = [0, 1, 2, 3, 4, 5, 6, 7]   // l'ultimo, 8, vuol dire che se ne sa poco
@@ -142,16 +144,12 @@
   fetch(su + 'mille.json').then((r) => r.json()).then((righe) => { mille = righe; disegna() }).catch(() => { campo.hidden = true })
 
   // --- Quale ISO
-  const ISO = {
-    'neferos-nvidia': [8.4, 52755605834], 'neferos-nvidia-legacy': [8.4, 52755426976], neferos: [7.7, 52755393361],
-    'neferos-gnome-nvidia': [7.5, 52772460911], 'neferos-gnome-nvidia-legacy': [7.5, 52755438791], 'neferos-gnome': [6.8, 52755404478]
-  }
-  const modulo = $('quale'), nota = modulo.querySelector('.nota'), dove = nota.textContent
+  const ISO = JSON.parse($('iso').textContent), modulo = $('quale'), impronta = $('impronta')
   const proponi = () => {
-    const { scheda, desktop } = Object.fromEntries(new FormData(modulo)), nome = ['neferos', desktop, scheda === 'vm' ? '' : scheda].filter(Boolean).join('-'), [giga, numero] = ISO[nome]
+    const { scheda, desktop } = Object.fromEntries(new FormData(modulo)), nome = ['neferos', desktop, scheda === 'vm' ? '' : scheda].filter(Boolean).join('-'), { giga, da, giorno, sha256 } = ISO[nome]
     $('nome-iso').textContent = nome; $('giga').textContent = `${String(giga).replace('.', T.punto)} GB`
-    $('scarica-iso').href = `https://github.com/Neferion/neferos/actions/runs/${numero}`
-    nota.textContent = scheda === 'vm' ? `${T.vm} ${dove}` : dove
+    $('scarica-iso').href = da; impronta.hidden = !sha256; impronta.querySelector('details > code').textContent = (sha256 || '').toUpperCase()
+    $('nota-iso').textContent = [scheda === 'vm' && T.vm, giorno ? T.fatta(giorno) : T.github].filter(Boolean).join(' ')
   }
   modulo.addEventListener('change', proponi); modulo.addEventListener('submit', (e) => e.preventDefault()); proponi()
 }

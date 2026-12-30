@@ -68,6 +68,7 @@ NeferOS is a [bootc](https://bootc-dev.github.io/bootc/) image built on top of B
 | `.github/workflows/guida.yml` | Rebuilds the game guide every day and publishes it in the `guida` branch |
 | `.github/workflows/sito.yml` | Builds the website and publishes it: when it changes, and every day after the game guide |
 | `.github/workflows/iso.yml` | Builds and tests the ISOs |
+| `.github/workflows/iso-online.yml` | Takes the tested ISOs to their permanent place, then rebuilds the website |
 | `neferos.env` | Project settings |
 
 The programs in the Gaming Center are listed in `catalogo.py`, one per line. At every build a check warns if one has disappeared from its store.
@@ -79,6 +80,8 @@ The workflow downloads a fixed version of Bazzite's installer, `iso/adatta.py` p
 The NeferOS images aren't touched: the ISO takes the ones already published, and the installed PC keeps following the channel chosen when it was built.
 
 At the bottom of the installer window there's a panel of ours, with the status and the console. `neferos-installazione` fills it, reading the system journal and watching the data arrive on the disk: it doesn't touch anything, and if it stops, the installation goes on all the same. To see whether it explains a problem well, the workflow can also try a finished ISO with a damaged USB drive, a disk that breaks or one that's too small.
+
+When an ISO for the stable channel passes its test, *Metti online le ISO* ("Put the ISOs online") copies it to its permanent place, `iso.neferos.org`, a Cloudflare R2 store. Then it rebuilds the website, which from that moment downloads the new one, and removes the old one. `iso/online.sh` does the work, with the keys kept in the repository's secrets: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. If they are missing, the ISO stays on GitHub for 90 days and the website links to it there.
 
 With the *lingua* option the test runs in English: it presses **English** in the first window and goes on like that up to the installed desktop.
 

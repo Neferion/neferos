@@ -31,7 +31,7 @@ versione=$(</usr/share/neferos/versione)
 sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"NeferOS ${versione} (base Bazzite)\"/" /usr/lib/os-release
 # Chi cerca aiuto o segnala un problema deve arrivare qui: di quello che c'e' di nostro, a Bazzite non sanno niente
 casa=https://github.com/Neferion/neferos
-sed -i -E -e "s#^(HOME_URL)=.*#\\1=\"${casa}\"#" -e "s#^(DOCUMENTATION_URL)=.*#\\1=\"${casa}/blob/main/docs/README.md\"#" \
+sed -i -E -e "s#^(HOME_URL)=.*#\\1=\"https://neferos.org\"#" -e "s#^(DOCUMENTATION_URL)=.*#\\1=\"${casa}/blob/main/docs/README.md\"#" \
     -e "s#^(SUPPORT_URL|BUG_REPORT_URL)=.*#\\1=\"${casa}/issues\"#" /usr/lib/os-release
 
 # Nome del PC finche' la persona non ne sceglie uno, o se quello scelto e' troppo lungo per Distrobox
@@ -48,7 +48,7 @@ if [[ -f /etc/xdg/kcm-about-distrorc ]]; then
     sed -i \
         -e "s/^Name=.*/Name=NeferOS ${versione}, base Bazzite/" \
         -e 's|^LogoPath=.*|LogoPath=/usr/share/pixmaps/neferos-logo.svg|' \
-        -e 's|^Website=.*|Website=https://github.com/Neferion/neferos|' \
+        -e 's|^Website=.*|Website=https://neferos.org|' \
         -e 's/^Variant=.*/Variant=KDE/' \
         /etc/xdg/kcm-about-distrorc
 fi

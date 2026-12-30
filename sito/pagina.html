@@ -164,9 +164,10 @@
       <label><input type="radio" name="desktop" value="gnome"> GNOME, [[più giovane||younger]]</label>
     </fieldset>
     <div class="iso" aria-live="polite">
-      <p><b id="nome-iso">neferos-nvidia</b><span id="giga">8,4 GB</span></p>
-      <a class="oro" id="scarica-iso" href="https://github.com/Neferion/neferos/actions/runs/52755605834">[[Scarica la ISO||Download the ISO]]</a>
-      <p class="nota">[[Per ora sta su GitHub, e per scaricarla serve un account.||For now it's on GitHub, and you need an account to download it.]]</p>
+      <p><b id="nome-iso">neferos-nvidia</b><span id="giga">{{prima-giga}} GB</span></p>
+      <a class="oro" id="scarica-iso" href="{{prima-iso}}">[[Scarica la ISO||Download the ISO]]</a>
+      <p class="nota" id="nota-iso"></p>
+      <details id="impronta" hidden><summary>[[Controlla che sia arrivata intera||Check that it arrived whole]]</summary><p>[[In PowerShell scrivi <code>Get-FileHash</code> e il nome del file. Deve venire:||In PowerShell type <code>Get-FileHash</code> and the name of the file. It has to give:]]</p><code></code></details>
     </div>
   </form>
   <ol>
@@ -192,6 +193,7 @@
 </footer>
 <script type="application/json" id="alias">{{alias}}</script>
 <script type="application/json" id="esempi">{{esempi}}</script>
+<script type="application/json" id="iso">{{iso}}</script>
 <script src="{{su}}sito.js" data-su="{{su}}"></script>
 </body>
 </html>

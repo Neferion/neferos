@@ -15,4 +15,4 @@ if [[ -s "${stato}" ]] && ! grep -q 'status is GREEN' "${stato}"; then
     printf '\n  \e[1;31m%s\e[0m %s\n' "$(dico "Avvio con problemi:" "Problems at startup:")" "$(<"${stato}")"
 fi
 
-printf '\n  \e[2m%s\e[0m ujust --choose   \e[2m%s\e[0m github.com/Neferion/neferos\n\n' "$(dico "Tutti i comandi:" "All commands:")" "$(dico Guida: Guide:)"
+printf '\n  \e[2m%s\e[0m ujust --choose   \e[2m%s\e[0m neferos.org\n\n' "$(dico "Tutti i comandi:" "All commands:")" "$(dico Guida: Guide:)"

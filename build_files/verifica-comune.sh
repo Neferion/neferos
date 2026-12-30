@@ -145,6 +145,7 @@ controlla "gamemoderun avvia il gioco" bash -c '[[ "$(gamemoderun echo "due paro
 controlla "utente qemu" getent passwd qemu
 controlla "numero di versione" grep -qF "NeferOS ${versione} (" /usr/lib/os-release
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release
+controlla "la casa e' il nostro sito" grep -q '^HOME_URL="https://neferos.org"' /usr/lib/os-release
 controlla "le segnalazioni arrivano a noi" grep -q '^BUG_REPORT_URL="https://github.com/Neferion/neferos/issues"' /usr/lib/os-release
 controlla "giorno di questa versione" bash -c '
     giorno=$(sed -nE "s/^VERSION=\"[0-9]+\.([0-9]{8})[^0-9].*/\1/p" /usr/lib/os-release)

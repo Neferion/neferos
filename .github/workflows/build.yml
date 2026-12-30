@@ -18,6 +18,7 @@ on:
       # Le ISO si fanno dalle immagini gia' pubblicate: vedi iso.yml
       - 'iso/**'
       - '.github/workflows/iso.yml'
+      - '.github/workflows/iso-online.yml'
       # La guida ai giochi arriva ai PC per conto suo: vedi guida.yml
       - 'guida/**'
       - '.github/workflows/guida.yml'
