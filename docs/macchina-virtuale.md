@@ -1,5 +1,7 @@
 # NeferOS in una macchina virtuale
 
+**Italiano** · [English](en/virtual-machine.md)
+
 È il modo più sicuro di guardarla: gira in una finestra e non tocca il tuo PC. Si provano aspetto, Gaming Center e programmi. Per driver Nvidia, prestazioni nei giochi, anti-cheat e V-Cache serve un PC vero.
 
 Queste impostazioni sono per VMware Workstation Pro, versione 26H2 o successiva.

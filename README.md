@@ -1,10 +1,12 @@
 # NeferOS
 
-Desktop Linux ispirato al gaming ed alla semplicità, in blu notte e oro, pensato in primis per giocare, ovvero che per loro da geek, nerd e chi non sa usare bene un PC, possa sedersi davanti al PC e giocare senza pensieri, usare macchine virtuali e lavorare tutti i giorni.
+**Italiano** · [English](README.en.md)
+
+Desktop Linux ispirato al gaming e alla semplicità, in blu notte e oro. È pensato in primis per giocare: geek, nerd e chi non sa usare bene un PC si siedono davanti allo schermo e giocano senza pensieri. E va bene anche per le macchine virtuali e per lavorare tutti i giorni.
 
 ![Il desktop di NeferOS Notte con il Gaming Center aperto: barra in alto, dock in basso, sfondo Dune](docs/desktop.jpg)
 
-> **Versione 0.3, sperimentale.** È stata provata in macchine virtuali e su un solo PC vero, con una RTX 4090. Le immagini non sono firmate. Usala in una macchina virtuale, oppure su un PC di cui hai copiato i dati.
+> **Versione 0.3, sperimentale.** Dal 29 dicembre 2026 gira su un PC vero, con una RTX 4090 e Windows 11 su un altro disco. Su tutto il resto è provata solo in macchine virtuali, e le immagini non sono firmate. Usala in una macchina virtuale, oppure su un PC di cui hai copiato i dati.
 
 **[Provala](#provarla)** · [Guida](docs/README.md) · [Versione GNOME](docs/gnome.md) · [Come è fatta](docs/progetto.md)
 
@@ -14,7 +16,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 
 - **Sai prima se un gioco parte.** La *Guida ai giochi* ne conosce circa 35.000 e si aggiorna ogni giorno: dice se il gioco gira, con quale Proton, e se il suo anti-cheat blocca Linux. Se da Steam ne scarichi uno che non partirebbe, te lo dice subito.
 - **Le impostazioni le mette un pulsante.** Quando a un gioco serve qualcosa premi *Prepara*, e NeferOS sceglie Proton e opzioni di avvio in Steam al posto tuo.
-- **Negozi e launcher in una finestra sola.** Steam c'è già. Epic, GOG, Battle.net, EA, Ubisoft, mod, emulatori, strumenti e cloud gaming si installano e si avviano dal *Gaming Center*.
+- **Negozi e launcher in una finestra sola.** Steam c'è già. Epic, GOG, Battle.net, EA, Ubisoft, mod, emulatori, strumenti e cloud gaming si installano e si avviano dal *Gaming Center*, che per ogni gioco di Steam ti dice anche quante ore ci hai passato e quanto spazio occupa.
 - **Gli aggiornamenti non disturbano.** Partono da soli, e se stai giocando aspettano.
 - **La gestione attività si apre con `Ctrl + Maiusc + Esc`**, come in Windows, anche sopra un gioco a tutto schermo.
 - **Sui Ryzen X3D con due blocchi di core**, i giochi usano da soli quelli con la 3D V-Cache.
@@ -53,8 +55,9 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 
 ## Cosa manca
 
-- La prova su altri PC veri, soprattutto con schede AMD (primo test intensivo 28/12/2026, su una RTX 4090)
+- La prova su altri PC veri: con schede AMD e Intel, portatili, e con il desktop GNOME
 - La firma delle immagini
+- Un indirizzo fisso per scaricare le ISO, che su GitHub scadono dopo 14 giorni
 - Le lingue oltre a italiano e inglese
 - La configurazione per dare una GPU intera a una macchina virtuale
 
@@ -67,7 +70,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 - Guida ai giochi: contiene informazioni di [ProtonDB](https://www.protondb.com), rese disponibili con licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Anti-cheat da [AreWeAntiCheatYet](https://areweanticheatyet.com), MIT, e correzioni da [umu-protonfixes](https://github.com/Open-Wine-Components/umu-protonfixes), BSD-2-Clause. Il file pubblicato nel ramo `guida` ha la stessa licenza dei dati di ProtonDB
 - Sfondi e icone NeferOS di Neferion & Claude AI, CC BY-SA 4.0. Il codice che disegna gli sfondi e la schermata di avvio è in `sfondi/`, i modelli 3D delle icone in `icone/`
 
-Dove non è indicato altro, i file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze.
+Dove non è indicato altro, i file di questo repository sono distribuiti con licenza [Apache-2.0](LICENSE). I programmi inclusi nelle immagini mantengono le proprie licenze: [dove sono i loro sorgenti](docs/progetto.md#sorgenti).
 
 NeferOS è un progetto indipendente. Non è affiliato né approvato da Bazzite, Universal Blue, Fedora o Apple. I marchi citati appartengono ai rispettivi proprietari.
 

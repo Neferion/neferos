@@ -1,5 +1,7 @@
 # Come è fatta NeferOS
 
+**Italiano** · [English](en/project.md)
+
 Per chi vuole guardarci dentro, provarla a fondo o farne una versione propria. Per usarla c'è la [guida](README.md).
 
 - [Immagini e canali](#immagini-e-canali)
@@ -7,8 +9,9 @@ Per chi vuole guardarci dentro, provarla a fondo o farne una versione propria. P
 - [Le ISO](#le-iso)
 - [Farne una versione propria](#farne-una-versione-propria)
 - [Firma](#firma)
+- [Sorgenti](#sorgenti)
 - [Cosa controllare](#cosa-controllare)
-- [Prima di distribuirla](#prima-di-distribuirla)
+- [Prima della 1.0](#prima-della-10)
 
 ## Immagini e canali
 
@@ -44,10 +47,13 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `guida/` | La guida ai giochi: il programma che la costruisce e le note scritte a mano |
 | `icone/` | Le icone: modelli 3D scritti in Python, da fotografare con Blender (`fai.py`), e le foto già pronte |
 | `iso/` | I pezzi della ISO |
-| `giro/` | Accende un'immagine in un PC virtuale, apre tutti i nostri programmi, li fotografa e racconta che cosa si è lamentato. Si lancia da GitHub, *Giro nel sistema* |
+| `giro/` | Accende un'immagine in un PC virtuale, apre tutti i nostri programmi, li fotografa e racconta che cosa si è lamentato. Si lancia da GitHub, *Giro nel sistema*. Con l'opzione *foto* fa invece le foto di queste pagine, in italiano o in inglese |
 | `sfondi/` | Codice che disegna gli sfondi, la schermata di avvio e il menu all'accensione |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
+| `strumenti/foto-guida.py` | Ritaglia le foto del giro e le mette in queste pagine |
+| `strumenti/documenti.py` | Controlla queste pagine: collegamenti e foto che esistono, stesse sezioni e stessi comandi nelle due lingue |
+| `docs/`, `docs/en/` | Queste pagine e le loro foto, in italiano e in inglese |
 | `.github/workflows/build.yml` | Elenco delle immagini KDE e pubblicazione in `testing` |
 | `.github/workflows/build-gnome.yml` | Lo stesso per GNOME |
 | `.github/workflows/promuovi.yml` | Passaggio da `testing` a `latest` |
@@ -81,6 +87,20 @@ Serve a chi installa l'immagine per verificarne la provenienza. Quelle di NeferO
 2. Copia il contenuto di `cosign.key` in *Settings → Secrets and variables → Actions*, con nome `SIGNING_SECRET`.
 3. Carica `cosign.pub` nel repository. `cosign.key` non va **mai** caricata.
 
+## Sorgenti
+
+Quello che è scritto per NeferOS è in questo repository. Gli altri programmi li preparano altri, e i loro sorgenti, compresi quelli con licenza GPL, si trovano da loro:
+
+| Chi | Che cosa | Sorgenti |
+|---|---|---|
+| Fedora | Più di 9 pacchetti su 10 | [koji](https://koji.fedoraproject.org/koji/) e [src.fedoraproject.org](https://src.fedoraproject.org) |
+| Terra | Mesa, gamescope, il Portale di Bazzite | [terrapkg/packages](https://github.com/terrapkg/packages) |
+| negativo17 | Codec e driver video | [negativo17.org](https://negativo17.org/repos/), nelle cartelle `SRPMS` |
+| Open Gaming Collective | Il kernel | [OpenGamingCollective/linux](https://github.com/OpenGamingCollective/linux) |
+| Universal Blue | Bazzite, i suoi strumenti e i driver aggiunti al kernel | [bazzite](https://github.com/ublue-os/bazzite), [packages](https://github.com/ublue-os/packages), [akmods](https://github.com/ublue-os/akmods) e [Copr](https://copr.fedorainfracloud.org/coprs/ublue-os/bazzite/) |
+
+Per un pacchetto solo c'è `rpm -qi NOME`: *Vendor* dice chi lo prepara, *Source RPM* come si chiamano i suoi sorgenti.
+
 ## Cosa controllare
 
 Quando si prova una versione nuova:
@@ -112,11 +132,16 @@ Solo su un PC vero:
 - [ ] Una macchina virtuale Windows 11 e una Linux
 - [ ] Con il disco cifrato, la password si scrive dentro l'eclisse
 
-## Prima di distribuirla
+## Prima della 1.0
 
-- [ ] Provarla su hardware reale
-- [ ] Firmare le immagini
-- [ ] Verificare che il nome non sia già usato
-- [ ] Sostituire i pacchetti con nome e loghi Fedora, come chiedono le [regole sui Remix](https://www.fedoraproject.org/wiki/Remix)
-- [ ] Sostituire il logo e il nome Bazzite rimasti nel sistema
-- [ ] Indicare dove trovare i sorgenti dei componenti GPL
+- [x] Provarla su un PC vero: dal 29 dicembre 2026, con una RTX 4090 e accanto a Windows 11
+- [x] Indicare dove trovare i [sorgenti](#sorgenti)
+- [ ] Usarla tutti i giorni per un paio di settimane, con i suoi aggiornamenti automatici
+- [ ] Provarla su altri PC veri, con schede AMD, e con GNOME
+- [ ] [Firmare le immagini](#firma)
+- [ ] Portare tutto in `latest`, anche GNOME, e aggiornarlo con regolarità: altrimenti chi lo usa resta senza correzioni di sicurezza
+- [ ] Un posto fisso per le ISO: quelle su GitHub scadono dopo 14 giorni
+- [ ] Il nome: una ricerca del 30 dicembre 2026 non ha trovato altri sistemi operativi che si chiamano NeferOS, ma i registri dei marchi non sono ancora stati guardati
+- [ ] I marchi di Fedora: i loghi sono già quelli generici, resta da sostituire `fedora-release`, come chiedono le [regole sui Remix](https://fedoraproject.org/wiki/Remix)
+- [ ] Il nome Bazzite, che si vede ancora nei suoi programmi, nella voce di avvio della scheda madre e in `os-release`, dove serve ai suoi strumenti
+

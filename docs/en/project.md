@@ -1,0 +1,148 @@
+# How NeferOS is made
+
+[Italiano](../progetto.md) · **English**
+
+For people who want to look inside, test it in depth or make their own version. To use it there's the [guide](README.md).
+
+The project was born in Italian, so the names of files, workflows and options are in Italian. Here you'll find what they do.
+
+- [Images and channels](#images-and-channels)
+- [What's in the folders](#whats-in-the-folders)
+- [The ISOs](#the-isos)
+- [Making your own version](#making-your-own-version)
+- [Signing](#signing)
+- [Source code](#source-code)
+- [What to check](#what-to-check)
+- [Before 1.0](#before-10)
+
+## Images and channels
+
+NeferOS is a [bootc](https://bootc-dev.github.io/bootc/) image built on top of Bazzite's. GitHub Actions builds the images at every change and twice a week, to follow Bazzite's updates. The build stops if the kernel changes, if a Bazzite app is removed or altered, if a piece of the theme is missing, if a typeface isn't the expected one or if one of our windows doesn't open.
+
+| Channel | Who updates it | Who it's for |
+|---|---|---|
+| `testing` | Every build, by itself | People who test |
+| `latest` | Only by hand, after a test | Everyone else |
+| A date, for example `20261226` | Nobody: it stays as it is | People who want to stop at a version |
+
+**For now `latest` is still the first version, from December 23, 2026:** everything these pages describe is in `testing`. The GNOME version exists only there.
+
+To try a build, open its page in the Actions tab: at the bottom there is the `sudo bootc switch` command to copy. If it goes well, start **Promuovi a latest** ("Promote to latest") from the same tab with the digest shown by `sudo bootc status`. The image is copied, not rebuilt, so everyone gets exactly the one that was tested.
+
+## What's in the folders
+
+| Path | Content |
+|---|---|
+| `Containerfile` | Where the build starts |
+| `build_files/` | Scripts that run during the build |
+| `build_files/native.py` | Checks that Bazzite's apps stay as they were, and lists the few exceptions |
+| `build_files/40-avvio.sh` | Installs the boot screen. Bazzite's boot file, the initramfs, stays as it is: our piece is added at the end |
+| `build_files/aspetto/programmi.py` | Gives every program its icon: the official one to other people's programs, ours to system programs, folders and trash |
+| `build_files/aspetto/tema.py` | Creates the Night and Day themes: colors, contrast, window buttons |
+| `system_files/` | Files copied into the system: theme, commands, settings |
+| `system_files/usr/share/neferos/gaming-center/` | The Gaming Center: catalog, window and engine |
+| `system_files/usr/share/neferos/portale/` | The NeferOS Portal: texts in `voci.py`, Bazzite's commands in `bazzite.py`, differences between KDE and GNOME in `pc.py` |
+| `inglese.json`, next to Portal, Gaming Center and installer | The English sentences. In the code they are in Italian, inside `dico()`; if one is missing its translation, the build stops |
+| `system_files/usr/libexec/neferos-accensione` | The menu that asks for NeferOS or Windows when you turn on the PC. It's added to Bazzite's, which stays as it is: if ours can't start NeferOS, the PC starts again by itself with that one |
+| `system_files/usr/libexec/neferos-windows` | *Restart in Windows*: it asks the motherboard, without going through the boot menu |
+| `gnome/` | Everything that belongs only to the [GNOME version](gnome.md#how-its-built) |
+| `guida/` | The game guide: the program that builds it and the handwritten notes |
+| `icone/` | The icons: 3D models written in Python, to be photographed with Blender (`fai.py`), and the finished pictures |
+| `iso/` | The parts of the ISO |
+| `giro/` | Turns on an image in a virtual PC, opens all our programs, photographs them and reports what complained. You start it from GitHub, *Giro nel sistema* ("Tour of the system"). With the *foto* option it takes the pictures for these pages instead, in Italian or English |
+| `sfondi/` | Code that draws the wallpapers, the boot screen and the startup menu |
+| `strumenti/logo-terminale.py` | Draws the terminal logo |
+| `strumenti/cerca-mela.py` | Checks that the Apple logo isn't in the icons |
+| `strumenti/foto-guida.py` | Crops the pictures from the tour and puts them in these pages |
+| `strumenti/documenti.py` | Checks these pages: links and pictures that exist, same sections and same commands in both languages |
+| `docs/`, `docs/en/` | These pages and their pictures, in Italian and English |
+| `.github/workflows/build.yml` | List of the KDE images and publication in `testing` |
+| `.github/workflows/build-gnome.yml` | The same for GNOME |
+| `.github/workflows/promuovi.yml` | From `testing` to `latest` |
+| `.github/workflows/guida.yml` | Rebuilds the game guide every day and publishes it in the `guida` branch |
+| `.github/workflows/iso.yml` | Builds and tests the ISOs |
+| `neferos.env` | Project settings |
+
+The programs in the Gaming Center are listed in `catalogo.py`, one per line. At every build a check warns if one has disappeared from its store.
+
+## The ISOs
+
+The workflow downloads a fixed version of Bazzite's installer, `iso/adatta.py` puts names, colors and texts in Italian and English into it, then `iso/prova.py` uses it as a person would: it looks at the screen, clicks and types. If Bazzite changes one of the parts to adapt, the build stops instead of making half an ISO.
+
+The NeferOS images aren't touched: the ISO takes the ones already published, and the installed PC keeps following the channel chosen when it was built.
+
+At the bottom of the installer window there's a panel of ours, with the status and the console. `neferos-installazione` fills it, reading the system journal and watching the data arrive on the disk: it doesn't touch anything, and if it stops, the installation goes on all the same. To see whether it explains a problem well, the workflow can also try a finished ISO with a damaged USB drive, a disk that breaks or one that's too small.
+
+With the *lingua* option the test runs in English: it presses **English** in the first window and goes on like that up to the installed desktop.
+
+With the *accanto* option the test installs NeferOS on the same disk as Windows, even when protected with BitLocker. Then it compares the Windows partitions byte for byte and checks that it opens again. Windows is a pretend one: the partitions are its own, but what starts is a program that writes its name.
+
+## Making your own version
+
+Copy the repository, write your GitHub user name in lowercase in `neferos.env` and start **Costruisci NeferOS** ("Build NeferOS") from the Actions tab.
+
+## Signing
+
+It lets people who install the image verify where it comes from. NeferOS images aren't signed yet.
+
+1. Install [cosign](https://github.com/sigstore/cosign) and run `COSIGN_PASSWORD="" cosign generate-key-pair` in the project folder.
+2. Copy the content of `cosign.key` into *Settings → Secrets and variables → Actions*, with the name `SIGNING_SECRET`.
+3. Upload `cosign.pub` to the repository. `cosign.key` must **never** be uploaded.
+
+## Source code
+
+What was written for NeferOS is in this repository. The other programs are packaged by others, and their source code, including what is under the GPL, is available from them:
+
+| Who | What | Source code |
+|---|---|---|
+| Fedora | More than 9 packages out of 10 | [koji](https://koji.fedoraproject.org/koji/) and [src.fedoraproject.org](https://src.fedoraproject.org) |
+| Terra | Mesa, gamescope, Bazzite's Portal | [terrapkg/packages](https://github.com/terrapkg/packages) |
+| negativo17 | Codecs and graphics drivers | [negativo17.org](https://negativo17.org/repos/), in the `SRPMS` folders |
+| Open Gaming Collective | The kernel | [OpenGamingCollective/linux](https://github.com/OpenGamingCollective/linux) |
+| Universal Blue | Bazzite, its tools and the drivers added to the kernel | [bazzite](https://github.com/ublue-os/bazzite), [packages](https://github.com/ublue-os/packages), [akmods](https://github.com/ublue-os/akmods) and [Copr](https://copr.fedorainfracloud.org/coprs/ublue-os/bazzite/) |
+
+For a single package there's `rpm -qi NAME`: *Vendor* says who packages it, *Source RPM* what its source package is called.
+
+## What to check
+
+When you try a new version:
+
+- [ ] Bar at the top, dock and global menu
+- [ ] Night, Day and Automatic themes, also in Disks, Bazaar and a Flatpak app
+- [ ] Window buttons on the left: close, minimize, maximize
+- [ ] Icons: folders, trash and system programs are ours, and a freshly installed program shows its own
+- [ ] Turning on and off: the eclipse is visible, and there are no jumps between the closed ring and the login screen
+- [ ] A new user finds bar and dock ready, and the NeferOS Portal opens by itself the first time and never again
+- [ ] Portal: it changes the theme, installs a program, turns on and off a switch that asks for the password
+- [ ] With Windows on the same PC, the startup menu opens both, and from the Portal you can change which one starts by default
+- [ ] *Restart in Windows* opens it without BitLocker asking for the key, and the next time it's back to normal. The time is right in both
+- [ ] Gaming Center: it installs, launches and uninstalls a program
+- [ ] With the system in English, the Portal, the Gaming Center, the guide and the commands are in English
+- [ ] Game guide: *Set up* on a game that needs it, for example The Elder Scrolls Online. Steam closes and opens again, and the game's properties, under Compatibility, show *GE-Proton (always the latest)*
+- [ ] `Ctrl + Shift + Esc` opens the task manager, even on top of a full-screen game
+- [ ] Text is sharp and has no colored edges
+- [ ] Suspend and resume
+- [ ] With a game open, `systemctl status uupd.service` doesn't show an update in progress
+- [ ] HDR on and off: the desktop is easy to read in both cases
+- [ ] Claude and ChatGPT install, open and, after signing in from the browser, come back to their window by themselves
+
+Only on a real PC:
+
+- [ ] Graphics driver, `ujust check-anticheat`, a game with automatic V-Cache and then with `ujust neferos-x3d off`
+- [ ] GeForce NOW opens, Shadow PC shows the video, Battle.net installs from Lutris, the controller works in Xbox Cloud Gaming
+- [ ] Final Fantasy XIV with XIVLauncher, TexTools and ReShade
+- [ ] A Windows 11 virtual machine and a Linux one
+- [ ] With an encrypted disk, you type the password inside the eclipse
+
+## Before 1.0
+
+- [x] Try it on a real PC: since December 29, 2026, with an RTX 4090 and next to Windows 11
+- [x] Say where to find the [source code](#source-code)
+- [ ] Use it every day for a couple of weeks, with its automatic updates
+- [ ] Try it on other real PCs, with AMD cards, and with GNOME
+- [ ] [Sign the images](#signing)
+- [ ] Bring everything to `latest`, GNOME too, and update it regularly: otherwise people who use it are left without security fixes
+- [ ] A permanent place for the ISOs: the ones on GitHub expire after 14 days
+- [ ] The name: a search on December 30, 2026 found no other operating system called NeferOS, but trademark registers haven't been checked yet
+- [ ] Fedora's trademarks: the logos are already the generic ones, `fedora-release` still has to be replaced, as the [Remix rules](https://fedoraproject.org/wiki/Remix) ask
+- [ ] The Bazzite name, still visible in its programs, in the motherboard's boot entry and in `os-release`, where its tools need it

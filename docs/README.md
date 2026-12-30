@@ -1,5 +1,7 @@
 # Guida a NeferOS
 
+**Italiano** · [English](en/README.md)
+
 Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la sua pagina](gnome.md), ma la parte sui giochi è la stessa.
 
 **Non ce l'hai ancora?** [Installarla](iso.md) · [Guardarla in una macchina virtuale](macchina-virtuale.md)
@@ -52,7 +54,7 @@ Molte scorciatoie sono le stesse.
 
 ## Portale NeferOS
 
-Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra quello che si può fare con questo PC, spiegato con parole semplici. Se non sai dove cercare scrivilo in alto: «cuffie», «office» o «ssh» portano al punto giusto.
+Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra quello che si può fare con questo PC, spiegato con parole semplici. Accanto a ogni scelta vedi quella di adesso. Se non sai dove cercare scrivilo in alto: «cuffie», «office» o «ssh» portano al punto giusto.
 
 ![Il Portale NeferOS alla prima pagina: scelta del tema, negozi di giochi e programmi di tutti i giorni](portale.jpg)
 
@@ -65,6 +67,8 @@ Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra 
 | **Dispositivi** | Bluetooth, schermo e HDR, luci, mouse, controller, cuffie, TV e dischi |
 | **Sistema** | Versione e canale, energia, riposo, lingua, macchine virtuali, e la scelta fra NeferOS e Windows all'accensione |
 | **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. E la tabella per chi viene da Windows |
+
+![La sezione Sistema del Portale: accanto a ogni voce c'è la scelta di adesso, come Di prova, Bilanciato e Il PC resta acceso](portale-sistema.jpg)
 
 <details>
 <summary><b>E il Portale di Bazzite?</b></summary>
@@ -123,7 +127,8 @@ Ogni scheda dice:
 - **quale Proton usare**. Di solito quello che Steam sceglie da solo. Un altro viene consigliato solo quando i numeri dicono chiaramente che va meglio;
 - **quali opzioni di avvio accendere**, con scritto a cosa servono e quanti le usano;
 - **se l'anti-cheat lo blocca**, del tutto o solo per l'online;
-- **cosa provare se non parte**, in ordine.
+- **cosa provare se non parte**, in ordine;
+- **quante ore ci hai giocato**, quando l'ultima volta e quanto spazio occupa, se è su questo PC. Da lì si può anche disinstallare.
 
 ![La scheda di The Elder Scrolls Online: gira a 51 giocatori su 53, gli serve GE-Proton, e il pulsante Prepara lo mette](guida-scheda.jpg)
 
@@ -271,8 +276,9 @@ Si scrivono nel terminale, l'icona con `>` nel dock. Nessuno è indispensabile. 
 ## Se qualcosa non va
 
 - **Un gioco non parte:** apri la sua scheda nella [guida ai giochi](#guida-ai-giochi). In fondo, *Se non parte* elenca cosa provare, in ordine.
+- **Un programma non si installa, e il Gaming Center dice che chi lo fa ha appena cambiato versione:** riprova fra qualche giorno. Succede con quelli che Flathub può solo scaricare dal sito di chi li fa, come TeamSpeak: finché non si aggiorna, cerca un file che non c'è più.
 - **Qualcosa si è rotto dopo un aggiornamento:** [torna alla versione di prima](iso.md#tornare-indietro). I tuoi file restano dove sono.
-- **All'accensione resta tutto nero, o il disegno è rovinato:** nel [menu di avvio](iso.md#tornare-indietro) premi `e`, aggiungi ` plymouth.enable=0` in fondo alla riga che comincia con `linux` e premi `F10`: il PC parte senza disegno. Se era quello, lo spegni per sempre con `sudo rpm-ostree kargs --append=plymouth.enable=0`.
+- **All'accensione resta tutto nero, o il disegno è rovinato:** nell'[elenco dei sistemi](iso.md#tornare-indietro) premi `e`, aggiungi ` plymouth.enable=0` in fondo alla riga che comincia con `linux` e premi `F10`: il PC parte senza disegno. Dal menu «Che cosa avvio?» all'elenco si arriva con `Esc`. Se era quello, lo spegni per sempre con `sudo rpm-ostree kargs --append=plymouth.enable=0`.
 - **La luce fa il giro ma il desktop non arriva:** premi `Esc`. Al posto del disegno compaiono i messaggi del sistema, e l'ultima riga dice che cosa sta aspettando.
 - **Barra, dock o colori sono sbagliati:** `ujust neferos-aspetto` rimette tutto a posto.
 - **Il menu globale non compare in alcune app:** funziona con le app KDE e Qt, mentre molte app GTK ed Electron non lo supportano.
@@ -287,3 +293,7 @@ Con il driver Nvidia 620, presente nell'immagine `neferos-nvidia` a dicembre 202
 - **Un secondo di ritardo con due monitor identici:** aggiungi l'opzione di avvio `nvidia_drm.fbdev=0`.
 
 Se questi difetti danno fastidio, `neferos-nvidia-legacy` ha il driver 580, che supporta anche le RTX fino alla serie 50 e non ha il blocco nei giochi. Si cambia con lo stesso comando del [passaggio da Bazzite](iso.md#da-bazzite-senza-reinstallare).
+
+### Segnalare un problema
+
+Se qui non c'è la risposta, scrivilo nelle [segnalazioni di NeferOS](https://github.com/Neferion/neferos/issues), con quello che stavi facendo e il testo di `ujust neferos-rapporto`. Non scrivere a Bazzite: di quello che aggiunge NeferOS non sanno niente.

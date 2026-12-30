@@ -1,5 +1,7 @@
 # Installare NeferOS
 
+**Italiano** · [English](en/install.md)
+
 Avvii il PC da una chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi, la installi. L'installatore è quello di Bazzite, con NeferOS al posto di Bazzite.
 
 ![La prima pagina dell'installatore, in blu notte e oro: lingua e tastiera sono già in italiano](installatore.jpg)
@@ -130,7 +132,7 @@ Da NeferOS puoi anche andarci direttamente: cerca **Riavvia in Windows** fra i p
 - **Se riparte sempre Windows**, per esempio dopo un suo aggiornamento grosso, nelle impostazioni UEFI rimetti *Bazzite* al primo posto.
 - **Se reinstalli Windows**, prima scollega il disco di NeferOS, se è un altro.
 
-Anche questo lo prova GitHub, con il disco diviso e con BitLocker: le partizioni di Windows e il suo avvio restano identici, byte per byte. Quello che si avvia però è un programma che gli somiglia, non un Windows vero: la copia dei dati falla comunque.
+Il menu è stato provato con un Windows 11 vero, su un altro disco e con Secure Boot acceso: apre tutti e due. Il disco diviso e BitLocker li prova GitHub: le partizioni di Windows e il suo avvio restano identici, byte per byte. Lì però quello che si avvia è un programma che gli somiglia, non un Windows vero: la copia dei dati falla comunque.
 
 ### Se vuoi togliere NeferOS
 
@@ -168,7 +170,7 @@ Chi ha già [Bazzite](https://bazzite.gg) con lo stesso desktop può passare a N
    ujust neferos-aspetto
    ```
 
-`testing` è il canale di prova, e per ora è l'unico aggiornato. In `latest` c'è ancora la prima versione, senza Gaming Center e senza guida ai giochi: arriverà il resto dopo la prova su un PC vero.
+`testing` è il canale di prova, e per ora è l'unico aggiornato. In `latest`, quello stabile, c'è ancora la primissima versione, senza Portale, Gaming Center e guida ai giochi: non passarci finché qui non c'è scritto il contrario.
 
 ## Tornare indietro
 
@@ -176,14 +178,15 @@ I file personali restano dove sono, in tutti i casi.
 
 **Alla versione di prima, se un aggiornamento va storto.** Dopo ogni aggiornamento la versione precedente resta nel menu di avvio.
 
-1. Riavvia. L'elenco dei sistemi resta sullo schermo **un secondo solo**: appena compare premi la freccia in giù, e si ferma.
-2. Scegli la voce che finisce con `(ostree:1)`.
-3. Se è quella buona, rendila la principale, altrimenti al prossimo riavvio torna l'altra:
+1. Riavvia, e scegli quella di prima:
+   - **Se all'accensione compare «Che cosa avvio?»**, scegli *Versioni di prima e BIOS*, poi *NeferOS di prima*.
+   - **Se non compare**, l'elenco dei sistemi resta sullo schermo **un secondo solo**: premi subito la freccia in giù, e si ferma. Scegli la voce che finisce con `(ostree:1)`.
+2. Se è quella buona, rendila la principale, altrimenti al prossimo riavvio torna l'altra:
    ```bash
    rpm-ostree rollback
    ```
 
-**A Bazzite, per una volta.** Nello stesso elenco c'è la sua voce, se l'hai bloccata prima di passare a NeferOS. Senza blocco sparisce dopo un paio di aggiornamenti.
+**A Bazzite, per una volta.** Nell'elenco dei sistemi c'è ancora la sua voce, se l'hai bloccata prima di passare a NeferOS. Senza blocco sparisce dopo un paio di aggiornamenti. Se all'accensione compare «Che cosa avvio?», all'elenco completo ci arrivi con `Esc`.
 
 **A Bazzite, per sempre.**
 
