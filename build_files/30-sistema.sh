@@ -30,6 +30,8 @@ sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="NeferOS (base Bazzite)"/' /usr/lib/os-rel
 
 # Nome del PC finche' la persona non ne sceglie uno, o se quello scelto e' troppo lungo per Distrobox
 sed -i 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="neferos"/' /usr/lib/os-release
+# Il giorno di questa immagine, al posto di quello della base: l'aggiornatore di Bazzite lo mostra come "Last Update"
+sed -i -E "s/^(VERSION=\"[0-9]+\.)[0-9]{8}/\1$(date -u +%Y%m%d)/" /usr/lib/os-release
 sed -i 's/hostnamectl set-hostname bazzite$/hostnamectl set-hostname neferos/' /usr/libexec/bazzite-hardware-setup
 
 # Avviso di Bazzite per chi scrive in cinese, giapponese o coreano: compariva a tutti, in inglese.
