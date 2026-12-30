@@ -97,9 +97,11 @@ jobs:
           ESECUZIONE: ${{ matrix.iso.esecuzione }}
         run: iso/online.sh metti "$(find /mnt/iso -name '*.iso' | head -1)" "${NOME}" "${ESECUZIONE}"
 
+  # Anche se una non ce l'ha fatta: le altre sono arrivate, e per quella il sito continua a indicare la ISO di prima
   sito:
     name: Rifai il sito e togli le vecchie
     needs: metti
+    if: ${{ !cancelled() && needs.metti.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

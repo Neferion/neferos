@@ -36,7 +36,8 @@ versione_dentro() {
     sudo mount -o loop,ro "$1" "${disco}"
     sudo mount -o loop,ro "$(find "${disco}" -name squashfs.img | head -1)" "${sistema}"
     cat "${sistema}/usr/share/neferos/versione"
-    sudo umount "${sistema}" "${disco}"
+    # A volte il disco risulta ancora occupato per un attimo: si stacca appena si libera
+    sudo umount --lazy "${sistema}" "${disco}"
 }
 
 metti() {
@@ -68,6 +69,14 @@ metti() {
         echo "Si scarica da ${casa}/${file}" | racconta
     else
         echo "::warning::${file} è al suo posto, ma ${casa} non la fa ancora scaricare: $(head -1 <<<"${risposta}")"
+        return
+    fi
+    # Gli ultimi 64 kB, chiesti da soli: se tornano uguali il file è intero, e un download interrotto riprende da dov'era
+    local coda=65536
+    if [[ "$(curl -sS --retry 3 --max-time 60 --max-filesize "${coda}" -r "$((byte - coda))-" "${casa}/${file}" 2>/dev/null | sha256sum)" == "$(tail -c "${coda}" "${iso}" | sha256sum)" ]]; then
+        echo "Un download interrotto riprende da dov'era" | racconta
+    else
+        echo "::warning::${casa} non fa riprendere a metà ${file}: in Cloudflare manca la regola che salta la cache per iso.neferos.org"
     fi
 }
 
