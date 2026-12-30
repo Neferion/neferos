@@ -33,20 +33,22 @@ Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di 
 
 Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 90 giorni.
 
-1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino al 13 gennaio 2027:
-   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52642171066)
-   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52642179715)
-   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52642187829)
-   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52642196313)
+1. Entra in GitHub, poi apri quella che ti serve. Queste sono della 1.0 RC 1, e restano fino al 30 marzo 2027:
+   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52755605834)
+   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52755393361)
+   - [`neferos-nvidia-legacy`](https://github.com/Neferion/neferos/actions/runs/52755426976)
+   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52772460911)
+   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52755404478)
+   - [`neferos-gnome-nvidia-legacy`](https://github.com/Neferion/neferos/actions/runs/52755438791)
 2. In fondo alla pagina, sotto *Artifacts*, clicca sul nome che finisce con `.iso`.
 
-Sono del 30 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
+Quello che è uscito dopo il 30 dicembre arriva da solo, con il primo aggiornamento.
 
 Accanto al nome c'è l'impronta SHA-256. Per controllare che il file sia arrivato intero, in PowerShell: `Get-FileHash` seguito dal nome del file.
 
 La spunta verde accanto al titolo vuol dire che GitHub l'ha provata davvero: in un PC virtuale con Secure Boot acceso l'ha installata, ha riavviato ed è entrato nel desktop.
 
-**Manca la tua, o è scaduta?** Chi può modificare il progetto ne fa una nuova da [Costruisci le ISO](https://github.com/Neferion/neferos/actions/workflows/iso.yml), con **Run workflow**. Costruzione e prova insieme durano da una a due ore, e la nuova compare nell'elenco con il suo nome.
+**È scaduta?** Chi può modificare il progetto ne fa una nuova da [Costruisci le ISO](https://github.com/Neferion/neferos/actions/workflows/iso.yml), con **Run workflow**. Costruzione e prova insieme durano da una a due ore, e la nuova compare nell'elenco con il suo nome.
 
 ## Preparare la chiavetta
 
