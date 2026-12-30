@@ -31,14 +31,14 @@ Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di 
 
 Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 14 giorni.
 
-1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino all'11 gennaio 2027:
-   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52445143071)
-   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52445145545)
-   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52445148317)
-   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52445150887)
+1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino al 13 gennaio 2027:
+   - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52642171066)
+   - [`neferos`](https://github.com/Neferion/neferos/actions/runs/52642179715)
+   - [`neferos-gnome`](https://github.com/Neferion/neferos/actions/runs/52642187829)
+   - [`neferos-gnome-nvidia`](https://github.com/Neferion/neferos/actions/runs/52642196313)
 2. In fondo alla pagina, sotto *Artifacts*, clicca sul nome che finisce con `.iso`.
 
-Sono del 29 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
+Sono del 30 dicembre: quello che è uscito dopo arriva da solo, con il primo aggiornamento.
 
 Accanto al nome c'è l'impronta SHA-256. Per controllare che il file sia arrivato intero, in PowerShell: `Get-FileHash` seguito dal nome del file.
 
