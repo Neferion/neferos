@@ -19,13 +19,15 @@ NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sop
 
 | Canale | Chi lo aggiorna | A chi serve |
 |---|---|---|
-| `testing` | Ogni build, da sola | A chi prova |
-| `latest` | Solo a mano, dopo una prova | A tutti gli altri |
+| `latest`, lo stabile | Ogni sabato, da solo, se le prove passano | A tutti |
+| `testing`, quello di prova | Ogni build, da sola | A chi vuole le novità per primo |
 | Una data, per esempio `20261226` | Nessuno: resta com'è | A chi vuole fermarsi su una versione |
 
-**Per ora `latest` è rimasto alla prima versione, del 23 dicembre 2026:** tutto quello che descrivono queste pagine è in `testing`. La versione GNOME esiste solo lì.
+**Come si aggiorna lo stabile.** Il sabato *Aggiorna lo stabile* prende la versione più recente che sta in `testing` da almeno due giorni, la mette su un disco virtuale, la accende, entra e apre tutti i nostri programmi. Se non trova difetti la copia in `latest`, senza ricostruirla: ai PC arriva identica a quella provata. Se ne trova, `latest` resta com'è e si apre una segnalazione. Quello che un PC virtuale non può dire è come va con una scheda video vera: per quello c'è chi segue `testing`.
 
-Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il comando `sudo bootc switch` da copiare. Se va bene, avvia **Promuovi a latest** dalla stessa scheda con il digest mostrato da `sudo bootc status`. L'immagine viene copiata, non ricostruita, quindi arriva a tutti identica a quella provata.
+- **Per fermarlo:** nella scheda Actions, *Aggiorna lo stabile*, i tre puntini in alto a destra, *Disable workflow*.
+- **Per non aspettare sabato:** avvia *Aggiorna lo stabile* a mano, con `testing` come versione. Fa le stesse prove.
+- **Per scegliere una build precisa:** la sua pagina nella scheda Actions ha in fondo il comando `sudo bootc switch` per provarla sul tuo PC. Se va bene, *Promuovi a latest* la porta nello stabile, con il digest mostrato da `sudo bootc status`.
 
 ## Cosa c'è nelle cartelle
 
@@ -38,6 +40,7 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `build_files/aspetto/programmi.py` | Dà a ogni programma la sua icona: quella ufficiale ai programmi degli altri, le nostre a quelli di sistema, alle cartelle e al cestino |
 | `build_files/aspetto/tema.py` | Crea i temi Notte e Giorno: colori, contrasto, pulsanti delle finestre |
 | `system_files/` | File copiati nel sistema: tema, comandi, configurazioni |
+| `system_files/usr/share/neferos/versione` | Il numero di versione. Si cambia solo qui, e in cima al README |
 | `system_files/usr/share/neferos/gaming-center/` | Il Gaming Center: catalogo, finestra e motore |
 | `system_files/usr/share/neferos/portale/` | Il Portale NeferOS: testi in `voci.py`, comandi di Bazzite in `bazzite.py`, differenze fra KDE e GNOME in `pc.py` |
 | `inglese.json`, accanto a Portale, Gaming Center e installatore | Le frasi in inglese. Nel codice sono in italiano, dentro `dico()`; se a una manca la sua, la costruzione si ferma |
@@ -56,7 +59,9 @@ Per provare una build, apri la sua pagina nella scheda Actions: in fondo c'è il
 | `docs/`, `docs/en/` | Queste pagine e le loro foto, in italiano e in inglese |
 | `.github/workflows/build.yml` | Elenco delle immagini KDE e pubblicazione in `testing` |
 | `.github/workflows/build-gnome.yml` | Lo stesso per GNOME |
-| `.github/workflows/promuovi.yml` | Passaggio da `testing` a `latest` |
+| `.github/workflows/stabile.yml` | Ogni sabato prova una versione di `testing` e la porta in `latest` |
+| `.github/workflows/promuovi.yml` | Lo stesso passaggio, a mano |
+| `.github/actions/giro/` | I passi del giro, usati da *Giro nel sistema* e da *Aggiorna lo stabile* |
 | `.github/workflows/guida.yml` | Ogni giorno ricostruisce la guida ai giochi e la pubblica nel ramo `guida` |
 | `.github/workflows/iso.yml` | Costruisce e prova le ISO |
 | `neferos.env` | Impostazioni del progetto |
@@ -83,7 +88,7 @@ Copia il repository, scrivi il tuo nome utente GitHub in minuscolo in `neferos.e
 
 Serve a chi installa l'immagine per verificarne la provenienza. Quelle di NeferOS non sono ancora firmate.
 
-1. Installa [cosign](https://github.com/sigstore/cosign) ed esegui `COSIGN_PASSWORD="" cosign generate-key-pair` nella cartella del progetto.
+1. Installa [cosign](https://github.com/sigstore/cosign), che in NeferOS c'è già, ed esegui `COSIGN_PASSWORD="" cosign generate-key-pair` nella cartella del progetto.
 2. Copia il contenuto di `cosign.key` in *Settings → Secrets and variables → Actions*, con nome `SIGNING_SECRET`.
 3. Carica `cosign.pub` nel repository. `cosign.key` non va **mai** caricata.
 
@@ -139,9 +144,9 @@ Solo su un PC vero:
 - [ ] Usarla tutti i giorni per un paio di settimane, con i suoi aggiornamenti automatici
 - [ ] Provarla su altri PC veri, con schede AMD, e con GNOME
 - [ ] [Firmare le immagini](#firma)
-- [ ] Portare tutto in `latest`, anche GNOME, e aggiornarlo con regolarità: altrimenti chi lo usa resta senza correzioni di sicurezza
-- [ ] Un posto fisso per le ISO: quelle su GitHub scadono dopo 14 giorni
-- [ ] Il nome: una ricerca del 30 dicembre 2026 non ha trovato altri sistemi operativi che si chiamano NeferOS, ma i registri dei marchi non sono ancora stati guardati
+- [x] Portare tutto in `latest`, anche GNOME, e aggiornarlo con regolarità: altrimenti chi lo usa resta senza correzioni di sicurezza
+- [ ] Un posto fisso per le ISO: quelle su GitHub scadono dopo 90 giorni
+- [ ] Il nome: al 30 dicembre 2026 non risultano altri sistemi operativi che si chiamano NeferOS. C'è però un servizio per aziende di nome Neferos, che non c'entra con i sistemi operativi. I registri dei marchi non sono ancora stati guardati
 - [ ] I marchi di Fedora: i loghi sono già quelli generici, resta da sostituire `fedora-release`, come chiedono le [regole sui Remix](https://fedoraproject.org/wiki/Remix)
 - [ ] Il nome Bazzite, che si vede ancora nei suoi programmi, nella voce di avvio della scheda madre e in `os-release`, dove serve ai suoi strumenti
 

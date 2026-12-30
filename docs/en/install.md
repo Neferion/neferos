@@ -6,7 +6,7 @@ You start the PC from a USB drive, look at NeferOS without touching anything and
 
 ![The first page of the installer, in midnight blue and gold, with the choice of language](installatore.jpg)
 
-> NeferOS is experimental: before installing it, copy your data somewhere else. If you only want to look at it, you can do that in a [virtual machine](virtual-machine.md).
+> NeferOS is at 1.0 RC 1, the last step before 1.0: before installing it, copy your data somewhere else. If you only want to look at it, you can do that in a [virtual machine](virtual-machine.md).
 
 - [Which one to choose](#which-one-to-choose)
 - [Downloading the ISO](#downloading-the-iso)
@@ -31,7 +31,7 @@ If the PC's graphics card isn't the right one for the ISO, a warning appears bef
 
 ## Downloading the ISO
 
-The ISOs weigh 7 to 9 GB. You need a GitHub account to download them, and GitHub keeps them for 14 days.
+The ISOs weigh 7 to 9 GB. You need a GitHub account to download them, and GitHub keeps them for 90 days.
 
 1. Sign in to GitHub, then open the one you need. These stay until January 13, 2027:
    - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52642171066)
@@ -162,7 +162,7 @@ If you already have [Bazzite](https://bazzite.gg) with the same desktop, you can
    ```
 2. Move to NeferOS and restart. In place of `neferos-nvidia` write the right name for your card, from the [table](#which-one-to-choose):
    ```bash
-   sudo bootc switch ghcr.io/neferion/neferos-nvidia:testing
+   sudo bootc switch ghcr.io/neferion/neferos-nvidia:latest
    systemctl reboot
    ```
 3. Apply the look, then log out and back in:
@@ -170,7 +170,7 @@ If you already have [Bazzite](https://bazzite.gg) with the same desktop, you can
    ujust neferos-look
    ```
 
-`testing` is the test channel, and for now it's the only one kept up to date. `latest`, the stable one, still holds the very first version, without the Portal, the Gaming Center and the game guide: don't move to it until this page says otherwise.
+`latest` is the stable channel: it's updated every Saturday, and only with a version that has passed the tests. With `testing` in its place new things arrive as soon as they're ready, and now and then something may not work. You can change whenever you like from the Portal, under *System*, with *Channel*.
 
 ## Going back
 

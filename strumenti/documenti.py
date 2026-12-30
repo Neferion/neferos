@@ -74,6 +74,9 @@ for italiana, inglese in COPPIE.items():
     if Counter(Path(f).name for f in re.findall(r"^!\[[^\]]*\]\(([^)]+)\)", una, re.M)) != Counter(Path(f).name for f in re.findall(r"^!\[[^\]]*\]\(([^)]+)\)", altra, re.M)):
         problemi.append(f"{inglese}: le foto non sono le stesse di {italiana}")
 
+versione = (RADICE / "system_files/usr/share/neferos/versione").read_text().strip()
+problemi += [f"{nome}: non dice che siamo alla {versione}" for nome in ("README.md", "README.en.md") if f" {versione}.**" not in pagine[nome]]
+
 if "--rete" in sys.argv:
     for sito in sorted(siti):
         esito = subprocess.run(["curl", "-sSL", "-m", "20", "-o", "/dev/null", "-w", "%{http_code}", "-A", "Mozilla/5.0", sito], capture_output=True, text=True).stdout

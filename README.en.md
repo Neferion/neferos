@@ -6,7 +6,7 @@ A Linux desktop inspired by gaming and simplicity, in midnight blue and gold. It
 
 ![The NeferOS Night desktop with the Gaming Center open: bar at the top, dock at the bottom, Dune wallpaper](docs/en/desktop.jpg)
 
-> **Version 0.3, experimental.** Since December 29, 2026 it has been running on a real PC, with an RTX 4090 and Windows 11 on another disk. On everything else it has only been tested in virtual machines, and the images are not signed. Use it in a virtual machine, or on a PC whose data you have backed up.
+> **Version 1.0 RC 1.** "RC" means release candidate: if nothing big comes up in the next few weeks, it becomes 1.0. Since December 29, 2026 it has been running on a real PC, with an RTX 4090 and Windows 11 on another disk. On everything else it has only been tested in virtual machines, and the images are not signed yet. Back up your data before installing it.
 
 **[Try it](#try-it)** · [Guide](docs/en/README.md) · [GNOME version](docs/en/gnome.md) · [How it's made](docs/en/project.md)
 
@@ -57,7 +57,7 @@ The desktop is KDE Plasma. There is also a version with **GNOME**, separate and 
 
 - Testing on other real PCs: with AMD and Intel graphics cards, laptops, and with the GNOME desktop
 - Signed images
-- A permanent address for downloading the ISOs, which expire on GitHub after 14 days
+- A permanent address for downloading the ISOs, which expire on GitHub after 90 days
 - Languages other than Italian and English
 - The setup for giving a whole GPU to a virtual machine
 

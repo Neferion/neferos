@@ -6,7 +6,7 @@ La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni s
 
 ![Il desktop di NeferOS GNOME, versione Notte: File, terminale con il logo, barra in alto e dock sullo sfondo Dune](gnome.jpg)
 
-> È appena nata e si trova solo nel canale di prova, `testing`. Usala in una macchina virtuale o su un disco che puoi cancellare.
+> È più giovane della versione KDE, e su un PC vero non è ancora stata provata. Usala in una macchina virtuale, oppure su un disco che puoi cancellare.
 
 ## Quale immagine scegliere
 
@@ -30,7 +30,7 @@ Chi ha già Bazzite con il desktop **GNOME** può passare senza reinstallare. Qu
 
 ```bash
 sudo ostree admin pin booted
-sudo bootc switch ghcr.io/neferion/neferos-gnome:testing
+sudo bootc switch ghcr.io/neferion/neferos-gnome:latest
 systemctl reboot
 ```
 

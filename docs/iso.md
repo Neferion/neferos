@@ -6,7 +6,7 @@ Avvii il PC da una chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi
 
 ![La prima pagina dell'installatore, in blu notte e oro: lingua e tastiera sono già in italiano](installatore.jpg)
 
-> NeferOS è sperimentale: prima di installarla copia i tuoi dati da un'altra parte. Se vuoi solo guardarla, puoi farlo in una [macchina virtuale](macchina-virtuale.md).
+> NeferOS è alla 1.0 RC 1, l'ultimo gradino prima della 1.0: prima di installarla copia i tuoi dati da un'altra parte. Se vuoi solo guardarla, puoi farlo in una [macchina virtuale](macchina-virtuale.md).
 
 - [Quale scegliere](#quale-scegliere)
 - [Scaricare la ISO](#scaricare-la-iso)
@@ -31,7 +31,7 @@ Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di 
 
 ## Scaricare la ISO
 
-Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 14 giorni.
+Le ISO pesano 7-9 GB. Per scaricarle serve un account GitHub, e GitHub le tiene per 90 giorni.
 
 1. Entra in GitHub, poi apri quella che ti serve. Queste restano fino al 13 gennaio 2027:
    - [`neferos-nvidia`](https://github.com/Neferion/neferos/actions/runs/52642171066)
@@ -162,7 +162,7 @@ Chi ha già [Bazzite](https://bazzite.gg) con lo stesso desktop può passare a N
    ```
 2. Passa a NeferOS e riavvia. Al posto di `neferos-nvidia` va scritto il nome giusto per la tua scheda, dalla [tabella](#quale-scegliere):
    ```bash
-   sudo bootc switch ghcr.io/neferion/neferos-nvidia:testing
+   sudo bootc switch ghcr.io/neferion/neferos-nvidia:latest
    systemctl reboot
    ```
 3. Applica l'aspetto, poi esci dalla sessione e rientra:
@@ -170,7 +170,7 @@ Chi ha già [Bazzite](https://bazzite.gg) con lo stesso desktop può passare a N
    ujust neferos-aspetto
    ```
 
-`testing` è il canale di prova, e per ora è l'unico aggiornato. In `latest`, quello stabile, c'è ancora la primissima versione, senza Portale, Gaming Center e guida ai giochi: non passarci finché qui non c'è scritto il contrario.
+`latest` è il canale stabile: si aggiorna ogni sabato, e solo con una versione che ha superato le prove. Con `testing` al suo posto le novità arrivano appena sono pronte, e ogni tanto qualcosa può non andare. Si cambia quando vuoi dal Portale, in *Sistema*, alla voce *Canale*.
 
 ## Tornare indietro
 

@@ -6,7 +6,7 @@ The same NeferOS with the GNOME desktop in place of KDE Plasma. The two versions
 
 ![The NeferOS GNOME desktop, Night version: Files, terminal with the logo, bar at the top and dock on the Dune wallpaper](gnome.jpg)
 
-> It's brand new and lives only in the test channel, `testing`. Use it in a virtual machine or on a disk you can erase.
+> It's younger than the KDE version, and it hasn't been tried on a real PC yet. Use it in a virtual machine, or on a disk you can erase.
 
 ## Which image to choose
 
@@ -30,7 +30,7 @@ If you already have Bazzite with the **GNOME** desktop, you can move without rei
 
 ```bash
 sudo ostree admin pin booted
-sudo bootc switch ghcr.io/neferion/neferos-gnome:testing
+sudo bootc switch ghcr.io/neferion/neferos-gnome:latest
 systemctl reboot
 ```
 
