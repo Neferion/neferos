@@ -52,6 +52,7 @@ NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sop
 | `iso/` | I pezzi della ISO |
 | `giro/` | Accende un'immagine in un PC virtuale, apre tutti i nostri programmi, li fotografa e racconta che cosa si è lamentato. Si lancia da GitHub, *Giro nel sistema*. Con l'opzione *foto* fa invece le foto di queste pagine, in italiano o in inglese |
 | `sfondi/` | Codice che disegna gli sfondi, la schermata di avvio e il menu all'accensione |
+| `sito/` | Il sito, neferos.org: una pagina sola scritta nelle due lingue (`pagina.html`) e il programma che la costruisce, `costruisci.py` |
 | `strumenti/logo-terminale.py` | Disegna il logo del terminale |
 | `strumenti/cerca-mela.py` | Controlla che nelle icone non ci sia il logo Apple |
 | `strumenti/foto-guida.py` | Ritaglia le foto del giro e le mette in queste pagine |
@@ -63,6 +64,7 @@ NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sop
 | `.github/workflows/promuovi.yml` | Lo stesso passaggio, a mano |
 | `.github/actions/giro/` | I passi del giro, usati da *Giro nel sistema* e da *Aggiorna lo stabile* |
 | `.github/workflows/guida.yml` | Ogni giorno ricostruisce la guida ai giochi e la pubblica nel ramo `guida` |
+| `.github/workflows/sito.yml` | Costruisce il sito e lo pubblica: quando cambia, e ogni giorno dopo la guida ai giochi |
 | `.github/workflows/iso.yml` | Costruisce e prova le ISO |
 | `neferos.env` | Impostazioni del progetto |
 

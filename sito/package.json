@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "I caratteri del sito di NeferOS",
+  "dependencies": {
+    "@fontsource-variable/geologica": "5.2.8",
+    "@fontsource-variable/inter": "5.2.8"
+  }
+}

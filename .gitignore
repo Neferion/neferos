@@ -13,3 +13,6 @@ iso/installer/
 
 # Copie che Python si fa quando si provano i programmi
 __pycache__/
+
+# I caratteri del sito, che npm scarica quando si costruisce
+sito/node_modules/

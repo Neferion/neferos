@@ -54,6 +54,7 @@ NeferOS is a [bootc](https://bootc-dev.github.io/bootc/) image built on top of B
 | `iso/` | The parts of the ISO |
 | `giro/` | Turns on an image in a virtual PC, opens all our programs, photographs them and reports what complained. You start it from GitHub, *Giro nel sistema* ("Tour of the system"). With the *foto* option it takes the pictures for these pages instead, in Italian or English |
 | `sfondi/` | Code that draws the wallpapers, the boot screen and the startup menu |
+| `sito/` | The website, neferos.org: a single page written in both languages (`pagina.html`) and the program that builds it, `costruisci.py` |
 | `strumenti/logo-terminale.py` | Draws the terminal logo |
 | `strumenti/cerca-mela.py` | Checks that the Apple logo isn't in the icons |
 | `strumenti/foto-guida.py` | Crops the pictures from the tour and puts them in these pages |
@@ -65,6 +66,7 @@ NeferOS is a [bootc](https://bootc-dev.github.io/bootc/) image built on top of B
 | `.github/workflows/promuovi.yml` | The same step, by hand |
 | `.github/actions/giro/` | The steps of the tour, used by *Giro nel sistema* and *Aggiorna lo stabile* |
 | `.github/workflows/guida.yml` | Rebuilds the game guide every day and publishes it in the `guida` branch |
+| `.github/workflows/sito.yml` | Builds the website and publishes it: when it changes, and every day after the game guide |
 | `.github/workflows/iso.yml` | Builds and tests the ISOs |
 | `neferos.env` | Project settings |
 

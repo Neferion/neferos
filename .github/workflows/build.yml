@@ -25,6 +25,8 @@ on:
       - 'README.en.md'
       - 'giro/**'
       - 'strumenti/**'
+      - 'sito/**'
+      - '.github/workflows/sito.yml'
       - '.github/actions/**'
       - '.github/workflows/giro.yml'
       - '.github/workflows/stabile.yml'

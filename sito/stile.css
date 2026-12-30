@@ -1,0 +1,152 @@
+/* Il sito di NeferOS. I colori sono quelli del menu all'accensione: blu notte, oro, e il celeste spento delle voci minori */
+@font-face { font-family: Geologica; src: url(caratteri/geologica.woff2) format("woff2"); font-weight: 100 900; font-display: swap }
+@font-face { font-family: Inter; src: url(caratteri/inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap }
+:root {
+  --notte: #04081f; --blu: #0a1238; --pannello: #131b45; --filo: #2c3873;
+  --oro: #ffc470; --carta: #f3f0e8; --ombra: #a3afdc;
+  --lato: clamp(18px, 5vw, 72px); --aria: clamp(72px, 10vw, 148px);
+}
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; background: var(--notte) }
+body { margin: 0; color-scheme: dark; background: var(--notte); color: var(--carta); font: 17px/1.6 Inter, system-ui, sans-serif; overflow-x: clip }
+img { display: block; max-width: 100%; height: auto }
+h1, h2, .marchio, legend { font-family: Geologica, Inter, sans-serif; font-variation-settings: "SHRP" 100; margin: 0 }
+h1 { font-size: clamp(46px, 5.6vw, 82px); font-weight: 350; line-height: 1; letter-spacing: -.025em; text-wrap: balance }
+h2 { font-size: clamp(34px, 3.9vw, 56px); font-weight: 350; line-height: 1.06; letter-spacing: -.02em; text-wrap: balance }
+p, dd, li { max-width: 62ch; text-wrap: pretty }
+a { color: var(--oro); text-underline-offset: .2em; text-decoration-thickness: 1px }
+:focus-visible { outline: 2px solid var(--oro); outline-offset: 3px; border-radius: 4px }
+.salta { position: absolute; left: -999px }
+.salta:focus { left: 12px; top: 12px; z-index: 9; background: var(--notte); padding: 10px 14px }
+.oro { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 10px; background: var(--oro); color: #241503; font-weight: 600; text-decoration: none }
+.oro:hover { background: #ffd796 }
+
+/* La barra in alto, come quella del sistema */
+.barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 28px; min-height: 48px; padding: 0 var(--lato); background: rgb(3 6 22 / .86) }
+.barra a { color: var(--carta); text-decoration: none; font-size: 15px; line-height: 48px }
+.barra a:hover { color: var(--oro) }
+.barra nav { display: flex; gap: 26px; margin-left: auto }
+.marchio { display: inline-flex; align-items: center; gap: 9px; font-weight: 500 }
+.barra .lingua { color: var(--ombra) }
+
+/* L'eclisse e la ricerca: la stessa inquadratura del menu all'accensione */
+.cielo { position: relative; z-index: 1; display: grid; align-items: center; min-height: min(880px, 100svh - 48px); padding: 40px var(--lato) 90px; overflow: clip }
+.sole { position: absolute; left: 25.5%; top: 47%; width: clamp(860px, 80vw, 1440px); aspect-ratio: 1; transform: translate(-50%, -50%);
+  mask-image: radial-gradient(closest-side, #000 58%, transparent 100%); transition: opacity .5s }
+.sole.spento { opacity: .42 }
+.sole img, .sole svg { position: absolute; inset: 0; width: 100%; height: 100% }
+#anello path { fill: rgb(163 175 220 / .3); transition: fill .25s }
+#anello path.acceso { fill: #ffe0a6 }
+.menu { position: relative; margin-left: 51%; max-width: 540px }
+.menu > p { margin: 20px 0 0 }
+.menu label { display: block; margin-top: 30px; font-weight: 600 }
+#gioco { width: 100%; height: 54px; margin-top: 8px; padding: 0 18px; border: 1px solid var(--filo); border-radius: 10px; background: rgb(9 16 52 / .82); color: var(--carta); font: 400 18px Inter, sans-serif }
+#gioco::placeholder { color: var(--ombra); opacity: 1 }
+#gioco:focus { outline: 0; border-color: var(--oro) }
+#elenco { list-style: none; margin: 10px 0 0; padding: 0; min-height: 144px }
+#elenco li { display: flex; align-items: center; gap: 12px; max-width: none; min-height: 48px; padding: 6px 16px; border: 1px solid transparent; border-radius: 10px; cursor: pointer; line-height: 1.25 }
+#elenco li[aria-selected=true] { border-color: #b98d4f; background: rgb(255 196 112 / .1) }
+#elenco li:hover:not([aria-selected=true]) { background: rgb(163 175 220 / .1) }
+#elenco b { font-weight: 550; overflow-wrap: anywhere }
+#elenco span { margin-left: auto; flex: none; max-width: 48%; color: var(--ombra); font-size: 15px; text-align: right }
+#elenco svg { flex: none; width: 13px; height: 13px }
+.menu #dettaglio { margin-top: 10px; min-height: 3.2em; padding-left: 17px; color: var(--ombra); font-size: 16px }
+.azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; color: var(--ombra) }
+.menu > .azioni { margin-top: 22px }
+
+.persa { min-height: 100svh }
+
+/* Dal cielo alle dune, senza salti */
+.dune { position: relative; padding: 0 var(--lato) var(--aria) }
+.dune::before { content: ""; position: absolute; inset: -140px 0 0; background: url(img/dune-notte.webp) 50% 0 / cover; mask-image: linear-gradient(transparent, #000 260px, #000 calc(100% - 200px), transparent) }
+.dune > * { position: relative }
+.schermo { margin: 0 auto; max-width: 1180px }
+.schermo img { width: 100%; border-radius: 12px; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 40px 90px -20px rgb(2 4 18 / .85) }
+.tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(28px, 4vw, 64px); max-width: 1180px; margin: clamp(36px, 4.5vw, 60px) auto 0 }
+.tre dt { font-weight: 600; font-size: 18px; line-height: 1.35 }
+.tre dd { margin: 6px 0 0 }
+.dune dd { color: #dfe3f8 }
+
+.fila { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: clamp(36px, 6vw, 96px); max-width: calc(1240px + 2 * var(--lato)); margin: 0 auto; padding: calc(var(--aria) / 2) var(--lato) }
+.larga { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr) }
+.fila > img, .scheda, .avvisi { border-radius: 14px; box-shadow: 0 0 0 1px var(--filo) }
+.parole > p, .parole > ul { margin: 18px 0 0 }
+.parole > p, .mille dd, .scarico p, .scarico li, .parole li { color: #cfd5f0 }
+.parole > ul { padding-left: 20px }
+.parole li { margin-top: 6px }
+.sovrapposte { position: relative; padding: 0 0 72px clamp(40px, 9vw, 130px) }
+.scheda { width: 100% }
+.avvisi { position: absolute; left: 0; bottom: 0; width: min(66%, 400px); box-shadow: 0 0 0 1px var(--filo), 0 24px 60px -10px rgb(2 4 18 / .9) }
+
+.mille { max-width: calc(1240px + 2 * var(--lato)); margin: 0 auto; padding: calc(var(--aria) / 2) var(--lato) }
+#campo { display: block; width: 100%; margin-top: 36px; touch-action: pan-y }
+#chi { min-height: 1.6em; margin: 14px 0 0; max-width: none; font-weight: 550 }
+.mille .tre { margin-top: 22px; max-width: none }
+.mille dt { position: relative; padding-left: 26px }
+.mille dt::before { content: ""; position: absolute; left: 2px; top: .42em; width: 11px; height: 11px; transform: rotate(45deg); border: 1.5px solid var(--oro) }
+.mille dt.pieno::before { background: var(--oro) }
+.mille dt.mezzo::before { background: linear-gradient(135deg, transparent 50%, var(--oro) 50%) }
+.mille dt.vuoto::before { border-color: #7f8cc4 }
+.mille dd { padding-left: 26px }
+.fonte { margin: 32px 0 0; font-size: 15px; color: var(--ombra) }
+
+/* Qui fa giorno */
+.giorno { position: relative; margin-top: calc(var(--aria) / 2); padding: var(--aria) var(--lato); color: #1b1838; background: #bcd3dc url(img/dune-giorno.webp) 50% 0 / cover }
+.giorno .parole { max-width: 1180px; margin: 0 auto clamp(32px, 4vw, 56px); display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 20px clamp(28px, 4vw, 64px); align-items: end }
+.giorno .parole > p { margin: 0; color: #2b2848 }
+.giorno .schermo img { box-shadow: 0 0 0 1px rgb(60 40 10 / .12), 0 40px 80px -24px rgb(70 48 20 / .55) }
+.giorno + .fila { padding-top: var(--aria) }
+
+.scarico { max-width: calc(1240px + 2 * var(--lato)); margin: 0 auto; padding: var(--aria) var(--lato) }
+form { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); gap: 24px clamp(24px, 3vw, 48px); margin: 40px 0 0; padding: clamp(20px, 3vw, 40px); border-radius: 18px; background: var(--pannello) }
+fieldset { margin: 0; padding: 0; border: 0 }
+legend { padding: 0 0 8px; font-size: 21px; font-weight: 400 }
+fieldset label { display: flex; align-items: center; gap: 12px; min-height: 46px; cursor: pointer }
+/* Le scelte sono i pulsanti a diamante delle finestre: vuoto, o pieno */
+input[type=radio] { appearance: none; flex: none; width: 14px; height: 14px; margin: 0 3px; border: 1.5px solid var(--ombra); transform: rotate(45deg); cursor: pointer }
+input[type=radio]:checked { border-color: var(--oro); background: var(--oro) }
+.iso { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding-left: clamp(0px, 3vw, 40px); border-left: 1px solid var(--filo) }
+.iso p { margin: 0 }
+.iso b { display: block; font-size: 20px; color: var(--carta); overflow-wrap: anywhere }
+.iso .oro { justify-content: center }
+.iso .nota { font-size: 15px; color: var(--ombra) }
+ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(28px, 4vw, 64px); margin: 44px 0 0; padding: 0; list-style: none; counter-reset: passo }
+ol li { counter-increment: passo; padding-left: 46px; position: relative }
+ol li::before { content: counter(passo); position: absolute; left: 0; top: -.12em; font: 350 40px/1 Geologica, sans-serif; color: var(--oro) }
+ol b { color: var(--carta) }
+
+/* E qui il sole va giù */
+footer { --cima: clamp(260px, 27vw, 420px); position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px 60px; padding: var(--cima) var(--lato) 40px;
+  background: linear-gradient(transparent calc(var(--cima) - 170px), rgb(24 10 34 / .84) var(--cima)), url(img/dune-tramonto.webp) 50% 0 / cover }
+footer::before { content: ""; position: absolute; inset: 0 0 auto; height: 160px; background: linear-gradient(var(--notte), transparent) }
+footer > * { position: relative }
+footer p { margin: 0 }
+footer .marchio { font-size: 26px; margin-bottom: 8px }
+footer ul { margin: 0; padding: 0; list-style: none }
+footer li a { display: inline-block; padding: 6px 0 }
+footer a { color: #ffdca8 }
+.piccolo { grid-column: 1 / -1; max-width: 100ch; font-size: 14px; color: #dccfd6 }
+
+@media (max-width: 899px) {
+  .cielo { display: block; min-height: 0; padding: 0 var(--lato) 72px }
+  .sole { left: 50%; top: min(33vw, 250px); width: min(150vw, 1150px) }
+  .menu { margin: 0; max-width: none; padding-top: min(74vw, 540px) }
+  .fila, .larga { grid-template-columns: minmax(0, 1fr) }
+  .larga > img { order: 1 }
+  .giorno .parole { grid-template-columns: minmax(0, 1fr) }
+  form { grid-template-columns: minmax(0, 1fr) }
+  .iso { padding: 22px 0 0; border: 0; border-top: 1px solid var(--filo) }
+  .tre, ol { grid-template-columns: minmax(0, 1fr) }
+  footer { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 640px) {
+  .barra { gap: 18px }
+  .barra nav a:not(.scarica) { display: none }
+  #elenco span { font-size: 14px }
+  .sovrapposte { padding-left: 24px }
+  .avvisi { width: 78% }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
