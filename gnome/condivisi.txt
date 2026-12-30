@@ -22,6 +22,7 @@ usr/share/neferos/fastfetch-notte.jsonc
 usr/share/neferos/lingua.sh
 usr/share/neferos/logo-giorno.txt
 usr/share/neferos/logo-notte.txt
+usr/share/neferos/versione
 usr/share/neferos/windows.desktop
 usr/share/pixmaps
 usr/share/polkit-1

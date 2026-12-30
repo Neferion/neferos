@@ -4,7 +4,7 @@ name: Costruisci le ISO
 run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }}${{ inputs.lingua != 'it' && ', provata in inglese' || '' }})${{ inputs.guasto != 'nessuno' && format(', guasto {0}', inputs.guasto) || '' }}${{ inputs.accanto != 'no' && format(', accanto a {0}', inputs.accanto) || '' }}${{ inputs.aggiorna && ', aggiornata' || '' }}
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
-# le tiene per pochi giorni. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
+# le tiene per 90 giorni, il massimo che permette. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
 # Come si usano: docs/iso.md
 on:
   workflow_dispatch:
@@ -24,10 +24,10 @@ on:
       canale:
         description: Canale che il PC installato seguira'
         type: choice
-        default: testing
+        default: latest
         options:
-          - testing
           - latest
+          - testing
       esecuzione:
         description: Per riprovare una ISO gia' fatta, il numero della sua esecuzione. Vuoto per farne una nuova
         type: string
@@ -191,7 +191,7 @@ jobs:
           path: ${{ steps.nome.outputs.file }}
           archive: false
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
           overwrite: true
 
   prova:

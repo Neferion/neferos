@@ -24,9 +24,11 @@ for voce in steam bazzite-portal; do
     fi
 done
 
+# Il numero di versione si cambia solo in quel file: da li' lo prendono il Portale, il terminale e l'elenco dei sistemi all'avvio
+versione=$(</usr/share/neferos/versione)
 # Cambiamo solo il nome mostrato. ID resta "bazzite" perche' gli strumenti di Bazzite
 # e le regole di avvio dipendono da quel valore.
-sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="NeferOS (base Bazzite)"/' /usr/lib/os-release
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"NeferOS ${versione} (base Bazzite)\"/" /usr/lib/os-release
 # Chi cerca aiuto o segnala un problema deve arrivare qui: di quello che c'e' di nostro, a Bazzite non sanno niente
 casa=https://github.com/Neferion/neferos
 sed -i -E -e "s#^(HOME_URL)=.*#\\1=\"${casa}\"#" -e "s#^(DOCUMENTATION_URL)=.*#\\1=\"${casa}/blob/main/docs/README.md\"#" \
@@ -46,6 +48,7 @@ if [[ -f /etc/xdg/kcm-about-distrorc ]]; then
         -e 's/^Name=.*/Name=NeferOS/' \
         -e 's|^LogoPath=.*|LogoPath=/usr/share/pixmaps/neferos-logo.svg|' \
         -e 's|^Website=.*|Website=https://github.com/Neferion/neferos|' \
+        -e "s/^Variant=.*/Variant=${versione}/" \
         /etc/xdg/kcm-about-distrorc
 fi
 
@@ -63,7 +66,7 @@ if [[ -d /usr/share/plasma ]] && rpm -q plasma-workspace &>/dev/null; then
 else
     desktop=$(rpm -q --qf 'GNOME %{VERSION}' gnome-shell)
 fi
-sed -i "s/@DESKTOP@/${desktop}/" /usr/share/neferos/fastfetch-notte.jsonc
+sed -i -e "s/@DESKTOP@/${desktop}/" -e "s/@VERSIONE@/${versione}/" /usr/share/neferos/fastfetch-notte.jsonc
 # Di giorno lo sfondo e' chiaro: stesse voci, con gli ori piu' scuri
 sed -e 's/logo-notte/logo-giorno/' -e 's/38;2;240;180;85/38;2;150;88;16/' -e 's/38;2;255;231;176/38;2;104;60;8/' \
     -e 's/38;2;194;122;34/38;2;170;104;22/' /usr/share/neferos/fastfetch-notte.jsonc >/usr/share/neferos/fastfetch-giorno.jsonc

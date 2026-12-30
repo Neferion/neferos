@@ -142,7 +142,8 @@ def versione(testo=None):
 
 
 def nome_edizione():
-    return dico("NeferOS con GNOME") if GNOME else dico("NeferOS con KDE")
+    numero = Path("/usr/share/neferos/versione").read_text().strip()
+    return dico("NeferOS {0} con GNOME", numero) if GNOME else dico("NeferOS {0} con KDE", numero)
 
 
 def _con_permesso(compito, *comando):

@@ -1,0 +1,136 @@
+---
+name: Aggiorna lo stabile
+run-name: Aggiorna lo stabile${{ inputs.versione && format(' con {0}', inputs.versione) || '' }}
+
+# Ogni sabato prende la versione piu' recente che sta in "testing" da almeno due giorni, la accende in un PC virtuale e ci fa il giro.
+# Solo se non trova difetti la copia in "latest", senza ricostruirla: ai PC arriva esattamente quella provata.
+# Per fermarlo: scheda Actions, "Aggiorna lo stabile", i tre puntini in alto a destra, "Disable workflow".
+on:
+  schedule:
+    - cron: '40 9 * * 6'
+  workflow_dispatch:
+    inputs:
+      versione:
+        description: Etichetta da provare e portare nello stabile, per esempio testing. Vuoto per l'ultima con almeno due giorni
+        type: string
+        default: ''
+
+concurrency:
+  group: stabile
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  stabile:
+    name: ${{ matrix.nome }}
+    runs-on: ubuntu-latest
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        nome:
+          - neferos
+          - neferos-nvidia
+          - neferos-nvidia-legacy
+          - neferos-gnome
+          - neferos-gnome-nvidia
+          - neferos-gnome-nvidia-legacy
+
+    steps:
+      - name: Scegli la versione
+        id: scelta
+        env:
+          NOME: ${{ matrix.nome }}
+          VERSIONE: ${{ inputs.versione }}
+          PROPRIETARIO: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          command -v skopeo >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq skopeo; }
+          base="ghcr.io/${PROPRIETARIO,,}/${NOME}"
+          leggi() { skopeo inspect --no-tags --format "$2" "docker://${base}$1"; }
+          if [[ -z "${VERSIONE}" ]]; then
+            limite=$(date -u -d '2 days ago' +%Y%m%d)
+            VERSIONE=$(skopeo list-tags "docker://${base}" | jq -r --arg limite "${limite}" '[.Tags[] | select(test("^[0-9]{8}$") and . <= $limite)] | max // empty')
+            [[ -n "${VERSIONE}" ]] || { echo "::error::Non c'e' una versione con almeno due giorni."; exit 1; }
+          fi
+          nuova=$(leggi ":${VERSIONE}" '{{.Digest}}')
+          # Se "latest" non c'e' ancora, si crea adesso
+          adesso=$(leggi ":latest" '{{.Digest}}' 2>/dev/null || true)
+          fare=si
+          if [[ "${nuova}" == "${adesso}" ]]; then
+            fare=no; perche="e' gia' quella dello stabile"
+          elif [[ -n "${adesso}" ]] && (($(leggi "@${nuova}" '{{.Created.Unix}}') <= $(leggi "@${adesso}" '{{.Created.Unix}}'))); then
+            fare=no; perche="lo stabile ne ha gia' una piu' recente"
+          fi
+          { echo "base=${base}"; echo "digest=${nuova}"; echo "fare=${fare}"; } >> "${GITHUB_OUTPUT}"
+          echo "### ${NOME}" >> "${GITHUB_STEP_SUMMARY}"
+          echo "Versione ${VERSIONE}, \`${nuova}\`${perche:+: ${perche}}" | tee -a "${GITHUB_STEP_SUMMARY}"
+
+      - name: Libera spazio sul disco
+        if: steps.scelta.outputs.fare == 'si'
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          tool-cache: true
+
+      - name: Scarica il progetto
+        if: steps.scelta.outputs.fare == 'si'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Fai il giro
+        if: steps.scelta.outputs.fare == 'si'
+        uses: ./.github/actions/giro
+        with:
+          immagine: ${{ steps.scelta.outputs.base }}:latest
+          digest: ${{ steps.scelta.outputs.digest }}
+          nome: ${{ matrix.nome }}
+
+      - name: Accedi al registro di GitHub
+        if: steps.scelta.outputs.fare == 'si'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Copia nello stabile
+        if: steps.scelta.outputs.fare == 'si'
+        env:
+          BASE: ${{ steps.scelta.outputs.base }}
+          DIGEST: ${{ steps.scelta.outputs.digest }}
+        run: |
+          set -euo pipefail
+          skopeo copy --all --preserve-digests "docker://${BASE}@${DIGEST}" "docker://${BASE}:latest"
+          ora=$(skopeo inspect --no-tags --format '{{.Digest}}' "docker://${BASE}:latest")
+          [[ "${ora}" == "${DIGEST}" ]] || { echo "::error::latest punta a ${ora}, non a ${DIGEST}."; exit 1; }
+          echo "Prove superate: adesso e' lo stabile." | tee -a "${GITHUB_STEP_SUMMARY}"
+
+  avvisa:
+    name: Avvisa se qualcosa non va
+    needs: stabile
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      # Chi segue lo stabile resta senza correzioni finche' non si guarda: una segnalazione arriva anche per posta
+      - name: Apri una segnalazione
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITOLO: Lo stabile non si è aggiornato da solo
+          PAGINA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CHI: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          testo="Una versione non ha superato le prove, quindi in \`latest\` è rimasta quella di prima. Che cosa non andava: ${PAGINA}"
+          aperta=$(gh issue list -R "${GITHUB_REPOSITORY}" --state open --search "${TITOLO} in:title" --json number -q '.[0].number // empty')
+          if [[ -n "${aperta}" ]]; then
+            gh issue comment "${aperta}" -R "${GITHUB_REPOSITORY}" --body "${testo}"
+          else
+            gh issue create -R "${GITHUB_REPOSITORY}" --title "${TITOLO}" --body "${testo}" --assignee "${CHI}"
+          fi

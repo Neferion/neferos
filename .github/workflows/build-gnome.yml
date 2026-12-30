@@ -19,6 +19,13 @@ on:
       # La guida ai giochi arriva ai PC per conto suo: vedi guida.yml
       - 'guida/**'
       - '.github/workflows/guida.yml'
+      # Queste non cambiano l'immagine
+      - 'README.en.md'
+      - 'giro/**'
+      - 'strumenti/**'
+      - '.github/actions/**'
+      - '.github/workflows/giro.yml'
+      - '.github/workflows/stabile.yml'
   pull_request:
     branches:
       - main

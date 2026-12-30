@@ -1,0 +1,79 @@
+---
+name: Giro in un PC virtuale
+description: Mette NeferOS su un disco virtuale, lo accende, entra come una persona e apre i nostri programmi. Se trova un difetto si ferma
+
+inputs:
+  immagine:
+    description: Indirizzo dell'immagine, con l'etichetta del canale che il PC deve seguire
+    required: true
+  digest:
+    description: Quale versione, sha256:... Vuoto per quella che c'e' adesso in quel canale
+    default: ''
+  aggiorna:
+    description: Scrivi "aggiorna" per copiarci sopra i file che ci sono adesso nel progetto
+    default: ''
+  lingua:
+    description: Lingua del sistema
+    default: it_IT
+  programmi:
+    description: Programmi del Gaming Center da installare e aprire
+    default: ''
+  foto:
+    description: Scrivi "--foto" per fare soltanto le foto della guida
+    default: ''
+  nome:
+    description: Come si chiama la cartella delle foto
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Prepara il PC virtuale
+      shell: bash
+      run: |
+        for _ in 1 2 3 4; do
+          sudo timeout -k 10 120 apt-get update -q &&
+            sudo timeout -k 10 300 apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf openssh-client && break
+        done
+        sudo chmod 666 /dev/kvm
+        sudo mkdir -p /mnt/giro
+        sudo chown "$(id -u)" /mnt/giro
+        ssh-keygen -q -t ed25519 -N '' -f /mnt/giro/chiave
+        df -h / /mnt
+
+    - name: Metti NeferOS sul disco
+      shell: bash
+      env:
+        IMMAGINE: ${{ inputs.immagine }}
+        DIGEST: ${{ inputs.digest }}
+        AGGIORNA: ${{ inputs.aggiorna }}
+        LINGUA: ${{ inputs.lingua }}
+      run: |
+        immagine=${IMMAGINE,,}
+        if [[ -n "${DIGEST}" ]]; then
+          sudo podman pull -q "${immagine%:*}@${DIGEST}"
+          sudo podman tag "${immagine%:*}@${DIGEST}" "${immagine}"
+        else
+          sudo podman pull -q "${immagine}"
+        fi
+        sudo LINGUA="${LINGUA}" giro/disco.sh "${immagine}" /mnt/giro/disco.raw /mnt/giro/chiave.pub "${AGGIORNA}"
+        sudo chmod 666 /mnt/giro/disco.raw
+        df -h / /mnt
+
+    - name: Accendi, entra e fai il giro
+      shell: bash
+      env:
+        PROGRAMMI: ${{ inputs.programmi }}
+        FOTO: ${{ inputs.foto }}
+      # shellcheck disable=SC2086
+      run: python3 giro/giro.py /mnt/giro/disco.raw /mnt/giro/foto /mnt/giro/chiave --programmi "${PROGRAMMI}" ${FOTO}
+
+    - name: Conserva le foto
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: giro-${{ inputs.nome }}
+        path: |
+          /mnt/giro/foto/*.png
+          /mnt/giro/foto/*.txt
+        retention-days: 14

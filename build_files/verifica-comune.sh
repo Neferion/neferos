@@ -1,6 +1,7 @@
 # Controlli che valgono sia per KDE sia per GNOME, e gli attrezzi per farne altri. Lo caricano i due 90-verifica.sh,
 # che in fondo chiamano "tira_le_somme".
 
+versione=$(</usr/share/neferos/versione)
 errori=0
 controlla() {
     local descrizione="$1"
@@ -142,6 +143,7 @@ else
 fi
 controlla "gamemoderun avvia il gioco" bash -c '[[ "$(gamemoderun echo "due parole")" == "due parole" ]]'
 controlla "utente qemu" getent passwd qemu
+controlla "numero di versione" grep -qF "NeferOS ${versione} (" /usr/lib/os-release
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release
 controlla "le segnalazioni arrivano a noi" grep -q '^BUG_REPORT_URL="https://github.com/Neferion/neferos/issues"' /usr/lib/os-release
 controlla "giorno di questa versione" bash -c '

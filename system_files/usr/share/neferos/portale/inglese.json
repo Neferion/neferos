@@ -456,8 +456,8 @@
   "pc": {
     "Stabile": "Stable",
     "Di prova": "Testing",
-    "NeferOS con GNOME": "NeferOS with GNOME",
-    "NeferOS con KDE": "NeferOS with KDE",
+    "NeferOS {0} con GNOME": "NeferOS {0} with GNOME",
+    "NeferOS {0} con KDE": "NeferOS {0} with KDE",
     "Scarico l'altra versione": "Downloading the other version",
     "Preparo la versione di prima": "Preparing the previous version",
     "La scheda madre non ha accettato il cambio, e il PC non si è riavviato. Puoi scegliere Windows dal suo menu: accendi il PC e premi subito il tasto giusto, di solito F8, F11 o F12.": "The motherboard didn't accept the change, and the PC didn't restart. You can choose Windows from its own menu: turn on the PC and press the right key straight away, usually F8, F11 or F12."

@@ -196,9 +196,9 @@ saluto() {
     grep -qF "$3" <<<"${testo}" && grep -q 'm@' <<<"${testo}" && grep -qF "$2" <<<"${testo}" &&
         grep -q 'GNOME [0-9]' <<<"${testo}" && ! grep -qi 'error' <<<"${testo}"
 }
-controlla "logo e dati nel terminale, notte" saluto prefer-dark '38;2;240;180;85' 'NeferOS, base Bazzite' it
-controlla "logo e dati nel terminale, giorno" saluto prefer-light '38;2;150;88;16' 'NeferOS, base Bazzite' it
-controlla "logo e dati nel terminale, in inglese" saluto prefer-dark '38;2;240;180;85' 'NeferOS, based on Bazzite' en
+controlla "logo e dati nel terminale, notte" saluto prefer-dark '38;2;240;180;85' "NeferOS ${versione}, base Bazzite" it
+controlla "logo e dati nel terminale, giorno" saluto prefer-light '38;2;150;88;16' "NeferOS ${versione}, base Bazzite" it
+controlla "logo e dati nel terminale, in inglese" saluto prefer-dark '38;2;240;180;85' "NeferOS ${versione}, based on Bazzite" en
 for ricetta in aspetto virt x3d avvio; do
     controlla "comando ujust neferos-${ricetta}" just --unstable --justfile /usr/share/ublue-os/justfile --show "neferos-${ricetta}"
 done

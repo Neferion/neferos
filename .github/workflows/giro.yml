@@ -16,6 +16,8 @@ on:
           - neferos-gnome
           - neferos-nvidia
           - neferos-gnome-nvidia
+          - neferos-nvidia-legacy
+          - neferos-gnome-nvidia-legacy
       canale:
         description: Etichetta dell'immagine
         type: string
@@ -61,41 +63,12 @@ jobs:
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Prepara il PC virtuale
-        run: |
-          for _ in 1 2 3 4; do
-            sudo timeout -k 10 120 apt-get update -q &&
-              sudo timeout -k 10 300 apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils ovmf openssh-client && break
-          done
-          sudo chmod 666 /dev/kvm
-          sudo mkdir -p /mnt/giro
-          sudo chown "$(id -u)" /mnt/giro
-          ssh-keygen -q -t ed25519 -N '' -f /mnt/giro/chiave
-          df -h / /mnt
-
-      - name: Metti NeferOS sul disco
-        env:
-          IMMAGINE: ghcr.io/${{ github.repository_owner }}/${{ inputs.quale }}:${{ inputs.canale }}
-          AGGIORNA: ${{ inputs.aggiorna && 'aggiorna' || '' }}
-          LINGUA: ${{ inputs.lingua }}
-        run: |
-          sudo podman pull -q "${IMMAGINE,,}"
-          sudo LINGUA="${LINGUA}" giro/disco.sh "${IMMAGINE,,}" /mnt/giro/disco.raw /mnt/giro/chiave.pub "${AGGIORNA}"
-          sudo chmod 666 /mnt/giro/disco.raw
-          df -h / /mnt
-
-      - name: Accendi, entra e fai il giro
-        env:
-          PROGRAMMI: ${{ inputs.programmi }}
-          FOTO: ${{ inputs.foto && '--foto' || '' }}
-        run: python3 giro/giro.py /mnt/giro/disco.raw /mnt/giro/foto /mnt/giro/chiave --programmi "${PROGRAMMI}" ${FOTO}
-
-      - name: Conserva le foto
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Fai il giro
+        uses: ./.github/actions/giro
         with:
-          name: giro-${{ inputs.quale }}
-          path: |
-            /mnt/giro/foto/*.png
-            /mnt/giro/foto/*.txt
-          retention-days: 14
+          immagine: ghcr.io/${{ github.repository_owner }}/${{ inputs.quale }}:${{ inputs.canale }}
+          aggiorna: ${{ inputs.aggiorna && 'aggiorna' || '' }}
+          lingua: ${{ inputs.lingua }}
+          programmi: ${{ inputs.programmi }}
+          foto: ${{ inputs.foto && '--foto' || '' }}
+          nome: ${{ inputs.quale }}

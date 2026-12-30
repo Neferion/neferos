@@ -188,8 +188,8 @@ def finestre(pc):
     pc.foto("portale-sistema-en", 10)
     pc.persona("pkill -f bin/neferos-portale; true")
     altri = {"attivita": "/usr/libexec/neferos-attivita"}
-    altri |= {"file": "nautilus", "terminale": "xdg-terminal-exec", "impostazioni": "gnome-control-center power", "bazaar": "bazaar window", "testo": "gnome-text-editor"} if GNOME else \
-        {"file": "dolphin", "terminale": "konsole", "impostazioni": "systemsettings kcm_powerdevilprofilesconfig", "aspetto": "systemsettings kcm_lookandfeel", "bazaar": "bazaar window", "testo": "kate"}
+    altri |= {"file": "nautilus", "terminale": "xdg-terminal-exec", "impostazioni": "gnome-control-center power", "informazioni": "gnome-control-center system about", "bazaar": "bazaar window", "testo": "gnome-text-editor"} if GNOME else \
+        {"file": "dolphin", "terminale": "konsole", "impostazioni": "systemsettings kcm_powerdevilprofilesconfig", "aspetto": "systemsettings kcm_lookandfeel", "informazioni": "systemsettings kcm_about-distro", "bazaar": "bazaar window", "testo": "kate"}
     for nome, comando in altri.items():
         pc.apri(comando)
         pc.foto(nome, 14)

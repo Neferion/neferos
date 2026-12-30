@@ -45,7 +45,7 @@ if [[ "${aggiorna}" == aggiorna ]]; then
     [[ "${immagine}" != *gnome* ]] || cp "${dentro}/comandi.just" "${comandi}"
     rm "${dentro}/comandi.just"
     desktop=$([[ "${immagine}" == *gnome* ]] && echo GNOME || echo "KDE Plasma")
-    sed -i "s/@DESKTOP@/${desktop}/" "${sistema}/usr/share/neferos/fastfetch-notte.jsonc"
+    sed -i -e "s/@DESKTOP@/${desktop}/" -e "s/@VERSIONE@/$(<"${sistema}/usr/share/neferos/versione")/" "${sistema}/usr/share/neferos/fastfetch-notte.jsonc"
     chroot "${sistema}" bash -c 'chmod 0755 /usr/bin/neferos-* /usr/libexec/neferos-*; rm -rf /usr/share/neferos/*/__pycache__
         glib-compile-schemas /usr/share/glib-2.0/schemas; systemctl enable neferos-accensione.service neferos-etichette.service neferos-vcache.service'
 fi

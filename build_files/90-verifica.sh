@@ -203,8 +203,8 @@ saluto() {
     grep -qF "$3" <<<"${testo}" && grep -q 'm@' <<<"${testo}" && grep -qF "$2" <<<"${testo}" &&
         grep -q 'KDE Plasma [0-9]' <<<"${testo}" && ! grep -qi 'error' <<<"${testo}"
 }
-controlla "logo e dati nel terminale, notte" saluto '15;0' '38;2;240;180;85' 'NeferOS, base Bazzite' it
-controlla "logo e dati nel terminale, giorno" saluto '0;15' '38;2;150;88;16' 'NeferOS, base Bazzite' it
-controlla "logo e dati nel terminale, in inglese" saluto '15;0' '38;2;240;180;85' 'NeferOS, based on Bazzite' en
+controlla "logo e dati nel terminale, notte" saluto '15;0' '38;2;240;180;85' "NeferOS ${versione}, base Bazzite" it
+controlla "logo e dati nel terminale, giorno" saluto '0;15' '38;2;150;88;16' "NeferOS ${versione}, base Bazzite" it
+controlla "logo e dati nel terminale, in inglese" saluto '15;0' '38;2;240;180;85' "NeferOS ${versione}, based on Bazzite" en
 
 tira_le_somme
