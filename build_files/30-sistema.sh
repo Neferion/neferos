@@ -43,12 +43,13 @@ sed -i 's/hostnamectl set-hostname bazzite$/hostnamectl set-hostname neferos/' /
 # Avviso di Bazzite per chi scrive in cinese, giapponese o coreano: compariva a tutti, in inglese.
 # Gli altri avvisi restano, perche' possono riguardare cambiamenti importanti.
 rm -f /usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json
+# In "Informazioni sul sistema" KDE aggiunge da solo il numero della base, che e' 45
 if [[ -f /etc/xdg/kcm-about-distrorc ]]; then
     sed -i \
-        -e 's/^Name=.*/Name=NeferOS/' \
+        -e "s/^Name=.*/Name=NeferOS ${versione}, base Bazzite/" \
         -e 's|^LogoPath=.*|LogoPath=/usr/share/pixmaps/neferos-logo.svg|' \
         -e 's|^Website=.*|Website=https://github.com/Neferion/neferos|' \
-        -e "s/^Variant=.*/Variant=${versione}/" \
+        -e 's/^Variant=.*/Variant=KDE/' \
         /etc/xdg/kcm-about-distrorc
 fi
 
