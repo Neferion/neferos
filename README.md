@@ -23,7 +23,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 
 ![Due avvisi mentre Steam scarica: a The Elder Scrolls Online serve GE-Proton, e c'è il pulsante Prepara; Apex Legends su Linux non si può giocare](docs/avvisi.jpg)
 
-**Cosa aspettarsi.** Abbiamo contato i 1.000 giochi di Steam con più segnalazioni su ProtonDB: a dicembre 2026 ne girano più di 900, circa 300 dei quali non sempre al primo colpo. Restano fuori quelli che chiudono la porta a Linux con l'anti-cheat, come Valorant, League of Legends, Call of Duty, Battlefield 6, Apex Legends e Rainbow Six Siege. Succede su qualunque Linux, e la guida lo dice prima.
+**Cosa aspettarsi.** Abbiamo contato i 1.000 giochi di Steam con più segnalazioni su ProtonDB: a dicembre 2026 ne girano più di 900, circa 350 dei quali con un accorgimento o non sempre al primo colpo. Restano fuori quelli che chiudono la porta a Linux con l'anti-cheat, come Valorant, League of Legends, Call of Duty, Battlefield 6, Apex Legends e Rainbow Six Siege. Succede su qualunque Linux, e la guida lo dice prima.
 
 ![La guida ai giochi: per ogni gioco di Steam sul PC dice se gira, e in cima c'è il pulsante Prepara](docs/guida-giochi.jpg)
 

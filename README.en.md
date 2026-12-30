@@ -23,7 +23,7 @@ NeferOS is based on [Bazzite](https://bazzite.gg): the kernel, the drivers and t
 
 ![Two notifications while Steam is downloading: The Elder Scrolls Online needs GE-Proton, and there is a Set up button; Apex Legends can't be played on Linux](docs/en/avvisi.jpg)
 
-**What to expect.** We counted the 1,000 Steam games with the most reports on ProtonDB: in December 2026 more than 900 of them run, about 300 of those not always at the first attempt. What's left out are the games that shut the door on Linux with their anti-cheat, like Valorant, League of Legends, Call of Duty, Battlefield 6, Apex Legends and Rainbow Six Siege. It's the same on any Linux, and the guide tells you beforehand.
+**What to expect.** We counted the 1,000 Steam games with the most reports on ProtonDB: in December 2026 more than 900 of them run, about 350 of those with a tweak or not always at the first attempt. What's left out are the games that shut the door on Linux with their anti-cheat, like Valorant, League of Legends, Call of Duty, Battlefield 6, Apex Legends and Rainbow Six Siege. It's the same on any Linux, and the guide tells you beforehand.
 
 ![The game guide: for every Steam game on the PC it says whether it runs, and at the top there is the Set up button](docs/en/guida-giochi.jpg)
 
