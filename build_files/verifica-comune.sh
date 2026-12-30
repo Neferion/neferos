@@ -143,6 +143,7 @@ fi
 controlla "gamemoderun avvia il gioco" bash -c '[[ "$(gamemoderun echo "due parole")" == "due parole" ]]'
 controlla "utente qemu" getent passwd qemu
 controlla "nome del PC predefinito" grep -q '^DEFAULT_HOSTNAME="neferos"' /usr/lib/os-release
+controlla "le segnalazioni arrivano a noi" grep -q '^BUG_REPORT_URL="https://github.com/Neferion/neferos/issues"' /usr/lib/os-release
 controlla "giorno di questa versione" bash -c '
     giorno=$(sed -nE "s/^VERSION=\"[0-9]+\.([0-9]{8})[^0-9].*/\1/p" /usr/lib/os-release)
     [[ -n "${giorno}" ]] && (( $(date -u +%s) - $(date -u -d "${giorno}" +%s) < 2 * 86400 ))'

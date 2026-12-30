@@ -77,9 +77,11 @@ def sgombra(pc, utente):
     time.sleep(3)
 
 
-def prima_di_entrare(pc, utente):
-    """GNOME conosce solo le estensioni che trova quando parte."""
-    pc.root(f"""d=/home/{utente}/.local/share/gnome-shell/extensions/posa@giro; runuser -u {utente} -- mkdir -p "$d"
+def prima_di_entrare(pc, gnome, utente, racconta):
+    # Con la ISO Firefox c'è già. Qui no, e nel dock mancherebbe
+    racconta("Firefox", pc.root("flatpak install --system -y --noninteractive flathub org.mozilla.firefox 2>&1 | tail -2; flatpak info org.mozilla.firefox >/dev/null", tempo=900))
+    if gnome:  # conosce solo le estensioni che trova quando parte
+        pc.root(f"""d=/home/{utente}/.local/share/gnome-shell/extensions/posa@giro; runuser -u {utente} -- mkdir -p "$d"
 printf '{{"uuid": "posa@giro", "name": "Posa", "description": "Mette le finestre in fila per le foto", "shell-version": ["51"]}}' >"$d/metadata.json"
 cat >"$d/extension.js"; chown -R {utente}: "$d" """, GNOME)
 

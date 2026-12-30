@@ -13,6 +13,9 @@ on:
           - neferos
           - neferos-nvidia
           - neferos-nvidia-legacy
+          - neferos-gnome
+          - neferos-gnome-nvidia
+          - neferos-gnome-nvidia-legacy
       digest:
         description: Digest provato (sha256:...), lo mostra "sudo bootc status"
         type: string

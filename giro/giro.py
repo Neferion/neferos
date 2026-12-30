@@ -332,8 +332,8 @@ try:
     aspetta(pc, "ls /usr/bin/gnome-shell /usr/bin/plasmashell 2>/dev/null | grep -q shell", 60, "il desktop")
     GNOME = "gnome" in pc.root("ls /usr/bin/gnome-shell /usr/bin/plasmashell 2>/dev/null")[1]
     dice("GNOME" if GNOME else "KDE")
-    if GNOME and scelte.foto:
-        foto.prima_di_entrare(pc, UTENTE)
+    if scelte.foto:
+        foto.prima_di_entrare(pc, GNOME, UTENTE, racconta)
     entra(pc)
     pc.foto("primo-accesso")
     if scelte.foto:

@@ -21,12 +21,12 @@ import prepara  # noqa: E402
 import sistema  # noqa: E402
 import voci  # noqa: E402
 from catalogo import VOCI  # noqa: E402
-from lingua import dico  # noqa: E402
+from lingua import ITALIANO, dico  # noqa: E402
 from pezzi import Griglia, blocco, etichetta, in_disparte, pagina, pulsante, riga, testata  # noqa: E402
 
 ID = "org.neferos.Portale"
 CARTELLA = Path(__file__).resolve().parent
-GUIDA = "https://github.com/Neferion/neferos/blob/main/docs/README.md"
+GUIDA = f"https://github.com/Neferion/neferos/blob/main/docs/{'' if ITALIANO else 'en/'}README.md"
 SEGNO = sistema.CONFIG / "neferos/portale-visto"
 
 VOCI.update({v.id: v for v in voci.programmi()})

@@ -27,6 +27,10 @@ done
 # Cambiamo solo il nome mostrato. ID resta "bazzite" perche' gli strumenti di Bazzite
 # e le regole di avvio dipendono da quel valore.
 sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="NeferOS (base Bazzite)"/' /usr/lib/os-release
+# Chi cerca aiuto o segnala un problema deve arrivare qui: di quello che c'e' di nostro, a Bazzite non sanno niente
+casa=https://github.com/Neferion/neferos
+sed -i -E -e "s#^(HOME_URL)=.*#\\1=\"${casa}\"#" -e "s#^(DOCUMENTATION_URL)=.*#\\1=\"${casa}/blob/main/docs/README.md\"#" \
+    -e "s#^(SUPPORT_URL|BUG_REPORT_URL)=.*#\\1=\"${casa}/issues\"#" /usr/lib/os-release
 
 # Nome del PC finche' la persona non ne sceglie uno, o se quello scelto e' troppo lungo per Distrobox
 sed -i 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="neferos"/' /usr/lib/os-release
