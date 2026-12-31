@@ -89,7 +89,7 @@ else
     echo "[ERRORE] icone sul desktop. Rimaste: $(tr '\n' ' ' <"${prova}/icone-tolte")" >&2
     esito=1
 fi
-if grep -n -A 6 'JS ERROR' "${prova}/registro" | grep 'neferos@neferion'; then
+if grep -n -A 6 -E 'JS ERROR|already disposed' "${prova}/registro" | grep 'neferos@neferion'; then
     echo "[ERRORE] l'estensione di NeferOS ha dato errori" >&2
     esito=1
 fi

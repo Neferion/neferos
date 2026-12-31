@@ -138,7 +138,7 @@ export class Icone {
         this._guardia?.cancel();
         this._menu?.destroy();
         this._strato.destroy();
-        this._guardia = this._menu = this._strato = null;
+        this._guardia = this._menu = this._strato = this._quelCestino = null;
         global.stage.disconnectObject(this);
         global.display.disconnectObject(this);
         Main.overview.disconnectObject(this);
@@ -172,13 +172,16 @@ export class Icone {
         this._guardia?.cancel();
         this._guardia = null;
         const icona = this._strato.get_children().find(i => i.id === 'cestino');
+        this._quelCestino = icona;
         if (!icona)
             return;
         const guarda = () => this._cestino.query_info_async('trash::item-count', Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT, null, (file, esito) => {
+            // La risposta puo' arrivare quando l'icona e' gia' stata tolta, o rifatta
+            if (this._quelCestino !== icona)
+                return;
             try {
                 const pieno = file.query_info_finish(esito).get_attribute_uint32('trash::item-count') > 0;
-                if (this._strato?.contains(icona))
-                    icona.figura.icon_name = pieno ? 'user-trash-full' : 'user-trash';
+                icona.figura.icon_name = pieno ? 'user-trash-full' : 'user-trash';
             } catch {
                 // Senza il suo servizio resta quello vuoto
             }
