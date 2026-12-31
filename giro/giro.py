@@ -161,6 +161,8 @@ def entra(pc):
                 time.sleep(35)
                 return
     pc.foto("NON-ENTRA")
+    racconta("perché non entra", pc.root("systemctl status --no-pager display-manager.service | head -20; journalctl -b --no-pager -o short-monotonic | "
+                                         "grep -iE 'gnome-shell|gdm|plasmalogin|kwin|mutter|session|segfault|dumped' | tail -80"), False)
     raise SystemExit("la password non porta alla scrivania")
 
 
