@@ -268,8 +268,8 @@ def controlla_dischi():
     }
     problemi = []
     for come, elenco in prove.items():
-        altri = [windows, parte("sdb", None, 4e12, tipo="disk", tran="sata", figli=[parte("sdb1", "ext4", 4e12, etichetta="Giochi")]),
-                 parte("sdc", None, 6.2e10, tipo="disk", tran="usb", rm=True, hotplug=True, figli=[parte("sdc1", "exfat", 6.2e10, etichetta="CHIAVETTA")]),
+        altri = [parte("sda", None, 6.2e10, tipo="disk", tran="usb", rm=True, hotplug=True, figli=[parte("sda1", "exfat", 6.2e10, etichetta="CHIAVETTA")]),
+                 windows, parte("sdb", None, 4e12, tipo="disk", tran="sata", figli=[parte("sdb1", "ext4", 4e12, etichetta="Giochi")]),
                  parte("zram0", "swap", 8e9, "[SWAP]", tipo="disk"), parte("loop0", "squashfs", 1e8, tipo="loop")]
         visti = [(d.nome, d.disegno) for d in computer.dischi([*altri, *elenco])]
         attesi = [("NeferOS", "drive-harddisk-root"), (computer.dico("Disco da {0}", computer.misura(2e12)), "drive-harddisk"), ("Giochi", "drive-harddisk"), ("CHIAVETTA", "drive-removable-media")]

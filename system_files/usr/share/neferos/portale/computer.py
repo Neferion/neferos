@@ -43,7 +43,7 @@ def _elenco():
 
 
 def dischi(elenco=None):
-    """Prima quello di NeferOS, poi gli altri come sono nel PC."""
+    """Prima quello di NeferOS, poi gli altri dentro il PC, e in fondo quelli che si staccano."""
     trovati = []
 
     def guarda(pezzi, sopra):
@@ -63,9 +63,9 @@ def dischi(elenco=None):
                     totale, libero = spazio.f_blocks * spazio.f_frsize, spazio.f_bavail * spazio.f_frsize
                 except OSError:
                     dove = ""
-            disegno = ("drive-harddisk-root" if nostro else "media-optical" if pezzo.get("type") == "rom" else "drive-removable-media"
-                       if pezzo["mobile"] and pezzo["tran"] in ("usb", None) else "drive-harddisk")
-            trovati.append((not nostro, Disco("NeferOS" if nostro else pezzo.get("label") or dico("Disco da {0}", misura(pezzo["size"] or 0)), disegno, pezzo["path"], "/" if nostro else dove, totale, libero)))
+            si_stacca = bool(pezzo["mobile"]) and pezzo["tran"] in ("usb", None)
+            disegno = ("drive-harddisk-root" if nostro else "media-optical" if pezzo.get("type") == "rom" else "drive-removable-media" if si_stacca else "drive-harddisk")
+            trovati.append(((not nostro, si_stacca), Disco("NeferOS" if nostro else pezzo.get("label") or dico("Disco da {0}", misura(pezzo["size"] or 0)), disegno, pezzo["path"], "/" if nostro else dove, totale, libero)))
 
     guarda(_elenco() if elenco is None else elenco, {})
     return [disco for _ordine, disco in sorted(trovati, key=lambda t: t[0])]
