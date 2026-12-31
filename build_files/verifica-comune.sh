@@ -116,6 +116,7 @@ controlla "Gaming Center: e in inglese parla solo inglese" in_lingua en finestra
 avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /ctx/gaming-center.py rete
 controlla "Portale: voci e password" python3 /ctx/portale.py voci
 controlla "Portale: sa raccontare un aggiornamento" python3 /ctx/portale.py aggiornamenti
+controlla "Portale: in Questo PC ci sono i dischi veri" python3 /ctx/portale.py dischi
 # Su GNOME c'e' di mezzo l'estensione: lo fa prova-scrivania.sh, con la scrivania accesa
 if [[ -x /usr/bin/plasmashell ]]; then
     controlla "Portale: le icone sul desktop si mettono e si tolgono" bash -c '

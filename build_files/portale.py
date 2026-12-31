@@ -9,6 +9,7 @@
              sistema in inglese controlla anche che non sia rimasto niente in italiano
   windows    lo stesso, ma come su un PC che ha anche Windows
   rete       i programmi sono ancora su Flathub, e i servizi hanno il loro logo
+  dischi     nella pagina Questo PC ci sono i dischi veri e non le partizioni di servizio, comunque sia stato installato il PC
   icone      le icone sul desktop si mettono, si riconoscono e si tolgono, e quello che c'era resta com'era. Su GNOME quelle che
              disegna l'estensione sono le stesse: qui ci si ferma a quando ci sono tutte, e poi guarda prova-scrivania.sh
 """
@@ -245,6 +246,38 @@ def controlla_windows():
     return controlla_finestra()
 
 
+def controlla_dischi():
+    import computer
+
+    def parte(nome, fs, grande, *dove, etichetta=None, tipo="part", genere=None, figli=(), **altro):
+        return {"path": f"/dev/{nome}", "label": etichetta, "fstype": fs, "size": int(grande), "mountpoints": list(dove) or [None], "type": tipo, "parttype": genere,
+                "rm": False, "hotplug": False, "tran": None, **({"children": list(figli)} if figli else {}), **altro}
+
+    efi, servizio, ripristino = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"
+    windows = parte("nvme1n1", None, 2e12, tipo="disk", tran="nvme", figli=[
+        parte("nvme1n1p1", "vfat", 1e8, genere=efi), parte("nvme1n1p2", None, 1.6e7, genere=servizio),
+        parte("nvme1n1p3", "ntfs", 2e12), parte("nvme1n1p4", "ntfs", 8e8, genere=ripristino)])
+    prove = {
+        "dalla nostra ISO": [parte("nvme0n1", None, 1e12, tipo="disk", tran="nvme", figli=[
+            parte("nvme0n1p1", "vfat", 6e8, "/boot/efi", genere=efi), parte("nvme0n1p2", "ext4", 2e9, "/boot"),
+            parte("nvme0n1p3", "btrfs", 1e12, "/var/home", "/var", "/sysroot", "/etc", etichetta="fedora")])],
+        "in una partizione sola": [parte("vda", None, 1e11, tipo="disk", figli=[
+            parte("vda2", "vfat", 5e8, "/boot/efi", genere=efi), parte("vda3", "btrfs", 1e11, "/var", "/sysroot", "/boot", "/etc", etichetta="root")])],
+        "cifrato": [parte("sda", None, 1e12, tipo="disk", tran="sata", figli=[
+            parte("sda2", "ext4", 2e9, "/boot"), parte("sda3", "crypto_LUKS", 1e12, figli=[parte("mapper/luks", "btrfs", 1e12, "/sysroot", "/var", tipo="crypt")])])],
+    }
+    problemi = []
+    for come, elenco in prove.items():
+        altri = [windows, parte("sdb", None, 4e12, tipo="disk", tran="sata", figli=[parte("sdb1", "ext4", 4e12, etichetta="Giochi")]),
+                 parte("sdc", None, 6.2e10, tipo="disk", tran="usb", rm=True, hotplug=True, figli=[parte("sdc1", "exfat", 6.2e10, etichetta="CHIAVETTA")]),
+                 parte("zram0", "swap", 8e9, "[SWAP]", tipo="disk"), parte("loop0", "squashfs", 1e8, tipo="loop")]
+        visti = [(d.nome, d.disegno) for d in computer.dischi([*altri, *elenco])]
+        attesi = [("NeferOS", "drive-harddisk-root"), (computer.dico("Disco da {0}", computer.misura(2e12)), "drive-harddisk"), ("Giochi", "drive-harddisk"), ("CHIAVETTA", "drive-removable-media")]
+        if visti != attesi:
+            problemi.append(f"{come}: {visti} invece di {attesi}")
+    return problemi
+
+
 def controlla_icone():
     import scrivania
 
@@ -304,7 +337,7 @@ def controlla_rete():
     return [p for p in trovati if p]
 
 
-PROVE = {"voci": controlla_voci, "aggiornamenti": controlla_aggiornamenti, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete, "icone": controlla_icone,
+PROVE = {"voci": controlla_voci, "aggiornamenti": controlla_aggiornamenti, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete, "dischi": controlla_dischi, "icone": controlla_icone,
          "icone-via": togli_le_icone}
 problemi = PROVE[sys.argv[1]]()
 print("\n".join(problemi))

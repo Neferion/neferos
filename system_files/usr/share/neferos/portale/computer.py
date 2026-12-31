@@ -51,10 +51,10 @@ def dischi(elenco=None):
             pezzo = {**pezzo, "tran": pezzo.get("tran") or sopra.get("tran"), "mobile": pezzo.get("rm") or pezzo.get("hotplug") or sopra.get("mobile")}
             guarda(pezzo.get("children", ()), pezzo)
             aperto = [d for d in pezzo.get("mountpoints") or () if d]
-            if (pezzo.get("fstype") in NON_SI_APRONO or pezzo.get("parttype") in DI_SERVIZIO or pezzo.get("type") == "loop"
-                    or any(d.startswith("/boot") for d in aperto) or pezzo.get("label") in ("bazzite_xboot", "VTOYEFI")):
-                continue
             nostro = any(d in ("/", "/sysroot", "/var") for d in aperto)
+            if (pezzo.get("fstype") in NON_SI_APRONO or pezzo.get("parttype") in DI_SERVIZIO or pezzo.get("type") == "loop"
+                    or any(d.startswith("/boot") for d in aperto) and not nostro or pezzo.get("label") in ("bazzite_xboot", "VTOYEFI")):
+                continue
             dove = "/var" if nostro else aperto[0] if aperto else ""
             totale, libero = pezzo["size"] or 0, -1
             if dove:
