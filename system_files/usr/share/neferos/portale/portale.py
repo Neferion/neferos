@@ -443,7 +443,8 @@ class Portale(gc.Finestra):
         nuova = Adw.SwitchRow(title=voce.nome, subtitle=testo or voce.testo, use_markup=False)
         stato = {"muto": True}
 
-        def ecco(acceso, _errore):
+        def ecco(acceso, errore):
+            nuova.set_visible(acceso is not None or bool(errore))  # None: su questo PC non ha senso
             stato["muto"] = True
             nuova.set_active(bool(acceso))
             stato["muto"] = False
@@ -661,7 +662,7 @@ class Portale(gc.Finestra):
         if self.riga_versione:
             self.riga_versione.set_subtitle(dico("Versione del {0}. Canale: {1}.", versione["data"], pc.CANALI.get(versione["canale"], versione["canale"]).lower()) if versione else dico("Qui la versione non si può leggere."))
         if self.aggiornamenti:
-            self.aggiornamenti.mostra()
+            self.aggiornamenti.versione_letta()
         for combo in self.canali:
             self._mostra_il_canale(combo)
 

@@ -88,10 +88,11 @@ class Racconto:
 
 
 class Ascolto:
-    """Sa se un aggiornamento è in corso, lo fa partire e lo segue. A ogni cambiamento chiama cambia(), nel filo della finestra."""
+    """Sa se un aggiornamento è in corso, lo fa partire e lo segue. A ogni cambiamento chiama cambia(), e alla fine finito(), nel filo della
+    finestra."""
 
-    def __init__(self, cambia):
-        self.cambia, self.racconto, self.in_corso, self.andato = cambia, Racconto(), "", None
+    def __init__(self, cambia, finito):
+        self.cambia, self.finito, self.racconto, self.in_corso, self.andato = cambia, finito, Racconto(), "", None
         self.stati, self.riprove, self.attesa, self.voluto = {}, 0, 0, False
         self.registro = None
         self.rete = None
@@ -171,6 +172,7 @@ class Ascolto:
             self.attesa = GLib.timeout_add_seconds(PAUSA, self._riprova)
         else:
             self.andato, self.voluto, self.riprove = racconto.finito, False, 0
+            self.finito()
         self.cambia()
 
     def _riprova(self):
@@ -320,7 +322,7 @@ class Aggiornamenti(Gtk.Box):
 
     def __init__(self, finestra):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=26)
-        self.finestra, self.controllo, self.visto = finestra, None, False
+        self.finestra, self.controllo, self.visto, self.rilegge = finestra, None, False, False
         quadro = Gtk.Box(spacing=26, css_classes=["aggiornamenti"])
         sopra = Gtk.Overlay(child=(anello := Anello()), valign=Gtk.Align.CENTER)
         self.anello = anello
@@ -357,13 +359,22 @@ class Aggiornamenti(Gtk.Box):
             self.elenco.add(una)
         self.append(self.elenco)
         self.fai = self.comincia
-        self.ascolto = Ascolto(self.mostra)
+        self.ascolto = Ascolto(self.mostra, self._finito)
         self.connect("map", lambda *_: self.guarda())
         self.mostra()
 
     def guarda(self):
         self.finestra.guarda_la_versione()
         in_disparte(ultimo_controllo, self._ecco_il_controllo)
+
+    def _finito(self):
+        """Prima di dire com'è andata si rilegge che versione c'è: adesso potrebbe essercene una pronta."""
+        self.rilegge = True
+        self.guarda()
+
+    def versione_letta(self):
+        self.rilegge = False
+        self.mostra()
 
     def _ecco_il_controllo(self, secondi, _errore):
         self.controllo = secondi
@@ -390,6 +401,8 @@ class Aggiornamenti(Gtk.Box):
             self._scrivi(None, dico("Riprovo fra poco"), dico("Il deposito di NeferOS non ha risposto bene. Capita, e di solito la volta dopo va."))
         elif ascolto.occupato:
             self._in_corso(racconto)
+        elif self.rilegge:
+            self._scrivi(None, dico("Guardo la versione"), "")
         elif ascolto.andato is False:
             self._andata_male(racconto)
         elif versione["pronta"]:

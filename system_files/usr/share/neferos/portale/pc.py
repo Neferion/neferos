@@ -320,16 +320,25 @@ def ha_una_batteria():
     return any(dice(b / "type") == "Battery" and dice(b / "scope") != "Device" for b in Path("/sys/class/power_supply").glob("*"))
 
 
+# L'icona sta nel vassoio, dove gli script di Plasma non arrivano. Ci arriva il nostro orologio, che ricorda la scelta: vedi il suo Batteria.qml
+NELL_OROLOGIO = """panels().forEach(barra => barra.widgets("org.neferos.orologio").forEach(orologio => {
+    orologio.currentConfigGroup = ["General"];
+    if ("%s") { orologio.writeConfig("percentuale", "%s"); orologio.reloadConfig(); }
+    print("percentuale=" + orologio.readConfig("percentuale", "") + ";");
+}));"""
+
+
 def percentuale(accesa=None):
-    """Se la barra in alto dice quanta batteria resta. Con accesa la mostra o la toglie."""
+    """Se la barra in alto dice quanta batteria resta. Con accesa la mostra o la toglie. None se qui non si può sapere."""
     if GNOME:
         if accesa is not None:
             _interfaccia().set_boolean("show-battery-percentage", accesa)
             Gio.Settings.sync()
         return _interfaccia().get_boolean("show-battery-percentage")
-    if accesa is not None:
-        subprocess.run(["/usr/libexec/neferos-batteria", "si" if accesa else "no"], check=True, timeout=60)
-    return _leggi("/usr/libexec/neferos-batteria", tempo=30) == "si"
+    scelta = "" if accesa is None else "si" if accesa else "no"
+    detto = Gio.bus_get_sync(Gio.BusType.SESSION).call_sync("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript",
+                                                            GLib.Variant("(s)", (NELL_OROLOGIO % (scelta, scelta),)), None, Gio.DBusCallFlags.NONE, 20000).unpack()[0]
+    return {"si": True, "no": False}.get((re.findall(r"percentuale=(\w*);", detto) or [""])[0])
 
 
 STEAM = Path("/usr/share/neferos/autostart/steam.desktop")

@@ -17,18 +17,24 @@ def batteria(pc, a):
     a.racconta("una batteria finta", pc.root("cd /run/batteria; echo 'obj-m := batteria.o' >Makefile; make -s -C /lib/modules/$(uname -r)/build M=/run/batteria modules 2>&1 | grep -iE 'error|\\*\\*\\*'; "
                                              "insmod batteria.ko && sleep 3 && upower -i /org/freedesktop/UPower/devices/battery_BAT0 | grep -E 'state|percentage|model'", tempo=300))
     parametri = "/sys/module/batteria/parameters"
-    pc.foto("batteria-prima", 6)
+    pc.foto("batteria-87", 6)
     if a.GNOME:
         a.racconta("batteria: la percentuale", pc.persona("test \"$(gsettings get org.gnome.desktop.interface show-battery-percentage)\" = true"))
     else:
-        a.racconta("batteria: la percentuale si accende da sola", pc.persona("systemctl --user start neferos-batteria.service; systemctl --user --no-pager status neferos-batteria.service | head -12; test \"$(/usr/libexec/neferos-batteria)\" = si", 150))
-        pc.foto("batteria-percentuale", 4)
-        a.racconta("batteria: si toglie e si rimette", pc.persona("/usr/libexec/neferos-batteria no && test \"$(/usr/libexec/neferos-batteria)\" = no && systemctl --user start neferos-batteria.service; test \"$(/usr/libexec/neferos-batteria)\" = no && "
-                                                                  "/usr/libexec/neferos-batteria si && test \"$(/usr/libexec/neferos-batteria)\" = si"))
+        a.racconta("batteria: dove sta la sua icona", pc.persona("grep -n -B3 -A12 'plasma.battery\\|neferos.orologio\\|plasma.systemtray' ~/.config/plasma-org.kde.plasma.desktop-appletsrc | cut -c1-120"), False)
     for carica, corrente in ((9, 0), (42, 0), (63, 1), (100, 1)):
         pc.root(f"echo {corrente} >{parametri}/corrente; echo {carica} >{parametri}/carica")
         pc.foto(f"batteria-{carica}-{'con' if corrente else 'senza'}-corrente", 5)
-    a.racconta("batteria: la leva del Portale", pc.python("import pc\nprint(pc.ha_una_batteria(), pc.percentuale())\nassert pc.ha_una_batteria() and pc.percentuale()\npc.percentuale(False); assert not pc.percentuale()\npc.percentuale(True); assert pc.percentuale()"))
+    pc.root(f"echo 0 >{parametri}/corrente; echo 87 >{parametri}/carica")
+    for accesa in (False, True):
+        a.racconta(f"batteria: la leva del Portale, {accesa}", pc.python(f"import pc, time\nprint(pc.ha_una_batteria(), pc.percentuale())\nassert pc.ha_una_batteria() and pc.percentuale() is not {accesa}\npc.percentuale({accesa}); time.sleep(2)\nprint(pc.percentuale()); assert pc.percentuale() is {accesa}"))
+        pc.foto(f"batteria-leva-{accesa}", 4)
+    if not a.GNOME:
+        a.racconta("batteria: che cosa resta scritto", pc.persona("grep -n -A2 'Configuration..General' ~/.config/plasma-org.kde.plasma.desktop-appletsrc | grep -i 'percent'"))
+        # Come su un portatile con lo schermo fitto
+        pc.persona("kscreen-doctor output.1.scale.1.5; sleep 5")
+        pc.foto("batteria-ingrandita", 5)
+        pc.persona("kscreen-doctor output.1.scale.1; sleep 4")
     pc.apri("neferos-portale --sezione sistema")
     pc.foto("batteria-nel-portale", 10)
     pc.persona(CHIUDI)

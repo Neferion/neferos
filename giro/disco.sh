@@ -50,7 +50,7 @@ if [[ "${aggiorna}" == aggiorna ]]; then
     chroot "${sistema}" bash -c 'chmod 0755 /usr/bin/neferos-* /usr/libexec/neferos-*; rm -rf /usr/share/neferos/*/__pycache__
         touch /usr/share/neferos/di-adesso; glib-compile-schemas /usr/share/glib-2.0/schemas; # "reenable" toglie anche i collegamenti della versione di prima, che potevano stare altrove
         systemctl reenable neferos-accensione.service neferos-etichette.service neferos-vcache.service
-        [ ! -e /usr/bin/plasmashell ] || systemctl --global enable neferos-tema.path neferos-batteria.service'
+        [ ! -e /usr/bin/plasmashell ] || systemctl --global enable neferos-tema.path'
 fi
 
 # Come la lascia l'installatore: una persona amministratrice, con la tastiera italiana

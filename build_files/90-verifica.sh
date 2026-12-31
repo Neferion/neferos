@@ -105,9 +105,6 @@ controlla "cambio di stile: WhiteSur e ritorno" cambia_stile
 controlla "cambio di stile: anche dalle Impostazioni di KDE" bash -c '
     systemctl --global is-enabled neferos-tema.path &&
     XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-tema.service neferos-tema.path'
-controlla "batteria: la percentuale al primo accesso su un portatile" bash -c '
-    systemctl --global is-enabled neferos-batteria.service &&
-    XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-batteria.service'
 avvisa "plugin Kvantum per Qt 6" compgen -G '/usr/lib64/qt6/plugins/styles/*vantum*.so'
 
 # Caratteri: non basta che il pacchetto ci sia, il nome scritto nel tema deve essere quello
@@ -157,6 +154,7 @@ done
 
 orologio=/usr/share/plasma/plasmoids/org.neferos.orologio
 controlla "orologio NeferOS" jq -e '.KPlugin.Id == "org.neferos.orologio"' "${orologio}/metadata.json"
+controlla "orologio NeferOS: ricorda la percentuale della batteria" python3 -c "import sys, xml.dom.minidom as x; assert 'percentuale' in x.parse(sys.argv[1]).toxml()" "${orologio}/contents/config/main.xml"
 # Le parti di Plasma che l'orologio usa: se spariscono, la barra resta senza ora
 for parte in clock/qmldir workspace/calendar/MonthView.qml; do
     controlla "parte dell'orologio: ${parte%%/*}" test -f "/usr/lib64/qt6/qml/org/kde/plasma/${parte}"

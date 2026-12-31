@@ -41,6 +41,11 @@ PlasmoidItem {
         id: orologio
     }
 
+    // Anche questo a parte: se un giorno Plasma cambia, l'orologio resta
+    Loader {
+        source: "Batteria.qml"
+    }
+
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
             text: i18nd("plasma_applet_org.kde.plasma.digitalclock", "Adjust Date and Time…")
