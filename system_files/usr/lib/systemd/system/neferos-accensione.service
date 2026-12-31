@@ -6,7 +6,8 @@ ConditionPathExists=/boot/grub2/grub.cfg
 # Sulla chiavetta non c'e' niente da scegliere
 ConditionKernelCommandLine=!rd.live.image
 # Al primo avvio Bazzite puo' rifare il suo menu: il nostro viene dopo. Gli altri due aprono e chiudono /boot
-After=local-fs.target bazzite-hardware-setup.service greenboot-healthcheck.service bootloader-update.service
+# Non serve ad accendere questo PC, ma la prossima volta: comincia quando ha finito
+After=graphical.target bazzite-hardware-setup.service greenboot-healthcheck.service bootloader-update.service
 
 [Service]
 Type=oneshot
@@ -15,4 +16,4 @@ Nice=10
 IOSchedulingClass=idle
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target

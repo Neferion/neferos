@@ -4,7 +4,8 @@ Documentation=https://github.com/Neferion/neferos/blob/main/docs/iso.md
 ConditionSecurity=selinux
 ConditionPathExists=/run/ostree-booted
 ConditionKernelCommandLine=!rd.live.image
-After=local-fs.target
+# La prima volta puo' lavorare parecchi secondi: comincia ad accensione finita, cosi' non rallenta nessuno
+After=graphical.target
 
 [Service]
 Type=oneshot
@@ -13,4 +14,4 @@ Nice=10
 IOSchedulingClass=idle
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target

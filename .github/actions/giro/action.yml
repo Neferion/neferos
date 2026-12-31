@@ -57,6 +57,8 @@ runs:
         NOME: ${{ inputs.nome }}
       run: |
         immagine=${IMMAGINE,,}
+        # Ogni tanto il registro di GitHub risponde che un pezzo non c'e', e un attimo dopo lo da'
+        prendi() { for _ in 1 2 3 4; do sudo podman pull -q "$1" && return; sleep 30; done; return 1; }
         if [[ -n "${COSTRUISCI}" ]]; then
           file=Containerfile base=bazzite
           [[ "${NOME}" != *gnome* ]] || file=gnome/Containerfile base=bazzite-gnome
@@ -71,13 +73,13 @@ runs:
             sudo podman push -q --tls-verify=false "${immagine}" "localhost:5000/${NOME}:nuova"
             sudo podman rmi -f "${immagine}"
             immagine=${immagine%:*}:latest
-            sudo podman pull -q "${immagine}"
+            prendi "${immagine}"
           fi
         elif [[ -n "${DIGEST}" ]]; then
-          sudo podman pull -q "${immagine%:*}@${DIGEST}"
+          prendi "${immagine%:*}@${DIGEST}"
           sudo podman tag "${immagine%:*}@${DIGEST}" "${immagine}"
         else
-          sudo podman pull -q "${immagine}"
+          prendi "${immagine}"
         fi
         sudo LINGUA="${LINGUA}" giro/disco.sh "${immagine}" /mnt/giro/disco.raw /mnt/giro/chiave.pub "${AGGIORNA}"
         sudo chmod 666 /mnt/giro/disco.raw
