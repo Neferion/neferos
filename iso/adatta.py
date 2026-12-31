@@ -68,6 +68,9 @@ grep -q '^NAME="NeferOS"$' /usr/lib/os-release
     # La schermata blu del riavvio la spiega il riquadro in fondo all'installatore (neferos-stato.html). La finestra di
     # Bazzite fermava l'installazione finché non la si chiudeva, e su KDE non si apriva
     ("%include /usr/share/anaconda/post-scripts/secureboot-docs.ks\n", ""),
+    # Con la ISO di un'altra scheda video, il PC installato passa da solo all'edizione giusta
+    ("# Must run last because set-kargs writes a new bootversion.\n",
+     "%include /usr/share/anaconda/post-scripts/neferos-edizione.ks\n# Must run last because set-kargs writes a new bootversion.\n"),
     # Di BitLocker avvisa neferos-installa, prima di aprire l'installatore
     (pezzo("# Check if there is a BitLocker partition", "%ksappend /usr/share/anaconda/pre-scripts/detect-bitlocker.ks"), ""),
     # Il riquadro con i dati del PC sulla scrivania e lo sfondo di Bazzite

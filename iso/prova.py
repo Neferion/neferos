@@ -5,7 +5,8 @@
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
-passo. IMMAGINE è quella che il sistema installato deve seguire per gli aggiornamenti.
+passo. IMMAGINE è quella che c'è nella ISO. Il PC virtuale non ha una scheda NVIDIA: con le ISO per NVIDIA il sistema installato deve
+seguire l'edizione senza quei driver, perché l'installatore sceglie quella giusta.
 
 Le ISO Nvidia servono a un PC vero, quindi il PC virtuale gli somiglia: chiavetta USB, dischi NVMe e, accanto a quello
 vuoto, uno con Windows che l'installazione non deve toccare. Quando si accende, un menu deve far scegliere fra i due, e tutti
@@ -57,6 +58,7 @@ scelte = scelte.parse_args()
 if scelte.lingua != "it" and scelte.accanto:
     raise SystemExit("la prova accanto a Windows si fa in italiano: cerca «Riavvia in Windows» fra i programmi")
 ISO, CARTELLA, IMMAGINE, GUASTO = Path(scelte.iso).resolve(), Path(scelte.cartella).resolve(), scelte.immagine, scelte.guasto
+SEGUE = re.sub(r"-nvidia(-legacy)?(?=:)", "", IMMAGINE)
 LARGO, ALTO = 1280, 800
 OVMF = Path("/usr/share/OVMF")
 UTENTE, PASSWORD = "prova", "diamante2026"
@@ -646,8 +648,8 @@ setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 etc/
     esito = subprocess.run(["sudo", "bash", "-c", script, "_", pc.disco, FRASE if pc.cifrato else "", rapporto, etichette],
                            capture_output=True, text=True)
     print(esito.stdout, esito.stderr, flush=True)
-    if esito.returncode or IMMAGINE not in esito.stdout:
-        raise SystemExit(f"il sistema installato non segue {IMMAGINE}")
+    if esito.returncode or SEGUE not in esito.stdout:
+        raise SystemExit(f"il sistema installato non segue {SEGUE}")
     luogo, tastiera = LINGUE[scelte.lingua]
     if not re.search(rf'^LANG="?{luogo}\.', esito.stdout, re.M) or not re.search(rf'^KEYMAP="?{tastiera}"?$', esito.stdout, re.M):
         raise SystemExit(f"il sistema installato non parla {luogo}, o ha un'altra tastiera")
@@ -794,7 +796,7 @@ def rapporto(pc, avvio):
         raise SystemExit("il sistema installato non racconta com'è andata")
     pc.schermo("scrivania")
     print(rapporti[avvio], flush=True)
-    for serve in ("SecureBoot enabled", re.escape(IMMAGINE), "gnome-shell" if "gnome" in IMMAGINE else "plasmashell",
+    for serve in ("SecureBoot enabled", re.escape(SEGUE), "gnome-shell" if "gnome" in IMMAGINE else "plasmashell",
                   "No changes in|Update available"):
         if not re.search(serve, rapporti[avvio]):
             raise SystemExit(f"nel sistema installato non trovo «{serve}»")

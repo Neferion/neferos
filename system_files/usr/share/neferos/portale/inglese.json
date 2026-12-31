@@ -612,6 +612,9 @@
     "Passo all'edizione giusta": "Switching to the right edition",
     "L'edizione non è cambiata": "The edition didn't change",
     "L'edizione giusta parte al prossimo riavvio.": "The right edition starts at the next restart.",
-    "Windows Update": "Windows Update"
+    "Windows Update": "Windows Update",
+    "Aggiorna adesso": "Update now",
+    "Con il primo aggiornamento arriva l'edizione per la tua scheda video": "The first update brings the edition for your graphics card",
+    "NeferOS è stata installata con la ISO di un'altra scheda, e si sistema da sola. Programmi, giochi e file restano dove sono.": "NeferOS was installed with the ISO for a different card, and fixes that by itself. Apps, games and files stay where they are."
   }
 }

@@ -95,15 +95,18 @@ case "${immagine}" in
 esac
 serve=$(timeout 15 /usr/libexec/bazzite-detect-nvidia-support-status 2>/dev/null)
 avviso=""
+# Ci pensa neferos-edizione, alla fine dell'installazione
+comunque="
+$(dico "Puoi anche andare avanti: NeferOS passa all'edizione giusta con il primo aggiornamento." "You can also go on: NeferOS moves to the right edition with its first update.")"
 case "${serve:-nessuna}:${questa}" in
 supported:supported | legacy:legacy | nessuna:nessuna) ;;
 supported:*) avviso=$(dico "La tua scheda Nvidia vuole la ISO <b>nvidia</b>, quella per GTX 16xx e RTX." \
-    "Your Nvidia card needs the <b>nvidia</b> ISO, the one for GTX 16xx and RTX.") ;;
+    "Your Nvidia card needs the <b>nvidia</b> ISO, the one for GTX 16xx and RTX.")${comunque} ;;
 legacy:*) avviso=$(dico "La tua scheda Nvidia vuole la ISO <b>nvidia-legacy</b>, quella per GTX 900 e GTX 10xx." \
-    "Your Nvidia card needs the <b>nvidia-legacy</b> ISO, the one for GTX 900 and GTX 10xx.") ;;
+    "Your Nvidia card needs the <b>nvidia-legacy</b> ISO, the one for GTX 900 and GTX 10xx.")${comunque} ;;
 nessuna:*) avviso=$(dico "Questa ISO ha i driver Nvidia, ma qui non vedo una scheda Nvidia.
 Per AMD, Intel e macchine virtuali serve quella senza <b>nvidia</b> nel nome." "This ISO has the Nvidia drivers, but I see no Nvidia card here.
-AMD, Intel and virtual machines need the one without <b>nvidia</b> in its name.") ;;
+AMD, Intel and virtual machines need the one without <b>nvidia</b> in its name.")${comunque} ;;
 unsupported:*) avviso=$(dico "Nvidia non aggiorna più i driver per questa scheda: NeferOS può non funzionare bene." \
     "Nvidia no longer updates the drivers for this card: NeferOS may not work well.") ;;
 *) avviso=$(dico "Non riconosco la tua scheda Nvidia: non so dirti se NeferOS funzionerà." \

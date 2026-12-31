@@ -147,7 +147,8 @@ def giorno(secondi):
 
 
 def versione(testo=None):
-    """{"immagine", "canale", "data", "pronta", "prima"}: cosa c'è acceso, la data di quella che aspetta il riavvio e di quella di prima."""
+    """{"immagine", "canale", "data", "pronta", "in_arrivo", "prima"}: cosa c'è acceso, la data e l'immagine di quella che aspetta il
+    riavvio, e la data di quella di prima."""
     if testo is None:
         testo = _leggi("rpm-ostree", "status", "--json", tempo=30)
     try:
@@ -155,25 +156,28 @@ def versione(testo=None):
         accesa = next(d for d in elenco if d["booted"])
     except (ValueError, KeyError, StopIteration, TypeError):
         return None
-    dove = re.search(r"([\w.-]+(?:/[\w.-]+)+):([\w.-]+)$", accesa.get("container-image-reference") or "")
+    dove, dopo = (re.search(r"([\w.-]+(?:/[\w.-]+)+):([\w.-]+)$", d.get("container-image-reference") or "") for d in (accesa, elenco[0]))
     posto = elenco.index(accesa)
     pronta = next((d for d in elenco[:posto]), None)
     prima = next((d for d in elenco[posto + 1:]), None)
     return {"immagine": dove[1] if dove else "", "canale": dove[2] if dove else "", "data": giorno(accesa["timestamp"]),
-            "pronta": giorno(pronta["timestamp"]) if pronta else "", "prima": giorno(prima["timestamp"]) if prima else ""}
+            "pronta": giorno(pronta["timestamp"]) if pronta else "", "in_arrivo": dopo[1] if pronta and dopo else "", "prima": giorno(prima["timestamp"]) if prima else ""}
 
 
-def edizione_giusta(immagine):
+def edizione_giusta():
     """Il nome dell'immagine fatta per la scheda video di questo PC, se non è quella accesa. Vuoto se va già bene, o se non si capisce."""
-    adesso = immagine.rpartition("/")[2]
-    if not adesso.startswith("neferos"):
-        return ""
     esito = subprocess.run(["/usr/libexec/bazzite-detect-nvidia-support-status"], capture_output=True, text=True, timeout=30)
     serve = {"supported": "-nvidia", "legacy": "-nvidia-legacy", "unsupported": "", "": ""}.get(esito.stdout.strip())
-    if esito.returncode or serve is None:
+    if esito.returncode or serve is None or serve == edizione_accesa():
         return ""
-    giusta = ("neferos-gnome" if adesso.startswith("neferos-gnome") else "neferos") + serve
-    return giusta if giusta != adesso and giusta != _leggi_segno() else ""
+    giusta = ("neferos-gnome" if GNOME else "neferos") + serve
+    return giusta if giusta != _leggi_segno() else ""
+
+
+def edizione_accesa(nome=None):
+    """Quali driver ha dentro quella accesa: lo dice il nome della Bazzite da cui è nata. L'immagine che il PC segue può essere già un'altra."""
+    nome = nome or json.loads(Path("/usr/share/ublue-os/image-info.json").read_text())["image-name"]
+    return "-nvidia" if nome.endswith("-nvidia-open") else "-nvidia-legacy" if nome.endswith("-nvidia") else ""
 
 
 def _leggi_segno():

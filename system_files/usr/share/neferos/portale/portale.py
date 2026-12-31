@@ -653,7 +653,9 @@ class Portale(gc.Finestra):
         self.riavvia_ora.set_visible(bool(versione and versione["pronta"]))
         if versione and self.edizione is None:
             self.edizione = ""
-            in_disparte(lambda: pc.edizione_giusta(versione["immagine"]), self._ecco_l_edizione)
+            in_disparte(pc.edizione_giusta, self._ecco_l_edizione)
+        for nota in self.note_edizione:
+            self._mostra_l_edizione(nota)
         if self.riga_versione:
             self.riga_versione.set_subtitle(dico("Versione del {0}. Canale: {1}.", versione["data"], pc.CANALI.get(versione["canale"], versione["canale"]).lower()) if versione else dico("Qui la versione non si può leggere."))
         if self.aggiornamenti:
@@ -672,9 +674,10 @@ class Portale(gc.Finestra):
         nota.titolo, nota.testo = etichetta("", "titolo-gruppo"), etichetta("")
         nota.append(nota.titolo)
         nota.append(nota.testo)
+        nota.passa, nota.lascia = pulsante("", self._cambia_edizione, True), pulsante(dico("Lascia così"), self._lascia_l_edizione)
         bottoni = Gtk.Box(spacing=10, margin_top=10)
-        bottoni.append(pulsante(dico("Passa a quella giusta"), self._cambia_edizione, True))
-        bottoni.append(pulsante(dico("Lascia così"), self._lascia_l_edizione))
+        bottoni.append(nota.passa)
+        bottoni.append(nota.lascia)
         nota.append(bottoni)
         self.note_edizione.append(nota)
         self._mostra_l_edizione(nota)
@@ -685,15 +688,25 @@ class Portale(gc.Finestra):
         for nota in self.note_edizione:
             self._mostra_l_edizione(nota)
 
+    def _la_segue(self):
+        """La ISO sbagliata non è un problema: chi installa sceglie già l'edizione giusta, e la prima volta che si aggiorna arriva quella."""
+        return bool(self.versione) and self.versione["immagine"].endswith(f"/{self.edizione}")
+
     def _mostra_l_edizione(self, nota):
-        nota.set_visible(bool(self.edizione))
-        if not self.edizione:
+        gia_in_arrivo = self.versione and self.versione["in_arrivo"].endswith(f"/{self.edizione}")
+        nota.set_visible(bool(self.edizione and self.versione and "neferos" in self.versione["immagine"] and not gia_in_arrivo))
+        if not nota.get_visible():
             return
-        adesso = self.versione["immagine"]
-        if "nvidia" not in self.edizione:
+        adesso, la_segue = pc.edizione_accesa(), self._la_segue()
+        nota.passa.set_label(dico("Aggiorna adesso") if la_segue else dico("Passa a quella giusta"))
+        nota.lascia.set_visible(not la_segue)
+        if la_segue:
+            nota.titolo.set_label(dico("Con il primo aggiornamento arriva l'edizione per la tua scheda video"))
+            nota.testo.set_label(dico("NeferOS è stata installata con la ISO di un'altra scheda, e si sistema da sola. Programmi, giochi e file restano dove sono."))
+        elif "nvidia" not in self.edizione:
             nota.titolo.set_label(dico("Questa è l'edizione per NVIDIA, e qui non vedo una scheda NVIDIA"))
             nota.testo.set_label(dico("Funziona lo stesso, ma ci mette di più ad accendersi e scarica anche i driver che non ti servono. In quella giusta programmi, giochi e file restano dove sono."))
-        elif "nvidia" not in adesso:
+        elif not adesso:
             nota.titolo.set_label(dico("Questo PC ha una scheda NVIDIA, e qui manca il suo driver"))
             nota.testo.set_label(dico("Senza, i giochi vanno molto più piano. C'è un'edizione che lo ha già dentro: programmi, giochi e file restano dove sono."))
         else:
@@ -701,6 +714,10 @@ class Portale(gc.Finestra):
             nota.testo.set_label(dico("C'è un'edizione fatta per lei: programmi, giochi e file restano dove sono."))
 
     def _cambia_edizione(self):
+        if self._la_segue():
+            self.vai("aggiornamenti")
+            self.aggiornamenti.comincia()
+            return
         giusta = f"{self.versione['immagine'].rpartition('/')[0]}/{self.edizione}:{self.versione['canale']}"
         self.domanda(dico("Passare all'edizione giusta?"), dico("Si scarica adesso, e può essere qualche GB: intanto puoi continuare a usare il PC. Parte al prossimo riavvio, e da qui puoi tornare indietro."),
                      dico("Passa"), lambda: self.lavora("canale", dico("Passo all'edizione giusta"), lambda c: aggiorna.passa_a(c, giusta), dico("Pronto. Parte al prossimo riavvio."), dico("L'edizione non è cambiata"),

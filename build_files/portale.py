@@ -154,6 +154,10 @@ def controlla_aggiornamenti():
     for immagine in ("ghcr.io/ublue-os/bazzite:stable", "ghcr.io/neferion/neferos:latest --apply", "neferos:testing", "ghcr.io/neferion/neferos-altra:testing"):
         esito = subprocess.run([aggiorna.AIUTANTE, "passa", immagine], capture_output=True, text=True, timeout=30)
         deve(f"non deve passare a {immagine}", esito.returncode and "NeferOS" in esito.stderr)
+    nomi = {"bazzite": "", "bazzite-gnome": "", "bazzite-nvidia-open": "-nvidia", "bazzite-gnome-nvidia-open": "-nvidia", "bazzite-nvidia": "-nvidia-legacy", "bazzite-gnome-nvidia": "-nvidia-legacy"}
+    deve("riconoscere l'edizione accesa", all(pc.edizione_accesa(nome) == driver for nome, driver in nomi.items()))
+    con_i_driver = {"-nvidia", "-nvidia-legacy"} if Path("/usr/bin/nvidia-smi").exists() else {""}
+    deve("sapere quali driver ci sono qui dentro", pc.edizione_accesa() in con_i_driver)
     # Se un giorno uupd cambia parole la pagina funziona lo stesso, ma non sa più dire a che punto è
     uupd = Path("/usr/bin/uupd").read_bytes()
     for parola in ("Command output", "module_fail", "Updates Completed Successfully", "Updates finished with errors!", "Downloading", "Importing", "Deploying"):
