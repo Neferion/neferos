@@ -1,6 +1,6 @@
 """Quanto si inceppa chi legge mentre qualcun altro scrive tanto: un gioco che carica mentre Steam ne scarica un altro. Con le impostazioni
 di adesso Linux tiene in memoria fino a un quinto della RAM prima di scrivere davvero, e due quinti con il profilo Prestazioni, poi scrive
-tutto insieme. Si prova con un tetto, su ext4 e su btrfs compresso, che e' quello che mette il nostro installatore.
+tutto insieme. Si prova con un tetto, su btrfs compresso, che e' quello che mette il nostro installatore.
 
 Il disco e' un secondo disco, scritto davvero e non nella memoria del computer di GitHub, e va come un SSD SATA: cosi' la velocita' non balla."""
 import subprocess
@@ -48,7 +48,8 @@ COME = (("come adesso", "sysctl -qw vm.dirty_ratio=20 vm.dirty_background_ratio=
         ("come adesso, profilo Prestazioni", "sysctl -qw vm.dirty_ratio=40 vm.dirty_background_ratio=10"),
         ("256 MB, e 64 in secondo piano", "sysctl -qw vm.dirty_bytes=268435456 vm.dirty_background_bytes=67108864"),
         ("512 MB, e 128 in secondo piano", "sysctl -qw vm.dirty_bytes=536870912 vm.dirty_background_bytes=134217728"))
-FORMATO = {"ext4": "mkfs.ext4 -qF {d} && mount {d} /run/misura", "btrfs": "mkfs.btrfs -qf {d} && mount -o compress=zstd:1,discard=async {d} /run/misura"}
+# Con un SSD SATA cosi', su ext4 il tetto non serve: il peggio passa da 250 a 200 ms, ma in media si aspetta di piu', 56 ms invece di 44
+FORMATO = {"btrfs": "mkfs.btrfs -qf {d} && udevadm settle && mount -t btrfs -o compress=zstd:1,discard=async {d} /run/misura"}
 
 
 def prova(pc, a):
@@ -57,6 +58,8 @@ def prova(pc, a):
     disco = "/dev/disk/by-id/virtio-misura"
     for nome_disco, comando in FORMATO.items():
         a.racconta(f"il disco {nome_disco}", pc.root(comando.format(d=disco) + " && findmnt /run/misura", tempo=300))
+        if pc.root("mountpoint -q /run/misura")[0]:
+            continue
         for giro in range(6):
             # Ogni volta si comincia da un'altra: la prima della fila non deve avere un vantaggio
             for nome, come in COME[giro % 4:] + COME[:giro % 4]:
