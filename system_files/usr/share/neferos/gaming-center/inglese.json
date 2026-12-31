@@ -520,7 +520,10 @@
     "{0} si sta già aggiornando. Riprova fra qualche minuto.": "{0} is already updating. Try again in a few minutes.",
     "Il pacchetto di {0} non è fatto come mi aspettavo. Non ho installato niente.": "The {0} package isn't what I expected. I haven't installed anything.",
     "Il file non si apre": "The file won't open",
-    "GE-Proton (sempre l'ultimo)": "GE-Proton (always the latest)"
+    "GE-Proton (sempre l'ultimo)": "GE-Proton (always the latest)",
+    "Gli shader non si rifanno ogni volta": "Shaders aren't rebuilt every time",
+    "Quelli già preparati restano sul disco, fino a 10 GB invece di 1.": "The ones already built stay on disk, up to 10 GB instead of 1.",
+    "Vale dal prossimo accesso.": "It applies from your next login."
   },
   "steam": {
     "Apri Steam ed entra con il tuo account, poi riprova.": "Open Steam and sign in with your account, then try again.",

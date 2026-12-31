@@ -1051,9 +1051,11 @@ def gia_attive():
     pausa = Path("/usr/lib/systemd/system/uupd.service.d/50-neferos.conf").exists()
     ntsync = Path("/dev/ntsync").exists()
     di_bazzite = "ogc" in kernel or "bazzite" in kernel
+    shader = "MESA_SHADER_CACHE_MAX_SIZE" in os.environ
     return [
         (dico("Kernel per i giochi"), kernel if di_bazzite else dico("Questo non è quello di Bazzite: {0}", kernel), di_bazzite),
         ("NTSYNC", dico("I giochi per Windows si sincronizzano nel kernel, con meno scatti.") if ntsync else dico("In questo avvio non è attivo."), ntsync),
+        (dico("Gli shader non si rifanno ogni volta"), dico("Quelli già preparati restano sul disco, fino a 10 GB invece di 1.") if shader else dico("Vale dal prossimo accesso."), shader),
         (dico("Aggiornamenti in pausa mentre giochi"), dico("Ripartono da soli quando chiudi il gioco.") if pausa else dico("Manca la regola di NeferOS."), pausa),
     ]
 

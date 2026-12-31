@@ -224,6 +224,8 @@ print("di partenza:", prima); assert prima == 0
 for secondi in (1800, 0):
     pc.metti_riposo(secondi); time.sleep(1); print("messo", secondi, "letto", pc.riposo()); assert pc.riposo() == secondi
 """))
+    racconta("gli shader: il tetto arriva ai programmi", pc.root(
+        f"tr '\\0' '\\n' </proc/$(pgrep -u {UTENTE} -x 'plasmashell|gnome-shell' | head -1)/environ | grep SHADER | tee /dev/stderr | grep -qx MESA_SHADER_CACHE_MAX_SIZE=10G"))
     pc.apri("dolphin" if not GNOME else "nautilus")
     for stile, tema in (("whitesur", "giorno"), ("whitesur", "notte"), ("neferos", "giorno"), ("neferos", "notte")):
         racconta(f"tema {stile} {tema}", pc.python(f"import pc\npc.metti_tema({stile!r}, {tema!r})\nprint(pc.tema()); assert pc.tema() == ({stile!r}, {tema!r})"))

@@ -1,6 +1,7 @@
 # File di system_files che la NeferOS GNOME prende tali e quali dalla KDE. Una riga per file o cartella.
 etc/xdg/autostart
 usr/bin
+usr/lib/environment.d/70-neferos-shader.conf
 usr/lib/systemd
 usr/libexec/neferos-accensione
 usr/libexec/neferos-aggiorna-ora

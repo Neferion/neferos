@@ -70,6 +70,8 @@ aspetta_il_gioco() {
 }
 controlla "aggiornamenti: aspettano chi gioca" aspetta_il_gioco
 controlla "aggiornamenti: regole al loro posto" systemd-analyze verify --recursive-errors=no uupd.service uupd.timer neferos-pausa-aggiornamento.service
+controlla "shader: il driver ne tiene da parte di piu'" bash -c '
+    /usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator | grep -xcE "(__GL_SHADER_DISK_CACHE_SIZE=10737418240|MESA_SHADER_CACHE_MAX_SIZE=10G)" | grep -qx 2'
 controlla "Gaming Center: catalogo" python3 /ctx/gaming-center.py catalogo
 controlla "Gaming Center: prepara i giochi di Steam e torna indietro" python3 /ctx/gaming-center.py steam
 controlla "Gaming Center: Claude, ChatGPT e GE-Proton si aggiornano ogni giorno" bash -c '
