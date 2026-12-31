@@ -12,9 +12,11 @@ progetto=$(realpath "$(dirname "$0")/..")
 rm -f "${disco}"
 truncate -s 100G "${disco}"
 # Di solito il sistema acceso si fida solo di quello che c'era nell'immagine: con i file cambiati bisogna dirgli di guardare la cartella
-opzioni=()
+# Con il nostro installatore /boot e' una partizione, scritta in fstab. Qui no, e systemd ci metterebbe la partizione EFI, che si smonta da sola
+# dopo due minuti: capitava a meta' di un aggiornamento, e allo spegnimento la versione nuova non trovava piu' /boot e andava persa
+opzioni=(--karg systemd.gpt_auto=0)
 # La seconda la mette Bazzite al primo avvio, e per metterla rifa' la versione da capo: i file cambiati qui andrebbero persi
-[[ "${aggiorna}" != aggiorna ]] || opzioni=(--karg ostree.prepare-root.composefs=0 --karg bluetooth.disable_ertm=1)
+[[ "${aggiorna}" != aggiorna ]] || opzioni+=(--karg ostree.prepare-root.composefs=0 --karg bluetooth.disable_ertm=1)
 podman run --rm --privileged --pid=host --ipc=host --security-opt label=disable \
     -v /var/lib/containers:/var/lib/containers -v /dev:/dev -v "$(dirname "${disco}"):/lavoro" "${immagine}" \
     bootc install to-disk --generic-image --via-loopback --skip-fetch-check --filesystem ext4 --wipe "${opzioni[@]}" "/lavoro/$(basename "${disco}")"

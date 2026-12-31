@@ -178,7 +178,7 @@ SISTEMA = (
     Gruppo("Processore ed energia", (
         Nostra("energia", "Profilo di energia", "Prestazioni tiene alte le frequenze. Consuma e scalda di più.", cerca="prestazioni risparmio batteria"),
         Nostra("vcache", "Giochi sui core con la 3D V-Cache", "", cerca="x3d ryzen 7950x3d 9950x3d"),
-        Nostra("batteria", "Percentuale della batteria", "Quanta ne resta, accanto all'icona nella barra in alto.", cerca="carica autonomia portatile notebook laptop"),
+        Nostra("batteria", "Percentuale della batteria", "Quanta ne resta, insieme all'icona nella barra in alto.", cerca="carica autonomia portatile notebook laptop"),
         Nostra("riposo", "Se ti allontani", "Con la corrente attaccata. Quando il PC si addormenta si fermano anche i download.", cerca="sospensione sospendi standby si spegne da solo inattivo schermo nero"),
     )),
     Gruppo("Lingua", (

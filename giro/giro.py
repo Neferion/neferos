@@ -335,10 +335,11 @@ def lamentele(pc, quando):
     racconta(f"quanto ci mette ad accendersi, {quando}", pc.root("systemd-analyze; systemd-analyze blame --no-pager | head -12"), False)
     # Due servizi che si aspettano a vicenda: systemd ne butta via uno, e quello non parte
     racconta(f"servizi che si aspettano a vicenda, {quando}", pc.root("! journalctl -b --no-pager -o cat | grep 'ordering cycle'"))
-    # Steam che si apre da solo deve trovare i dischi dei giochi: non possono arrivare molto dopo la schermata di accesso
+    # Steam che si apre da solo deve trovare i dischi dei giochi: non possono arrivare molto dopo la schermata di accesso. La prova
+    # dell'aggiornamento finisce tornando alla versione di prima, e quella non e' da giudicare qui
     racconta(f"i dischi dei giochi, {quando}", pc.root("""da() { systemctl show -P ActiveEnterTimestampMonotonic "$1"; }
         dischi=$(da ublue-os-media-automount.service); accesso=$(da display-manager.service)
-        echo "montati $(( (dischi - accesso) / 1000 )) ms dopo la schermata di accesso"; ((dischi - accesso < 2500000))"""), not GNOME)
+        echo "montati $(( (dischi - accesso) / 1000 )) ms dopo la schermata di accesso"; ((dischi - accesso < 2500000))"""), not GNOME and not scelte.aggiornamento)
     racconta(f"errori del sistema, {quando}", pc.root("journalctl -b -p err --no-pager -o short-monotonic | tail -60"))
     racconta(f"fermati da SELinux, {quando}", pc.root("journalctl -b _TRANSPORT=audit --no-pager -o cat | grep denied | sed -E 's/.*denied +//; s/ (pid|ino|dev|ses|permissive)=[^ ]*//g' | sort | uniq -c | sort -rn | head -40; true"))
     diario = racconta(f"lamentele della sessione, {quando}", pc.root(r"""journalctl -b _UID=1000 -p warning --no-pager -o short-monotonic | cut -c1-400 | awk '{ riga = $0; sub(/^\[[^]]*\] /, "", riga); gsub(/\[[0-9]+\]/, "", riga); if (!visto[riga]++) print }' | tail -250"""))
