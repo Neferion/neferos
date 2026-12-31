@@ -70,9 +70,7 @@ install -m 0600 "${chiave}" "${sistema}/var/roothome/.ssh/authorized_keys"
 install -D -m 0644 /dev/stdin "${sistema}/etc/systemd/system/uupd.service.d/zz-giro.conf" <<<$'[Unit]\nConditionPathExists=/non/adesso'
 # Se GNOME cade, o lo si fa cadere perche' e' fermo, scrive anche quale programma JavaScript stava girando
 install -D -m 0644 /dev/stdin "${sistema}/etc/environment.d/90-giro.conf" <<<"SHELL_DEBUG=backtrace-segfaults"
-# Qui SELinux non c'è: le etichette si scrivono a mano, come fa l'installatore
-# Nelle immagini di Bazzite, che si guardano per confronto, la cartella nostra manca
-nostra=$([[ ! -d "${sistema}/usr/share/neferos" ]] || echo /usr/share/neferos)
-# shellcheck disable=SC2086
-chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var ${nostra} /usr/libexec /usr/bin /usr/lib/systemd /usr/share/polkit-1
+# Qui SELinux non c'è: le etichette si scrivono a mano, come fa l'installatore. Su /usr/share intera, perché la schermata di accesso di GNOME
+# non può leggere un file senza la sua, e resta nera
+chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var /usr/share /usr/libexec /usr/bin /usr/lib/systemd
 sync
