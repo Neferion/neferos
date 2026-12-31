@@ -19,7 +19,7 @@ inputs:
     description: Programmi del Gaming Center da installare e aprire
     default: ''
   foto:
-    description: Scrivi "--foto" per fare soltanto le foto della guida
+    description: Scrivi "--foto" per fare soltanto le foto della guida, "--esame" per misurare soltanto quanto pesa il sistema
     default: ''
   nome:
     description: Come si chiama la cartella delle foto

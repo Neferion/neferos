@@ -2,11 +2,11 @@
 """Un giro dentro NeferOS: accende un'immagine in un PC virtuale, entra come una persona, apre tutto quello che è nostro, lo fotografa e
 racconta che cosa si è lamentato. È più rapido della prova delle ISO, perché salta l'installazione: serve a cercare i bug del sistema.
 
-    giro.py DISCO CARTELLA CHIAVE [--programmi nuovi|tutti|ID,ID...] [--foto]
+    giro.py DISCO CARTELLA CHIAVE [--programmi nuovi|tutti|ID,ID...] [--foto] [--esame]
 
 DISCO l'ha preparato disco.sh, e CHIAVE è quella privata per entrarci. In CARTELLA restano le foto e i diari. Con --programmi installa dal
 Gaming Center quelli chiesti, li apre e li fotografa: è il modo per sapere se su NeferOS funzionano davvero. Con --foto fa soltanto le foto
-della guida.
+della guida, con --esame misura soltanto quanto pesa il sistema.
 """
 import argparse
 import json
@@ -17,6 +17,7 @@ import subprocess
 import time
 from pathlib import Path
 
+import esame
 import foto
 
 scelte = argparse.ArgumentParser()
@@ -24,6 +25,7 @@ for nome in ("disco", "cartella", "chiave"):
     scelte.add_argument(nome, type=lambda p: Path(p).resolve())
 scelte.add_argument("--programmi", default="")
 scelte.add_argument("--foto", action="store_true")
+scelte.add_argument("--esame", action="store_true")
 scelte = scelte.parse_args()
 CARTELLA = scelte.cartella
 CARTELLA.mkdir(parents=True, exist_ok=True)
@@ -339,6 +341,9 @@ try:
     if scelte.foto:
         foto.tutte(pc, GNOME, UTENTE, racconta)
         raise SystemExit(1 if difetti else 0)
+    if scelte.esame:
+        esame.esame(pc, GNOME, UTENTE, racconta)
+        raise SystemExit
     lamentele(pc, "al primo accesso")
     pc.persona("pkill -f bin/neferos-portale; true")
     comandi(pc)

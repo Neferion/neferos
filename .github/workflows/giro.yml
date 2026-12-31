@@ -1,6 +1,6 @@
 ---
 name: Giro nel sistema
-run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
+run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.esame && ', esame' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
 
 # Accende NeferOS in un PC virtuale, entra come una persona, apre tutti i nostri programmi, li fotografa e racconta che cosa si e'
 # lamentato. Si lancia a mano. E' piu' rapido delle ISO perche' salta l'installazione, e non pubblica niente.
@@ -18,6 +18,9 @@ on:
           - neferos-gnome-nvidia
           - neferos-nvidia-legacy
           - neferos-gnome-nvidia-legacy
+          # Quelle di partenza, per confrontarle con le nostre: solo con l'esame
+          - bazzite
+          - bazzite-gnome
       canale:
         description: Etichetta dell'immagine
         type: string
@@ -41,9 +44,13 @@ on:
         description: Fa soltanto le foto della guida
         type: boolean
         default: false
+      esame:
+        description: Misura soltanto quanto pesa il sistema, accensione, memoria, processore e disco
+        type: boolean
+        default: false
 
 concurrency:
-  group: giro-${{ inputs.quale }}-${{ inputs.canale }}-${{ inputs.programmi }}-${{ inputs.lingua }}-${{ inputs.foto }}
+  group: giro-${{ inputs.quale }}-${{ inputs.canale }}-${{ inputs.programmi }}-${{ inputs.lingua }}-${{ inputs.foto }}-${{ inputs.esame }}
   cancel-in-progress: true
 
 permissions:
@@ -66,9 +73,9 @@ jobs:
       - name: Fai il giro
         uses: ./.github/actions/giro
         with:
-          immagine: ghcr.io/${{ github.repository_owner }}/${{ inputs.quale }}:${{ inputs.canale }}
+          immagine: ${{ startsWith(inputs.quale, 'bazzite') && format('ghcr.io/ublue-os/{0}:stable', inputs.quale) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.quale, inputs.canale) }}
           aggiorna: ${{ inputs.aggiorna && 'aggiorna' || '' }}
           lingua: ${{ inputs.lingua }}
           programmi: ${{ inputs.programmi }}
-          foto: ${{ inputs.foto && '--foto' || '' }}
+          foto: ${{ inputs.foto && '--foto' || inputs.esame && '--esame' || '' }}
           nome: ${{ inputs.quale }}

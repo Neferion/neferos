@@ -1,0 +1,96 @@
+"""Quanto pesa il sistema quando nessuno lo usa: accensione, memoria, processore, servizi, disco. Lo chiama giro.py --esame.
+
+Vale anche per le immagini di Bazzite: lo stesso esame, sullo stesso PC virtuale, dice che cosa è nostro e che cosa c'era già.
+"""
+import time
+
+# Memoria: la parte di ogni processo che è davvero sua, più la sua fetta di quella in comune (PSS). Sommata, è quella vera
+MEMORIA = r"""
+import collections, pathlib, re
+conto, quanti = collections.Counter(), collections.Counter()
+for p in pathlib.Path("/proc").glob("[0-9]*"):
+    try:
+        pss = int(re.search(r"^Pss:\s+(\d+)", (p / "smaps_rollup").read_text(), re.M)[1])
+        riga = (p / "cmdline").read_bytes().split(b"\0"); nome = (p / "comm").read_text().strip()
+        chi = pathlib.Path(riga[0].decode(errors="replace")).name if riga[0] else nome
+        if re.match(r"python|bash|sh$|gjs|qml", chi) and len(riga) > 1:
+            chi += " " + " ".join(pathlib.Path(a.decode(errors="replace")).name for a in riga[1:4] if a and not a.startswith(b"-"))[:60]
+        gruppo = (p / "cgroup").read_text().strip().rsplit("/", 1)[-1]
+    except (OSError, TypeError, IndexError):
+        continue
+    conto[chi, gruppo] += pss; quanti[chi, gruppo] += 1
+print(f"in tutto {sum(conto.values()) / 1024:.0f} MB in {sum(quanti.values())} processi")
+for (chi, gruppo), k in conto.most_common(45):
+    print(f"{k / 1024:7.1f} MB  x{quanti[chi, gruppo]}  {chi}  [{gruppo}]")
+"""
+# Processore: chi lavora e chi si sveglia mentre non succede niente
+FERMO = r"""
+import pathlib, re, time, os
+def leggi():
+    tutti = {}
+    for p in pathlib.Path("/proc").glob("[0-9]*"):
+        try:
+            s = (p / "stat").read_text(); nome = s[s.index("(") + 1:s.rindex(")")]; campi = s[s.rindex(")") + 2:].split()
+            sveglie = sum(int(re.search(r"^voluntary_ctxt_switches:\s+(\d+)", (t / "status").read_text(), re.M)[1]) for t in (p / "task").iterdir())
+            tutti[p.name] = (nome, int(campi[11]) + int(campi[12]), sveglie)
+        except (OSError, TypeError, ValueError):
+            pass
+    return tutti
+def cpu():
+    v = [int(x) for x in open("/proc/stat").readline().split()[1:]]; return sum(v), v[3] + v[4]
+def dischi():
+    return sum(int(r.split()[9]) for r in open("/proc/diskstats") if re.search(r" (vda|nvme\dn1|sda) ", r)) // 2
+a, ta, ia, da = leggi(), *cpu(), dischi(); inizio = time.time(); time.sleep(120); b, tb, ib, db = leggi(), *cpu(), dischi(); durata = time.time() - inizio
+print(f"processore occupato: {100 * (1 - (ib - ia) / (tb - ta)):.2f}% di quattro core; scritti sul disco {db - da} kB in {durata:.0f} s")
+righe = [((b[p][1] - a[p][1]) / os.sysconf("SC_CLK_TCK") / durata * 100, (b[p][2] - a[p][2]) / durata, b[p][0], p) for p in b if p in a and a[p][0] == b[p][0]]
+for c, s, nome, p in sorted(righe, key=lambda r: (-r[0], -r[1]))[:22]:
+    print(f"{c:6.2f}% di un core  {s:7.1f} risvegli al secondo  {nome} ({p})")
+print("nati e morti nel frattempo:", len(set(b) - set(a)), "nuovi,", len(set(a) - set(b)), "finiti")
+"""
+IMPOSTAZIONI = r"""
+cat /proc/cmdline
+for v in vm.swappiness vm.max_map_count vm.vfs_cache_pressure vm.dirty_bytes vm.dirty_background_bytes vm.dirty_ratio vm.page-cluster vm.compaction_proactiveness vm.watermark_boost_factor vm.watermark_scale_factor \
+    kernel.split_lock_mitigate kernel.nmi_watchdog kernel.sched_autogroup_enabled kernel.sched_cfs_bandwidth_slice_us fs.inotify.max_user_watches fs.inotify.max_user_instances fs.file-max net.core.default_qdisc net.ipv4.tcp_congestion_control \
+    net.ipv4.tcp_mtu_probing kernel.unprivileged_userns_clone kernel.perf_event_paranoid; do printf '%s = %s\n' $v "$(sysctl -n $v 2>&1 | head -1)"; done
+for f in /sys/kernel/mm/transparent_hugepage/{enabled,defrag,shmem_enabled} /sys/kernel/mm/lru_gen/{enabled,min_ttl_ms} /sys/module/zswap/parameters/enabled /sys/block/vda/queue/scheduler; do echo "$f: $(cat $f 2>/dev/null)"; done
+zramctl; swapon --show; ls -la /dev/ntsync 2>&1; lsmod | grep -E 'ntsync|kvm|tcp_bbr'; ulimit -Hn; ulimit -Sn
+systemctl show -P DefaultLimitNOFILE -P DefaultTimeoutStopUSec; tuned-adm active 2>&1 | head -2
+for u in scx scx_loader ananicy-cpp irqbalance thermald power-profiles-daemon tuned tuned-ppd earlyoom systemd-oomd gamemoded; do printf '%s: %s %s\n' $u "$(systemctl is-enabled $u 2>&1 | tail -1)" "$(systemctl is-active $u 2>&1 | tail -1)"; done
+"""
+DISCO = r"""
+echo "sistema: $(du -xsh /usr 2>/dev/null | cut -f1) in /usr, $(du -xsh /var 2>/dev/null | cut -f1) in /var, $(du -sh /var/lib/flatpak 2>/dev/null | cut -f1) di Flatpak, $(rpm -qa | wc -l) pacchetti"
+rpm -qa --qf '%{SIZE} %{NAME}\n' | sort -rn | head -70 | awk '{printf "%7.0f MB  %s\n", $1/1048576, $2}'
+echo; flatpak list --system --columns=application,size,origin 2>/dev/null | cat
+echo; du -xm --max-depth=2 /usr 2>/dev/null | sort -rn | head -40
+"""
+
+
+def esame(pc, gnome, utente, racconta):
+    chiudi = "pkill -f 'bin/neferos-portale|yafti'; true"
+    pc.persona(chiudi)
+    # Come lo trova una persona che ha appena fatto l'accesso e guarda la scrivania: si lascia finire quello che parte da solo
+    time.sleep(240)
+    pc.persona(chiudi)
+    pc.foto("fermo")
+    for titolo, comando in (
+            ("accensione", "systemd-analyze; systemd-analyze critical-chain --no-pager | head -40; systemd-analyze blame --no-pager | head -40"),
+            ("accensione, la sessione", f"runuser -u {utente} -- env XDG_RUNTIME_DIR=/run/user/1000 bash -c 'systemd-analyze --user; systemd-analyze --user blame --no-pager | head -40'"),
+            ("memoria", "free -m; sync; echo 3 >/proc/sys/vm/drop_caches; free -m"),
+            ("memoria, chi la usa", f"python3 -I - <<'FINE'\n{MEMORIA}\nFINE"),
+            ("fermo per due minuti", f"python3 -I - <<'FINE'\n{FERMO}\nFINE"),
+            ("servizi accesi", f"systemctl list-units --type=service --state=running --no-legend --no-pager --plain; echo; systemctl --user -M {utente}@ list-units --type=service --state=running --no-legend --no-pager --plain"),
+            ("servizi che partono da soli", "systemctl list-unit-files --state=enabled --no-legend --no-pager; echo; ls /etc/xdg/autostart /usr/share/autostart 2>/dev/null"),
+            ("appuntamenti", f"systemctl list-timers --all --no-pager; systemctl --user -M {utente}@ list-timers --all --no-pager"),
+            ("impostazioni", IMPOSTAZIONI),
+            ("disco", DISCO)):
+        racconta(titolo, pc.root(comando, tempo=300), False)
+    inizio = time.time()
+    pc.root("systemctl reboot")
+    while pc.root("true", tempo=5)[0] == 0 and time.time() - inizio < 200:
+        time.sleep(1)
+    racconta("spegnimento", (0, f"la porta si è chiusa dopo {time.time() - inizio:.0f} s"))
+    while pc.root("true", tempo=5)[0] and time.time() - inizio < 400:
+        time.sleep(1)
+    time.sleep(20)
+    racconta("seconda accensione", pc.root("systemd-analyze; systemd-analyze blame --no-pager | head -25; journalctl -b -1 --no-pager -o short-monotonic | grep -iE 'stop job|timed out|Killing process|SIGKILL' | tail -20; "
+                                          "journalctl -b -1 --no-pager -o short-monotonic | grep -E 'Stopped|Stopping|Reached target.*(Shutdown|Reboot)|Shutting down' | tail -5"), False)

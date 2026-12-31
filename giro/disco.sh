@@ -60,5 +60,8 @@ chroot "${sistema}" bash -euc '
     systemctl enable sshd.service; mkdir -p -m 0700 /var/roothome/.ssh' _ "${UTENTE}" "${PASSWORD}" "${lingua}"
 install -m 0600 "${chiave}" "${sistema}/var/roothome/.ssh/authorized_keys"
 # Qui SELinux non c'è: le etichette si scrivono a mano, come fa l'installatore
-chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var /usr/share/neferos /usr/libexec /usr/bin /usr/lib/systemd
+# Nelle immagini di Bazzite, che si guardano per confronto, la cartella nostra manca
+nostra=$([[ ! -d "${sistema}/usr/share/neferos" ]] || echo /usr/share/neferos)
+# shellcheck disable=SC2086
+chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var ${nostra} /usr/libexec /usr/bin /usr/lib/systemd
 sync
