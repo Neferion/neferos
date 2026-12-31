@@ -2,20 +2,23 @@
 """Un giro dentro NeferOS: accende un'immagine in un PC virtuale, entra come una persona, apre tutto quello che è nostro, lo fotografa e
 racconta che cosa si è lamentato. È più rapido della prova delle ISO, perché salta l'installazione: serve a cercare i bug del sistema.
 
-    giro.py DISCO CARTELLA CHIAVE [--programmi nuovi|tutti|ID,ID...] [--foto] [--esame] [--temi]
+    giro.py DISCO CARTELLA CHIAVE [--programmi nuovi|tutti|ID,ID...] [--foto] [--esame] [--temi] [--prova NOME]
 
 DISCO l'ha preparato disco.sh, e CHIAVE è quella privata per entrarci. In CARTELLA restano le foto e i diari. Con --programmi installa dal
 Gaming Center quelli chiesti, li apre e li fotografa: è il modo per sapere se su NeferOS funzionano davvero. Con --foto fa soltanto le foto
 della guida, con --esame misura soltanto quanto pesa il sistema, con --temi cambia soltanto
-tema, in tutti gli ordini.
+tema, in tutti gli ordini, con --prova fa soltanto quella con quel nome in giro/prove.
 """
 import argparse
+import importlib
 import json
+import os
 import re
 import shutil
 import socket
 import subprocess
 import time
+import types
 from pathlib import Path
 
 import aggiornamento
@@ -33,6 +36,7 @@ scelte.add_argument("--temi", action="store_true")
 scelte.add_argument("--pressione", type=Path)
 scelte.add_argument("--prove", action="store_true")
 scelte.add_argument("--aggiornamento", metavar="IMMAGINE")
+scelte.add_argument("--prova", metavar="NOME")
 scelte = scelte.parse_args()
 CARTELLA = scelte.cartella
 CARTELLA.mkdir(parents=True, exist_ok=True)
@@ -345,6 +349,8 @@ try:
     aspetta(pc, "ls /usr/bin/gnome-shell /usr/bin/plasmashell 2>/dev/null | grep -q shell", 60, "il desktop")
     GNOME = "gnome" in pc.root("ls /usr/bin/gnome-shell /usr/bin/plasmashell 2>/dev/null")[1]
     dice("GNOME" if GNOME else "KDE")
+    if os.environ.get("AGGIORNA") and pc.root("test -e /usr/share/neferos/di-adesso")[0]:
+        raise SystemExit("i file di adesso, copiati da disco.sh, non ci sono più: Bazzite ha rifatto la versione al primo avvio")
     if scelte.foto:
         foto.prima_di_entrare(pc, GNOME, UTENTE, racconta)
     entra(pc)
@@ -361,8 +367,11 @@ try:
     if scelte.pressione:
         esame.pressione(pc, racconta, scelte.pressione)
         raise SystemExit
-    if scelte.temi or scelte.aggiornamento:
-        if scelte.temi:
+    if scelte.temi or scelte.aggiornamento or scelte.prova:
+        if scelte.prova:
+            importlib.import_module(f"prove.{scelte.prova}").prova(pc, types.SimpleNamespace(
+                GNOME=GNOME, UTENTE=UTENTE, PASSWORD=PASSWORD, CARTELLA=CARTELLA, racconta=racconta, difetti=difetti, entra=entra, aspetta=aspetta, dice=dice))
+        elif scelte.temi:
             temi.temi(pc, GNOME, UTENTE, racconta, difetti, entra, aspetta)
         else:
             aggiornamento.aggiornamento(pc, GNOME, racconta, difetti, entra, aspetta, scelte.aggiornamento)

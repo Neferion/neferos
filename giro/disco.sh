@@ -13,7 +13,8 @@ rm -f "${disco}"
 truncate -s 100G "${disco}"
 # Di solito il sistema acceso si fida solo di quello che c'era nell'immagine: con i file cambiati bisogna dirgli di guardare la cartella
 opzioni=()
-[[ "${aggiorna}" != aggiorna ]] || opzioni=(--karg ostree.prepare-root.composefs=0)
+# La seconda la mette Bazzite al primo avvio, e per metterla rifa' la versione da capo: i file cambiati qui andrebbero persi
+[[ "${aggiorna}" != aggiorna ]] || opzioni=(--karg ostree.prepare-root.composefs=0 --karg bluetooth.disable_ertm=1)
 podman run --rm --privileged --pid=host --ipc=host --security-opt label=disable \
     -v /var/lib/containers:/var/lib/containers -v /dev:/dev -v "$(dirname "${disco}"):/lavoro" "${immagine}" \
     bootc install to-disk --generic-image --via-loopback --skip-fetch-check --filesystem ext4 --wipe "${opzioni[@]}" "/lavoro/$(basename "${disco}")"
@@ -47,7 +48,7 @@ if [[ "${aggiorna}" == aggiorna ]]; then
     desktop=$([[ "${immagine}" == *gnome* ]] && echo GNOME || echo "KDE Plasma")
     sed -i -e "s/@DESKTOP@/${desktop}/" -e "s/@VERSIONE@/$(<"${sistema}/usr/share/neferos/versione")/" "${sistema}/usr/share/neferos/fastfetch-notte.jsonc"
     chroot "${sistema}" bash -c 'chmod 0755 /usr/bin/neferos-* /usr/libexec/neferos-*; rm -rf /usr/share/neferos/*/__pycache__
-        glib-compile-schemas /usr/share/glib-2.0/schemas; systemctl enable neferos-accensione.service neferos-etichette.service neferos-vcache.service'
+        touch /usr/share/neferos/di-adesso; glib-compile-schemas /usr/share/glib-2.0/schemas; systemctl enable neferos-accensione.service neferos-etichette.service neferos-vcache.service'
 fi
 
 # Come la lascia l'installatore: una persona amministratrice, con la tastiera italiana

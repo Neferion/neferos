@@ -1,0 +1,122 @@
+"""La pagina Aggiornamenti del Portale, con un aggiornamento vero: il PC ha una versione di qualche giorno fa con sopra i file di adesso,
+e quella nuova la scarica da GitHub. A meta' la finestra si chiude e si riapre. Poi senza rete, e quello che chiede la password.
+Con una batteria finta, anche la percentuale nella barra in alto."""
+import json
+import re
+import time
+from pathlib import Path
+
+ATTIVA = "gdbus call --session --dest org.neferos.Portale --object-path /org/neferos/Portale/window/1 --method org.gtk.Actions.Activate cerca-aggiornamenti '[]' '{}'"
+IN_CORSO = "case $(systemctl show -P ActiveState uupd-manual.service) in inactive|failed) exit 1 ;; esac"
+CHIUDI = "pkill -f bin/neferos-portale; true"
+
+
+def batteria(pc, a):
+    codice = (Path(__file__).parent / "batteria.c").read_text()
+    pc.root("mkdir -p /run/batteria; cat >/run/batteria/batteria.c", codice)
+    a.racconta("una batteria finta", pc.root("cd /run/batteria; echo 'obj-m := batteria.o' >Makefile; make -s -C /lib/modules/$(uname -r)/build M=/run/batteria modules 2>&1 | grep -iE 'error|\\*\\*\\*'; "
+                                             "insmod batteria.ko && sleep 3 && upower -i /org/freedesktop/UPower/devices/battery_BAT0 | grep -E 'state|percentage|model'", tempo=300))
+    parametri = "/sys/module/batteria/parameters"
+    pc.foto("batteria-prima", 6)
+    if a.GNOME:
+        a.racconta("batteria: la percentuale", pc.persona("test \"$(gsettings get org.gnome.desktop.interface show-battery-percentage)\" = true"))
+    else:
+        a.racconta("batteria: la percentuale si accende da sola", pc.persona("systemctl --user start neferos-batteria.service; systemctl --user --no-pager status neferos-batteria.service | head -12; test \"$(/usr/libexec/neferos-batteria)\" = si", 150))
+        pc.foto("batteria-percentuale", 4)
+        a.racconta("batteria: si toglie e si rimette", pc.persona("/usr/libexec/neferos-batteria no && test \"$(/usr/libexec/neferos-batteria)\" = no && systemctl --user start neferos-batteria.service; test \"$(/usr/libexec/neferos-batteria)\" = no && "
+                                                                  "/usr/libexec/neferos-batteria si && test \"$(/usr/libexec/neferos-batteria)\" = si"))
+    for carica, corrente in ((9, 0), (42, 0), (63, 1), (100, 1)):
+        pc.root(f"echo {corrente} >{parametri}/corrente; echo {carica} >{parametri}/carica")
+        pc.foto(f"batteria-{carica}-{'con' if corrente else 'senza'}-corrente", 5)
+    a.racconta("batteria: la leva del Portale", pc.python("import pc\nprint(pc.ha_una_batteria(), pc.percentuale())\nassert pc.ha_una_batteria() and pc.percentuale()\npc.percentuale(False); assert not pc.percentuale()\npc.percentuale(True); assert pc.percentuale()"))
+    pc.apri("neferos-portale --sezione sistema")
+    pc.foto("batteria-nel-portale", 10)
+    pc.persona(CHIUDI)
+
+
+def aggiorna(pc, a):
+    a.racconta("prima", pc.root("bootc status | head -14"))
+    pc.apri("neferos-portale --sezione aggiornamenti")
+    pc.foto("pagina", 12)
+    a.racconta("si parte", pc.persona(ATTIVA))
+    inizio, chiusa = time.time(), False
+    for n in range(400):
+        if n in (0, 1, 2, 4, 7, 11, 16, 24, 40, 60):
+            pc.foto(f"pagina-dopo-{time.time() - inizio:.0f}-secondi", 1)
+        if n > 2 and pc.root(IN_CORSO)[0]:
+            break
+        if not chiusa and pc.root("journalctl -b -u uupd-manual.service -o cat --no-pager | grep -c Downloading")[1] not in ("0", ""):
+            chiusa = True
+            pc.persona(CHIUDI)
+            time.sleep(2)
+            pc.apri("neferos-portale --sezione aggiornamenti")
+            pc.foto("pagina-riaperta", 6)
+        time.sleep(2)
+    print(f"    in {time.time() - inizio:.0f} s", flush=True)
+    pc.foto("pagina-finito", 6)
+    _codice, diario = pc.root("journalctl -b -u uupd-manual.service -u uupd.service -o cat --no-pager", tempo=200)
+    (a.CARTELLA / "uupd.txt").write_text(diario)
+    visti = set()
+    for riga in diario.splitlines():
+        try:
+            cosa = json.loads(riga)
+        except ValueError:
+            cosa = {"msg": re.sub(r"\d+", "N", riga)}
+        chi = (cosa.get("msg"), cosa.get("module"), cosa.get("status"), cosa.get("description"))
+        if chi not in visti and len(visti) < 60:
+            visti.add(chi)
+            print("   ", riga[:600], flush=True)
+    pronta = a.racconta("dopo", pc.root("bootc status --json | python3 -c 'import json, sys; s = json.load(sys.stdin)[\"status\"]; print(\"pronta:\", bool(s[\"staged\"]))'"))
+    if "True" not in pronta:
+        a.difetti.append("la pagina ha finito, ma non c'è nessuna versione pronta")
+
+
+def senza_rete(pc, a):
+    pc.root("echo '127.0.0.1 ghcr.io' >>/etc/hosts")
+    pc.persona(ATTIVA)
+    for _ in range(60):
+        time.sleep(3)
+        if pc.root(IN_CORSO)[0]:
+            break
+    pc.foto("pagina-senza-rete", 5)
+    pc.root("sed -i '/127.0.0.1 ghcr.io/d' /etc/hosts")
+
+
+def con_la_password(pc, a, titolo, codice, controllo, tempo=1500):
+    """Un pezzo di Portale che apre la domanda della password: qui la si scrive, come farebbe la persona."""
+    pc.apri(f"cat >/tmp/prova-password.py <<'FINE'\nimport sys\nsys.path[:0] = ['/usr/share/neferos/portale', '/usr/share/neferos/gaming-center']\n{'import gnome' if a.GNOME else ''}\nimport sistema, aggiorna\n"
+            f"compito = sistema.Compito('', '', None, lambda c: None)\ncompito.avanti = lambda f=None, t=None: print(f, t, flush=True)\n{codice}\nprint('FATTO')\nFINE\npython3 /tmp/prova-password.py >/tmp/prova-password.txt 2>&1")
+    pc.foto(f"password-{titolo}", 6)
+    pc.scrivi(a.PASSWORD)
+    pc.tasti("ret")
+    for _ in range(tempo // 3):
+        time.sleep(3)
+        if pc.root("grep -qE '^FATTO|Error|Traceback' /tmp/prova-password.txt")[0] == 0:
+            break
+    a.racconta(titolo, pc.root(f"awk '!visto[$0]++' /tmp/prova-password.txt | (head -12; echo ...; tail -6); grep -q FATTO /tmp/prova-password.txt && {controllo}"))
+
+
+def prova(pc, a):
+    pc.persona(CHIUDI)
+    pc.root("systemctl stop uupd.timer uupd.service")
+    pc.apri("gnome-session-inhibit --inhibit idle sleep infinity" if a.GNOME else "kde-inhibit --power --screenSaver sleep infinity")
+    nvidia = "nvidia" in pc.root("bootc status --json")[1]
+    if nvidia:
+        pc.apri("neferos-portale")
+        pc.foto("edizione-inizio", 14)
+        pc.persona(CHIUDI)
+        con_la_password(pc, a, "l'altra edizione", "aggiorna.passa_a(compito, 'ghcr.io/neferion/neferos" + ("-gnome" if a.GNOME else "") + ":testing')", "bootc status | head -20 | grep -A3 -i staged")
+        return
+    batteria(pc, a)
+    aggiorna(pc, a)
+    con_la_password(pc, a, "automatici spenti", "aggiorna.metti_da_soli(compito, False); assert not aggiorna.da_soli()", "test \"$(systemctl is-enabled uupd.timer)\" = disabled", 60)
+    con_la_password(pc, a, "automatici accesi", "aggiorna.metti_da_soli(compito, True); assert aggiorna.da_soli()", "test \"$(systemctl is-enabled uupd.timer)\" = enabled", 60)
+    pc.root("systemctl stop uupd.timer")
+    senza_rete(pc, a)
+    prima = pc.root("bootc status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"status\"][\"staged\"][\"image\"][\"imageDigest\"])'")[1]
+    pc.root("systemctl reboot")
+    time.sleep(30)
+    a.aspetta(pc, "true", 600, "la porta, dopo l'aggiornamento")
+    a.entra(pc)
+    pc.foto("dopo-il-riavvio", 5)
+    a.racconta("la versione nuova è quella accesa", pc.root(f"bootc status --json | python3 -c 'import json, sys; ora = json.load(sys.stdin)[\"status\"][\"booted\"][\"image\"][\"imageDigest\"]; print(ora); assert ora == \"{prima}\"'"))

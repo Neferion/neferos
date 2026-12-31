@@ -7,7 +7,8 @@ inputs:
     description: Indirizzo dell'immagine, con l'etichetta del canale che il PC deve seguire
     required: true
   digest:
-    description: Quale versione, sha256:... Vuoto per quella che c'e' adesso in quel canale
+    description: Quale versione, sha256:... Vuoto per quella che c'e' adesso in quel canale. Con "di-prima" una pubblicata qualche giorno fa, cosi' c'e' un
+      aggiornamento vero da scaricare
     default: ''
   aggiorna:
     description: Scrivi "aggiorna" per copiarci sopra i file che ci sono adesso nel progetto
@@ -76,6 +77,16 @@ runs:
             prendi "${immagine}"
           fi
         elif [[ -n "${DIGEST}" ]]; then
+          if [[ "${DIGEST}" == di-prima ]]; then
+            # La seconda a ritroso fra quelle con il giorno nel nome: quella subito prima potrebbe essere quasi uguale
+            quale() { skopeo inspect --retry-times 5 --format '{{.Digest}}' "docker://$1"; }
+            adesso=$(quale "${immagine}") saltate=0
+            for giorno in $(skopeo list-tags --retry-times 5 "docker://${immagine%:*}" | jq -r '.Tags[]' | grep -xE '20[0-9]{6}' | sort -r); do
+              DIGEST=$(quale "${immagine%:*}:${giorno}")
+              [[ "${DIGEST}" == "${adesso}" ]] || ((++saltate < 2)) || break
+            done
+            echo "Parte dalla versione del ${giorno}"
+          fi
           prendi "${immagine%:*}@${DIGEST}"
           sudo podman tag "${immagine%:*}@${DIGEST}" "${immagine}"
         else
@@ -90,6 +101,7 @@ runs:
       env:
         PROGRAMMI: ${{ inputs.programmi }}
         FOTO: ${{ inputs.foto }}
+        AGGIORNA: ${{ inputs.aggiorna }}
       # shellcheck disable=SC2086
       run: |
         [[ "${FOTO}" != *--pressione* ]] || gcc -O2 -static -o /mnt/giro/pressione giro/pressione.c
