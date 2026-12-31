@@ -29,6 +29,7 @@ scelte.add_argument("--programmi", default="")
 scelte.add_argument("--foto", action="store_true")
 scelte.add_argument("--esame", action="store_true")
 scelte.add_argument("--temi", action="store_true")
+scelte.add_argument("--pressione", type=Path)
 scelte = scelte.parse_args()
 CARTELLA = scelte.cartella
 CARTELLA.mkdir(parents=True, exist_ok=True)
@@ -193,8 +194,8 @@ def finestre(pc):
     pc.foto("portale-sistema-en", 10)
     pc.persona("pkill -f bin/neferos-portale; true")
     altri = {"attivita": "/usr/libexec/neferos-attivita"}
-    altri |= {"file": "nautilus", "terminale": "xdg-terminal-exec", "impostazioni": "gnome-control-center power", "informazioni": "gnome-control-center system about", "bazaar": "bazaar window", "testo": "gnome-text-editor"} if GNOME else \
-        {"file": "dolphin", "terminale": "konsole", "impostazioni": "systemsettings kcm_powerdevilprofilesconfig", "aspetto": "systemsettings kcm_lookandfeel", "informazioni": "systemsettings kcm_about-distro", "bazaar": "bazaar window", "testo": "kate"}
+    altri |= {"file": "nautilus", "terminale": "xdg-terminal-exec", "impostazioni": "gnome-control-center power", "informazioni": "gnome-control-center system about", "bazaar": "gtk-launch io.github.kolunmi.Bazaar", "testo": "gnome-text-editor"} if GNOME else \
+        {"file": "dolphin", "terminale": "konsole", "impostazioni": "systemsettings kcm_powerdevilprofilesconfig", "aspetto": "systemsettings kcm_lookandfeel", "informazioni": "systemsettings kcm_about-distro", "bazaar": "gtk-launch io.github.kolunmi.Bazaar", "testo": "kate"}
     for nome, comando in altri.items():
         pc.apri(comando)
         pc.foto(nome, 14)
@@ -346,6 +347,9 @@ try:
         raise SystemExit(1 if difetti else 0)
     if scelte.esame:
         esame.esame(pc, GNOME, UTENTE, racconta, entra, aspetta)
+        raise SystemExit
+    if scelte.pressione:
+        esame.pressione(pc, racconta, scelte.pressione)
         raise SystemExit
     if scelte.temi:
         temi.temi(pc, GNOME, UTENTE, racconta, difetti, entra, aspetta)

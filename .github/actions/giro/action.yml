@@ -80,7 +80,9 @@ runs:
         PROGRAMMI: ${{ inputs.programmi }}
         FOTO: ${{ inputs.foto }}
       # shellcheck disable=SC2086
-      run: python3 giro/giro.py /mnt/giro/disco.raw /mnt/giro/foto /mnt/giro/chiave --programmi "${PROGRAMMI}" ${FOTO}
+      run: |
+        [[ "${FOTO}" != *--pressione* ]] || gcc -O2 -static -o /mnt/giro/pressione giro/pressione.c
+        python3 giro/giro.py /mnt/giro/disco.raw /mnt/giro/foto /mnt/giro/chiave --programmi "${PROGRAMMI}" ${FOTO}
 
     - name: Conserva le foto
       if: always()

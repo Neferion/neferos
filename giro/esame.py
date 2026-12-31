@@ -2,6 +2,7 @@
 
 Vale anche per le immagini di Bazzite: lo stesso esame, sullo stesso PC virtuale, dice che cosa è nostro e che cosa c'era già.
 """
+import base64
 import re
 import statistics
 import time
@@ -88,6 +89,26 @@ SESSIONE = r"""
 da() { systemctl "${@:3}" show -P "$2TimestampMonotonic" "$1"; }
 echo "sessione $(( ($(da SERVIZIO ActiveEnter --user -M UTENTE@) - $(da user@1000.service ActiveEnter)) / 1000 )) ms"
 """
+# Le impostazioni della memoria da mettere a confronto: come adesso, e come consiglia il kernel a chi scambia in memoria compressa
+MEMORIE = (("come adesso", "sysctl -qw vm.swappiness=60 vm.page-cluster=3; echo 0 >/sys/kernel/mm/lru_gen/min_ttl_ms"),
+           ("swappiness 180, una pagina alla volta", "sysctl -qw vm.swappiness=180 vm.page-cluster=0; echo 0 >/sys/kernel/mm/lru_gen/min_ttl_ms"),
+           ("swappiness 100, una pagina alla volta", "sysctl -qw vm.swappiness=100 vm.page-cluster=0; echo 0 >/sys/kernel/mm/lru_gen/min_ttl_ms"),
+           ("swappiness 60, una pagina alla volta", "sysctl -qw vm.swappiness=60 vm.page-cluster=0; echo 0 >/sys/kernel/mm/lru_gen/min_ttl_ms"),
+           ("180, una pagina, e un secondo protetto", "sysctl -qw vm.swappiness=180 vm.page-cluster=0; echo 1000 >/sys/kernel/mm/lru_gen/min_ttl_ms"))
+
+
+def pressione(pc, racconta, programma):
+    """Un gioco finto con un browser finto dietro, e meno memoria di quella che vorrebbero. Tre giri a rotazione per ogni impostazione."""
+    with open(programma, "rb") as f:
+        codice = base64.b64encode(f.read()).decode()
+    pc.root("base64 -d >/run/pressione; chmod 0755 /run/pressione; systemctl stop uupd.timer uupd.service", codice)
+    for giro in range(3):
+        for nome, comando in MEMORIE:
+            # Si parte sempre da capo: niente nello scambio, niente file in memoria
+            pc.root("swapoff -a; sync; echo 3 >/proc/sys/vm/drop_caches; systemctl start dev-zram0.swap || swapon -a", tempo=200)
+            racconta(f"memoria, giro {giro + 1}, {nome}", pc.root(f"{comando}; /run/pressione 6000 2200 4200 60; free -m | tail -2; zramctl --output NAME,DATA,COMPR | tail -1", tempo=300), False)
+
+
 SENZA_DISCHI = "grep -v '[.]device$'"
 
 

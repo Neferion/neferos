@@ -1,6 +1,6 @@
 ---
 name: Giro nel sistema
-run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }}${{ inputs.costruisci && ', costruita adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.esame && ', esame' || '' }}${{ inputs.confronto && ' e confronto' || '' }}${{ inputs.temi && ', temi' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
+run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }}${{ inputs.costruisci && ', costruita adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.esame && ', esame' || '' }}${{ inputs.confronto && ' e confronto' || '' }}${{ inputs.temi && ', temi' || '' }}${{ inputs.memoria && ', memoria' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
 
 # Accende NeferOS in un PC virtuale, entra come una persona, apre tutti i nostri programmi, li fotografa e racconta che cosa si e'
 # lamentato. Si lancia a mano. E' piu' rapido delle ISO perche' salta l'installazione, e non pubblica niente.
@@ -52,6 +52,10 @@ on:
         description: Misura soltanto quanto pesa il sistema, accensione, memoria, processore e disco
         type: boolean
         default: false
+      memoria:
+        description: Confronta soltanto le impostazioni della memoria, con un gioco e un browser finti e poca RAM
+        type: boolean
+        default: false
       confronto:
         description: Con l'esame, prima lo fa alla Bazzite da cui parte questa immagine, sullo stesso computer. Cosi' i numeri si confrontano
         type: boolean
@@ -62,7 +66,7 @@ on:
         default: false
 
 concurrency:
-  group: giro-${{ inputs.quale }}-${{ inputs.canale }}-${{ inputs.programmi }}-${{ inputs.lingua }}-${{ inputs.foto }}-${{ inputs.esame }}-${{ inputs.temi }}
+  group: giro-${{ inputs.quale }}-${{ inputs.canale }}-${{ inputs.programmi }}-${{ inputs.lingua }}-${{ inputs.foto }}-${{ inputs.esame }}-${{ inputs.temi }}-${{ inputs.memoria }}
   cancel-in-progress: true
 
 permissions:
@@ -99,5 +103,5 @@ jobs:
           costruisci: ${{ inputs.costruisci && 'costruisci' || '' }}
           lingua: ${{ inputs.lingua }}
           programmi: ${{ inputs.programmi }}
-          foto: ${{ inputs.foto && '--foto' || inputs.esame && '--esame' || inputs.temi && '--temi' || '' }}
+          foto: ${{ inputs.foto && '--foto' || inputs.esame && '--esame' || inputs.temi && '--temi' || inputs.memoria && '--pressione /mnt/giro/pressione' || '' }}
           nome: ${{ inputs.quale }}
