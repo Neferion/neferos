@@ -6,14 +6,14 @@ import time
 
 from prove.pagina import con_la_password
 
-CHIUDI = "pkill -f 'bin/neferos-(portale|gaming-center)'; pkill -x 'dolphin|nautilus|systemsettings'; sleep 1; true"
+CHIUDI = "pkill -f 'bin/neferos-(portale|gaming-center)'; pkill -x 'dolphin|nautilus|systemsettings|kate'; sleep 1; true"
 DISCHI, PEZZI = {"giochi": "20G", "windows": "30G", "chiavetta": "4G"}, []
 for nome, grande in DISCHI.items():
     subprocess.run(["truncate", "-s", grande, f"/mnt/giro/{nome}.raw"], check=True)
     PEZZI += ["-drive", f"if=none,id={nome},format=raw,file=/mnt/giro/{nome}.raw,discard=unmap",
               "-device", f"usb-storage,drive={nome},removable=on" if nome == "chiavetta" else f"virtio-blk-pci,drive={nome},serial={nome}"]
 QUALI = ("computer", "utente", "documenti", "scaricati", "immagini", "musica", "video", "rete", "cestino", "gaming-center", "portale")
-FINESTRE = "pgrep -u $UID -af 'neferos-portale|neferos-gaming-center|dolphin|nautilus|kioclient|plasma-open' | grep -v pgrep | cut -c1-150; true"
+FINESTRE = "pgrep -u $UID -af 'neferos-portale|neferos-gaming-center|dolphin|nautilus|kate' | grep -vE 'pgrep|kioworker' | cut -c1-150; true"
 
 
 def metti(pc, a, quali, accese, titolo):
@@ -61,7 +61,7 @@ def prova(pc, a):
     pc.tasti("esc")
     # KDE le lascia spostare: resta dove la si mette, anche dopo il riavvio
     if not a.GNOME:
-        pc.trascina((168, 68), (900, 500))
+        pc.trascina((168, 68), (1400, 500))
         pc.fuori_dai_piedi()
         pc.foto("trascinata", 4)
         a.racconta("dove sono", pc.persona("grep -nE 'arrangement|sortMode|positions' ~/.config/plasma-org.kde.plasma.desktop-appletsrc | cut -c1-900; grep -q 'sortMode=-1' ~/.config/plasma-org.kde.plasma.desktop-appletsrc"))
