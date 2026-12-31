@@ -13,7 +13,8 @@ inputs:
     description: Scrivi "aggiorna" per copiarci sopra i file che ci sono adesso nel progetto
     default: ''
   costruisci:
-    description: Scrivi "costruisci" per fare qui l'immagine con il progetto di adesso, invece di prendere quella pubblicata
+    description: Scrivi "costruisci" per fare qui l'immagine con il progetto di adesso, invece di prendere quella pubblicata. Con "aggiorna-da-stabile"
+      sul disco va la versione stabile, e quella fatta qui le arriva come aggiornamento
     default: ''
   lingua:
     description: Lingua del sistema
@@ -56,7 +57,7 @@ runs:
         NOME: ${{ inputs.nome }}
       run: |
         immagine=${IMMAGINE,,}
-        if [[ "${COSTRUISCI}" == costruisci ]]; then
+        if [[ -n "${COSTRUISCI}" ]]; then
           file=Containerfile base=bazzite
           [[ "${NOME}" != *gnome* ]] || file=gnome/Containerfile base=bazzite-gnome
           case "${NOME}" in
@@ -64,6 +65,14 @@ runs:
             *-nvidia) base+=-nvidia-open ;;
           esac
           sudo podman build --pull=newer --build-arg "BASE_IMAGE=ghcr.io/ublue-os/${base}:stable" --file "${file}" --tag "${immagine}" .
+          if [[ "${COSTRUISCI}" == aggiorna-da-stabile ]]; then
+            # Il PC virtuale vede questo computer all'indirizzo 10.0.2.2
+            sudo podman run -d --name deposito -p 5000:5000 docker.io/library/registry:3
+            sudo podman push -q --tls-verify=false "${immagine}" "localhost:5000/${NOME}:nuova"
+            sudo podman rmi -f "${immagine}"
+            immagine=${immagine%:*}:latest
+            sudo podman pull -q "${immagine}"
+          fi
         elif [[ -n "${DIGEST}" ]]; then
           sudo podman pull -q "${immagine%:*}@${DIGEST}"
           sudo podman tag "${immagine%:*}@${DIGEST}" "${immagine}"

@@ -137,7 +137,9 @@ WHITESUR_CHIARO = {
     "gtk3": "WhiteSur-Chiaro",
     "rampa": NEUTRI,
     "accento": None,
-    "selezione": ((8, 96, 242), (255, 255, 255)),
+    # Azzurro chiaro con le scritte scure, come il testo selezionato su macOS. Con il blu pieno e le scritte bianche dell'originale, nelle
+    # Impostazioni la voce scelta era bianca su grigio chiaro: le finestre QML prendono il testo da qui e lo sfondo dal disegno di Kvantum
+    "selezione": ((179, 215, 255), (36, 36, 36)),
     "predefinito": None,
     "contorno": (8, 96, 242),
     "collegamento": (8, 96, 242),

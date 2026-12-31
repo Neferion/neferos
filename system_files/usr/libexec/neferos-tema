@@ -83,8 +83,20 @@ passa_da_un_altro() {
     sleep 0.7
 }
 
+# Le finestre del terminale gia' aperte ricordano i profili di quando sono partite. Chi ne usa uno suo se lo tiene.
+terminali() {
+    local servizio sessione ora nostri="'(NeferOS|NeferOS Giorno|WhiteSur scuro|WhiteSur chiaro)'"
+    chiedi() { gdbus call --session --timeout 3 --dest "${servizio}" --object-path "$1" --method "${@:2}" 2>/dev/null; }
+    while read -r servizio; do
+        while read -r sessione; do
+            ora=$(chiedi "/Sessions/${sessione}" org.kde.konsole.Session.profile)
+            [[ ! "${ora}" =~ ${nostri} || "${BASH_REMATCH[1]}" == "$1" ]] || chiedi "/Sessions/${sessione}" org.kde.konsole.Session.setProfile "$1" >/dev/null
+        done < <(gdbus introspect --session --timeout 3 --dest "${servizio}" --object-path /Sessions 2>/dev/null | grep -oP '^\s+node \K\d+')
+    done < <(servizio=org.freedesktop.DBus chiedi /org/freedesktop/DBus org.freedesktop.DBus.ListNames | grep -oE 'org\.kde\.(konsole|yakuake)[A-Za-z0-9._-]*')
+}
+
 allinea() {
-    local stile suo
+    local tema stile suo
     if [[ "${1:-}" == accesso ]]; then
         stile=$(stile_di "$(globale LookAndFeelPackage)")
         disegni "${stile}"
@@ -93,7 +105,8 @@ allinea() {
         return 0
     fi
     # KDE scrive qui il nome del tema quando ha finito di applicarlo
-    stile=$(stile_di "$(cat "${dal_tema}/package" 2>/dev/null || globale LookAndFeelPackage)")
+    tema=$(cat "${dal_tema}/package" 2>/dev/null || globale LookAndFeelPackage)
+    stile=$(stile_di "${tema}")
     app_gtk "${stile}"
     if disegni "${stile}"; then
         suo=$(globale widgetStyle)
@@ -105,6 +118,14 @@ allinea() {
         fi
     fi
     coppia "${stile}" --notify
+    # Prima passa da solo al profilo chiaro o scuro che conosceva, e si aspetta che abbia finito
+    sleep 1.5
+    case "${tema}" in
+        org.neferos.whitesur.scuro.*) terminali "WhiteSur scuro" ;;
+        org.neferos.whitesur.*) terminali "WhiteSur chiaro" ;;
+        org.neferos.giorno.*) terminali "NeferOS Giorno" ;;
+        "" | org.neferos.*) terminali NeferOS ;;
+    esac
 }
 
 scegli() {

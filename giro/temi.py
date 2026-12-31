@@ -63,10 +63,11 @@ def guarda(pc, gnome, stile, modo, difetti, dove, salta=()):
     difetti.extend(f"temi, {dove}: {nome} è {e!r} invece di {v!r}" for nome, (e, v) in storti.items())
 
 
-# File che cambiano per conto loro mentre si guarda, e non c'entrano con il tema
+# Senza i file che cambiano per conto loro mentre si guarda, e senza le tre righe uguali alle impostazioni del sistema
 FOTOGRAFIA = r"""cd ~ && find .config .local/share/konsole .local/share/aurorae .local/share/org.gnome.Ptyxis -type f \
     ! -path '*/pulse/*' ! -path '*/session/*' ! -path '*/dconf/*' ! -name '*staterc' ! -name 'plasma-org.kde.plasma.desktop-appletsrc' ! -name 'kactivitymanagerd*' ! -name 'baloo*' \
-    ! -name 'kded*' ! -name 'powermanagement*' ! -name 'user-dirs*' ! -name 'dolphinrc' ! -name 'katerc' ! -name 'konsolesshconfig' ! -name 'recently-used*' ! -name 'colors.css' 2>/dev/null | sort | while read -r f; do echo "=== $f"; cat "$f"; echo; done; """
+    ! -name 'kded*' ! -name 'powermanagement*' ! -name 'user-dirs*' ! -name 'dolphinrc' ! -name 'katerc' ! -name 'konsolesshconfig' ! -name 'recently-used*' ! -name 'colors.css' 2>/dev/null | sort | while read -r f; do echo "=== $f"; cat "$f"; echo; done |
+    grep -vxE '(DefaultDarkLookAndFeel|LookAndFeelPackage)=org.neferos.desktop|DefaultLightLookAndFeel=org.neferos.giorno.desktop'"""
 
 
 def finestre(pc, gnome):

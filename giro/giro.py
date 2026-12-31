@@ -18,6 +18,7 @@ import subprocess
 import time
 from pathlib import Path
 
+import aggiornamento
 import esame
 import foto
 import temi
@@ -30,6 +31,7 @@ scelte.add_argument("--foto", action="store_true")
 scelte.add_argument("--esame", action="store_true")
 scelte.add_argument("--temi", action="store_true")
 scelte.add_argument("--pressione", type=Path)
+scelte.add_argument("--aggiornamento", metavar="IMMAGINE")
 scelte = scelte.parse_args()
 CARTELLA = scelte.cartella
 CARTELLA.mkdir(parents=True, exist_ok=True)
@@ -351,10 +353,14 @@ try:
     if scelte.pressione:
         esame.pressione(pc, racconta, scelte.pressione)
         raise SystemExit
-    if scelte.temi:
-        temi.temi(pc, GNOME, UTENTE, racconta, difetti, entra, aspetta)
-        lamentele(pc, "dopo i temi")
-        print("\n=== RIASSUNTO DEI TEMI\n" + ("\n".join(f"- {d}" for d in dict.fromkeys(difetti)) or "Nessun difetto"))
+    if scelte.temi or scelte.aggiornamento:
+        if scelte.temi:
+            temi.temi(pc, GNOME, UTENTE, racconta, difetti, entra, aspetta)
+        else:
+            aggiornamento.aggiornamento(pc, GNOME, racconta, difetti, entra, aspetta, scelte.aggiornamento)
+        lamentele(pc, "alla fine")
+        (CARTELLA / "diario.txt").write_text(pc.root("journalctl --no-pager -o short-iso-precise", tempo=300)[1])
+        print("\n=== RIASSUNTO\n" + ("\n".join(f"- {d}" for d in dict.fromkeys(difetti)) or "Nessun difetto"))
         raise SystemExit(1 if difetti else 0)
     lamentele(pc, "al primo accesso")
     pc.persona("pkill -f bin/neferos-portale; true")

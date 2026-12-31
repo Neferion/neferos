@@ -161,6 +161,24 @@ def controlli(svg, t):
     return ET.tostring(radice, encoding="unicode")
 
 
+def pulsanti_scelti(svg, t):
+    """WhiteSur chiaro: il pulsante scelto fra piu' pulsanti uniti e' blu pieno, e le icone, che sono scure, quasi non si vedono."""
+    radice, quante = apri(svg), 0
+    nuovi = {"#0860f2": t["selezione"][0], "#0e4bb4": mescola(t["selezione"][0], (0, 0, 0), 0.2)}
+    for gruppo in radice.iter():
+        if not gruppo.get("id", "").startswith("buttons-toggled"):
+            continue
+        for nodo in gruppo.iter():
+            for vecchio, nuovo in nuovi.items():
+                for dove in ("style", "fill", "stroke"):
+                    if vecchio in nodo.get(dove, ""):
+                        nodo.set(dove, nodo.get(dove).replace(vecchio, esadecimale(nuovo)))
+                        quante += 1
+    if quante < 9:
+        raise SystemExit(f"Kvantum: dei pulsanti scelti ho trovato solo {quante} parti")
+    return ET.tostring(radice, encoding="unicode")
+
+
 GRIGI = ("#1a1a1a", "#242424", "#333333", "#cccccc")
 # Quanto sono pieni i riquadri di Plasma. Si leggono bene anche dove manca la sfocatura.
 RIQUADRI = {
@@ -226,7 +244,7 @@ def crea(t):
     stile = "NeferOS" if t["accento"] else "NeferOSWhiteSur"
     destinazione = f"Kvantum/{stile}/{stile}{t['kvantum']}"
     disegni = ricolora(leggi(f"{origine}.svg"), t)
-    pezzi[f"{destinazione}.svg"] = controlli(disegni, t) if t["accento"] else disegni
+    pezzi[f"{destinazione}.svg"] = controlli(disegni, t) if t["accento"] else disegni if t["scuro"] else pulsanti_scelti(disegni, t)
     k = ricolora(leggi(f"{origine}.kvconfig"), t)
     for chiave, valore in (("highlight.color", esa["fondo"]), ("highlight.text.color", esa["testo"])):
         k = sostituisci(rf"(?m)^((?:inactive\.)?{re.escape(chiave)})=.*", rf"\1={valore}", k, origine)
@@ -236,7 +254,7 @@ def crea(t):
     for chiave, quanto in (("reduce_window_opacity", round(100 - PIENEZZA * 100)), ("reduce_menu_opacity", 15)):
         k = sostituisci(rf"(?m)^{chiave}=.*", f"{chiave}={quanto}", k, origine)
     # Testo dei controlli scelti: sulla selezione quello della selezione, sull'oro pieno scuro. Sul blu di WhiteSur il suo, bianco
-    testi = [] if not t["accento"] else [("PanelButtonCommand", "toggle", "#2a1a06")] if t["scuro"] else [
+    testi = ([] if t["scuro"] else [("PanelButtonCommand", "toggle", esa["testo"])]) if not t["accento"] else [("PanelButtonCommand", "toggle", "#2a1a06")] if t["scuro"] else [
         ("PanelButtonCommand", "toggle", esa["testo"]), ("MenuItem", "focus", esa["testo"]), ("MenuBarItem", "focus", esa["testo"])]
     for parte, stato, colore in testi:
         k = sostituisci(rf"(?s)(\[{parte}\]\n(?:(?!\n\[).)*?\ntext\.{stato}\.color)=[^\n]*", rf"\g<1>={colore}", k, parte)

@@ -90,15 +90,16 @@ def tutte(pc, gnome, utente, racconta):
     pc.fuori_dai_piedi()
     pc.root(f"pkill -u {utente} -f bin/neferos-portale; true")
     pc.apri("gnome-session-inhibit --inhibit idle sleep infinity" if gnome else "kde-inhibit --power --screenSaver sleep infinity")
-    for tema in ("notte",) if gnome else ("giorno", "notte"):
-        racconta(f"tema {tema}", pc.python(f"import pc\npc.metti_tema('neferos', {tema!r})"))
+    # Quelle di WhiteSur servono solo al Portale e alle Impostazioni, per far vedere com'è
+    for stile, tema in (("whitesur", "giorno"), ("whitesur", "notte"), ("neferos", "giorno"), ("neferos", "notte")):
+        racconta(f"tema {stile} {tema}", pc.python(f"import pc\npc.metti_tema({stile!r}, {tema!r})"))
         time.sleep(8)
         pc.apri("nautilus --new-window" if gnome else "dolphin --new-window \"$HOME\"")
         time.sleep(8)
         pc.apri("ptyxis --new-window" if gnome else "konsole --workdir \"$HOME\"")
         time.sleep(9)
         in_fila(pc, gnome)
-        pc.foto(f"desktop-{tema}", 4)
+        pc.foto(f"desktop-{tema}" if stile == "neferos" else f"desktop-{stile}-{tema}", 4)
         sgombra(pc, utente)
     if gnome:
         return

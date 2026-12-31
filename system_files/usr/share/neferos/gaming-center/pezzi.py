@@ -34,18 +34,25 @@ def in_disparte(lavoro, poi):
 
 def segui_i_colori():
     """GTK legge i colori della cartella personale solo quando un programma parte. I nostri li rileggono anche quando si cambia stile."""
-    schermo, cartella, attuali = Gdk.Display.get_default(), sistema.CONFIG / "gtk-4.0", []
+    schermo, cartella, aspetto, attuali = Gdk.Display.get_default(), sistema.CONFIG / "gtk-4.0", Adw.StyleManager.get_default(), []
+
+    def chiaro_o_scuro(*_):
+        # Nel foglio ci sono i colori della notte e quelli del giorno. Quali valgono GTK lo sa per i suoi, a questi va detto
+        for foglio in attuali:
+            foglio.set_property("prefers-color-scheme", Gtk.InterfaceColorScheme.DARK if aspetto.get_dark() else Gtk.InterfaceColorScheme.LIGHT)
 
     def rileggi(_guardia, _file, _altro, evento):
         if evento != Gio.FileMonitorEvent.CHANGES_DONE_HINT or not (cartella / "gtk.css").exists():
             return
-        nuovi = Gtk.CssProvider()
+        nuovi, vecchi = Gtk.CssProvider(), attuali[:]
+        attuali[:] = [nuovi]
+        chiaro_o_scuro()
         nuovi.load_from_path(str(cartella / "gtk.css"))
         Gtk.StyleContext.add_provider_for_display(schermo, nuovi, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
-        for vecchi in attuali:
-            Gtk.StyleContext.remove_provider_for_display(schermo, vecchi)
-        attuali[:] = [nuovi]
+        for foglio in vecchi:
+            Gtk.StyleContext.remove_provider_for_display(schermo, foglio)
 
+    aspetto.connect("notify::dark", chiaro_o_scuro)
     guardia = Gio.File.new_for_path(str(cartella / "neferos-colori.css")).monitor_file(Gio.FileMonitorFlags.NONE, None)
     guardia.connect("changed", rileggi)
     return guardia

@@ -1,6 +1,6 @@
 ---
 name: Giro nel sistema
-run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }}${{ inputs.costruisci && ', costruita adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.esame && ', esame' || '' }}${{ inputs.confronto && ' e confronto' || '' }}${{ inputs.temi && ', temi' || '' }}${{ inputs.memoria && ', memoria' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
+run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }}${{ inputs.costruisci && ', costruita adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.esame && ', esame' || '' }}${{ inputs.confronto && ' e confronto' || '' }}${{ inputs.temi && ', temi' || '' }}${{ inputs.aggiornamento && ', aggiornamento dalla stabile' || '' }}${{ inputs.memoria && ', memoria' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
 
 # Accende NeferOS in un PC virtuale, entra come una persona, apre tutti i nostri programmi, li fotografa e racconta che cosa si e'
 # lamentato. Si lancia a mano. E' piu' rapido delle ISO perche' salta l'installazione, e non pubblica niente.
@@ -60,13 +60,17 @@ on:
         description: Con l'esame, prima lo fa alla Bazzite da cui parte questa immagine, sullo stesso computer. Cosi' i numeri si confrontano
         type: boolean
         default: false
+      aggiornamento:
+        description: Mette la versione stabile, poi la aggiorna a quella fatta adesso con il progetto, e guarda che le scelte restino
+        type: boolean
+        default: false
       temi:
         description: Cambia soltanto tema, in tutti gli ordini, e controlla che tornando indietro non resti niente
         type: boolean
         default: false
 
 concurrency:
-  group: giro-${{ inputs.quale }}-${{ inputs.canale }}-${{ inputs.programmi }}-${{ inputs.lingua }}-${{ inputs.foto }}-${{ inputs.esame }}-${{ inputs.temi }}-${{ inputs.memoria }}
+  group: giro-${{ inputs.quale }}-${{ inputs.canale }}-${{ inputs.programmi }}-${{ inputs.lingua }}-${{ inputs.foto }}-${{ inputs.esame }}-${{ inputs.temi }}-${{ inputs.memoria }}-${{ inputs.aggiornamento }}
   cancel-in-progress: true
 
 permissions:
@@ -100,8 +104,8 @@ jobs:
         with:
           immagine: ${{ startsWith(inputs.quale, 'bazzite') && format('ghcr.io/ublue-os/{0}:stable', inputs.quale) || format('ghcr.io/{0}/{1}:{2}', github.repository_owner, inputs.quale, inputs.canale) }}
           aggiorna: ${{ inputs.aggiorna && 'aggiorna' || '' }}
-          costruisci: ${{ inputs.costruisci && 'costruisci' || '' }}
+          costruisci: ${{ inputs.aggiornamento && 'aggiorna-da-stabile' || inputs.costruisci && 'costruisci' || '' }}
           lingua: ${{ inputs.lingua }}
           programmi: ${{ inputs.programmi }}
-          foto: ${{ inputs.foto && '--foto' || inputs.esame && '--esame' || inputs.temi && '--temi' || inputs.memoria && '--pressione /mnt/giro/pressione' || '' }}
+          foto: ${{ inputs.foto && '--foto' || inputs.esame && '--esame' || inputs.temi && '--temi' || inputs.memoria && '--pressione /mnt/giro/pressione' || inputs.aggiornamento && format('--aggiornamento 10.0.2.2:5000/{0}:nuova', inputs.quale) || '' }}
           nome: ${{ inputs.quale }}
