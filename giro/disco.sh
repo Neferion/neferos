@@ -32,19 +32,21 @@ mount --bind "${sistema%/deploy/*}/var" "${sistema}/var"
 for cosa in dev proc sys; do mount --rbind "/${cosa}" "${sistema}/${cosa}"; done
 mount -t tmpfs tmpfs "${sistema}/run"
 
+# I file del sistema sono gli stessi del deposito di ostree: scrivendoci sopra si cambierebbero anche li', e la versione che arriva con un
+# aggiornamento li prenderebbe cambiati, mischiati con i suoi. Per questo prima si tolgono
 if [[ "${aggiorna}" == aggiorna ]]; then
     cartelle=("${progetto}/system_files")
     if [[ "${immagine}" == *gnome* ]]; then
         # Da quelli della KDE si prendono solo i file che le due versioni hanno in comune
         while read -r file; do
-            [[ -z "${file}" || "${file}" == \#* ]] || { mkdir -p "${sistema}/$(dirname "${file}")"; cp -RT "${progetto}/system_files/${file}" "${sistema}/${file}"; }
+            [[ -z "${file}" || "${file}" == \#* ]] || { mkdir -p "${sistema}/$(dirname "${file}")"; cp -RT --remove-destination "${progetto}/system_files/${file}" "${sistema}/${file}"; }
         done <"${progetto}/gnome/condivisi.txt"
         cartelle=("${progetto}/gnome/system_files")
     fi
     # Nella versione GNOME i comandi ujust li mette insieme la costruzione: quelli dell'immagine restano
     comandi=${sistema}/usr/share/ublue-os/just/95-neferos.just
     cp "${comandi}" "${dentro}/comandi.just"
-    for cartella in "${cartelle[@]}"; do cp -R "${cartella}/." "${sistema}/"; done
+    for cartella in "${cartelle[@]}"; do cp -R --remove-destination "${cartella}/." "${sistema}/"; done
     [[ "${immagine}" != *gnome* ]] || cp "${dentro}/comandi.just" "${comandi}"
     rm "${dentro}/comandi.just"
     desktop=$([[ "${immagine}" == *gnome* ]] && echo GNOME || echo "KDE Plasma")
