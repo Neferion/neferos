@@ -117,7 +117,7 @@ avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /c
 controlla "Portale: voci e password" python3 /ctx/portale.py voci
 controlla "Portale: sa raccontare un aggiornamento" python3 /ctx/portale.py aggiornamenti
 # Su GNOME c'e' di mezzo l'estensione: lo fa prova-scrivania.sh, con la scrivania accesa
-if [[ -d /usr/share/plasma ]]; then
+if [[ -x /usr/bin/plasmashell ]]; then
     controlla "Portale: le icone sul desktop si mettono e si tolgono" bash -c '
         export HOME="$(mktemp -d)" && xdg-user-dirs-update && python3 /ctx/portale.py icone; esito=$?; rm -r "${HOME}"; exit "${esito}"'
 fi
