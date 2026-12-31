@@ -14,6 +14,12 @@
 .scelta .nome { font-size: 13px; font-weight: 600; }
 .scelta:checked { background-color: alpha(var(--accent-bg-color), .20); box-shadow: inset 0 0 0 2px var(--accent-bg-color); }
 
+/* Le icone da mettere sul desktop: più piccole di una foto, e senza la sua cornice */
+.scelta.icona { padding: 14px 6px 12px; }
+.disco { padding: 14px 18px; font-weight: normal; }
+.disco progressbar > trough, .disco progressbar > trough > progress { min-height: 8px; border-radius: 4px; }
+.disco progressbar.pieno > trough > progress { background-color: var(--error-color); }
+
 /* L'anello degli aggiornamenti ha il colore dello stile scelto: oro con NeferOS, blu con WhiteSur */
 .aggiornamenti { padding: 26px 30px; border-radius: 16px; background-color: var(--card-bg-color); box-shadow: inset 0 0 0 1px alpha(currentColor, .06); }
 .aggiornamenti .quota { font-size: 23px; font-weight: 800; }

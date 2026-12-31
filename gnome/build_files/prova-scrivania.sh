@@ -11,6 +11,7 @@ export HOME="${prova}" XDG_RUNTIME_DIR="${prova}/run" XDG_SESSION_TYPE=wayland X
 export PROVA="${prova}" FOTO="${1:-}"
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME DBUS_SESSION_BUS_ADDRESS
 mkdir -m 0700 "${XDG_RUNTIME_DIR}"
+xdg-user-dirs-update
 
 cat >"${prova}/sessione.sh" <<'FINE'
 # Nella build non c'e' il bus di sistema: GNOME Shell si accontenta di questo
@@ -45,6 +46,17 @@ guarda() {
 }
 tema() { gsettings set org.gnome.desktop.interface "$@"; sleep 2; }
 guarda "neferos notte"
+# Le icone sul desktop: messe dal Portale, che lo dice all'estensione, e devono essere le stesse. Poi via tutte
+elenco() {
+    chiedi "$(</ctx/gnome/prova-icone.js)" >/dev/null
+    cat "${PROVA}/icone-scrivania"
+}
+python3 /ctx/portale.py icone >"${PROVA}/icone-portale" 2>&1 || echo "qualcosa non va" >>"${PROVA}/icone-portale"
+sleep 1
+elenco >"${PROVA}/icone-messe"
+python3 /ctx/portale.py icone-via >/dev/null 2>&1
+sleep 1
+elenco >"${PROVA}/icone-tolte"
 [[ -z "${FOTO}" ]] || gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
     --method org.gnome.Shell.Screenshot.Screenshot false false "${FOTO}"
 # Come chi spegne "Stile scuro" nelle impostazioni rapide
@@ -71,6 +83,12 @@ for ora in "neferos notte" "neferos giorno" "whitesur giorno" "whitesur notte" "
         esito=1
     fi
 done
+if [[ -s "${prova}/icone-messe" && ! -s "${prova}/icone-tolte" ]] && diff "${prova}/icone-portale" "${prova}/icone-messe"; then
+    echo "[ok]     icone sul desktop: quelle del Portale, e si tolgono"
+else
+    echo "[ERRORE] icone sul desktop. Rimaste: $(tr '\n' ' ' <"${prova}/icone-tolte")" >&2
+    esito=1
+fi
 if grep -n -A 6 'JS ERROR' "${prova}/registro" | grep 'neferos@neferion'; then
     echo "[ERRORE] l'estensione di NeferOS ha dato errori" >&2
     esito=1

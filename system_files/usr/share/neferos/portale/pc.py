@@ -358,6 +358,11 @@ def rapporto():
     return _leggi("ujust", "neferos-rapporto", tempo=60)
 
 
+def com_e_fatto():
+    """Le caratteristiche del PC, nella pagina del desktop."""
+    subprocess.Popen(["gnome-control-center", "system", "about"] if GNOME else ["kinfocenter"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def come_ti_chiami():
     nome = GLib.get_real_name()
     if not nome or nome == "Unknown":

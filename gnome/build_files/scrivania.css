@@ -46,6 +46,12 @@
   background-color: $segno;
 }
 
+/* Le icone sul desktop. Sotto c'e' lo sfondo, che puo' essere di qualsiasi colore: il nome e' bianco con l'ombra, di notte e di giorno */
+#uiGroup .neferos-icona { padding: 6px 4px; border-radius: 12px; color: #ffffff; background-color: transparent; }
+#uiGroup .neferos-icona:hover { background-color: rgba(255, 255, 255, .13); }
+#uiGroup .neferos-icona:focus, #uiGroup .neferos-icona:checked { background-color: rgba(255, 255, 255, .22); }
+#uiGroup .neferos-icona StLabel { font-size: 12px; font-weight: 600; max-height: 32px; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+
 /* Menu: la riga che divide le voci non ha un suo riquadro */
 #uiGroup .popup-separator-menu-item { background-color: transparent !important; }
 

@@ -19,6 +19,7 @@ SIMBOLI = {
     'folder-games': lambda: buco(piano('M25 30.8h14c4.6 0 6.4 3.7 7.1 8.5.700 4.6-.3 7.5-2.9 7.5-2.3 0-3.2-3-5.3-3H26.1c-2.1 0-3 3-5.3 3-2.6 0-3.6-2.9-2.9-7.5.700-4.8 2.5-8.5 7.1-8.5z'), tratto('M25.8 34.9v5M23.3 37.4h5', 1.9), tondo(37.2, 38.9, 1.35), tondo(40.2, 35.9, 1.35)),
     'user-desktop': lambda: buco(rett(20, 28.6, 24, 16.4, 3.4), rett(22.5, 31.1, 19, 11.4, 1.5)).union(tratto('M27.6 49.2h8.8', 2.9)),
     'folder-templates': lambda: unary_union([buco(rett(21.6, 28.8, 20.8, 20.8, 3.4), rett(24.1, 31.3, 15.8, 15.8, 1.6)), tratto('M24 37.4H40M31 37.4V47', 2.3)]),
+    'folder-network': lambda: unary_union([tratto('M32 29.6a9.8 9.8 0 1 1 0 19.6a9.8 9.8 0 1 1 0-19.6z', 2.5), tratto('M32 29.6a4.6 9.8 0 1 1 0 19.6a4.6 9.8 0 1 1 0-19.6z', 2.2), tratto('M22.2 39.4H41.8', 2.2)]),
     'folder-publicshare': lambda: unary_union([tondo(32, 33.2, 4.3), piano('M23 48c0-5.8 4-9 9-9s9 3.2 9 9c0 1-.6 1.5-1.6 1.5H24.6c-1 0-1.6-.5-1.6-1.5z')]),
 }
 def fai_cartella(nome, file, lato=384, camp=24, foglio='oro'):

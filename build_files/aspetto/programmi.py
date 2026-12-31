@@ -79,6 +79,7 @@ LUOGHI = {
     "folder-videos": "folder-videos folder-video",
     "folder-games": "folder-games",
     "folder-templates": "folder-templates",
+    "folder-network": "folder-network folder-remote network-workgroup",
     "folder-publicshare": "folder-publicshare folder-public",
     "user-trash": "user-trash trashcan_empty trash-empty",
     "user-trash-full": "user-trash-full trashcan_full trash-full",
@@ -227,10 +228,15 @@ def main(foto_dove):
         for misura in PICCOLE:
             if soli := [nome for nome in nomi if not (TEMA / f"apps/{misura}/{nome}.svg").exists()]:
                 salva(FOTO / f"{foto}.png", dove, soli, (misura,))
+    # Il tema disegna qualche luogo e qualche apparecchio anche altrove, per esempio la chiavetta fra i programmi. Da 49 punti in su GTK
+    # sceglieva quello: ne resta uno solo, il nostro
+    altrove = (app, dispositivi, *ICONE.glob("WhiteSur*/places/scalable"))
     for foto, nomi in LUOGHI.items():
+        for cartella in altrove:
+            via(cartella, nomi.split())
         salva(FOTO / f"{foto}.png", lambda m: TEMA / f"neferos/luoghi/{m}", nomi.split(), GRANDI)
     for foto, nomi in apparecchi.items():
-        for cartella in (dispositivi, *ICONE.glob("WhiteSur*/places/scalable")):
+        for cartella in altrove:
             via(cartella, nomi)
         salva(FOTO / f"{foto}.png", lambda m: TEMA / f"neferos/dispositivi/{m}", nomi, GRANDI)
     for foto, nome in NEFEROS.items():

@@ -116,6 +116,11 @@ controlla "Gaming Center: e in inglese parla solo inglese" in_lingua en finestra
 avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /ctx/gaming-center.py rete
 controlla "Portale: voci e password" python3 /ctx/portale.py voci
 controlla "Portale: sa raccontare un aggiornamento" python3 /ctx/portale.py aggiornamenti
+# Su GNOME c'e' di mezzo l'estensione: lo fa prova-scrivania.sh, con la scrivania accesa
+if [[ -d /usr/share/plasma ]]; then
+    controlla "Portale: le icone sul desktop si mettono e si tolgono" bash -c '
+        export HOME="$(mktemp -d)" && xdg-user-dirs-update && python3 /ctx/portale.py icone; esito=$?; rm -r "${HOME}"; exit "${esito}"'
+fi
 controlla "Portale: aggiornamenti, permesso" python3 -c "import xml.dom.minidom as x; assert 'neferos-aggiornamenti' in x.parse('/usr/share/polkit-1/actions/org.neferos.aggiornamenti.policy').toxml()"
 controlla "Portale: la finestra si apre" in_lingua it finestra_di_prova portale
 controlla "Portale: anche dove c'è Windows, e in inglese" in_lingua en finestra_di_prova portale windows

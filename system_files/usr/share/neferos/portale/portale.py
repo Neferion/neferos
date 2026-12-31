@@ -16,9 +16,11 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 import aggiorna  # noqa: E402
 import bazzite  # noqa: E402
 import catalogo  # noqa: E402
+import computer  # noqa: E402
 import finestra as gc  # noqa: E402
 import pc  # noqa: E402
 import prepara  # noqa: E402
+import scrivania  # noqa: E402
 import sistema  # noqa: E402
 import voci  # noqa: E402
 from catalogo import VOCI  # noqa: E402
@@ -197,7 +199,7 @@ class Portale(gc.Finestra):
             dentro = Gtk.Box(spacing=12, margin_start=4)
             dentro.append(Gtk.Image(icon_name=simbolo))
             dentro.append(Gtk.Label(label=titolo, xalign=0))
-            if nome in ("dispositivi", "aiuto"):
+            if nome in ("computer", "aiuto"):
                 self.elenco.append(Gtk.ListBoxRow(child=Gtk.Separator(valign=Gtk.Align.CENTER), selectable=False, activatable=False, css_classes=["stacco"]))
                 self.nomi.append(None)
             self.elenco.append(dentro)
@@ -251,6 +253,8 @@ class Portale(gc.Finestra):
             yield from map(self._elenco_righe, voci.SVILUPPO)
         elif nome == "film":
             yield from map(self._griglia, gruppi)
+        elif nome == "computer":
+            yield computer.QuestoPC(self)
         elif nome == "aggiornamenti":
             self.aggiornamenti = aggiorna.Aggiornamenti(self)
             yield from (self._nota_edizione(), self.aggiornamenti, *map(self._elenco_righe, gruppi))
@@ -421,7 +425,37 @@ class Portale(gc.Finestra):
         fila.connect("map", lambda *_: in_disparte(pc.sfondo, self._ecco_lo_sfondo))
         altro = Adw.PreferencesGroup()
         altro.add(riga(dico("Colori, icone, caratteri e tutto il resto"), dico("Si cambiano dalle impostazioni del desktop."), coda=pulsante(dico("Apri"), pc.altre_impostazioni)))
-        return [blocco(dico("Stile"), self._scelta_del_tema(), testo=dico("NeferOS è blu notte e oro. WhiteSur è il tema di Vince Liuice, con le finestre chiare o grigie e i tre pulsanti tondi.")), blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")), altro]
+        return [blocco(dico("Stile"), self._scelta_del_tema(), testo=dico("NeferOS è blu notte e oro. WhiteSur è il tema di Vince Liuice, con le finestre chiare o grigie e i tre pulsanti tondi.")), blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")),
+                blocco(dico("Icone sul desktop"), self._icone_sul_desktop(), testo=dico("Come su Windows, scegli tu quali tenere. Un clic le mette, un altro le toglie.")), altro]
+
+    def _icone_sul_desktop(self):
+        """Come nelle impostazioni di Windows: quelle accese stanno sul desktop."""
+        self.sul_desktop = {}
+        griglia = Griglia(6)
+        for icona in scrivania.tutte():
+            dentro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            dentro.append(Gtk.Image(icon_name=icona.disegno, pixel_size=48))
+            dentro.append(etichetta(icona.nome, "nome", xalign=0.5, justify=Gtk.Justification.CENTER))
+            tessera = Gtk.ToggleButton(child=dentro, css_classes=["flat", "scelta", "icona"])
+            tessera.connect("toggled", lambda b, i=icona.id: self.muto or self._metti_icona(i, b.get_active()))
+            self.sul_desktop[icona.id] = tessera
+        griglia.riempi(self.sul_desktop.values())
+        # Si tolgono anche dal desktop: tornando su questa finestra si riguarda quali sono rimaste
+        riguarda = lambda *_: griglia.get_mapped() and in_disparte(scrivania.scelte, self._ecco_le_icone)
+        griglia.connect_after("map", riguarda)
+        self.connect("notify::is-active", riguarda)
+        return griglia
+
+    def _metti_icona(self, quale, accesa):
+        in_disparte(lambda: scrivania.metti(quale, accesa), lambda _e, errore: (errore and self.dimmi_errore(dico("Il desktop non è cambiato"), *errore), in_disparte(scrivania.scelte, self._ecco_le_icone)))
+
+    def _ecco_le_icone(self, scelte, errore):
+        if errore:
+            return
+        self.muto = True
+        for quale, tessera in self.sul_desktop.items():
+            tessera.set_active(quale in scelte)
+        self.muto = False
 
     def _metti_sfondo(self, cartella):
         in_disparte(lambda: pc.metti_sfondo(cartella), lambda _e, errore: errore and self.dimmi_errore(dico("Lo sfondo non è cambiato"), *errore))
@@ -608,8 +642,8 @@ class Portale(gc.Finestra):
                 sistema.subprocess.Popen(["neferos-gaming-center", "--sezione", "negozi"], start_new_session=True)
             elif cosa == "schede":
                 sistema.subprocess.Popen(["neferos-gaming-center", "--cerca", "LACT"], start_new_session=True)
-            elif cosa in ("ufficio", "aggiornamenti"):
-                self.vai("programmi" if cosa == "ufficio" else cosa)
+            elif cosa in voci.PAGINE:
+                self.vai(voci.PAGINE[cosa])
             else:
                 pc.apri(cosa, gettone)
         except (OSError, sistema.Problema) as errore:

@@ -15,6 +15,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
+import {Icone} from './icone.js';
+
 // Lo stile e' quello del tema delle app GTK 3
 const TEMI = {
     neferos: {notte: 'NeferOS-Notte', giorno: 'NeferOS-Giorno'},
@@ -32,7 +34,7 @@ const RISALTO = {neferos: 'yellow', whitesur: 'blue'};
 // mentre GNOME Shell fa pulizia della memoria, e dopo un cambio di tema la fa sempre, ogni tanto la scrivania si blocca per sempre
 // (https://gitlab.gnome.org/GNOME/gjs/-/issues/696). Quelle che cambia GNOME Shell stesso non danno problemi.
 const PORTA = `<node><interface name="org.neferos.Stile"><method name="Scegli">
-    <arg type="s" name="stile" direction="in"/><arg type="s" name="ora" direction="in"/></method></interface></node>`;
+    <arg type="s" name="stile" direction="in"/><arg type="s" name="ora" direction="in"/></method><method name="Icone"/></interface></node>`;
 
 let appenaAcceso = true;
 
@@ -94,6 +96,7 @@ export default class NeferOS extends Extension {
         if (!Main.sessionMode.isGreeter) {
             this._porta = Gio.DBusExportedObject.wrapJSObject(PORTA, this);
             this._porta.export(Gio.DBus.session, '/org/neferos/Stile');
+            this._icone = new Icone();
         }
         this._scrivaniaSubito();
         this._chiaro('prefer-light');
@@ -105,7 +108,8 @@ export default class NeferOS extends Extension {
     // Resta accesa anche sulla schermata di blocco, dove servono solo i colori
     disable() {
         this._porta?.unexport();
-        this._porta = null;
+        this._icone?.distruggi();
+        this._porta = this._icone = null;
         this._interfaccia.disconnectObject(this);
         St.Settings.get().disconnectObject(this);
         Main.sessionMode.disconnectObject(this);
@@ -163,6 +167,11 @@ export default class NeferOS extends Extension {
         this._interfaccia.set_string('gtk-theme', tema);
         this._interfaccia.set_string('color-scheme', ora === 'notte' ? 'prefer-dark' : 'default');
         Gio.Settings.sync();
+    }
+
+    // Il Portale ha appena cambiato l'elenco delle icone sul desktop
+    Icone() {
+        this._icone.rileggi();
     }
 
     _qualeStile() {

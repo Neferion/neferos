@@ -9,9 +9,12 @@
              sistema in inglese controlla anche che non sia rimasto niente in italiano
   windows    lo stesso, ma come su un PC che ha anche Windows
   rete       i programmi sono ancora su Flathub, e i servizi hanno il loro logo
+  icone      le icone sul desktop si mettono, si riconoscono e si tolgono, e quello che c'era resta com'era. Su GNOME quelle che
+             disegna l'estensione sono le stesse: qui ci si ferma a quando ci sono tutte, e poi guarda prova-scrivania.sh
 """
 
 import concurrent.futures
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -49,7 +52,9 @@ def controlla_voci():
     for cosa, coppia in pc.APRI.items():
         if not Path(f"/usr/share/applications/{coppia[pc.GNOME]}.desktop").exists():
             problemi.append(f"{cosa}: {coppia[pc.GNOME]}.desktop non è nell'immagine")
-    problemi += [f"non si apre: {dove}" for _t, _x, dove in voci.DA_WINDOWS if dove and dove not in pc.APRI and dove not in ("exe", "ufficio", "aggiornamenti", "schede")]
+    problemi += [f"non si apre: {dove}" for _t, _x, dove in voci.DA_WINDOWS if dove and dove not in pc.APRI and dove not in ("exe", "schede", *voci.PAGINE)]
+    problemi += [f"la pagina {p} non c'è" for p in voci.PAGINE.values() if p not in [nome for nome, *_x in voci.SEZIONI]]
+    problemi += [] if shutil.which("gnome-control-center" if pc.GNOME else "kinfocenter") else ["Com'è fatto: manca il programma"]
     problemi += [f"manca l'anteprima del tema {stile} {modo}" for stile in pc.STILI for modo in pc.temi() if not pc.anteprima(stile, modo).exists()]
     problemi += [f"sfondo {n}: manca l'anteprima" for n, anteprima, _c in pc.sfondi() if not anteprima.exists()]
     if len(azioni) < 40:
@@ -239,6 +244,45 @@ def controlla_windows():
     return controlla_finestra()
 
 
+def controlla_icone():
+    import scrivania
+
+    tutte, sul_desktop = scrivania.tutte(), scrivania._sul_desktop()
+    problemi = [f"{i.id}: manca il disegno {i.disegno}" for i in (*tutte, scrivania.la_scrivania())
+                if not any(c.rglob(f"{i.disegno}.*") for c in (Path("/usr/share/icons/WhiteSur"), Path("/usr/share/icons/hicolor")))]
+    if len(tutte) != 11:
+        problemi.append(f"le icone fra cui scegliere sono {len(tutte)}")
+    sul_desktop.mkdir(parents=True, exist_ok=True)
+    (sul_desktop / "Gioco.desktop").write_text("[Desktop Entry]\nType=Application\nExec=true\nName=Gioco\n", encoding="utf-8")
+    for icona in tutte:
+        scrivania.metti(icona.id, True)
+        scrivania.metti(icona.id, True)
+    if scrivania.scelte() != {i.id for i in tutte}:
+        problemi.append(f"messe tutte, ci sono solo {scrivania.scelte()}")
+    if pc.GNOME:
+        print("\n".join(f"{i.id}|{i.sotto or i.nome}|{i.disegno}" for i in tutte))
+        sys.exit("\n".join(problemi) or 0)
+    for file in scrivania._nostre().values():
+        esito = subprocess.run(["desktop-file-validate", file], capture_output=True, text=True)
+        # EmptyIcon, il disegno del cestino vuoto, la conosce solo KDE
+        problemi += [r for r in esito.stdout.splitlines() if ": error: " in r and '"EmptyIcon"' not in r]
+    # Una a cui la persona ha cambiato nome resta la stessa, e si toglie lo stesso
+    scrivania._nostre()["rete"].rename(sul_desktop / "La mia rete.desktop")
+    for icona in tutte:
+        scrivania.metti(icona.id, False)
+    if [f.name for f in sul_desktop.iterdir()] != ["Gioco.desktop"]:
+        problemi.append(f"tolte tutte, sul desktop resta {[f.name for f in sul_desktop.iterdir()]}")
+    return problemi
+
+
+def togli_le_icone():
+    import scrivania
+
+    for icona in scrivania.tutte():
+        scrivania.metti(icona.id, False)
+    return []
+
+
 def controlla_rete():
     def guarda(voce):
         indirizzo = f"https://flathub.org/api/v2/appstream/{voce.rif}"
@@ -259,6 +303,8 @@ def controlla_rete():
     return [p for p in trovati if p]
 
 
-problemi = {"voci": controlla_voci, "aggiornamenti": controlla_aggiornamenti, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete}[sys.argv[1]]()
+PROVE = {"voci": controlla_voci, "aggiornamenti": controlla_aggiornamenti, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete, "icone": controlla_icone,
+         "icone-via": togli_le_icone}
+problemi = PROVE[sys.argv[1]]()
 print("\n".join(problemi))
 sys.exit(bool(problemi))

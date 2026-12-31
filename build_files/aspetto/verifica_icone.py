@@ -83,6 +83,8 @@ def main():
             for misura in (33, 40, 72, 200):
                 if "/neferos/" not in str(trova(primo, misura)):
                     problemi.append(f"{primo} a {misura} punti: {trova(primo, misura)}")
+            # Con due disegni della misura giusta KDE prende il nostro, che sta prima. GTK no: del tema non ne deve restare un altro
+            problemi += [f"{nome} ha ancora anche il disegno del tema: {altro}" for nome in nomi.split() for altro in ICONE.glob(f"WhiteSur/*/scalable/{nome}.svg")]
     for nome in programmi.NEFEROS.values():
         for misura in (16, 48, 256):
             if "hicolor" not in str(trova(nome, misura)):

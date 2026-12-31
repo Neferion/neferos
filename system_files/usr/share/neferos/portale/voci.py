@@ -246,6 +246,7 @@ DA_WINDOWS = (
     ("Menu Start", "Il logo in alto a sinistra, o il tasto Windows.", ""),
     ("Cerca", "Alt + Spazio: programmi, impostazioni e file.", ""),
     ("Esplora file", "Windows + E, uguale.", "file"),
+    ("Questo PC e il Cestino sul desktop", "Si scelgono in Aspetto, con le cartelle e il Gaming Center.", "icone-desktop"),
     ("Gestione attività", "Ctrl + Maiusc + Esc, uguale.", "attivita"),
     ("Impostazioni", "Windows + I, uguale.", "impostazioni"),
     ("Cattura dello schermo", "Windows + Maiusc + S, uguale. Oppure Stamp.", ""),
@@ -254,7 +255,7 @@ DA_WINDOWS = (
     ("NVIDIA App, AMD Adrenalin, Intel Graphics", "Per Linux non ci sono. I driver arrivano con gli aggiornamenti; ventole, consumi e frequenze li regola LACT.", "schede"),
     ("Un file .exe", "Un gioco si apre con Faugus Launcher, un programma con Bottles. Sono nel Gaming Center.", "exe"),
     ("Microsoft Office", "ONLYOFFICE e LibreOffice aprono gli stessi file. Oppure office.com nel browser.", "ufficio"),
-    ("Il disco C: di Windows", "È nel gestore dei file, fra i dispositivi. Da lì copi quello che ti serve.", "file"),
+    ("Il disco C: di Windows", "È in Questo PC, qui a sinistra, con gli altri dischi. Da lì copi quello che ti serve.", "computer"),
     ("Chiudere un gioco bloccato", "Windows + Ctrl + Esc, poi un clic sul gioco.", ""),
 )
 # Dove GNOME fa in un altro modo
@@ -372,12 +373,24 @@ AGGIORNAMENTI = (
     )),
 )
 
+# La pagina Aspetto non ha righe: queste compaiono solo quando si cerca
+ASPETTO = (
+    Gruppo("Aspetto", (
+        Nostra("stile", "Tema e sfondo", "NeferOS o WhiteSur, di notte o di giorno, e l'immagine dietro alle finestre.", "Scegli", "scuro chiaro mac wallpaper colori aspetto"),
+        Nostra("icone-desktop", "Icone sul desktop", "Questo PC, le cartelle, il cestino e il Gaming Center, come su Windows.", "Scegli", "collegamenti scrivania computer documenti cestino"),
+    )),
+)
+
+# Voci che portano a un'altra pagina del Portale
+PAGINE = {"ufficio": "programmi", "aggiornamenti": "aggiornamenti", "computer": "computer", "stile": "aspetto", "icone-desktop": "aspetto"}
+
 # Nome, titolo, simbolo, riga sotto il titolo, gruppi
 SEZIONI = (
-    ("aspetto", dico("Aspetto"), "np-aspetto-symbolic", dico("Notte, giorno e sfondo."), ()),
+    ("aspetto", dico("Aspetto"), "np-aspetto-symbolic", dico("Stile, sfondo e icone sul desktop."), ASPETTO),
     ("giochi", dico("Giochi"), "gc-emulatori-symbolic", dico("Per installare e avviare c'è il Gaming Center. Qui c'è quello che gli sta intorno."), GIOCHI),
     ("programmi", dico("Programmi"), "gc-negozi-symbolic", dico("I più usati, già scelti. Tutti gli altri sono in Bazaar."), PROGRAMMI),
     ("film", dico("Film e musica"), "np-schermo-symbolic", dico("Ogni servizio nella sua finestra, e nel menu."), FILM),
+    ("computer", dico("Questo PC"), "np-computer-symbolic", dico("I dischi, lo spazio che resta e le tue cartelle."), ()),
     ("dispositivi", dico("Dispositivi"), "np-mouse-symbolic", dico("Quello che colleghi al PC."), DISPOSITIVI),
     ("sistema", dico("Sistema"), "np-sistema-symbolic", dico("Energia, macchine virtuali, accensione e spazio."), SISTEMA),
     ("aggiornamenti", dico("Aggiornamenti"), "np-aggiorna-symbolic", dico("Si scaricano da soli, e si applicano quando riavvii."), AGGIORNAMENTI),
