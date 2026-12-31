@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Crea i temi "NeferOS Notte" (blu notte e oro) e "NeferOS Giorno" (sabbia e oro).
+"""Crea i temi "NeferOS Notte" (blu notte e oro) e "NeferOS Giorno" (sabbia e oro), e quelli "WhiteSur scuro" e "WhiteSur chiaro".
 
 Uso: tema.py CARTELLA_SHARE        (nella build: /usr/share)
 
 Forme di finestre, menu e pannelli vengono dal tema WhiteSur di Vince Liuice: qui cambiano
 i colori, e il risultato resta GPL-3.0 come l'originale. Gli schemi di colore e i pulsanti
-delle finestre sono nostri.
+delle finestre sono nostri. Nei due WhiteSur i colori restano i suoi: delle nostre correzioni prendono
+solo quelle che servono per leggere bene e per tenere gli angoli tondi.
 SPDX-FileCopyrightText: 2026 Neferion & Claude AI
 SPDX-License-Identifier: GPL-3.0-or-later
 """
@@ -18,8 +19,7 @@ import shutil
 import sys
 import xml.etree.ElementTree as ET
 
-from colori import (GIORNO, NOTTE, PIENEZZA, SEGNI, VISITATO, esadecimale, leggibile, libadwaita, mescola, numeri,
-                    pulsante, ricolora)
+from colori import (PIENEZZA, SEGNI, STILI, VISITATO, esadecimale, leggibile, libadwaita, mescola, numeri, pulsante, ricolora)
 
 SHARE = sys.argv[1].rstrip("/")
 
@@ -43,7 +43,7 @@ def schema(t, firma):
         ruoli = {
             "Normal": testo,
             "Inactive": testo if nome == "Selection" else leggibile(spento, fondi, 3.5),
-            "Active": leggibile(t["accento"][2], fondi, 4.5),
+            "Active": leggibile(t["accento"][2] if t["accento"] else t["contorno"], fondi, 4.5),
             "Link": leggibile(t["collegamento"], fondi, 4.5),
             "Visited": leggibile(VISITATO, fondi, 4.5),
             "Negative": leggibile((224, 82, 92), fondi, 4.5),
@@ -103,11 +103,12 @@ def metadati(testo, nome, t, versione):
     d = json.loads(testo)
     for chiave in [k for k in d["KPlugin"] if k.startswith("Name[")]:
         del d["KPlugin"][chiave]
-    d["KPlugin"].update({
-        "Id": nome, "Name": t["inglese"], "Name[it]": t["titolo"], "Version": versione, "License": "GPL-3.0-or-later",
-        "Description": "Blue and gold theme by Neferion & Claude AI, based on WhiteSur by Vince Liuice",
-        "Description[it]": "Tema blu e oro di Neferion & Claude AI, basato su WhiteSur di Vince Liuice",
-    })
+    inglese, italiano = (("Blue and gold theme by Neferion & Claude AI, based on WhiteSur by Vince Liuice",
+                          "Tema blu e oro di Neferion & Claude AI, basato su WhiteSur di Vince Liuice") if t["accento"] else
+                         ("WhiteSur by Vince Liuice, adapted to NeferOS by Neferion & Claude AI",
+                          "WhiteSur di Vince Liuice, adattato a NeferOS da Neferion & Claude AI"))
+    d["KPlugin"].update({"Id": nome, "Name": t["inglese"], "Name[it]": t["titolo"], "Version": versione, "License": "GPL-3.0-or-later",
+                         "Description": inglese, "Description[it]": italiano})
     return json.dumps(d, indent=4, ensure_ascii=False, sort_keys=True) + "\n"
 
 
@@ -222,8 +223,10 @@ def crea(t):
 
     # Kvantum disegna l'interno delle finestre: pulsanti, menu, elenchi
     origine = f"{SHARE}/Kvantum/WhiteSur/WhiteSur{t['kvantum']}"
-    destinazione = f"Kvantum/NeferOS/NeferOS{t['kvantum']}"
-    pezzi[f"{destinazione}.svg"] = controlli(ricolora(leggi(f"{origine}.svg"), t), t)
+    stile = "NeferOS" if t["accento"] else "NeferOSWhiteSur"
+    destinazione = f"Kvantum/{stile}/{stile}{t['kvantum']}"
+    disegni = ricolora(leggi(f"{origine}.svg"), t)
+    pezzi[f"{destinazione}.svg"] = controlli(disegni, t) if t["accento"] else disegni
     k = ricolora(leggi(f"{origine}.kvconfig"), t)
     for chiave, valore in (("highlight.color", esa["fondo"]), ("highlight.text.color", esa["testo"])):
         k = sostituisci(rf"(?m)^((?:inactive\.)?{re.escape(chiave)})=.*", rf"\1={valore}", k, origine)
@@ -232,8 +235,8 @@ def crea(t):
     k = sostituisci(r"(?m)^link\.visited\.color=.*", f"link.visited.color={esadecimale(visitato)}", k, origine)
     for chiave, quanto in (("reduce_window_opacity", round(100 - PIENEZZA * 100)), ("reduce_menu_opacity", 15)):
         k = sostituisci(rf"(?m)^{chiave}=.*", f"{chiave}={quanto}", k, origine)
-    # Testo dei controlli scelti: sulla selezione quello della selezione, sull'oro pieno scuro
-    testi = [("PanelButtonCommand", "toggle", "#2a1a06")] if t["scuro"] else [
+    # Testo dei controlli scelti: sulla selezione quello della selezione, sull'oro pieno scuro. Sul blu di WhiteSur il suo, bianco
+    testi = [] if not t["accento"] else [("PanelButtonCommand", "toggle", "#2a1a06")] if t["scuro"] else [
         ("PanelButtonCommand", "toggle", esa["testo"]), ("MenuItem", "focus", esa["testo"]), ("MenuBarItem", "focus", esa["testo"])]
     for parte, stato, colore in testi:
         k = sostituisci(rf"(?s)(\[{parte}\]\n(?:(?!\n\[).)*?\ntext\.{stato}\.color)=[^\n]*", rf"\g<1>={colore}", k, parte)
@@ -279,7 +282,7 @@ def crea(t):
         rc = sostituisci(rf"(?m)^{lato}=(\d+)$", lambda m, lato=lato: f"{lato}={int(m.group(1)) + 1}", rc, "bordo")
     pezzi[f"{bordo}/{t['bordo']}rc"] = rc
     for tipo in SEGNI:
-        pezzi[f"{bordo}/{tipo}.svg"] = pulsante(tipo, t["scuro"])
+        pezzi[f"{bordo}/{tipo}.svg"] = pulsante(tipo, t)
 
     impronta = hashlib.sha256()
     for nome in sorted(pezzi):
@@ -301,8 +304,8 @@ def crea(t):
     print(f"{t['titolo']}: {len(pezzi)} file, firma {firma}")
 
 
-for tema in (NOTTE, GIORNO):
-    crea(tema)
-scrivi(f"{SHARE}/neferos/gtk/neferos-colori.css",
-       "/* App GTK 4 e libadwaita con i colori di NeferOS. File creato da build_files/aspetto/tema.py */\n"
-       + libadwaita(NOTTE) + libadwaita(GIORNO))
+for stile, coppia in STILI.items():
+    for tema in coppia:
+        crea(tema)
+    scrivi(f"{SHARE}/neferos/gtk/{stile}-colori.css",
+           "/* App GTK 4 e libadwaita con i colori del tema. File creato da build_files/aspetto/tema.py */\n" + "".join(map(libadwaita, coppia)))

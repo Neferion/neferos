@@ -1,7 +1,8 @@
 #!/usr/bin/bash
-# Allinea la cartella personale quando un aggiornamento ha cambiato i colori, o quando si sceglie un altro
+# Allinea la cartella personale quando un aggiornamento ha cambiato i colori, o quando si sceglie un altro stile o un altro
 # colore in risalto. Parte a ogni accesso, prima del desktop: se non e' cambiato niente esce subito.
-# Con --forza rifa' tutto (lo usa "ujust neferos-aspetto").
+# Con --forza rifa' tutto (lo usa "ujust neferos-aspetto"), con --subito il desktop e' acceso e si possono cambiare anche le
+# impostazioni che vanno insieme allo stile (estensione e Portale).
 set -u
 
 config=${XDG_CONFIG_HOME:-$HOME/.config}
@@ -10,8 +11,24 @@ ricordo=${XDG_STATE_HOME:-$HOME/.local/state}/neferos/impronta
 
 # A quest'ora il bus della sessione non risponde ancora, e gsettings lo aspetterebbe fino a far scadere il tempo.
 # Per leggere non serve: "disabled:" gli dice di non cercarlo.
-risalto=$(DBUS_SESSION_BUS_ADDRESS=disabled: gsettings get org.gnome.desktop.interface accent-color 2>/dev/null)
-segno="$(</usr/share/neferos/impronta) risalto=${risalto//\'/}"
+legge() { DBUS_SESSION_BUS_ADDRESS=disabled: gsettings get org.gnome.desktop.interface "$1" 2>/dev/null | tr -d \'; }
+declare -A oro=([neferos]=yellow [whitesur]=blue) colori=([neferos]=NeferOS [whitesur]=WhiteSur)
+# L'estensione e il Portale lo chiamano nello stesso momento: uno alla volta
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/neferos-aggiorna.lock"
+flock -w 20 9
+[[ "$(legge gtk-theme)" == WhiteSur-* ]] && stile=whitesur || stile=neferos
+if [[ "${1:-}" == --subito ]]; then
+    grep -qs stile=whitesur "${ricordo}" && prima=whitesur || prima=neferos
+    if [[ "${stile}" != "${prima}" ]]; then
+        # Il colore in risalto e il terminale vanno dietro allo stile, ma solo se erano quelli di partenza dell'altro
+        [[ "$(legge accent-color)" != "${oro[${prima}]}" ]] || gsettings set org.gnome.desktop.interface accent-color "${oro[${stile}]}"
+        terminale=/org/gnome/Ptyxis/Profiles/6e656665726f73000000000000000001/palette
+        [[ "$(dconf read "${terminale}")" != "'${colori[${prima}]}'" ]] || dconf write "${terminale}" "'${colori[${stile}]}'"
+    fi
+fi
+risalto=$(legge accent-color)
+segno="$(</usr/share/neferos/impronta) risalto=${risalto}"
+[[ "${stile}" == neferos ]] || segno+=" stile=${stile}"
 if [[ "${1:-}" != --forza && -f "${ricordo}" && "$(<"${ricordo}")" == "${segno}" ]]; then
     exit 0
 fi
@@ -19,20 +36,22 @@ fi
 [[ -f "${ricordo}" ]] || timeout 10 /usr/libexec/neferos-arrivo
 
 # App GTK 4. I file vanno copiati e non collegati: le app Flatpak vedono questa cartella, non /usr.
-# Con il giallo, che e' il colore di partenza, si usa l'oro di NeferOS; con gli altri quello di GNOME.
+# Con il giallo, che e' il colore di partenza, si usa l'oro di NeferOS, e con il blu quello di WhiteSur; con gli altri quello di GNOME.
 cartella="${config}/gtk-4.0"
 fogli=(neferos neferos-colori)
-[[ "${segno}" != *=yellow ]] || fogli+=(neferos-oro)
+[[ "${risalto}" != "${oro[${stile}]}" ]] || fogli+=(neferos-oro)
 mkdir -p "${cartella}"
 install -m 0644 /usr/share/neferos/gtk/neferos-4.0.css "${cartella}/neferos.css"
-install -m 0644 /usr/share/neferos/gtk/neferos-{colori,oro}.css "${cartella}/"
+for foglio in colori oro; do
+    install -m 0644 "/usr/share/neferos/gtk/${stile}-${foglio}.css" "${cartella}/neferos-${foglio}.css"
+done
 # Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import"
 if [[ ! -e "${cartella}/gtk.css" ]] || ! grep -qvE "^(@import '[a-z_-]+\.css';)*$" "${cartella}/gtk.css"; then
     printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css"
 fi
 
 # Colori del terminale: Ptyxis li cerca solo nella cartella personale
-install -D -m 0644 /usr/share/neferos/terminale/NeferOS.palette "${dati}/org.gnome.Ptyxis/palettes/NeferOS.palette"
+install -D -m 0644 -t "${dati}/org.gnome.Ptyxis/palettes" /usr/share/neferos/terminale/*.palette
 
 mkdir -p "${ricordo%/*}"
 printf '%s\n' "${segno}" >"${ricordo}"

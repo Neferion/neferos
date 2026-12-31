@@ -140,6 +140,7 @@ class Portale(gc.Finestra):
         self.azioni, self.stati, self.righe, self.chiesti, self.dal_riavvio = bazzite.leggi(), {}, {}, set(), set()
         self.accensioni = []  # le righe del menu di accensione, che cambiano insieme
         self.scheda_video, self.versione, self.riga_versione, self.temi, self.muto = None, None, None, [], False
+        self.stile_ora = ("neferos", "")
         self.da_sapere = {"presenti", "scheda", "tema"}
         self.nostre = {v.id: v for s in voci.SEZIONI for g in s[4] if isinstance(g, voci.Gruppo) for v in g.voci if isinstance(v, voci.Nostra)}
 
@@ -359,32 +360,48 @@ class Portale(gc.Finestra):
         dentro.append(cornice)
         dentro.append(etichetta(titolo, "nome", xalign=0.5))
         tessera = Gtk.ToggleButton(child=dentro, css_classes=["flat", "scelta"], group=gruppo[0] if gruppo else None)
+        tessera.figura = figura
         tessera.connect("toggled", lambda b: b.get_active() and not self.muto and scelta())
         gruppo.append(tessera)
         return tessera
 
     def _scelta_del_tema(self):
+        """Sopra lo stile, sotto se di notte, di giorno o tutti e due. Le foto sono quelle dello stile scelto."""
         self.muto = True
+        stili = Adw.ToggleGroup(halign=Gtk.Align.START, css_classes=["round"])
+        for stile, nome in pc.STILI.items():
+            stili.add(Adw.Toggle(name=stile, label=nome))
         fila, gruppo = Gtk.Box(spacing=14, homogeneous=True), []
         nomi = {"notte": dico("Notte"), "giorno": dico("Giorno"), "auto": dico("Giorno e notte da soli")}
-        for tema in pc.temi():
-            fila.append(self._tessera(nomi[tema], CARTELLA / f"{'gnome' if pc.GNOME else 'kde'}-{tema}.jpg", lambda t=tema: self._metti_tema(t), gruppo,
+        for modo in pc.temi():
+            fila.append(self._tessera(nomi[modo], pc.anteprima("neferos", modo), lambda m=modo: self._metti_tema(self.stile_ora[0] or "neferos", m), gruppo,
                                       altezza=150 if len(pc.temi()) > 2 else 234))
-        self.temi.append(dict(zip(pc.temi(), gruppo)))  # la stessa scelta sta in Inizio e in Aspetto
-        fila.connect("map", lambda *_: in_disparte(pc.tema, self._ecco_il_tema))
-        return fila
+        stili.connect("notify::active-name", lambda g, _p: self.muto or self._metti_tema(g.get_active_name(), self.stile_ora[1] or "notte"))
+        self.temi.append((stili, dict(zip(pc.temi(), gruppo))))  # la stessa scelta sta in Inizio e in Aspetto
+        scatola = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        scatola.append(stili)
+        scatola.append(fila)
+        scatola.connect("map", lambda *_: in_disparte(pc.tema, self._ecco_il_tema))
+        return scatola
 
-    def _ecco_il_tema(self, quale, _errore):
+    def _ecco_il_tema(self, tema, _errore):
         self.da_sapere.discard("tema")
         self.muto = True
-        for scelte in self.temi:
-            for nome, tessera in scelte.items():
-                tessera.set_active(nome == quale)
+        self.stile_ora = stile, quale = tema or ("", "")
+        for stili, scelte in self.temi:
+            if stile:
+                stili.set_active_name(stile)
+            else:
+                stili.set_active(Gtk.INVALID_LIST_POSITION)
+            for modo, tessera in scelte.items():
+                tessera.figura.set_filename(str(pc.anteprima(stile or "neferos", modo)))
+                tessera.set_active(bool(stile) and modo == quale)
         self.muto = False
 
-    def _metti_tema(self, quale):
-        # Il desktop che cambia vestito ci mette un paio di secondi: la finestra intanto resta viva
-        in_disparte(lambda: pc.metti_tema(quale), lambda _e, errore: (errore and self.dimmi_errore(dico("L'aspetto non è cambiato"), *errore), in_disparte(pc.tema, self._ecco_il_tema)))
+    def _metti_tema(self, stile, modo):
+        # Il desktop che cambia vestito ci mette un paio di secondi: la finestra intanto resta viva, e la scelta si vede subito
+        self._ecco_il_tema((stile, modo), None)
+        in_disparte(lambda: pc.metti_tema(stile, modo), lambda _e, errore: (errore and self.dimmi_errore(dico("L'aspetto non è cambiato"), *errore), in_disparte(pc.tema, self._ecco_il_tema)))
 
     def _pezzi_aspetto(self):
         self.muto = True
@@ -395,7 +412,7 @@ class Portale(gc.Finestra):
         fila.connect("map", lambda *_: in_disparte(pc.sfondo, self._ecco_lo_sfondo))
         altro = Adw.PreferencesGroup()
         altro.add(riga(dico("Colori, icone, caratteri e tutto il resto"), dico("Si cambiano dalle impostazioni del desktop."), coda=pulsante(dico("Apri"), pc.altre_impostazioni)))
-        return [blocco(dico("Notte o giorno"), self._scelta_del_tema()), blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")), altro]
+        return [blocco(dico("Stile"), self._scelta_del_tema(), testo=dico("NeferOS è blu notte e oro. WhiteSur è il tema di Vince Liuice, con le finestre chiare o grigie e i tre pulsanti tondi.")), blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")), altro]
 
     def _metti_sfondo(self, cartella):
         in_disparte(lambda: pc.metti_sfondo(cartella), lambda _e, errore: errore and self.dimmi_errore(dico("Lo sfondo non è cambiato"), *errore))

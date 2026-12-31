@@ -1,0 +1,11 @@
+[Unit]
+Description=Si accorge quando cambia il tema globale di KDE
+ConditionUser=!@system
+PartOf=graphical-session.target
+
+[Path]
+# L'ultima cosa che KDE scrive quando applica un tema
+PathChanged=%E/kdedefaults/package
+
+[Install]
+WantedBy=graphical-session.target

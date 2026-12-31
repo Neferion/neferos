@@ -19,7 +19,7 @@ import steam  # noqa: E402
 from catalogo import CONSIGLIATI, SEZIONI, VOCI  # noqa: E402
 from giochi import Gioco, PaginaGuida, SchedaGioco  # noqa: E402
 from lingua import decimale, dico  # noqa: E402
-from pezzi import Comando, Griglia, blocco, etichetta, in_disparte, pagina, pulsante, riga, testata  # noqa: E402
+from pezzi import Comando, Griglia, blocco, etichetta, in_disparte, pagina, pulsante, riga, segui_i_colori, testata  # noqa: E402
 
 ID = "org.neferos.GamingCenter"
 COMANDO_LSFG = "ujust get-lsfg"
@@ -955,6 +955,7 @@ class App(Adw.Application):
         stile = Gtk.CssProvider()
         stile.load_from_path(str(CARTELLA / "stile.css"))
         Gtk.StyleContext.add_provider_for_display(schermo, stile, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.colori = segui_i_colori()
         for nome, tasti, fai in (("cerca", ["<Control>f"], lambda *_: self.finestra and self.finestra.cerca.grab_focus()),
                                  ("esci", ["<Control>q"], lambda *_: self.finestra and self.finestra.close())):
             azione = Gio.SimpleAction.new(nome, None)

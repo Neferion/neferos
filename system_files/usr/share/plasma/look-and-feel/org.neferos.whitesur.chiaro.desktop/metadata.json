@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vince Liuice"
+            },
+            {
+                "Name": "Neferion & Claude AI"
+            }
+        ],
+        "Category": "",
+        "Description": "The WhiteSur theme by Vince Liuice in its light version, adapted to the top bar and dock of NeferOS",
+        "Description[it]": "Il tema WhiteSur di Vince Liuice nella versione chiara, adattato alla barra e al dock di NeferOS",
+        "Id": "org.neferos.whitesur.chiaro.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "WhiteSur Light",
+        "Name[it]": "WhiteSur chiaro",
+        "Version": "1.0"
+    },
+    "X-KDE-fallbackPackage": "org.kde.breeze.desktop",
+    "X-Plasma-APIVersion": "2"
+}

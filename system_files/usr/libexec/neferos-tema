@@ -1,0 +1,142 @@
+#!/usr/bin/bash
+# Un tema globale di KDE cambia finestre, barra, colori e icone, ma non tutto: il disegno di pulsanti e menu (Kvantum), i colori
+# delle app GTK 4 e del terminale, e la coppia che si alterna fra notte e giorno non li conosce. Qui seguono lo stile del tema scelto.
+#   neferos-tema                                      guarda che tema c'e' e allinea il resto: neferos-tema.path, quando KDE lo cambia
+#   neferos-tema accesso                              lo stesso prima del desktop, quando nessuno ascolta: neferos-aggiorna-utente
+#   neferos-tema neferos|whitesur notte|giorno|auto   sceglie: il Portale e "ujust neferos-aspetto"
+set -u
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+# Qui KDE tiene quello che viene dal tema. Vale piu' delle impostazioni del sistema e meno di quelle scelte a mano, che stanno in
+# ${config} e non si toccano: chi ha un suo tema di Kvantum o un suo profilo del terminale se lo tiene.
+dal_tema=${config}/kdedefaults
+declare -A notte=([neferos]=org.neferos.desktop [whitesur]=org.neferos.whitesur.scuro.desktop)
+declare -A giorno=([neferos]=org.neferos.giorno.desktop [whitesur]=org.neferos.whitesur.chiaro.desktop)
+
+globale() { sed -n "/^\[KDE\]/,/^\[/s/^$1=//p" "${2:-${config}}/kdeglobals" 2>/dev/null | head -n 1; }
+
+stile_di() {
+    case "$1" in
+        org.neferos.whitesur.*) echo whitesur ;;
+        "" | org.neferos.*) echo neferos ;;
+        *) echo altro ;;
+    esac
+}
+
+# App GTK. I file vanno copiati e non collegati: le app Flatpak vedono questa cartella, non /usr.
+app_gtk() {
+    local versione cartella fogli
+    for versione in 3.0 4.0; do
+        cartella=${config}/gtk-${versione}
+        fogli=(colors window_decorations neferos)
+        mkdir -p "${cartella}"
+        install -m 0644 "/usr/share/neferos/gtk/neferos-${versione}.css" "${cartella}/neferos.css"
+        # Con un tema che non e' nostro prendono i colori di KDE
+        if [[ "${versione}" == 4.0 && "$1" != altro ]]; then
+            install -m 0644 "/usr/share/neferos/gtk/$1-colori.css" "${cartella}/neferos-colori.css"
+            fogli+=(neferos-colori)
+        fi
+        # Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import"
+        if [[ ! -e "${cartella}/gtk.css" ]] || ! grep -qvE "^(@import '[a-z_-]+\.css';)*$" "${cartella}/gtk.css"; then
+            printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css"
+        fi
+        if [[ -z "$(kreadconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name)" ]]; then
+            kwriteconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name Breeze
+        fi
+    done
+}
+
+# Pulsanti, menu e terminale. Finisce bene solo se ha cambiato lo stile.
+disegni() {
+    local ora=neferos
+    grep -qs WhiteSur "${dal_tema}/Kvantum/kvantum.kvconfig" && ora=whitesur
+    [[ "$1" != altro && "$1" != "${ora}" ]] || return 1
+    if [[ "$1" == whitesur ]]; then
+        mkdir -p "${dal_tema}/Kvantum"
+        printf '[General]\ntheme=NeferOSWhiteSur\n' >"${dal_tema}/Kvantum/kvantum.kvconfig"
+        printf '[LightDarkTheme]\nDarkThemeProfile=WhiteSur scuro\nLightThemeProfile=WhiteSur chiaro\n' >"${dal_tema}/konsolerc"
+    else
+        # Senza questi due file valgono quelli del sistema, che sono di NeferOS
+        rm -f "${dal_tema}/Kvantum/kvantum.kvconfig" "${dal_tema}/konsolerc"
+    fi
+}
+
+# La coppia delle "Impostazioni rapide", che KDE alterna da sola in modalita' automatica. Chi ne ha scelta una di un altro se la tiene.
+coppia() {
+    local chiave ora tema di_sistema
+    [[ "$1" != altro ]] || return 0
+    for chiave in Dark Light; do
+        tema=${notte[$1]} di_sistema=${notte[neferos]}
+        [[ "${chiave}" == Dark ]] || tema=${giorno[$1]} di_sistema=${giorno[neferos]}
+        ora=$(globale "Default${chiave}LookAndFeel")
+        [[ "$(stile_di "${ora}")" == altro || "${ora:-${di_sistema}}" == "${tema}" ]] ||
+            kwriteconfig6 "${@:2}" --file kdeglobals --group KDE --key "Default${chiave}LookAndFeel" "${tema}"
+    done
+}
+
+# Le app aperte rifanno pulsanti e menu solo quando lo stile cambia nome, e fra NeferOS e WhiteSur il nome resta Kvantum: si passa un
+# momento da un altro.
+avvisa_le_app() { gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 2 0; }
+passa_da_un_altro() {
+    kwriteconfig6 --notify --file kdeglobals --group KDE --key widgetStyle Breeze
+    avvisa_le_app
+    sleep 0.7
+}
+
+allinea() {
+    local stile suo
+    if [[ "${1:-}" == accesso ]]; then
+        stile=$(stile_di "$(globale LookAndFeelPackage)")
+        disegni "${stile}"
+        coppia "${stile}"
+        app_gtk "${stile}"
+        return 0
+    fi
+    # KDE scrive qui il nome del tema quando ha finito di applicarlo
+    stile=$(stile_di "$(cat "${dal_tema}/package" 2>/dev/null || globale LookAndFeelPackage)")
+    app_gtk "${stile}"
+    if disegni "${stile}"; then
+        suo=$(globale widgetStyle)
+        suo=${suo:-$(globale widgetStyle "${dal_tema}")}
+        if [[ "${suo,,}" == kvantum* ]]; then
+            passa_da_un_altro
+            kwriteconfig6 --notify --file kdeglobals --group KDE --key widgetStyle "${suo}"
+            avvisa_le_app
+        fi
+    fi
+    coppia "${stile}" --notify
+}
+
+scegli() {
+    local stile=$1 ora=$2 tema
+    case "${ora}" in
+        notte) tema=${notte[${stile}]} ;;
+        giorno) tema=${giorno[${stile}]} ;;
+        auto) tema= ;;
+        *) return 2 ;;
+    esac
+    # KWin tiene ferma l'immagine di prima e la sfuma in quella nuova: i passaggi di mezzo non si vedono
+    gdbus call --session --timeout 2 --dest org.kde.KWin --object-path /org/kde/KWin/BlendChanges \
+        --method org.kde.KWin.BlendChanges.start 2500 >/dev/null 2>&1
+    if [[ -n "${tema}" ]]; then
+        kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel --type bool false || return 1
+    fi
+    app_gtk "${stile}"
+    ! disegni "${stile}" || passa_da_un_altro
+    coppia "${stile}" --notify
+    if [[ -n "${tema}" ]]; then
+        # Rimette anche il nome giusto dello stile
+        plasma-apply-lookandfeel --apply "${tema}"
+    else
+        kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel --type bool true
+    fi
+}
+
+# Uno alla volta: quando sceglie il Portale, KDE fa partire anche l'altro, che deve trovare tutto finito
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/neferos-tema.lock"
+flock -w 60 9
+case "${1:-}" in
+    neferos | whitesur) scegli "$1" "${2:-}" ;;
+    "" | accesso) allinea "${1:-}" ;;
+    *) exit 2 ;;
+esac

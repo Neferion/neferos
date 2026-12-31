@@ -6,16 +6,19 @@ alias neferos-look := neferos-aspetto
 alias neferos-startup := neferos-avvio
 alias neferos-report := neferos-rapporto
 
-# Aspetto NeferOS: notte, giorno, iniziale | NeferOS look: night, day, initial
+# Aspetto: notte, giorno o iniziale, neferos o whitesur | Look: night, day or initial, neferos or whitesur
 [group("neferos")]
-neferos-aspetto TEMA="notte":
+neferos-aspetto TEMA="notte" STILE="neferos":
     #!/usr/bin/bash
     set -euo pipefail
     source /usr/share/neferos/lingua.sh
-    case "{{ TEMA }}" in
-        notte | night) schema=prefer-dark ;;
-        giorno | day) schema=default ;;
-        iniziale | initial)
+    stile="{{ STILE }}"
+    case "{{ TEMA }}:${stile,,}" in
+        notte:neferos | night:neferos) schema=prefer-dark tema=NeferOS-Notte ;;
+        giorno:neferos | day:neferos) schema=default tema=NeferOS-Giorno ;;
+        notte:whitesur | night:whitesur) schema=prefer-dark tema=WhiteSur-Scuro ;;
+        giorno:whitesur | day:whitesur) schema=default tema=WhiteSur-Chiaro ;;
+        iniziale:* | initial:*)
             dico "Barra, dock, icone, caratteri, colori, sfondo e profilo del terminale tornano quelli di NeferOS." \
                 "Bar, dock, icons, fonts, colors, wallpaper and terminal profile go back to the NeferOS ones."
             read -rp "$(dico "Continuo? [s/N]" "Go on? [y/N]") " risposta
@@ -28,14 +31,16 @@ neferos-aspetto TEMA="notte":
             dconf reset -f /org/gnome/shell/extensions/Logo-menu/
             dconf reset /org/gnome/Ptyxis/default-profile-uuid
             dconf reset /org/gnome/Ptyxis/profile-uuids
-            schema=prefer-dark
+            schema=prefer-dark tema=NeferOS-Notte
             ;;
         *)
-            dico "Uso: ujust neferos-aspetto notte|giorno|iniziale" "Usage: ujust neferos-look night|day|initial" >&2
+            dico "Uso: ujust neferos-aspetto notte|giorno|iniziale neferos|whitesur" "Usage: ujust neferos-look night|day|initial neferos|whitesur" >&2
             exit 2
             ;;
     esac
+    gsettings set org.gnome.desktop.interface gtk-theme "$tema"
     gsettings set org.gnome.desktop.interface color-scheme "$schema"
+    /usr/libexec/neferos-aggiorna-utente --subito
     /usr/libexec/neferos-aggiorna-utente --forza
     dico "Fatto. Le app gia' aperte cambiano del tutto quando le riapri." "Done. Apps that are already open change completely when you reopen them."
 

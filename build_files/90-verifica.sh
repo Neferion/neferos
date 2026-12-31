@@ -10,7 +10,7 @@ configurato() { [[ "$(kreadconfig6 --file "/etc/xdg/$1" --group "$2" --key "$3")
 controlla "tema predefinito" grep -q '^LookAndFeelPackage=org.neferos.desktop' /etc/xdg/kdeglobals
 controlla "coppia automatica: notte" configurato kdeglobals KDE DefaultDarkLookAndFeel org.neferos.desktop
 controlla "coppia automatica: giorno" configurato kdeglobals KDE DefaultLightLookAndFeel org.neferos.giorno.desktop
-for id in org.neferos.desktop org.neferos.giorno.desktop; do
+for id in org.neferos.{,giorno.,whitesur.scuro.,whitesur.chiaro.}desktop; do
     lnf="${temi}/${id}"
     t="$(jq -r .KPlugin.Name "${lnf}/metadata.json")"
     controlla "${t}: metadati validi" jq -e --arg id "${id}" '.KPlugin.Id == $id' "${lnf}/metadata.json"
@@ -34,8 +34,10 @@ done
 lnf=${temi}/org.neferos.desktop
 controlla "finestre senza cornice" configurato kwinrc org.kde.kdecoration2 BorderSizeAuto false
 stile=$(kreadconfig6 --file /etc/xdg/Kvantum/kvantum.kvconfig --group General --key theme)
-controlla "stile Kvantum notte" test -s "/usr/share/Kvantum/${stile}/${stile}Dark.kvconfig"
-controlla "stile Kvantum giorno" test -s "/usr/share/Kvantum/${stile}/${stile}.kvconfig"
+for stile in "${stile}" NeferOSWhiteSur; do
+    controlla "stile Kvantum notte: ${stile}" test -s "/usr/share/Kvantum/${stile}/${stile}Dark.kvconfig"
+    controlla "stile Kvantum giorno: ${stile}" test -s "/usr/share/Kvantum/${stile}/${stile}.kvconfig"
+done
 # I temi originali sono stati tolti: nessuna impostazione deve ancora nominarli
 controlla "nessun rimando ai temi tolti" bash -c "! grep -rqE '__svg__WhiteSur|ColorScheme=WhiteSur|^theme=WhiteSur|^name=WhiteSur' /etc/xdg ${temi}/org.neferos*"
 controlla "ricerca al centro" configurato krunnerrc General FreeFloating true
@@ -66,6 +68,43 @@ allinea() {
     [[ "$(<"${casa}/.config/gtk-4.0/gtk.css")" == "/* mio */" ]]
 }
 controlla "allineamento degli utenti: prova" allinea
+# Il cambio di stile, senza un desktop acceso: da NeferOS a WhiteSur e ritorno la cartella personale deve tornare com'era, e a chi ha
+# un tema o una coppia di un altro non si tocca niente
+cambia_stile() {
+    local casa esito=0
+    casa=$(mktemp -d)
+    mkdir -p "${casa}/.config/kdedefaults"
+    con() {
+        printf '[KDE]\nLookAndFeelPackage=%s\n%s' "$1" "${2:-}" >"${casa}/.config/kdeglobals"
+        env -u XDG_CONFIG_HOME -u XDG_RUNTIME_DIR HOME="${casa}" /usr/libexec/neferos-tema accesso || esito=1
+    }
+    dice() { [[ "$(HOME="${casa}" XDG_CONFIG_DIRS="${casa}/.config/kdedefaults:/etc/xdg" kreadconfig6 --file "$1" --group "$2" --key "$3")" == "$4" ]]; }
+    con org.neferos.desktop
+    cp -R "${casa}/.config" "${casa}/prima"
+    con org.neferos.whitesur.scuro.desktop
+    dice Kvantum/kvantum.kvconfig General theme NeferOSWhiteSur || esito=2
+    dice konsolerc LightDarkTheme DarkThemeProfile "$(sed -n 's/^Name=//p' /usr/share/konsole/WhiteSurScuro.profile)" || esito=3
+    dice konsolerc LightDarkTheme LightThemeProfile "$(sed -n 's/^Name=//p' /usr/share/konsole/WhiteSurChiaro.profile)" || esito=4
+    dice kdeglobals KDE DefaultLightLookAndFeel org.neferos.whitesur.chiaro.desktop || esito=5
+    cmp -s /usr/share/neferos/gtk/whitesur-colori.css "${casa}/.config/gtk-4.0/neferos-colori.css" || esito=6
+    sed -i 's/^LookAndFeelPackage=.*/LookAndFeelPackage=org.neferos.desktop/' "${casa}/.config/kdeglobals"
+    env -u XDG_CONFIG_HOME -u XDG_RUNTIME_DIR HOME="${casa}" /usr/libexec/neferos-tema accesso || esito=7
+    dice kdeglobals KDE DefaultLightLookAndFeel org.neferos.giorno.desktop || esito=8
+    rmdir "${casa}/.config/kdedefaults/Kvantum"
+    sed -i '/^Default.*LookAndFeel=org\.neferos\.\(giorno\.\)\?desktop$/d' "${casa}/.config/kdeglobals"
+    diff -r "${casa}/prima" "${casa}/.config" >&2 || esito=9
+    con org.kde.breeze.desktop $'DefaultDarkLookAndFeel=org.kde.breezedark.desktop\n'
+    ! grep -q neferos-colori "${casa}/.config/gtk-4.0/gtk.css" || esito=10
+    con org.neferos.whitesur.chiaro.desktop $'DefaultDarkLookAndFeel=org.kde.breezedark.desktop\n'
+    dice kdeglobals KDE DefaultDarkLookAndFeel org.kde.breezedark.desktop || esito=11
+    rm -r "${casa}"
+    ((esito == 0)) || echo "cambio di stile: punto ${esito}" >&2
+    return "${esito}"
+}
+controlla "cambio di stile: WhiteSur e ritorno" cambia_stile
+controlla "cambio di stile: anche dalle Impostazioni di KDE" bash -c '
+    systemctl --global is-enabled neferos-tema.path &&
+    XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-tema.service neferos-tema.path'
 avvisa "plugin Kvantum per Qt 6" compgen -G '/usr/lib64/qt6/plugins/styles/*vantum*.so'
 
 # Caratteri: non basta che il pacchetto ci sia, il nome scritto nel tema deve essere quello
@@ -86,6 +125,9 @@ controlla "profilo del terminale" test -f "/usr/share/konsole/$(sed -n 's/^Defau
 for ora in Dark Light; do
     nome=$(kreadconfig6 --file /etc/xdg/konsolerc --group LightDarkTheme --key "${ora}ThemeProfile")
     controlla "profilo del terminale: ${nome}" grep -qxF "Name=${nome}" /usr/share/konsole/NeferOS.profile /usr/share/konsole/NeferOSGiorno.profile
+done
+for profilo in /usr/share/konsole/{NeferOS,WhiteSur}*.profile; do
+    controlla "colori del terminale: ${profilo##*/}" test -s "/usr/share/konsole/$(sed -n 's/^ColorScheme=//p' "${profilo}").colorscheme"
 done
 # Se nel tema manca un'icona KDE accorcia il nome e ne prende in prestito un'altra: due voci delle
 # Impostazioni finiscono con lo stesso disegno. Ogni voce deve avere la sua.

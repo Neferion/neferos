@@ -17,7 +17,10 @@ from lingua import ITALIANO, dico
 
 GNOME = shutil.which("plasmashell") is None
 SFONDI = Path("/usr/share/wallpapers")
-TEMI = {"notte": "org.neferos.desktop", "giorno": "org.neferos.giorno.desktop"}
+STILI = {"neferos": "NeferOS", "whitesur": "WhiteSur"}
+# Il tema globale di KDE e quello delle app GTK 3 di GNOME: dicono quale stile c'e' e se e' quello di notte o di giorno
+TEMI = {("neferos", "notte"): ("org.neferos.desktop", "NeferOS-Notte"), ("neferos", "giorno"): ("org.neferos.giorno.desktop", "NeferOS-Giorno"),
+        ("whitesur", "notte"): ("org.neferos.whitesur.scuro.desktop", "WhiteSur-Scuro"), ("whitesur", "giorno"): ("org.neferos.whitesur.chiaro.desktop", "WhiteSur-Chiaro")}
 MESI = dico("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre").split()
 CANALI = {"latest": dico("Stabile"), "testing": dico("Di prova")}
 
@@ -56,24 +59,34 @@ def temi():
 
 
 def tema():
+    """(stile, modo) di adesso, per esempio ("whitesur", "notte"). Con un tema che non e' nostro lo stile e' vuoto."""
     if GNOME:
-        return "notte" if _interfaccia().get_string("color-scheme") == "prefer-dark" else "giorno"
-    if _leggi("kreadconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "AutomaticLookAndFeel") == "true":
-        return "auto"
-    ora = _leggi("kreadconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "LookAndFeelPackage")
-    return next((nome for nome, pacchetto in TEMI.items() if pacchetto == ora), "")
+        ora = _interfaccia().get_string("gtk-theme")
+        stile = next((stile for (stile, _modo), temi in TEMI.items() if temi[1] == ora), "")
+        return stile, "notte" if _interfaccia().get_string("color-scheme") == "prefer-dark" else "giorno"
+    dice = functools.partial(_leggi, "kreadconfig6", "--file", "kdeglobals", "--group", "KDE", "--key")
+    da_solo = dice("AutomaticLookAndFeel") == "true"
+    ora = dice("DefaultDarkLookAndFeel" if da_solo else "LookAndFeelPackage")
+    stile, modo = next((chi for chi, temi in TEMI.items() if temi[0] == ora), ("", ""))
+    return stile, "auto" if da_solo else modo
 
 
-def metti_tema(quale):
+def metti_tema(stile, modo):
     if GNOME:
-        _interfaccia().set_string("color-scheme", "prefer-dark" if quale == "notte" else "default")
+        interfaccia = _interfaccia()
+        interfaccia.set_string("gtk-theme", TEMI[stile, modo][1])
+        interfaccia.set_string("color-scheme", "prefer-dark" if modo == "notte" else "default")
         Gio.Settings.sync()
+        # Il resto, dalle app GTK 4 al terminale. Lo fa anche l'estensione, ma cosi' quando si torna di qui e' tutto a posto
+        subprocess.run(["/usr/libexec/neferos-aggiorna-utente", "--subito"], check=True, timeout=60)
         return
-    scrivi = ("kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "KDE", "--key", "AutomaticLookAndFeel", "--type", "bool")
-    subprocess.run([*scrivi, "true" if quale == "auto" else "false"], check=True, timeout=20)
-    if quale != "auto":
-        # Su un PC lento può volerci parecchio, e fermarlo a metà lascerebbe mezzo desktop di un colore e mezzo di un altro
-        subprocess.run(["plasma-apply-lookandfeel", "--apply", TEMI[quale]], check=True, capture_output=True, timeout=900)
+    # Su un PC lento può volerci parecchio, e fermarlo a metà lascerebbe mezzo desktop di un colore e mezzo di un altro
+    subprocess.run(["/usr/libexec/neferos-tema", stile, modo], check=True, capture_output=True, timeout=900)
+
+
+def anteprima(stile, modo):
+    """La foto della scrivania con quello stile, per la tessera del Portale."""
+    return Path(__file__).parent / f"{'gnome' if GNOME else 'kde'}-{'' if stile == 'neferos' else f'{stile}-'}{modo}.jpg"
 
 
 def sfondi():
@@ -89,7 +102,7 @@ def sfondi():
 def sfondo():
     """La cartella dello sfondo in uso, se è uno dei nostri."""
     if GNOME:
-        ora = Gio.Settings.new("org.gnome.desktop.background").get_string("picture-uri-dark" if tema() == "notte" else "picture-uri")
+        ora = Gio.Settings.new("org.gnome.desktop.background").get_string("picture-uri-dark" if tema()[1] == "notte" else "picture-uri")
     else:
         try:
             ora = " ".join(re.findall(r"^Image=(.*)$", (sistema.CONFIG / "plasma-org.kde.plasma.desktop-appletsrc").read_text(encoding="utf-8"), re.M))

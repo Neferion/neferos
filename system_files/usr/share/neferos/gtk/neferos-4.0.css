@@ -23,9 +23,8 @@
     --card-fg-color: @theme_fg_color_breeze;
     --thumbnail-bg-color: @theme_bg_color_breeze;
     --thumbnail-fg-color: @theme_fg_color_breeze;
-    /* Oro pieno con scritte scure, leggibili sia di giorno sia di notte */
     --accent-bg-color: @theme_hovering_selected_bg_color_breeze;
-    --accent-fg-color: #1a1206;
+    --accent-fg-color: @theme_selected_fg_color_breeze;
     --accent-color: mix(@theme_hovering_selected_bg_color_breeze, @theme_fg_color_breeze, 0.3);
     --window-radius: 12px;
 }

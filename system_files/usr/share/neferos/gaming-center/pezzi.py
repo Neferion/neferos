@@ -6,7 +6,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 import sistema  # noqa: E402
 from lingua import dico  # noqa: E402
@@ -30,6 +30,25 @@ def in_disparte(lavoro, poi):
         GLib.idle_add(lambda: poi(esito, errore) and False)
 
     threading.Thread(target=gira, daemon=True).start()
+
+
+def segui_i_colori():
+    """GTK legge i colori della cartella personale solo quando un programma parte. I nostri li rileggono anche quando si cambia stile."""
+    schermo, cartella, attuali = Gdk.Display.get_default(), sistema.CONFIG / "gtk-4.0", []
+
+    def rileggi(_guardia, _file, _altro, evento):
+        if evento != Gio.FileMonitorEvent.CHANGES_DONE_HINT or not (cartella / "gtk.css").exists():
+            return
+        nuovi = Gtk.CssProvider()
+        nuovi.load_from_path(str(cartella / "gtk.css"))
+        Gtk.StyleContext.add_provider_for_display(schermo, nuovi, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        for vecchi in attuali:
+            Gtk.StyleContext.remove_provider_for_display(schermo, vecchi)
+        attuali[:] = [nuovi]
+
+    guardia = Gio.File.new_for_path(str(cartella / "neferos-colori.css")).monitor_file(Gio.FileMonitorFlags.NONE, None)
+    guardia.connect("changed", rileggi)
+    return guardia
 
 
 class Griglia(Gtk.FlowBox):

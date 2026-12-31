@@ -4,20 +4,21 @@ alias neferos-look := neferos-aspetto
 alias neferos-startup := neferos-avvio
 alias neferos-report := neferos-rapporto
 
-# Aspetto NeferOS: notte o giorno | NeferOS look: night or day
+# Aspetto: notte o giorno, neferos o whitesur | Look: night or day, neferos or whitesur
 [group("neferos")]
-neferos-aspetto TEMA="notte":
+neferos-aspetto TEMA="notte" STILE="neferos":
     #!/usr/bin/bash
     set -euo pipefail
     source /usr/share/neferos/lingua.sh
+    ora= stile="{{ STILE }}"
     case "{{ TEMA }}" in
-        notte | night) tema=org.neferos.desktop ;;
-        giorno | day) tema=org.neferos.giorno.desktop ;;
-        *)
-            dico "Uso: ujust neferos-aspetto notte|giorno" "Usage: ujust neferos-look night|day" >&2
-            exit 2
-            ;;
+        notte | night) ora=notte ;;
+        giorno | day) ora=giorno ;;
     esac
+    if [[ -z "$ora" || ! "${stile,,}" =~ ^(neferos|whitesur)$ ]]; then
+        dico "Uso: ujust neferos-aspetto notte|giorno neferos|whitesur" "Usage: ujust neferos-look night|day neferos|whitesur" >&2
+        exit 2
+    fi
     dico "I pannelli attuali verranno sostituiti con barra in alto e dock." "Your current panels will be replaced with a top bar and a dock."
     read -rp "$(dico "Continuo? [s/N]" "Go on? [y/N]") " risposta
     [[ "${risposta,,}" == [sy]* ]] || exit 0
@@ -25,7 +26,9 @@ neferos-aspetto TEMA="notte":
     # e nel dock comparirebbe un'icona col punto interrogativo.
     kbuildsycoca6 --noincremental &>/dev/null || true
     /usr/libexec/neferos-aggiorna-utente --forza
-    plasma-apply-lookandfeel --apply "$tema" --resetLayout
+    /usr/libexec/neferos-tema "${stile,,}" "$ora"
+    # Lo stesso tema un'altra volta, per rimettere barra e dock
+    plasma-apply-lookandfeel --apply "$(<"${XDG_CONFIG_HOME:-$HOME/.config}/kdedefaults/package")" --resetLayout
     dico "Fatto. Esci e rientra nella sessione per completare il cambio." "Done. Log out and back in to complete the change."
 
 # Macchine virtuali: on, off, stato | Virtual machines: on, off, status

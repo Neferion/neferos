@@ -25,6 +25,7 @@ NOTTE = {
     "bordo": "NeferOS-notte",
     "origine": "WhiteSur-dark",
     "kvantum": "Dark",
+    "gtk3": "NeferOS-Notte",
     "rampa": [(0, (4, 6, 16)), (26, (12, 16, 36)), (36, (18, 23, 48)), (45, (23, 29, 59)), (54, (28, 35, 69)),
               (66, (35, 43, 81)), (80, (43, 52, 95)), (101, (56, 66, 115)), (128, (84, 95, 145)),
               (160, (134, 146, 188)), (190, (178, 187, 216)), (222, (222, 227, 240)), (255, (255, 255, 255))],
@@ -48,6 +49,9 @@ NOTTE = {
     "riquadri": {"fondo": "#121730", "contorno": None, "lume": None},
     "striscia": ("#242424", "#1a1a1a"),
     "finestra": ((28, 35, 69), (238, 241, 250), (23, 29, 59), (150, 160, 196)),
+    # GNOME: barra, dock e veli che si stendono sopra lo sfondo
+    "scrivania": {"barra": "rgba(7, 9, 22, 0.62)", "dock": "rgba(12, 16, 36, 0.80)", "bordo": "rgba(255, 255, 255, 0.10)",
+                  "velo": "rgba(255, 255, 255, 0.10)", "velo_forte": "rgba(255, 255, 255, 0.18)", "menu": "rgba(16, 21, 46, 0.76)"},
 }
 GIORNO = {
     "scuro": False,
@@ -57,6 +61,7 @@ GIORNO = {
     "bordo": "NeferOS-giorno",
     "origine": "WhiteSur",
     "kvantum": "",
+    "gtk3": "NeferOS-Giorno",
     "rampa": [(0, (20, 18, 30)), (60, (52, 50, 72)), (110, (104, 98, 112)), (160, (160, 151, 150)),
               (200, (208, 198, 186)), (225, (232, 223, 209)), (240, (243, 236, 224)), (248, (249, 244, 235)),
               (255, (255, 253, 248))],
@@ -82,7 +87,79 @@ GIORNO = {
     "riquadri": {"fondo": "#fffaf2", "contorno": ("#5a4326", 0.2), "lume": 0.6},
     "striscia": ("#f5f5f5",),
     "finestra": ((251, 249, 245), (39, 37, 55), (247, 241, 231), (115, 109, 120)),
+    "scrivania": {"barra": "rgba(255, 248, 234, 0.92)", "dock": "rgba(255, 248, 234, 0.84)", "bordo": "rgba(90, 67, 38, 0.16)",
+                  "velo": "rgba(60, 44, 24, 0.10)", "velo_forte": "rgba(60, 44, 24, 0.18)", "menu": "rgba(255, 250, 242, 0.9)"},
 }
+
+# L'altro stile da scegliere: WhiteSur con i colori che gli ha dato Vince Liuice, grigi neutri, blu e pulsanti tondi. "accento": None
+# lascia il suo blu dov'e'. Le correzioni alle forme (angoli, bordi, riquadri che si leggono) sono le stesse di NeferOS.
+NEUTRI = [(0, (0, 0, 0)), (255, (255, 255, 255))]
+WHITESUR_SCURO = {
+    "scuro": True,
+    "nome": "NeferOSWhiteSurScuro",
+    "titolo": "WhiteSur scuro",
+    "inglese": "WhiteSur Dark",
+    "bordo": "NeferOS-whitesur-scuro",
+    "origine": "WhiteSur-dark",
+    "kvantum": "Dark",
+    "gtk3": "WhiteSur-Scuro",
+    "rampa": NEUTRI,
+    "accento": None,
+    "selezione": ((49, 91, 239), (255, 255, 255)),
+    "predefinito": None,
+    "contorno": (49, 91, 239),
+    "collegamento": (108, 148, 255),
+    "insiemi": {
+        "Window": ((54, 54, 54), (66, 66, 66), (242, 242, 242)),
+        "View": ((36, 36, 36), (45, 45, 45), (242, 242, 242)),
+        "Button": ((82, 82, 82), (74, 74, 74), (242, 242, 242)),
+        "Header": ((54, 54, 54), (66, 66, 66), (242, 242, 242)),
+        "Header][Inactive": ((45, 45, 45), (54, 54, 54), (196, 196, 196)),
+        "Tooltip": ((51, 51, 51), (66, 66, 66), (242, 242, 242)),
+        "Complementary": ((36, 36, 36), (51, 51, 51), (242, 242, 242)),
+    },
+    "barra": None,
+    "riquadri": {"fondo": "#262626", "contorno": None, "lume": None},
+    "striscia": ("#242424", "#1a1a1a"),
+    "finestra": ((54, 54, 54), (242, 242, 242), (45, 45, 45), (150, 150, 150)),
+    "luci": {"close": "#e9524a", "minimize": "#f1ae1b", "maximize": "#59c837", "spento": "#5d5d5d"},
+    "scrivania": {"barra": "rgba(0, 0, 0, 0.45)", "dock": "rgba(36, 36, 36, 0.78)", "bordo": "rgba(255, 255, 255, 0.12)",
+                  "velo": "rgba(255, 255, 255, 0.10)", "velo_forte": "rgba(255, 255, 255, 0.18)", "menu": "rgba(30, 30, 30, 0.78)"},
+}
+WHITESUR_CHIARO = {
+    "scuro": False,
+    "nome": "NeferOSWhiteSurChiaro",
+    "titolo": "WhiteSur chiaro",
+    "inglese": "WhiteSur Light",
+    "bordo": "NeferOS-whitesur-chiaro",
+    "origine": "WhiteSur",
+    "kvantum": "",
+    "gtk3": "WhiteSur-Chiaro",
+    "rampa": NEUTRI,
+    "accento": None,
+    "selezione": ((8, 96, 242), (255, 255, 255)),
+    "predefinito": None,
+    "contorno": (8, 96, 242),
+    "collegamento": (8, 96, 242),
+    "insiemi": {
+        "Window": ((255, 255, 255), (242, 242, 242), (36, 36, 36)),
+        "View": ((255, 255, 255), (245, 245, 245), (36, 36, 36)),
+        "Button": ((255, 255, 255), (242, 242, 242), (36, 36, 36)),
+        "Header": ((255, 255, 255), (242, 242, 242), (36, 36, 36)),
+        "Header][Inactive": ((245, 245, 245), (242, 242, 242), (84, 84, 84)),
+        "Tooltip": ((250, 250, 250), (242, 242, 242), (36, 36, 36)),
+        "Complementary": ((51, 51, 51), (66, 66, 66), (242, 242, 242)),
+    },
+    "barra": ("#f8f8f8", 0.72),
+    "riquadri": {"fondo": "#fafafa", "contorno": ("#000000", 0.16), "lume": 0.6},
+    "striscia": ("#f5f5f5",),
+    "finestra": ((255, 255, 255), (36, 36, 36), (245, 245, 245), (118, 118, 118)),
+    "luci": {"close": "#fe6254", "minimize": "#fdc92d", "maximize": "#28d33f", "spento": "#cecece"},
+    "scrivania": {"barra": "rgba(248, 248, 248, 0.88)", "dock": "rgba(248, 248, 248, 0.82)", "bordo": "rgba(0, 0, 0, 0.12)",
+                  "velo": "rgba(0, 0, 0, 0.08)", "velo_forte": "rgba(0, 0, 0, 0.16)", "menu": "rgba(250, 250, 250, 0.9)"},
+}
+# Ogni stile ha un tema scuro e uno chiaro
+STILI = {"neferos": (NOTTE, GIORNO), "whitesur": (WHITESUR_SCURO, WHITESUR_CHIARO)}
 
 
 # ---------------------------------------------------------------------------
@@ -122,7 +199,7 @@ def traduci(c, t, anche_estremi=False):
             if g <= b:
                 return mescola(ca, cb, (g - a) / (b - a))
     tinta, chiarezza, forza = colorsys.rgb_to_hls(*(x / 255 for x in c))
-    if 195 <= tinta * 360 <= 250 and forza > 0.35:
+    if t["accento"] and 195 <= tinta * 360 <= 250 and forza > 0.35:
         scuro, pieno, vivo = t["accento"]
         return scuro if chiarezza < 0.42 else pieno if chiarezza < 0.64 else vivo
     return c
@@ -144,7 +221,7 @@ def ricolora(testo, t):
 
 
 # ---------------------------------------------------------------------------
-# Pulsanti delle finestre: il diamante del logo. Pieno chiude, mezzo riduce, vuoto ingrandisce.
+# Pulsanti delle finestre: il diamante del logo. Pieno chiude, mezzo riduce, vuoto ingrandisce. Per WhiteSur tre luci tonde.
 # ---------------------------------------------------------------------------
 def rombo(r, tondo=0.20, verso=1):
     punte = [(8, 8 - r), (8 + r, 8), (8, 8 + r), (8 - r, 8)][::verso]
@@ -196,7 +273,37 @@ SFUMATURA = ('<defs><linearGradient id="oro" gradientUnits="userSpaceOnUse" x1="
              '<stop offset="1" stop-color="#c27a22"/></linearGradient></defs>')
 
 
-def stati(tipo, scuro):
+TONDO = "M1.7 8A6.3 6.3 0 1 1 14.3 8A6.3 6.3 0 1 1 1.7 8Z"
+DENTRO = "M2.3 8A5.7 5.7 0 1 1 13.7 8A5.7 5.7 0 1 1 2.3 8Z"
+FRECCE = {"maximize": "M5.3 5.3L9.2 5.3L5.3 9.2ZM10.7 10.7L6.8 10.7L10.7 6.8Z", "restore": "M7.6 7.6L7.6 4.2L4.2 7.6ZM8.4 8.4L8.4 11.8L11.8 8.4Z"}
+
+
+def luci(tipo, t):
+    """I pulsanti di WhiteSur: un cerchio con il bordo appena piu' scuro, e il segno quando ci si passa sopra."""
+    pieno = tuple(int(t["luci"]["maximize" if tipo == "restore" else tipo][i:i + 2], 16) for i in (1, 3, 5))
+    spento = tuple(int(t["luci"]["spento"][i:i + 2], 16) for i in (1, 3, 5))
+
+    def tondo(colore, segno=False):
+        disegno = (f'<path d="{TONDO}" {tinta(esadecimale(mescola(colore, (0, 0, 0), 0.18)))}/>'
+                   f'<path d="{DENTRO}" {tinta(esadecimale(colore))}/>')
+        nero = esadecimale(mescola(colore, (0, 0, 0), 0.72))
+        if segno and tipo in FRECCE:
+            disegno += f'<path d="{FRECCE[tipo]}" {tinta(nero)}/>'
+        elif segno:
+            disegno += f'<path d="{SEGNI[tipo]}" fill="none" stroke="{nero}" stroke-width="1.4" stroke-linecap="round"/>'
+        return disegno
+
+    return {
+        "active": tondo(pieno), "inactive": tondo(spento), "hover": tondo(pieno, True), "hover-inactive": tondo(pieno, True),
+        "pressed": tondo(mescola(pieno, (0, 0, 0), 0.22), True), "deactivated": f'<g opacity=".45">{tondo(spento)}</g>',
+        "deactivated-inactive": f'<g opacity=".45">{tondo(spento)}</g>',
+    }
+
+
+def stati(tipo, t):
+    if "luci" in t:
+        return luci(tipo, t)
+    scuro = t["scuro"]
     spento = tinta("#46538a" if scuro else "#b9ab95")
     fermo = fase(tipo, spento, spento)
     sopra = acceso(tipo, SFUMATO, "#2a1a06")
@@ -211,9 +318,9 @@ def stati(tipo, scuro):
     }
 
 
-def pulsante(tipo, scuro):
+def pulsante(tipo, t):
     """Tutti gli stati di un pulsante in un file solo, come li vuole il bordo delle finestre di KDE."""
-    disegni = stati(tipo, scuro)
+    disegni = stati(tipo, t)
     largo = 20 * len(disegni)
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{largo}" height="16" viewBox="0 0 {largo} 16">{SFUMATURA}'
     for i, (stato, disegno) in enumerate(disegni.items()):
@@ -223,10 +330,10 @@ def pulsante(tipo, scuro):
     return svg + "</svg>\n"
 
 
-def pulsante_gtk(tipo, stato, scuro):
+def pulsante_gtk(tipo, stato, t):
     """Un solo stato, dentro il CSS. E' grande 64 punti perche' resti nitido anche sugli schermi 4K."""
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 16 16">'
-           f'{SFUMATURA}{stati(tipo, scuro)[stato]}</svg>')
+           f'{SFUMATURA}{stati(tipo, t)[stato]}</svg>')
     return f'url("data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}")'
 
 
@@ -247,14 +354,14 @@ def colori_gtk(t):
         "secondary-sidebar-bg": lato, "secondary-sidebar-fg": testo_elenco, "secondary-sidebar-backdrop": lato,
         "dialog-bg": finestra, "dialog-fg": testo, "popover-bg": alterno, "popover-fg": testo,
         "card-bg": alterno, "card-fg": testo, "thumbnail-bg": finestra, "thumbnail-fg": testo,
-        # Oro pieno con scritte scure; per i testi in oro un tono che si legga sullo sfondo
-        "accent-bg": t["contorno"], "accent-fg": leggibile((26, 18, 6), [t["contorno"]], 4.5),
+        # Oro pieno con scritte scure, blu con scritte bianche; per i testi in quel colore un tono che si legga sullo sfondo
+        "accent-bg": t["contorno"], "accent-fg": leggibile((26, 18, 6), [t["contorno"]], 4.5) if t["accento"] else (255, 255, 255),
         "accent": leggibile(t["contorno"], (finestra, alterno, elenco), 4.5),
     }
 
 
 def pulsanti_gtk(t):
-    """Le regole che mettono i diamanti nelle finestre delle app GTK 4."""
+    """Le regole che mettono i nostri pulsanti nelle finestre delle app GTK 4."""
     regole = []
     for tipo in ("close", "minimize", "maximize", "restore"):
         nome = f"windowcontrols > button.{'maximize' if tipo == 'restore' else tipo}"
@@ -263,7 +370,7 @@ def pulsanti_gtk(t):
         sopra = nome.replace("windowcontrols", "windowcontrols:hover")
         for selettore, stato in ((nome, "active"), (f"{nome}:backdrop", "inactive"), (sopra, "hover"),
                                  (f"{sopra}:backdrop", "hover"), (f"{sopra}:active", "pressed")):
-            regole.append(f"{prima}{selettore} {{ background-image: {pulsante_gtk(tipo, stato, t['scuro'])}; }}")
+            regole.append(f"{prima}{selettore} {{ background-image: {pulsante_gtk(tipo, stato, t)}; }}")
     return regole
 
 

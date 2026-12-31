@@ -48,9 +48,7 @@ def controlla_voci():
         if not Path(f"/usr/share/applications/{coppia[pc.GNOME]}.desktop").exists():
             problemi.append(f"{cosa}: {coppia[pc.GNOME]}.desktop non è nell'immagine")
     problemi += [f"non si apre: {dove}" for _t, _x, dove in voci.DA_WINDOWS if dove and dove not in pc.APRI and dove not in ("exe", "ufficio")]
-    for tema in pc.temi():
-        if not (CARTELLA / f"{'gnome' if pc.GNOME else 'kde'}-{tema}.jpg").exists():
-            problemi.append(f"manca l'anteprima del tema {tema}")
+    problemi += [f"manca l'anteprima del tema {stile} {modo}" for stile in pc.STILI for modo in pc.temi() if not pc.anteprima(stile, modo).exists()]
     problemi += [f"sfondo {n}: manca l'anteprima" for n, anteprima, _c in pc.sfondi() if not anteprima.exists()]
     if len(azioni) < 40:
         problemi.append(f"delle voci di Bazzite se ne leggono solo {len(azioni)}: il suo Portale è cambiato")

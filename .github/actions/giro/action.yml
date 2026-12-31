@@ -12,6 +12,9 @@ inputs:
   aggiorna:
     description: Scrivi "aggiorna" per copiarci sopra i file che ci sono adesso nel progetto
     default: ''
+  costruisci:
+    description: Scrivi "costruisci" per fare qui l'immagine con il progetto di adesso, invece di prendere quella pubblicata
+    default: ''
   lingua:
     description: Lingua del sistema
     default: it_IT
@@ -19,7 +22,7 @@ inputs:
     description: Programmi del Gaming Center da installare e aprire
     default: ''
   foto:
-    description: Scrivi "--foto" per fare soltanto le foto della guida, "--esame" per misurare soltanto quanto pesa il sistema
+    description: Scrivi "--foto" per fare soltanto le foto della guida, "--esame" per misurare soltanto quanto pesa il sistema, "--temi" per cambiare soltanto tema
     default: ''
   nome:
     description: Come si chiama la cartella delle foto
@@ -47,10 +50,20 @@ runs:
         IMMAGINE: ${{ inputs.immagine }}
         DIGEST: ${{ inputs.digest }}
         AGGIORNA: ${{ inputs.aggiorna }}
+        COSTRUISCI: ${{ inputs.costruisci }}
         LINGUA: ${{ inputs.lingua }}
+        NOME: ${{ inputs.nome }}
       run: |
         immagine=${IMMAGINE,,}
-        if [[ -n "${DIGEST}" ]]; then
+        if [[ "${COSTRUISCI}" == costruisci ]]; then
+          file=Containerfile base=bazzite
+          [[ "${NOME}" != *gnome* ]] || file=gnome/Containerfile base=bazzite-gnome
+          case "${NOME}" in
+            *-nvidia-legacy) base+=-nvidia ;;
+            *-nvidia) base+=-nvidia-open ;;
+          esac
+          sudo podman build --pull=newer --build-arg "BASE_IMAGE=ghcr.io/ublue-os/${base}:stable" --file "${file}" --tag "${immagine}" .
+        elif [[ -n "${DIGEST}" ]]; then
           sudo podman pull -q "${immagine%:*}@${DIGEST}"
           sudo podman tag "${immagine%:*}@${DIGEST}" "${immagine}"
         else

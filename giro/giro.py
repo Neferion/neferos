@@ -2,11 +2,12 @@
 """Un giro dentro NeferOS: accende un'immagine in un PC virtuale, entra come una persona, apre tutto quello che è nostro, lo fotografa e
 racconta che cosa si è lamentato. È più rapido della prova delle ISO, perché salta l'installazione: serve a cercare i bug del sistema.
 
-    giro.py DISCO CARTELLA CHIAVE [--programmi nuovi|tutti|ID,ID...] [--foto] [--esame]
+    giro.py DISCO CARTELLA CHIAVE [--programmi nuovi|tutti|ID,ID...] [--foto] [--esame] [--temi]
 
 DISCO l'ha preparato disco.sh, e CHIAVE è quella privata per entrarci. In CARTELLA restano le foto e i diari. Con --programmi installa dal
 Gaming Center quelli chiesti, li apre e li fotografa: è il modo per sapere se su NeferOS funzionano davvero. Con --foto fa soltanto le foto
-della guida, con --esame misura soltanto quanto pesa il sistema.
+della guida, con --esame misura soltanto quanto pesa il sistema, con --temi cambia soltanto
+tema, in tutti gli ordini.
 """
 import argparse
 import json
@@ -19,6 +20,7 @@ from pathlib import Path
 
 import esame
 import foto
+import temi
 
 scelte = argparse.ArgumentParser()
 for nome in ("disco", "cartella", "chiave"):
@@ -26,6 +28,7 @@ for nome in ("disco", "cartella", "chiave"):
 scelte.add_argument("--programmi", default="")
 scelte.add_argument("--foto", action="store_true")
 scelte.add_argument("--esame", action="store_true")
+scelte.add_argument("--temi", action="store_true")
 scelte = scelte.parse_args()
 CARTELLA = scelte.cartella
 CARTELLA.mkdir(parents=True, exist_ok=True)
@@ -214,9 +217,9 @@ for secondi in (1800, 0):
     pc.metti_riposo(secondi); time.sleep(1); print("messo", secondi, "letto", pc.riposo()); assert pc.riposo() == secondi
 """))
     pc.apri("dolphin" if not GNOME else "nautilus")
-    for tema in ("giorno", "notte"):
-        racconta(f"tema {tema}", pc.python(f"import pc\npc.metti_tema({tema!r})\nprint(pc.tema())"))
-        pc.foto(f"tema-{tema}", 10)
+    for stile, tema in (("whitesur", "giorno"), ("whitesur", "notte"), ("neferos", "giorno"), ("neferos", "notte")):
+        racconta(f"tema {stile} {tema}", pc.python(f"import pc\npc.metti_tema({stile!r}, {tema!r})\nprint(pc.tema()); assert pc.tema() == ({stile!r}, {tema!r})"))
+        pc.foto(f"tema-{stile}-{tema}", 10)
     pc.root(f"pkill -u {UTENTE} -f 'dolphin|nautilus'; true")
     racconta("etichette di SELinux: si rovinano e tornano", pc.root(
         "getenforce; chcon -t tmp_t /etc/passwd /var/lib/flatpak; systemctl start neferos-etichette.service; "
@@ -344,6 +347,11 @@ try:
     if scelte.esame:
         esame.esame(pc, GNOME, UTENTE, racconta)
         raise SystemExit
+    if scelte.temi:
+        temi.temi(pc, GNOME, UTENTE, racconta, difetti, entra, aspetta)
+        lamentele(pc, "dopo i temi")
+        print("\n=== RIASSUNTO DEI TEMI\n" + ("\n".join(f"- {d}" for d in dict.fromkeys(difetti)) or "Nessun difetto"))
+        raise SystemExit(1 if difetti else 0)
     lamentele(pc, "al primo accesso")
     pc.persona("pkill -f bin/neferos-portale; true")
     comandi(pc)

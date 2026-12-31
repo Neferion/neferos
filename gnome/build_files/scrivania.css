@@ -26,7 +26,7 @@
 #uiGroup #panel .panel-button.neferos-app StLabel { max-width: 24em; }
 #uiGroup #panel:overview, #uiGroup #panel.unlock-screen, #uiGroup #panel.login-screen { background-color: transparent !important; }
 #uiGroup #panel:overview .panel-button, #uiGroup #panel.unlock-screen .panel-button, #uiGroup #panel.login-screen .panel-button,
-#uiGroup #panel:overview .panel-button .clock, #uiGroup #panel.login-screen .panel-button .clock { color: #eef1fa; }
+#uiGroup #panel:overview .panel-button .clock, #uiGroup #panel.login-screen .panel-button .clock { color: $chiaro; }
 
 /* Dock: staccato dal bordo, angoli tondi come le finestre */
 #uiGroup #dashtodockContainer.bottom #dash .dash-background,
@@ -38,14 +38,12 @@
 #uiGroup #dashtodockContainer #dash .dash-separator { background-color: $velo_forte !important; }
 /* I nove punti della griglia: GNOME li fa bianchi, e di giorno sull'avorio non si vedrebbero */
 #uiGroup #dash .show-apps .overview-icon { color: $testo; }
-/* Sotto le app aperte un piccolo diamante d'oro */
+/* Sotto le app aperte un piccolo diamante d'oro, con WhiteSur un puntino */
 #uiGroup #dashtodockContainer #dash .dash-item-container .app-grid-running-dot,
 #uiGroup #dash .dash-item-container .app-grid-running-dot {
-  width: 7px;
-  height: 7px;
-  background-color: transparent !important;
-  background-image: url("diamante.svg");
-  background-size: 7px 7px;
+  width: $misura;
+  height: $misura;
+  background-color: $segno;
 }
 
 /* Menu: la riga che divide le voci non ha un suo riquadro */

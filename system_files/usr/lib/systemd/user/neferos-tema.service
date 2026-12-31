@@ -1,0 +1,7 @@
+[Unit]
+Description=Accorda pulsanti, menu, app GTK e terminale con il tema scelto
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/neferos-tema
+TimeoutStartSec=120s

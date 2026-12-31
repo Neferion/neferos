@@ -23,6 +23,8 @@ while read -r voce; do
     mkdir -p "/$(dirname "${voce}")"
     cp -R "/ctx/system_files/${voce}" "/$(dirname "${voce}")/"
 done </ctx/gnome/condivisi.txt
+# Questi due servono solo ai temi di KDE
+rm /usr/lib/systemd/user/neferos-tema.{path,service}
 cp -R /ctx/gnome/system_files/. /
 gtk-update-icon-cache -f -t /usr/share/icons/hicolor
 

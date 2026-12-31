@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aspetto di NeferOS per KDE Plasma 6: temi Notte e Giorno, icone, caratteri, barra e dock.
+# Aspetto di NeferOS per KDE Plasma 6: temi Notte, Giorno e WhiteSur, icone, caratteri, barra e dock.
 # Le forme vengono dai temi WhiteSur di Vince Liuice (GPL-3.0).
 set -euo pipefail
 
@@ -31,7 +31,7 @@ mkdir -p /usr/share/licenses/WhiteSur-kde
 find /tmp/WhiteSur-kde -maxdepth 1 -type f \( -name LICENSE -o -name COPYING -o -name AUTHORS \) \
     -exec install -m 0644 -t /usr/share/licenses/WhiteSur-kde {} +
 
-# I nostri temi: stesse forme di WhiteSur, con i colori e i pulsanti di NeferOS
+# I nostri temi: stesse forme di WhiteSur, con i colori e i pulsanti di NeferOS. E WhiteSur con i suoi colori, per chi lo preferisce
 python3 /ctx/aspetto/tema.py /usr/share
 # Gli originali hanno finito il loro lavoro. Con loro se ne vanno i temi d'esempio di Kvantum:
 # fra tutti riempivano le Impostazioni di quaranta schemi di colore. Sfondi: usiamo i nostri.
@@ -46,16 +46,20 @@ rm -rf /usr/share/plasma/look-and-feel/com.github.vinceliuice.WhiteSur* \
 cp -R /ctx/system_files/. /
 gtk-update-icon-cache -f -t /usr/share/icons/hicolor
 
-# Giorno usa la stessa disposizione di barra e dock di Notte
+# Gli altri temi usano la stessa disposizione di barra e dock di Notte
 temi=/usr/share/plasma/look-and-feel
 notte=${temi}/org.neferos.desktop/contents
-giorno=${temi}/org.neferos.giorno.desktop/contents
-cp -R "${notte}/layouts" "${giorno}/"
+altri=("${temi}"/org.neferos.{giorno,whitesur.scuro,whitesur.chiaro}.desktop/contents)
+for tema in "${altri[@]}"; do
+    cp -R "${notte}/layouts" "${tema}/"
+done
+# Pulsanti, menu, app GTK e terminale li accorda questo, quando il tema cambia dalle Impostazioni
+systemctl --global enable neferos-tema.path
 
 # Le decorazioni SVG hanno due motori. Il v2 e' nativo; il primo passa da QML.
 plugin=/usr/lib64/qt6/plugins/org.kde.kdecoration3
 if [[ -e "${plugin}/org.kde.kwin.aurorae.v2.so" ]]; then
-    sed -i 's/^library=.*/library=org.kde.kwin.aurorae.v2/' "${notte}/defaults" "${giorno}/defaults"
+    sed -i 's/^library=.*/library=org.kde.kwin.aurorae.v2/' "${notte}/defaults" "${altri[@]/%//defaults}"
 fi
 # Finestre senza cornice: il contenuto arriva fino al bordo e l'angolo resta tondo.
 # "Auto" vale di suo e fa ignorare BorderSize, quindi va spento.

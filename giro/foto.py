@@ -91,7 +91,7 @@ def tutte(pc, gnome, utente, racconta):
     pc.root(f"pkill -u {utente} -f bin/neferos-portale; true")
     pc.apri("gnome-session-inhibit --inhibit idle sleep infinity" if gnome else "kde-inhibit --power --screenSaver sleep infinity")
     for tema in ("notte",) if gnome else ("giorno", "notte"):
-        racconta(f"tema {tema}", pc.python(f"import pc\npc.metti_tema({tema!r})"))
+        racconta(f"tema {tema}", pc.python(f"import pc\npc.metti_tema('neferos', {tema!r})"))
         time.sleep(8)
         pc.apri("nautilus --new-window" if gnome else "dolphin --new-window \"$HOME\"")
         time.sleep(8)

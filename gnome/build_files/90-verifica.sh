@@ -39,7 +39,9 @@ controlla "impostazioni di partenza" impostazioni
 legge() { [[ "$(HOME=/nessuna DBUS_SESSION_BUS_ADDRESS=disabled: dconf read "$1")" == "$2" ]]; }
 controlla "logo nella barra" legge /org/gnome/shell/extensions/Logo-menu/custom-icon-path "'/usr/share/icons/hicolor/scalable/apps/neferos-symbolic.svg'"
 controlla "terminale: colori" legge /org/gnome/Ptyxis/Profiles/6e656665726f73000000000000000001/palette "'NeferOS'"
-controlla "terminale: tavolozza" bash -c '[[ $(grep -cE "^(Color[0-9]+|Background|Foreground)=#[0-9a-f]{6}$" /usr/share/neferos/terminale/NeferOS.palette) == 36 ]]'
+for tavolozza in NeferOS WhiteSur; do
+    controlla "terminale: tavolozza ${tavolozza}" bash -c "[[ \$(grep -cE '^(Color[0-9]+|Background|Foreground)=#[0-9a-f]{6}\$' /usr/share/neferos/terminale/${tavolozza}.palette) == 36 ]]"
+done
 for cartella in Games GamingUtilities Containers; do
     nome=$(HOME=/nessuna DBUS_SESSION_BUS_ADDRESS=disabled: dconf read "/org/gnome/desktop/app-folders/folders/${cartella}/name")
     controlla "griglia: nome del gruppo ${cartella}" grep -q '^Name\[it\]=' "/usr/share/desktop-directories/${nome//\'/}"
@@ -50,16 +52,16 @@ while read -r app; do
     avvisa "app nel dock: ${app}" test -f "/usr/share/applications/${app}"
 done < <(GSETTINGS_BACKEND=memory gsettings get org.gnome.shell favorite-apps | grep -oE "[A-Za-z0-9._-]+\.desktop" | grep -v firefox)
 
-for ora in Notte Giorno; do
-    controlla "app GTK 3: tema ${ora}" grep -q '^@define-color window_bg_color' "/usr/share/themes/NeferOS-${ora}/gtk-3.0/gtk.css"
-    controlla "app GTK 3: immagini del tema ${ora}" bash -c "
-        cd /usr/share/themes/NeferOS-${ora}/gtk-3.0 &&
+for tema in NeferOS-Notte NeferOS-Giorno WhiteSur-Scuro WhiteSur-Chiaro; do
+    controlla "app GTK 3: tema ${tema}" grep -q '^@define-color window_bg_color' "/usr/share/themes/${tema}/gtk-3.0/gtk.css"
+    controlla "app GTK 3: immagini del tema ${tema}" bash -c "
+        cd /usr/share/themes/${tema}/gtk-3.0 &&
         grep -oE 'url\\([^)]+\\)' gtk.css | tr -d \"\\\"'\" | sed 's/^url(//; s/)\$//' | grep -v '^resource' | sort -u | xargs ls"
 done
 controlla "app GTK 3 da Flathub: i temi si trovano" bash -c '
     systemd-tmpfiles --dry-run --create neferos-temi-flatpak.conf >/dev/null &&
     while read -r _ _ _ _ _ _ tema; do test -s "${tema}/gtk.css" || exit 1; done < <(grep "^L+" /usr/lib/tmpfiles.d/neferos-temi-flatpak.conf)'
-for foglio in notte notte-oro giorno giorno-oro; do
+for foglio in {neferos,whitesur}-{notte,giorno}{,-oro}; do
     controlla "scrivania: colori ${foglio}" grep -q '#uiGroup #panel' "${estensioni}/neferos@neferion/${foglio}.css"
 done
 controlla "sfondi nelle Impostazioni" python3 -I -c "
@@ -98,6 +100,18 @@ s = socket.socket(socket.AF_UNIX); s.bind('${casa}/bus'); s.listen(9); time.slee
     dconf compile "${casa}/.config/dconf/user" "${casa}/scelte" || esito=4
     fai || esito=5
     [[ "$(<"${casa}/.config/gtk-4.0/gtk.css")" != *neferos-oro.css* ]] || esito=6
+    # L'altro stile: colori suoi, e il blu solo a chi lo ha come colore in risalto
+    stile_gnome() {
+        printf '[org/gnome/desktop/interface]\ngtk-theme="%s"\naccent-color="%s"\n' "$1" "$2" >"${casa}/scelte/scelta"
+        dconf compile "${casa}/.config/dconf/user" "${casa}/scelte" || esito=15
+        fai || esito=16
+        cmp -s "/usr/share/neferos/gtk/$3-colori.css" "${casa}/.config/gtk-4.0/neferos-colori.css" || esito=17
+        [[ "$(grep -c neferos-oro.css "${casa}/.config/gtk-4.0/gtk.css")" == "$4" ]] || esito=18
+    }
+    stile_gnome WhiteSur-Chiaro blue whitesur 1
+    stile_gnome WhiteSur-Scuro yellow whitesur 0
+    stile_gnome NeferOS-Notte yellow neferos 1
+    stile_gnome NeferOS-Notte red neferos 0
     echo "/* mio */" >"${casa}/.config/gtk-4.0/gtk.css"
     fai --forza || esito=7
     [[ "$(<"${casa}/.config/gtk-4.0/gtk.css")" == "/* mio */" ]] || esito=8

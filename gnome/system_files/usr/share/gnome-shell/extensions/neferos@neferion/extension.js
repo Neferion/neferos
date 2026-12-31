@@ -1,6 +1,6 @@
-// NeferOS per GNOME Shell. I colori stanno in notte.css e giorno.css, creati durante la build da quelli
-// di GNOME (gnome/build_files/tema.py); quelli con "oro" hanno anche il nostro colore in risalto. Qui solo quello che
-// un foglio di stile non puo' fare.
+// NeferOS per GNOME Shell. I colori stanno in STILE-notte.css e STILE-giorno.css, creati durante la build da quelli
+// di GNOME (gnome/build_files/tema.py); quelli con "oro" hanno anche il colore in risalto dello stile. Qui solo quello
+// che un foglio di stile non puo' fare.
 // SPDX-FileCopyrightText: 2026 Neferion & Claude AI
 // SPDX-License-Identifier: GPL-2.0-or-later
 import Clutter from 'gi://Clutter';
@@ -16,10 +16,13 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 // Temi che cambiano insieme a Notte e Giorno. Chi ne sceglie un altro se lo tiene.
-const COPPIE = {
-    'icon-theme': {notte: 'WhiteSur-dark', giorno: 'WhiteSur-light'},
-    'gtk-theme': {notte: 'NeferOS-Notte', giorno: 'NeferOS-Giorno'},
-};
+const COPPIE = [
+    ['icon-theme', {notte: 'WhiteSur-dark', giorno: 'WhiteSur-light'}],
+    ['gtk-theme', {notte: 'NeferOS-Notte', giorno: 'NeferOS-Giorno'}],
+    ['gtk-theme', {notte: 'WhiteSur-Scuro', giorno: 'WhiteSur-Chiaro'}],
+];
+// Il colore in risalto di partenza dei due stili
+const RISALTO = {neferos: 'yellow', whitesur: 'blue'};
 
 let appenaAcceso = true;
 
@@ -65,11 +68,8 @@ export default class NeferOS extends Extension {
         this._interfaccia = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._interfaccia.connectObject(
             'changed::color-scheme', () => this._giornoNotte(),
-            'changed::accent-color', () => {
-                this._colora();
-                // Le app GTK leggono l'oro da un file nella cartella personale: lo aggiunge o lo toglie questo
-                Gio.Subprocess.new(['/usr/libexec/neferos-aggiorna-utente'], Gio.SubprocessFlags.NONE);
-            }, this);
+            'changed::accent-color', () => this._accorda(),
+            'changed::gtk-theme', () => this._accorda(), this);
         // GNOME ha gia' cambiato il suo foglio di stile quando arrivano questi avvisi
         St.Settings.get().connectObject(
             'notify::color-scheme', () => this._colora(),
@@ -138,16 +138,25 @@ export default class NeferOS extends Extension {
         St.Settings.get().notify('color-scheme');
     }
 
-    // Colori. Con il colore in risalto "giallo", quello di partenza, si usa l'oro di NeferOS; con gli
-    // altri quello di GNOME. Chi accende il contrasto elevato vede lo stile di GNOME fatto apposta.
+    // Le app GTK leggono i colori da un file nella cartella personale, e il terminale dalle sue impostazioni: li cambia questo
+    _accorda() {
+        this._colora();
+        if (!Main.sessionMode.isGreeter)
+            Gio.Subprocess.new(['/usr/libexec/neferos-aggiorna-utente', '--subito'], Gio.SubprocessFlags.NONE);
+    }
+
+    // Colori. Lo stile e' quello del tema delle app GTK 3: cambiando quello cambia tutto. Con il suo colore in risalto (il
+    // giallo per NeferOS, che diventa oro, il blu per WhiteSur) si usa la tinta dello stile; con gli altri quella di GNOME.
+    // Chi accende il contrasto elevato vede lo stile di GNOME fatto apposta.
     _colora() {
         if (St.Settings.get().high_contrast) {
             this._indossa(null);
             return;
         }
         const ora = Main.getStyleVariant() === 'light' ? 'giorno' : 'notte';
-        const oro = this._interfaccia.get_string('accent-color') === 'yellow';
-        this._indossa(oro ? `${ora}-oro.css` : `${ora}.css`);
+        const stile = this._interfaccia.get_string('gtk-theme').startsWith('WhiteSur-') ? 'whitesur' : 'neferos';
+        const oro = this._interfaccia.get_string('accent-color') === RISALTO[stile];
+        this._indossa(`${stile}-${ora}${oro ? '-oro' : ''}.css`);
     }
 
     _indossa(foglio) {
@@ -185,7 +194,7 @@ export default class NeferOS extends Extension {
         if (Main.sessionMode.isGreeter)
             return;
         const ora = this._interfaccia.get_string('color-scheme') === 'prefer-dark' ? 'notte' : 'giorno';
-        for (const [chiave, coppia] of Object.entries(COPPIE)) {
+        for (const [chiave, coppia] of COPPIE) {
             const attuale = this._interfaccia.get_string(chiave);
             if (attuale !== coppia[ora] && Object.values(coppia).includes(attuale))
                 this._interfaccia.set_string(chiave, coppia[ora]);
