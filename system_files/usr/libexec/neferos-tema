@@ -36,9 +36,10 @@ app_gtk() {
             install -m 0644 "/usr/share/neferos/gtk/$1-colori.css" "${cartella}/neferos-colori.css"
             fogli+=(neferos-colori)
         fi
-        # Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import"
+        # Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import". Nello stesso momento lo
+        # riscrive anche KDE, aggiungendo le sue righe a quelle che ci legge: deve trovarlo sempre intero, mai a meta'
         if [[ ! -e "${cartella}/gtk.css" ]] || ! grep -qvE "^(@import '[a-z_-]+\.css';)*$" "${cartella}/gtk.css"; then
-            printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css"
+            printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css.neferos" && mv -f "${cartella}/gtk.css.neferos" "${cartella}/gtk.css"
         fi
         if [[ -z "$(kreadconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name)" ]]; then
             kwriteconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name Breeze
@@ -126,6 +127,8 @@ allinea() {
         org.neferos.giorno.*) terminali "NeferOS Giorno" ;;
         "" | org.neferos.*) terminali NeferOS ;;
     esac
+    # KDE puo' aver riscritto gtk.css partendo da com'era prima del cambio: adesso ha finito, e si rimette a posto
+    app_gtk "${stile}"
 }
 
 scegli() {
