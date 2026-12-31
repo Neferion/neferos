@@ -164,7 +164,8 @@ def entra(pc):
                 return
     pc.foto("NON-ENTRA")
     racconta("perché non entra", pc.root("systemctl status --no-pager display-manager.service | head -20; journalctl -b --no-pager -o short-monotonic | "
-                                         "grep -iE 'gnome-shell|gdm|plasmalogin|kwin|mutter|session|segfault|dumped' | tail -80"), False)
+                                         "grep -vE ' (audit|sshd|sshd-session|systemd-logind)\\[| session-[0-9]+' | "
+                                         "grep -iE 'gnome-|gdm|gjs|plasmalogin|kwin|mutter|session|schema|dconf|segfault|dumped|JS ERROR' | cut -c1-300 | head -120"), False)
     raise SystemExit("la password non porta alla scrivania")
 
 
