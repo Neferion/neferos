@@ -31,6 +31,7 @@ scelte.add_argument("--foto", action="store_true")
 scelte.add_argument("--esame", action="store_true")
 scelte.add_argument("--temi", action="store_true")
 scelte.add_argument("--pressione", type=Path)
+scelte.add_argument("--prove", action="store_true")
 scelte.add_argument("--aggiornamento", metavar="IMMAGINE")
 scelte = scelte.parse_args()
 CARTELLA = scelte.cartella
@@ -349,6 +350,9 @@ try:
         raise SystemExit(1 if difetti else 0)
     if scelte.esame:
         esame.esame(pc, GNOME, UTENTE, racconta, entra, aspetta)
+        raise SystemExit
+    if scelte.prove:
+        esame.prove(pc, GNOME, UTENTE, racconta, entra, aspetta)
         raise SystemExit
     if scelte.pressione:
         esame.pressione(pc, racconta, scelte.pressione)

@@ -159,3 +159,32 @@ def esame(pc, gnome, utente, racconta, entra, aspetta):
     racconta("lo spegnimento di prima", pc.root("journalctl -b -1 --no-pager -o short-monotonic | grep -iE 'stop job|timed out|Killing process|SIGKILL' | tail -20; "
                                                 "journalctl -b -1 --no-pager -o short-monotonic | grep -E 'Stopped|Stopping|Reached target.*(Shutdown|Reboot)|Shutting down' | tail -5"), False)
     accensioni(pc, gnome, utente, racconta, entra, aspetta)
+
+
+# Pezzi che partono sempre, anche per chi non li usa: quanto si guadagna se non partono. Le prove si sommano, una sull'altra
+PROVE = (
+    ("come adesso", "true"),
+    ("senza Input Remapper", "systemctl disable --now input-remapper.service; ln -sf /dev/null /etc/udev/rules.d/99-input-remapper.rules"),
+    ("e senza Cardwire", "systemctl disable --now cardwired.service"),
+    ("e senza la tastiera di Plasma", "[ ! -e /usr/bin/plasma-keyboard ] || { mkdir -p /etc/xdg; kwriteconfig6 --file /etc/xdg/kwinrc --group Wayland --key InputMethod ''; "
+                                      "runuser -u UTENTE -- kwriteconfig6 --file kwinrc --group Wayland --key InputMethod ''; }"),
+    ("e senza systemd-nsresourced", "systemctl mask systemd-nsresourced.socket systemd-nsresourced.service"),
+)
+QUANTA = r"""free -m | awk 'NR == 2 {print "memoria usata " $3 " MB"}'; python3 -I - <<'FINE'
+import pathlib, re
+somma = 0
+for p in pathlib.Path("/proc").glob("[0-9]*/smaps_rollup"):
+    try: somma += int(re.search(r"^Pss:\s+(\d+)", p.read_text(), re.M)[1])
+    except (OSError, TypeError): pass  # processi del kernel, o finiti nel frattempo
+print("somma dei processi", somma // 1024, "MB")
+FINE"""
+
+
+def prove(pc, gnome, utente, racconta, entra, aspetta):
+    pc.root("systemctl disable uupd.timer; systemctl stop uupd.timer uupd.service")
+    for nome, comando in PROVE:
+        racconta(f"PROVA: {nome}", pc.root(comando.replace("UTENTE", utente)), False)
+        accensioni(pc, gnome, utente, racconta, entra, aspetta, 5)
+        pc.persona("pkill -f 'bin/neferos-portale|yafti'; true")
+        time.sleep(100)
+        racconta(f"{nome}: a riposo", pc.root("sync; echo 3 >/proc/sys/vm/drop_caches; " + QUANTA), False)
