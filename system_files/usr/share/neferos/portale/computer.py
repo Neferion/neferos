@@ -52,7 +52,10 @@ def dischi(elenco=None):
             guarda(pezzo.get("children", ()), pezzo)
             aperto = [d for d in pezzo.get("mountpoints") or () if d]
             nostro = any(d in ("/", "/sysroot", "/var") for d in aperto)
-            if (pezzo.get("fstype") in NON_SI_APRONO or pezzo.get("parttype") in DI_SERVIZIO or pezzo.get("type") == "loop"
+            si_stacca = bool(pezzo["mobile"]) and pezzo["tran"] in ("usb", None)
+            # Senza nome, chiusa e piccola, dentro il PC: e' un'altra partizione di servizio, con il tipo sbagliato
+            avanzo = not (aperto or si_stacca or pezzo.get("label")) and (pezzo["size"] or 0) < 2e9
+            if (avanzo or pezzo.get("fstype") in NON_SI_APRONO or pezzo.get("parttype") in DI_SERVIZIO or pezzo.get("type") == "loop"
                     or any(d.startswith("/boot") for d in aperto) and not nostro or pezzo.get("label") in ("bazzite_xboot", "VTOYEFI")):
                 continue
             dove = "/var" if nostro else aperto[0] if aperto else ""
@@ -63,7 +66,6 @@ def dischi(elenco=None):
                     totale, libero = spazio.f_blocks * spazio.f_frsize, spazio.f_bavail * spazio.f_frsize
                 except OSError:
                     dove = ""
-            si_stacca = bool(pezzo["mobile"]) and pezzo["tran"] in ("usb", None)
             disegno = ("drive-harddisk-root" if nostro else "media-optical" if pezzo.get("type") == "rom" else "drive-removable-media" if si_stacca else "drive-harddisk")
             trovati.append(((not nostro, si_stacca), Disco("NeferOS" if nostro else pezzo.get("label") or dico("Disco da {0}", misura(pezzo["size"] or 0)), disegno, pezzo["path"], "/" if nostro else dove, totale, libero)))
 

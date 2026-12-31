@@ -256,7 +256,7 @@ def controlla_dischi():
     efi, servizio, ripristino = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"
     windows = parte("nvme1n1", None, 2e12, tipo="disk", tran="nvme", figli=[
         parte("nvme1n1p1", "vfat", 1e8, genere=efi), parte("nvme1n1p2", None, 1.6e7, genere=servizio),
-        parte("nvme1n1p3", "ntfs", 2e12), parte("nvme1n1p4", "ntfs", 8e8, genere=ripristino)])
+        parte("nvme1n1p3", "ntfs", 2e12), parte("nvme1n1p4", "ntfs", 8e8, genere=ripristino), parte("nvme1n1p5", "ntfs", 6e8)])
     prove = {
         "dalla nostra ISO": [parte("nvme0n1", None, 1e12, tipo="disk", tran="nvme", figli=[
             parte("nvme0n1p1", "vfat", 6e8, "/boot/efi", genere=efi), parte("nvme0n1p2", "ext4", 2e9, "/boot"),
