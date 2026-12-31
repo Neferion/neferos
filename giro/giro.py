@@ -62,7 +62,9 @@ class PC:
             "-device", "virtio-vga,xres=1920,yres=1080", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
             "-drive", f"if=virtio,format=raw,file={scelte.disco},cache=unsafe,discard=unmap", "-device", "virtio-rng-pci", "-rtc", "base=utc",
             "-nic", "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22", "-audiodev", "none,id=a", "-device", "intel-hda", "-device", "hda-duplex,audiodev=a",
-            "-qmp", f"unix:{spina},server=on,wait=off", "-chardev", f"file,id=s,path={CARTELLA}/seriale.txt,append=on", "-serial", "chardev:s"])
+            "-qmp", f"unix:{spina},server=on,wait=off", "-chardev", f"file,id=s,path={CARTELLA}/seriale.txt,append=on", "-serial", "chardev:s",
+            # Una prova puo' volere un pezzo in piu', per esempio un secondo disco
+            *(getattr(importlib.import_module(f"prove.{scelte.prova}"), "PEZZI", ()) if scelte.prova else ())])
         for _ in range(100):
             time.sleep(0.2)
             try:
