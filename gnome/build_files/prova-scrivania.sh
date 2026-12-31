@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Accende GNOME Shell su uno schermo finto, come al primo accesso di un utente nuovo, e guarda se barra, dock, colori
-# ed estensioni sono al loro posto, di notte e di giorno. Dura una decina di secondi.
+# ed estensioni sono al loro posto, di notte e di giorno, con NeferOS e con WhiteSur, e poi si torna. Dura una ventina di secondi.
 # Con un nome di file come argomento ci scrive anche la foto della scrivania.
 set -euo pipefail
 
@@ -43,21 +43,28 @@ guarda() {
     done
     cat "${PROVA}/$1"
 }
-guarda notte
+tema() { gsettings set org.gnome.desktop.interface "$@"; sleep 2; }
+guarda "neferos notte"
 [[ -z "${FOTO}" ]] || gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
     --method org.gnome.Shell.Screenshot.Screenshot false false "${FOTO}"
 # Come chi spegne "Stile scuro" nelle impostazioni rapide
-gsettings set org.gnome.desktop.interface color-scheme default
-sleep 2
-guarda giorno
+tema color-scheme default
+guarda "neferos giorno"
+# L'altro stile: il blu lo mette neferos-aggiorna-utente, chiamato dall'estensione
+tema gtk-theme WhiteSur-Chiaro
+guarda "whitesur giorno"
+tema color-scheme prefer-dark
+guarda "whitesur notte"
+tema gtk-theme NeferOS-Notte
+guarda "neferos notte, ritorno"
 kill "${shell}"
 wait "${shell}" || true
 FINE
 
 timeout 300 dbus-run-session -- bash "${prova}/sessione.sh" 2>"${prova}/altro" || { tail -n 20 "${prova}/altro"; exit 1; }
 esito=0
-for ora in notte giorno; do
-    if [[ "$(<"${prova}/${ora}")" == *"tutto a posto, ${ora}"* ]]; then
+for ora in "neferos notte" "neferos giorno" "whitesur giorno" "whitesur notte" "neferos notte, ritorno"; do
+    if [[ "$(<"${prova}/${ora}")" == *"tutto a posto, ${ora%,*}"* ]]; then
         echo "[ok]     scrivania accesa: ${ora}"
     else
         echo "[ERRORE] scrivania accesa: ${ora}" >&2

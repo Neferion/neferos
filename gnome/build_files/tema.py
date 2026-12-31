@@ -17,7 +17,7 @@ from pathlib import Path
 import gi
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "aspetto"))
-from colori import SFUMATURA, STILI, colori_gtk, esadecimale, leggibile, ora_del_giorno, pulsanti_gtk, stati, traduci  # noqa: E402
+from colori import SFUMATURA, STILI, colori_gtk, esadecimale, ora_del_giorno, pulsanti_gtk, stati, traduci  # noqa: E402
 
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio  # noqa: E402
