@@ -94,6 +94,8 @@ controlla "Gaming Center: la finestra si apre" in_lingua it finestra_di_prova ga
 controlla "Gaming Center: e in inglese parla solo inglese" in_lingua en finestra_di_prova gaming-center
 avvisa "Gaming Center: i programmi si trovano ancora nei loro negozi" python3 /ctx/gaming-center.py rete
 controlla "Portale: voci e password" python3 /ctx/portale.py voci
+controlla "Portale: sa raccontare un aggiornamento" python3 /ctx/portale.py aggiornamenti
+controlla "Portale: aggiornamenti, permesso" python3 -c "import xml.dom.minidom as x; assert 'neferos-aggiornamenti' in x.parse('/usr/share/polkit-1/actions/org.neferos.aggiornamenti.policy').toxml()"
 controlla "Portale: la finestra si apre" in_lingua it finestra_di_prova portale
 controlla "Portale: anche dove c'è Windows, e in inglese" in_lingua en finestra_di_prova portale windows
 controlla "inglese: a nessuna frase manca la sua" python3 /ctx/inglese.py parole

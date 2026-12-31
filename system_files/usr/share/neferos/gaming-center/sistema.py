@@ -145,7 +145,7 @@ def in_parole_semplici(errore):
     if isinstance(errore, OSError) and getattr(errore, "errno", None) == 28:
         return dico("Lo spazio sul disco non basta. Libera qualche GB e riprova."), tecnico
     if isinstance(errore, (urllib.error.URLError, TimeoutError, ConnectionError)) or re.search(
-        r"resolve host|could(n't| not) (resolve|connect)|network|timed? ?out|connection|curl|unable to load summary|no such ref",
+        r"resolve host|name resolution|could(n't| not) (resolve|connect)|network|timed? ?out|connection|dial tcp|curl|unable to load summary|no such ref",
         tecnico, re.I,
     ):
         return dico("Non riesco a scaricare. Controlla la connessione e riprova."), tecnico

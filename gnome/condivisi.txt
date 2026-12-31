@@ -4,6 +4,7 @@ usr/bin
 usr/lib/systemd
 usr/libexec/neferos-accensione
 usr/libexec/neferos-aggiorna-ora
+usr/libexec/neferos-aggiornamenti
 usr/libexec/neferos-etichette
 usr/libexec/neferos-lavoro
 usr/libexec/neferos-password

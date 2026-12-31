@@ -178,6 +178,7 @@ SISTEMA = (
     Gruppo("Processore ed energia", (
         Nostra("energia", "Profilo di energia", "Prestazioni tiene alte le frequenze. Consuma e scalda di più.", cerca="prestazioni risparmio batteria"),
         Nostra("vcache", "Giochi sui core con la 3D V-Cache", "", cerca="x3d ryzen 7950x3d 9950x3d"),
+        Nostra("batteria", "Percentuale della batteria", "Quanta ne resta, accanto all'icona nella barra in alto.", cerca="carica autonomia portatile notebook laptop"),
         Nostra("riposo", "Se ti allontani", "Con la corrente attaccata. Quando il PC si addormenta si fermano anche i download.", cerca="sospensione sospendi standby si spegne da solo inattivo schermo nero"),
     )),
     Gruppo("Lingua", (
@@ -249,6 +250,7 @@ DA_WINDOWS = (
     ("Impostazioni", "Windows + I, uguale.", "impostazioni"),
     ("Cattura dello schermo", "Windows + Maiusc + S, uguale. Oppure Stamp.", ""),
     ("Microsoft Store", "Bazaar: migliaia di programmi, quasi tutti gratis.", "bazaar"),
+    ("Windows Update", "La pagina Aggiornamenti, qui a sinistra. Non riavvia mai da solo.", "aggiornamenti"),
     ("Un file .exe", "Un gioco si apre con Faugus Launcher, un programma con Bottles. Sono nel Gaming Center.", "exe"),
     ("Microsoft Office", "ONLYOFFICE e LibreOffice aprono gli stessi file. Oppure office.com nel browser.", "ufficio"),
     ("Il disco C: di Windows", "È nel gestore dei file, fra i dispositivi. Da lì copi quello che ti serve.", "file"),
@@ -360,6 +362,15 @@ FATTE_DA_NOI = {
     **dict.fromkeys(IN_STEAM.values(), "Film e musica, e Gaming Center"),
 }
 
+AGGIORNAMENTI = (
+    Gruppo("Come si aggiorna", (
+        Nostra("da-soli", "Aggiornamenti automatici", "Una volta al giorno, e mai mentre giochi. Valgono dal riavvio dopo, quando vuoi tu.", cerca="update automatico timer uupd"),
+        Nostra("canale", "Canale", "Di prova riceve prima le novità, e ogni tanto qualcosa può non andare.", cerca="stabile testing beta release"),
+        Nostra("novita", "Che cosa cambia", "Le novità di ogni versione di NeferOS, sul sito.", "Leggi", "changelog note di versione"),
+        Nostra("prima", "Torna alla versione di prima", "Resta sempre sul disco: se con quella nuova qualcosa va peggio, si torna indietro.", "Torna indietro", "rollback downgrade annulla"),
+    )),
+)
+
 # Nome, titolo, simbolo, riga sotto il titolo, gruppi
 SEZIONI = (
     ("aspetto", dico("Aspetto"), "np-aspetto-symbolic", dico("Notte, giorno e sfondo."), ()),
@@ -367,7 +378,8 @@ SEZIONI = (
     ("programmi", dico("Programmi"), "gc-negozi-symbolic", dico("I più usati, già scelti. Tutti gli altri sono in Bazaar."), PROGRAMMI),
     ("film", dico("Film e musica"), "np-schermo-symbolic", dico("Ogni servizio nella sua finestra, e nel menu."), FILM),
     ("dispositivi", dico("Dispositivi"), "np-mouse-symbolic", dico("Quello che colleghi al PC."), DISPOSITIVI),
-    ("sistema", dico("Sistema"), "np-sistema-symbolic", dico("Aggiornamenti, energia, macchine virtuali e avvio."), SISTEMA),
+    ("sistema", dico("Sistema"), "np-sistema-symbolic", dico("Energia, macchine virtuali, accensione e spazio."), SISTEMA),
+    ("aggiornamenti", dico("Aggiornamenti"), "np-aggiorna-symbolic", dico("Si scaricano da soli, e si applicano quando riavvii."), AGGIORNAMENTI),
     ("aiuto", dico("Aiuto"), "np-aiuto-symbolic", dico("Quando qualcosa non va, o quando arrivi da Windows."), AIUTO),
 )
 

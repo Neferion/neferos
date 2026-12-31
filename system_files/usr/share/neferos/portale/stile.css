@@ -14,4 +14,11 @@
 .scelta .nome { font-size: 13px; font-weight: 600; }
 .scelta:checked { background-color: alpha(var(--accent-bg-color), .20); box-shadow: inset 0 0 0 2px var(--accent-bg-color); }
 
+/* L'anello degli aggiornamenti ha il colore dello stile scelto: oro con NeferOS, blu con WhiteSur */
+.aggiornamenti { padding: 26px 30px; border-radius: 16px; background-color: var(--card-bg-color); box-shadow: inset 0 0 0 1px alpha(currentColor, .06); }
+.aggiornamenti .quota { font-size: 23px; font-weight: 800; }
+.anello { color: var(--accent-color); }
+.anello.male { color: var(--warning-color); }
+.edizione { padding: 16px 20px 18px; }
+
 .rapporto { font-family: monospace; font-size: 13px; padding: 6px 22px 22px; }

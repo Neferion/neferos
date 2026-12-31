@@ -54,7 +54,7 @@ for tema in "${altri[@]}"; do
     cp -R "${notte}/layouts" "${tema}/"
 done
 # Pulsanti, menu, app GTK e terminale li accorda questo, quando il tema cambia dalle Impostazioni
-systemctl --global enable neferos-tema.path
+systemctl --global enable neferos-tema.path neferos-batteria.service
 
 # Le decorazioni SVG hanno due motori. Il v2 e' nativo; il primo passa da QML.
 plugin=/usr/lib64/qt6/plugins/org.kde.kdecoration3

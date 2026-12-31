@@ -23,11 +23,12 @@ TEMI = {("neferos", "notte"): ("org.neferos.desktop", "NeferOS-Notte"), ("nefero
         ("whitesur", "notte"): ("org.neferos.whitesur.scuro.desktop", "WhiteSur-Scuro"), ("whitesur", "giorno"): ("org.neferos.whitesur.chiaro.desktop", "WhiteSur-Chiaro")}
 MESI = dico("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre").split()
 CANALI = {"latest": dico("Stabile"), "testing": dico("Di prova")}
+SEGNO_EDIZIONE = sistema.CONFIG / "neferos/edizione-scelta"
 
 APRI = {
     "file": ("org.kde.dolphin", "org.gnome.Nautilus"), "impostazioni": ("systemsettings", "org.gnome.Settings"),
     "attivita": ("org.neferos.Attivita",) * 2, "bazaar": ("io.github.kolunmi.Bazaar",) * 2, "gaming-center": ("org.neferos.GamingCenter",) * 2,
-    "aggiorna": ("io.github.rfrench3.bazzite-updater",) * 2, "virt-manager": ("virt-manager",) * 2, "portale-bazzite": ("io.github.ublue_os.yafti_gtk",) * 2,
+    "virt-manager": ("virt-manager",) * 2, "portale-bazzite": ("io.github.ublue_os.yafti_gtk",) * 2,
     # Pagine delle impostazioni
     "bluetooth": ("kcm_bluetooth", "gnome-bluetooth-panel"), "schermo": ("kcm_kscreen", "gnome-display-panel"),
     "suono": ("kcm_pulseaudio", "gnome-sound-panel"), "stampanti": ("kcm_printer_manager", "gnome-printers-panel"),
@@ -140,7 +141,7 @@ def altre_impostazioni():
 # --- Versione e canale -------------------------------------------------------------------------
 
 
-def _giorno(secondi):
+def giorno(secondi):
     quando = time.localtime(secondi)
     return f"{quando.tm_mday} {MESI[quando.tm_mon - 1]}{'' if quando.tm_year == time.localtime().tm_year else f' {quando.tm_year}'}"
 
@@ -158,8 +159,34 @@ def versione(testo=None):
     posto = elenco.index(accesa)
     pronta = next((d for d in elenco[:posto]), None)
     prima = next((d for d in elenco[posto + 1:]), None)
-    return {"immagine": dove[1] if dove else "", "canale": dove[2] if dove else "", "data": _giorno(accesa["timestamp"]),
-            "pronta": _giorno(pronta["timestamp"]) if pronta else "", "prima": _giorno(prima["timestamp"]) if prima else ""}
+    return {"immagine": dove[1] if dove else "", "canale": dove[2] if dove else "", "data": giorno(accesa["timestamp"]),
+            "pronta": giorno(pronta["timestamp"]) if pronta else "", "prima": giorno(prima["timestamp"]) if prima else ""}
+
+
+def edizione_giusta(immagine):
+    """Il nome dell'immagine fatta per la scheda video di questo PC, se non è quella accesa. Vuoto se va già bene, o se non si capisce."""
+    adesso = immagine.rpartition("/")[2]
+    if not adesso.startswith("neferos"):
+        return ""
+    esito = subprocess.run(["/usr/libexec/bazzite-detect-nvidia-support-status"], capture_output=True, text=True, timeout=30)
+    serve = {"supported": "-nvidia", "legacy": "-nvidia-legacy", "unsupported": "", "": ""}.get(esito.stdout.strip())
+    if esito.returncode or serve is None:
+        return ""
+    giusta = ("neferos-gnome" if adesso.startswith("neferos-gnome") else "neferos") + serve
+    return giusta if giusta != adesso and giusta != _leggi_segno() else ""
+
+
+def _leggi_segno():
+    try:
+        return SEGNO_EDIZIONE.read_text().strip()
+    except OSError:
+        return ""
+
+
+def lascia_questa(giusta):
+    """La persona sa quello che fa: per quella scheda non se ne parla più."""
+    SEGNO_EDIZIONE.parent.mkdir(parents=True, exist_ok=True)
+    SEGNO_EDIZIONE.write_text(giusta + "\n")
 
 
 def nome_edizione():
@@ -167,7 +194,7 @@ def nome_edizione():
     return dico("NeferOS {0} con GNOME", numero) if GNOME else dico("NeferOS {0} con KDE", numero)
 
 
-def _con_permesso(compito, *comando):
+def con_permesso(compito, *comando):
     codice, testo = sistema._comando(compito, *comando)
     if codice in (126, 127) or "not authorized" in testo.lower() or "access denied" in testo.lower():
         raise sistema.Problema(dico("Serve la password di un amministratore, e non è arrivata."))
@@ -175,14 +202,9 @@ def _con_permesso(compito, *comando):
         raise OSError(testo[-600:])
 
 
-def cambia_canale(compito, immagine, canale):
-    compito.avanti(None, dico("Scarico l'altra versione"))
-    _con_permesso(compito, "pkexec", "bootc", "switch", f"{immagine}:{canale}")
-
-
 def torna_indietro(compito):
     compito.avanti(None, dico("Preparo la versione di prima"))
-    _con_permesso(compito, "rpm-ostree", "rollback")
+    con_permesso(compito, "rpm-ostree", "rollback")
 
 
 def riavvia():
@@ -224,7 +246,7 @@ def ora_di_windows():
 
 
 def metti_ora_di_windows(compito, acceso):
-    _con_permesso(compito, "timedatectl", "set-local-rtc", "1" if acceso else "0")
+    con_permesso(compito, "timedatectl", "set-local-rtc", "1" if acceso else "0")
 
 
 ACCENSIONE = "/usr/libexec/neferos-accensione"
@@ -239,7 +261,7 @@ def accensione():
 
 
 def metti_accensione(compito, com_e):
-    _con_permesso(compito, "pkexec", ACCENSIONE, *(("chiedi", str(com_e["secondi"]), com_e["chi"]) if com_e["chiede"] else ("diretto",)))
+    con_permesso(compito, "pkexec", ACCENSIONE, *(("chiedi", str(com_e["secondi"]), com_e["chi"]) if com_e["chiede"] else ("diretto",)))
 
 
 # --- Interruttori nostri -----------------------------------------------------------------------
@@ -250,7 +272,7 @@ def macchine_virtuali():
 
 
 def accendi_macchine(compito, acceso):
-    _con_permesso(compito, "pkexec", "/usr/libexec/neferos-virt", "on" if acceso else "off")
+    con_permesso(compito, "pkexec", "/usr/libexec/neferos-virt", "on" if acceso else "off")
 
 
 RIPOSO = ("--file", "powerdevilrc", "--group", "AC", "--group", "SuspendAndShutdown")
@@ -282,6 +304,28 @@ def metti_riposo(secondi):
     except GLib.Error as errore:
         if not errore.matches(Gio.DBusError.quark(), Gio.DBusError.SERVICE_UNKNOWN):
             raise
+
+
+def ha_una_batteria():
+    """Quella del PC. Ne hanno una anche mouse e cuffie, ma è del dispositivo e non conta."""
+    def dice(cosa):
+        try:
+            return cosa.read_text().strip()
+        except OSError:
+            return ""
+    return any(dice(b / "type") == "Battery" and dice(b / "scope") != "Device" for b in Path("/sys/class/power_supply").glob("*"))
+
+
+def percentuale(accesa=None):
+    """Se la barra in alto dice quanta batteria resta. Con accesa la mostra o la toglie."""
+    if GNOME:
+        if accesa is not None:
+            _interfaccia().set_boolean("show-battery-percentage", accesa)
+            Gio.Settings.sync()
+        return _interfaccia().get_boolean("show-battery-percentage")
+    if accesa is not None:
+        subprocess.run(["/usr/libexec/neferos-batteria", "si" if accesa else "no"], check=True, timeout=60)
+    return _leggi("/usr/libexec/neferos-batteria", tempo=30) == "si"
 
 
 STEAM = Path("/usr/share/neferos/autostart/steam.desktop")

@@ -105,6 +105,9 @@ controlla "cambio di stile: WhiteSur e ritorno" cambia_stile
 controlla "cambio di stile: anche dalle Impostazioni di KDE" bash -c '
     systemctl --global is-enabled neferos-tema.path &&
     XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-tema.service neferos-tema.path'
+controlla "batteria: la percentuale al primo accesso su un portatile" bash -c '
+    systemctl --global is-enabled neferos-batteria.service &&
+    XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --recursive-errors=no neferos-batteria.service'
 avvisa "plugin Kvantum per Qt 6" compgen -G '/usr/lib64/qt6/plugins/styles/*vantum*.so'
 
 # Caratteri: non basta che il pacchetto ci sia, il nome scritto nel tema deve essere quello

@@ -3,6 +3,8 @@
   voci       ogni voce è completa, quello che apre c'è, e la password arriva a chi la chiede. Di ogni voce dove si sceglie fra
              più cose si sa dire com'è adesso, anche quando la scelta vale dal prossimo riavvio. Le voci di Bazzite che
              mancano o sono nuove non bloccano niente: il Portale se ne accorge da solo, e qui si segnalano
+  aggiornamenti  dalle righe che scrive uupd si capisce a che punto è un aggiornamento, com'è finito e perché. E chi cambia immagine
+             accetta solo le nostre
   finestra   la finestra si apre, gira tutte le sezioni e cerca, senza errori (serve uno schermo, anche finto). Con il
              sistema in inglese controlla anche che non sia rimasto niente in italiano
   windows    lo stesso, ma come su un PC che ha anche Windows
@@ -47,7 +49,7 @@ def controlla_voci():
     for cosa, coppia in pc.APRI.items():
         if not Path(f"/usr/share/applications/{coppia[pc.GNOME]}.desktop").exists():
             problemi.append(f"{cosa}: {coppia[pc.GNOME]}.desktop non è nell'immagine")
-    problemi += [f"non si apre: {dove}" for _t, _x, dove in voci.DA_WINDOWS if dove and dove not in pc.APRI and dove not in ("exe", "ufficio")]
+    problemi += [f"non si apre: {dove}" for _t, _x, dove in voci.DA_WINDOWS if dove and dove not in pc.APRI and dove not in ("exe", "ufficio", "aggiornamenti")]
     problemi += [f"manca l'anteprima del tema {stile} {modo}" for stile in pc.STILI for modo in pc.temi() if not pc.anteprima(stile, modo).exists()]
     problemi += [f"sfondo {n}: manca l'anteprima" for n, anteprima, _c in pc.sfondi() if not anteprima.exists()]
     if len(azioni) < 40:
@@ -109,6 +111,54 @@ def controlla_stati(azioni):
             problemi.append("quello che vale già adesso non deve aspettare il riavvio")
     for nome, vero in veri.items():
         setattr(bazzite, nome, vero)
+    return problemi
+
+
+def controlla_aggiornamenti():
+    import json
+
+    import aggiorna
+
+    def riga(messaggio, **altro):
+        return json.dumps({"time": "2026-12-31T18:00:00Z", "level": "INFO", "msg": messaggio, **altro})
+
+    def racconta(*righe):
+        racconto = aggiorna.Racconto()
+        for testo in ("Starting uupd-manual.service...", *righe):
+            racconto.leggi(testo)
+        return racconto
+
+    problemi = []
+
+    def deve(cosa, vero):
+        if not vero:
+            problemi.append(cosa)
+
+    byte = json.dumps({"type": "ProgressBytes", "task": "pulling", "bytes": 500, "bytesTotal": 2000, "bytesCached": 9000, "steps": 1, "stepsTotal": 4})
+    scarica = (riga("Updating", module="system", status="starting", description="Bootc"), riga("Updating", module="system", status="running", description="Downloading"),
+               riga("Command output", module="system", status="running", output=byte))
+    r = racconta(*scarica)
+    deve("mentre scarica", (r.pezzo, r.fase, r.arrivati, r.tutti, r.finito) == ("system", "scarica", 500, 2000, None))
+    prepara = (*scarica, riga("Updating", module="system", status="running", description="Deploying"))
+    deve("mentre prepara", racconta(*prepara).fase == "prepara")
+    programmi = (*prepara, riga("System module has completed.", module="system", status="finished", exit_code=0), riga("Updating", module="flatpak", status="starting", description="System Apps"))
+    r = racconta(*programmi)
+    deve("mentre aggiorna i programmi", r.pezzo == "flatpak" and r.fatti == {"system"} and not r.guasti)
+    r = racconta(*programmi, riga("Flatpak module has completed.", module="flatpak", status="finished", exit_code=0), riga("Updates Completed Successfully"))
+    deve("quando è andata bene", r.finito is True and r.fatti == {"system", "flatpak"})
+    r = racconta(*scarica, riga("System module has failed.", module="system", status="finished", exit_code=1),
+                 riga("module_fail", module="system", context="System Update", status="failed", exit_code=1, output="fetching blob: blob unknown to registry"), riga("Updates finished with errors!"))
+    deve("quando va male", r.finito is False and "blob unknown" in r.guasti.get("system", "") and not r.fatti and aggiorna.INCIAMPO.search(r.guasti["system"]))
+    deve("le righe che non sono sue", not any(racconta().leggi(x) for x in ("", "null", "[]", "12", '{"msg": "Updating"}', '{"msg": "Command output", "output": null}', '{"msg": "Command output", "output": "[1]"}')))
+    deve("le misure", (aggiorna.quanto(1.94e9), aggiorna.quanto(3.4e8), aggiorna.quanto(8.1e8, 1.94e9)) in (("1,9 GB", "340 MB", "0,8"), ("1.9 GB", "340 MB", "0.8")))
+    for immagine in ("ghcr.io/ublue-os/bazzite:stable", "ghcr.io/neferion/neferos:latest --apply", "neferos:testing", "ghcr.io/neferion/neferos-altra:testing"):
+        esito = subprocess.run([aggiorna.AIUTANTE, "passa", immagine], capture_output=True, text=True, timeout=30)
+        deve(f"non deve passare a {immagine}", esito.returncode and "NeferOS" in esito.stderr)
+    # Se un giorno uupd cambia parole la pagina funziona lo stesso, ma non sa più dire a che punto è
+    uupd = Path("/usr/bin/uupd").read_bytes()
+    for parola in ("Command output", "module_fail", "Updates Completed Successfully", "Updates finished with errors!", "Downloading", "Importing", "Deploying"):
+        if parola.encode() not in uupd:
+            print(f"::warning::Portale: uupd non dice più «{parola}», la pagina Aggiornamenti va rivista")
     return problemi
 
 
@@ -205,6 +255,6 @@ def controlla_rete():
     return [p for p in trovati if p]
 
 
-problemi = {"voci": controlla_voci, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete}[sys.argv[1]]()
+problemi = {"voci": controlla_voci, "aggiornamenti": controlla_aggiornamenti, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete}[sys.argv[1]]()
 print("\n".join(problemi))
 sys.exit(bool(problemi))

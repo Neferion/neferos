@@ -11,6 +11,8 @@ font-name='Inter 11'
 document-font-name='Inter 11'
 monospace-font-name='JetBrains Mono NL 11'
 clock-show-weekday=true
+# Quanta ne resta, accanto all'icona: si vede solo dove una batteria c'e'
+show-battery-percentage=true
 
 [org.gnome.desktop.wm.preferences]
 # Diamanti a sinistra: pieno chiude, mezzo riduce, vuoto ingrandisce

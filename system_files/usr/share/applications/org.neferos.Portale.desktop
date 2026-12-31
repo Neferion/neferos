@@ -13,7 +13,7 @@ Keywords=welcome;setup;apps;install;theme;update;help;streaming;netflix;channel;
 Keywords[it]=benvenuto;primi passi;programmi;installa;tema;notte;giorno;sfondo;aggiorna;aiuto;problemi;netflix;film;canale;windows;
 StartupNotify=true
 StartupWMClass=org.neferos.Portale
-Actions=programmi;film;sistema;aiuto;
+Actions=programmi;film;aggiornamenti;sistema;aiuto;
 
 [Desktop Action programmi]
 Name=Apps
@@ -24,6 +24,11 @@ Exec=neferos-portale --sezione programmi
 Name=Movies and music
 Name[it]=Film e musica
 Exec=neferos-portale --sezione film
+
+[Desktop Action aggiornamenti]
+Name=Updates
+Name[it]=Aggiornamenti
+Exec=neferos-portale --sezione aggiornamenti
 
 [Desktop Action sistema]
 Name=System

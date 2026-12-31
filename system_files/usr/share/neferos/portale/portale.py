@@ -13,6 +13,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
+import aggiorna  # noqa: E402
 import bazzite  # noqa: E402
 import catalogo  # noqa: E402
 import finestra as gc  # noqa: E402
@@ -27,6 +28,7 @@ from pezzi import Griglia, blocco, etichetta, in_disparte, pagina, pulsante, rig
 ID = "org.neferos.Portale"
 CARTELLA = Path(__file__).resolve().parent
 GUIDA = f"https://neferos.org/{'guida/ogni-giorno/' if ITALIANO else 'en/guide/every-day/'}"
+NOVITA = f"https://neferos.org/{'scarica/#novita' if ITALIANO else 'en/download/#whats-new'}"
 SEGNO = sistema.CONFIG / "neferos/portale-visto"
 
 VOCI.update({v.id: v for v in voci.programmi()})
@@ -141,6 +143,7 @@ class Portale(gc.Finestra):
         self.accensioni = []  # le righe del menu di accensione, che cambiano insieme
         self.scheda_video, self.versione, self.riga_versione, self.temi, self.muto = None, None, None, [], False
         self.stile_ora = ("neferos", "")
+        self.aggiornamenti, self.canali, self.edizione, self.note_edizione = None, [], None, []
         self.da_sapere = {"presenti", "scheda", "tema"}
         self.nostre = {v.id: v for s in voci.SEZIONI for g in s[4] if isinstance(g, voci.Gruppo) for v in g.voci if isinstance(v, voci.Nostra)}
 
@@ -150,6 +153,9 @@ class Portale(gc.Finestra):
         self._azione("vai", self.vai)
         self._azione("bazzite", lambda p: self.esegui(self.azioni[p.split("\t")[0]], p.split("\t")[1]))
         self._azione("apri", self.apri)
+        cerca = Gio.SimpleAction.new("cerca-aggiornamenti", None)  # da fuori: gdbus, e le prove nel PC virtuale
+        cerca.connect("activate", lambda *_: (self.vai("aggiornamenti"), self.aggiornamenti.comincia()))
+        self.add_action(cerca)
 
         self.avvisi = Adw.ToastOverlay()
         self.set_content(self.avvisi)
@@ -245,6 +251,9 @@ class Portale(gc.Finestra):
             yield from map(self._elenco_righe, voci.SVILUPPO)
         elif nome == "film":
             yield from map(self._griglia, gruppi)
+        elif nome == "aggiornamenti":
+            self.aggiornamenti = aggiorna.Aggiornamenti(self)
+            yield from (self._nota_edizione(), self.aggiornamenti, *map(self._elenco_righe, gruppi))
         else:
             if nome == "sistema":
                 yield self._la_versione()
@@ -309,7 +318,7 @@ class Portale(gc.Finestra):
         bottoni = Gtk.Box(spacing=10, margin_top=10)
         bottoni.append(Gtk.Button(label="Gaming Center", css_classes=["suggested-action"], action_name="win.apri", action_target=GLib.Variant("s", "gaming-center")))
         self.riavvia_ora = Gtk.Button(label=dico("Riavvia e aggiorna"), css_classes=["osd"], visible=False)
-        self.riavvia_ora.connect("clicked", lambda _b: self.chiedi_riavvio(dico("C'è una versione nuova"), dico("È già scaricata. Dopo il riavvio la trovi al posto di questa.")))
+        self.riavvia_ora.connect("clicked", lambda _b: self.riavvia_e_aggiorna())
         bottoni.append(self.riavvia_ora)
         velo.append(bottoni)
         quadro.add_overlay(velo)
@@ -322,7 +331,7 @@ class Portale(gc.Finestra):
         tutti = Gtk.Button(label=dico("Tutti i programmi"), halign=Gtk.Align.START, action_name="win.vai", action_target=GLib.Variant("s", "programmi"))
         windows = voci.Gruppo(dico("Hai anche Windows"), (self.nostre["riavvia-windows"],), dico("Lo scegli dal menu che vedi quando accendi il PC, oppure ci vai da qui.")
                               if (pc.accensione() or {}).get("chiede") else dico("All'accensione parte NeferOS. Da qui torni in Windows quando vuoi, e lo trovi anche nel menu dei programmi."))
-        return pagina(quadro, blocco(dico("Come lo vuoi?"), self._scelta_del_tema(), testo=dico("Barra, dock, finestre e programmi cambiano insieme.")),
+        return pagina(quadro, self._nota_edizione(), blocco(dico("Come lo vuoi?"), self._scelta_del_tema(), testo=dico("Barra, dock, finestre e programmi cambiano insieme.")),
                       blocco(dico("Dove giochi?"), giochi, da_solo, testo=dico("Installa quello che usi: per avere i tuoi giochi basta entrare con il tuo account. Il resto è nel Gaming Center.")),
                       blocco(dico("E tutti i giorni?"), programmi, tutti), *filter(None, [self._elenco_righe(windows)]))
 
@@ -450,6 +459,9 @@ class Portale(gc.Finestra):
     def _riga_steam_avvio(self, voce):
         return self._a_leva(voce, pc.steam_all_avvio, lambda acceso, _r: pc.steam_all_avvio(acceso)) if pc.STEAM.exists() else None
 
+    def _riga_batteria(self, voce):
+        return self._a_leva(voce, pc.percentuale, lambda accesa, r: in_disparte(lambda: pc.percentuale(accesa), lambda *_: r.rileggi())) if pc.ha_una_batteria() else None
+
     def _riga_virtuali(self, voce):
         return self._a_leva(voce, pc.macchine_virtuali, lambda acceso, r: self.lavora(
             "virtuali", dico("Accendo le macchine virtuali") if acceso else dico("Spengo le macchine virtuali"), lambda c: pc.accendi_macchine(c, acceso),
@@ -551,6 +563,8 @@ class Portale(gc.Finestra):
     def _riga_indietro(self, voce):
         return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, self._torna_indietro))
 
+    _riga_prima = _riga_indietro
+
     def _riga_riavvia_windows(self, voce):
         return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: self.get_application().riavvia_in_windows())) if pc.c_e_windows() else None
 
@@ -591,8 +605,8 @@ class Portale(gc.Finestra):
                 self.apri_sito(GUIDA)
             elif cosa == "exe":
                 sistema.subprocess.Popen(["neferos-gaming-center", "--sezione", "negozi"], start_new_session=True)
-            elif cosa == "ufficio":
-                self.vai("programmi")
+            elif cosa in ("ufficio", "aggiornamenti"):
+                self.vai("programmi" if cosa == "ufficio" else cosa)
             else:
                 pc.apri(cosa, gettone)
         except (OSError, sistema.Problema) as errore:
@@ -602,36 +616,106 @@ class Portale(gc.Finestra):
 
     def _la_versione(self):
         scatola = Adw.PreferencesGroup()
-        self.riga_versione = riga(pc.nome_edizione(), dico("Guardo la versione"))
+        self.riga_versione = riga(pc.nome_edizione(), dico("Guardo la versione"), coda=pulsante(dico("Aggiornamenti"), lambda: self.vai("aggiornamenti")))
         scatola.add(self.riga_versione)
-        self.riga_aggiorna = riga(dico("Aggiornamenti"), dico("Si scaricano da soli, e si applicano quando riavvii."), coda=pulsante(dico("Cerca adesso"), lambda: self.apri("aggiorna")))
-        scatola.add(self.riga_aggiorna)
-        self.canale = Adw.ComboRow(title=dico("Canale"), subtitle=dico("Di prova riceve prima le novità, e ogni tanto qualcosa può non andare."), model=Gtk.StringList.new(list(pc.CANALI.values())), visible=False)
-        self.canale.connect("notify::selected", self._cambia_canale)
-        scatola.add(self.canale)
         scatola.connect("map", lambda *_: self.guarda_la_versione())
         return scatola
+
+    def _riga_canale(self, voce):
+        nuova = Adw.ComboRow(title=voce.nome, subtitle=voce.testo, use_markup=False, model=Gtk.StringList.new(list(pc.CANALI.values())), visible=False)
+        nuova.connect("notify::selected", self._cambia_canale)
+        self.canali.append(nuova)
+        self._mostra_il_canale(nuova)
+        return nuova
+
+    def _mostra_il_canale(self, combo):
+        if not self.versione:
+            return
+        chiavi, canale = list(pc.CANALI), self.versione["canale"]
+        self.muto = True
+        combo.set_visible("neferos" in self.versione["immagine"])
+        combo.set_selected(chiavi.index(canale) if canale in chiavi else Gtk.INVALID_LIST_POSITION)
+        self.muto = False
+
+    def _riga_da_soli(self, voce):
+        return self._a_leva(voce, aggiorna.da_soli, lambda acceso, r: self.lavora(
+            "da-soli", dico("Cambio gli aggiornamenti"), lambda c: aggiorna.metti_da_soli(c, acceso), dico("Si aggiorna da solo.") if acceso else dico("Non si aggiorna più da solo. Ogni tanto cerca tu, da qui."), dico("Gli aggiornamenti sono rimasti com'erano"),
+            poi=lambda c: c.stato not in ("coda", "lavoro") and r.rileggi()))
+
+    def _riga_novita(self, voce):
+        return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: self.apri_sito(NOVITA)))
 
     def guarda_la_versione(self):
         in_disparte(pc.versione, self._ecco_la_versione)
 
     def _ecco_la_versione(self, versione, _errore):
         self.versione = versione
-        pronta = versione and versione["pronta"]
-        self.riavvia_ora.set_visible(bool(pronta))
-        if not self.riga_versione:
-            return  # la pagina Sistema non si è ancora vista
-        if not versione:
-            self.riga_versione.set_subtitle(dico("Qui la versione non si può leggere."))
+        self.riavvia_ora.set_visible(bool(versione and versione["pronta"]))
+        if versione and self.edizione is None:
+            self.edizione = ""
+            in_disparte(lambda: pc.edizione_giusta(versione["immagine"]), self._ecco_l_edizione)
+        if self.riga_versione:
+            self.riga_versione.set_subtitle(dico("Versione del {0}. Canale: {1}.", versione["data"], pc.CANALI.get(versione["canale"], versione["canale"]).lower()) if versione else dico("Qui la versione non si può leggere."))
+        if self.aggiornamenti:
+            self.aggiornamenti.mostra()
+        for combo in self.canali:
+            self._mostra_il_canale(combo)
+
+    def riavvia_e_aggiorna(self):
+        self.chiedi_riavvio(dico("C'è una versione nuova"), dico("È già scaricata. Dopo il riavvio la trovi al posto di questa."))
+
+    # --- L'edizione per un'altra scheda video ---
+
+    def _nota_edizione(self):
+        """Compare solo se la scheda del PC vuole un'altra edizione: capita installando con la ISO sbagliata, o cambiando scheda."""
+        nota = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=["nota", "edizione"], visible=False)
+        nota.titolo, nota.testo = etichetta("", "titolo-gruppo"), etichetta("")
+        nota.append(nota.titolo)
+        nota.append(nota.testo)
+        bottoni = Gtk.Box(spacing=10, margin_top=10)
+        bottoni.append(pulsante(dico("Passa a quella giusta"), self._cambia_edizione, True))
+        bottoni.append(pulsante(dico("Lascia così"), self._lascia_l_edizione))
+        nota.append(bottoni)
+        self.note_edizione.append(nota)
+        self._mostra_l_edizione(nota)
+        return nota
+
+    def _ecco_l_edizione(self, giusta, _errore):
+        self.edizione = giusta or ""
+        for nota in self.note_edizione:
+            self._mostra_l_edizione(nota)
+
+    def _mostra_l_edizione(self, nota):
+        nota.set_visible(bool(self.edizione))
+        if not self.edizione:
             return
-        canale = pc.CANALI.get(versione["canale"], versione["canale"])
-        self.riga_versione.set_subtitle(dico("Versione del {0}. Canale: {1}.", versione['data'], canale.lower()))
-        self.riga_aggiorna.set_subtitle(dico("La versione del {0} è pronta: parte al prossimo riavvio.", pronta) if pronta else dico("Si scaricano da soli, e si applicano quando riavvii."))
-        self.muto = True
-        self.canale.set_visible("neferos" in versione["immagine"])
-        chiavi = list(pc.CANALI)
-        self.canale.set_selected(chiavi.index(versione["canale"]) if versione["canale"] in chiavi else Gtk.INVALID_LIST_POSITION)
-        self.muto = False
+        adesso = self.versione["immagine"]
+        if "nvidia" not in self.edizione:
+            nota.titolo.set_label(dico("Questa è l'edizione per NVIDIA, e qui non vedo una scheda NVIDIA"))
+            nota.testo.set_label(dico("Funziona lo stesso, ma ci mette di più ad accendersi e scarica anche i driver che non ti servono. In quella giusta programmi, giochi e file restano dove sono."))
+        elif "nvidia" not in adesso:
+            nota.titolo.set_label(dico("Questo PC ha una scheda NVIDIA, e qui manca il suo driver"))
+            nota.testo.set_label(dico("Senza, i giochi vanno molto più piano. C'è un'edizione che lo ha già dentro: programmi, giochi e file restano dove sono."))
+        else:
+            nota.titolo.set_label(dico("La tua scheda NVIDIA vuole l'altro driver"))
+            nota.testo.set_label(dico("C'è un'edizione fatta per lei: programmi, giochi e file restano dove sono."))
+
+    def _cambia_edizione(self):
+        giusta = f"{self.versione['immagine'].rpartition('/')[0]}/{self.edizione}:{self.versione['canale']}"
+        self.domanda(dico("Passare all'edizione giusta?"), dico("Si scarica adesso, e può essere qualche GB: intanto puoi continuare a usare il PC. Parte al prossimo riavvio, e da qui puoi tornare indietro."),
+                     dico("Passa"), lambda: self.lavora("canale", dico("Passo all'edizione giusta"), lambda c: aggiorna.passa_a(c, giusta), dico("Pronto. Parte al prossimo riavvio."), dico("L'edizione non è cambiata"),
+                                                   poi=self._edizione_cambiata))
+
+    def _edizione_cambiata(self, compito):
+        if compito.stato == "fatto":
+            self._ecco_l_edizione("", None)
+        self._finito_di_cambiare(compito, dico("È tutto pronto"), dico("L'edizione giusta parte al prossimo riavvio."))
+
+    def _lascia_l_edizione(self):
+        in_disparte(lambda g=self.edizione: pc.lascia_questa(g), lambda *_: None)
+        self._ecco_l_edizione("", None)
+
+    # --- Canale e ritorno ---
 
     def _cambia_canale(self, combo, _p):
         if self.muto or combo.get_selected() == Gtk.INVALID_LIST_POSITION or not self.versione:
@@ -642,7 +726,7 @@ class Portale(gc.Finestra):
             return
         self.domanda(dico("Passare al canale stabile?" if scelto == "latest" else "Passare al canale di prova?"),
                      dico("Scarica l'altra versione, e ci vuole qualche minuto. Parte al prossimo riavvio. Programmi, giochi e file restano dove sono, e da qui puoi tornare indietro."),
-                     dico("Passa"), lambda: self.lavora("canale", dico("Passo al canale {0}", nome), lambda c: pc.cambia_canale(c, immagine, scelto), dico("Pronto. Parte al prossimo riavvio."), dico("Il canale non è cambiato"),
+                     dico("Passa"), lambda: self.lavora("canale", dico("Passo al canale {0}", nome), lambda c: aggiorna.passa_a(c, f"{immagine}:{scelto}"), dico("Pronto. Parte al prossimo riavvio."), dico("Il canale non è cambiato"),
                                                   poi=lambda c: self._finito_di_cambiare(c, dico("Il canale è cambiato"), dico("La versione nuova parte al prossimo riavvio."))),
                      self.guarda_la_versione)
 
@@ -793,7 +877,7 @@ class Portale(gc.Finestra):
         self.dimentica(self.trovati)
         vecchia = self.trovate.get_first_child()
         if vecchia:
-            for elenco in (*self.righe.values(), self.accensioni):
+            for elenco in (*self.righe.values(), self.accensioni, self.canali):
                 elenco[:] = [r for r in elenco if not r.is_ancestor(vecchia)]
             self.trovate.remove(vecchia)
 
