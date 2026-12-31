@@ -136,7 +136,7 @@ for libreria in ('libply.so.5', 'libply-splash-core.so.5', 'libply-splash-graphi
 ctypes.CDLL('/usr/lib64/plymouth/script.so', os.RTLD_NOW).ply_boot_splash_plugin_get_interface"
     if [[ -f /usr/lib/systemd/system/plasmalogin.service ]]; then
         controlla "avvio: la schermata di accesso prende il posto dell'eclisse" \
-            systemd-analyze verify --man=no --recursive-errors=no plasmalogin.service neferos-fine-avvio.service
+            systemd-analyze verify --man=no --recursive-errors=no plasmalogin.service neferos-fine-avvio.service plymouth-quit-wait.service
     fi
 else
     echo "::warning::schermata di avvio: e' rimasta quella di Bazzite"

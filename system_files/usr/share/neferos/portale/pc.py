@@ -73,10 +73,18 @@ def tema():
 
 def metti_tema(stile, modo):
     if GNOME:
-        interfaccia = _interfaccia()
-        interfaccia.set_string("gtk-theme", TEMI[stile, modo][1])
-        interfaccia.set_string("color-scheme", "prefer-dark" if modo == "notte" else "default")
-        Gio.Settings.sync()
+        try:
+            # Le impostazioni le cambia la nostra estensione, da dentro GNOME Shell: cambiate da fuori ogni tanto lo bloccano. Vedi extension.js
+            Gio.bus_get_sync(Gio.BusType.SESSION).call_sync("org.gnome.Shell", "/org/neferos/Stile", "org.neferos.Stile", "Scegli",
+                                                            GLib.Variant("(ss)", (stile, modo)), None, Gio.DBusCallFlags.NONE, 30000, None)
+        except GLib.Error:
+            # Chi l'ha spenta cambia almeno i temi delle app: tutte e due le impostazioni insieme, con un avviso solo
+            interfaccia = _interfaccia()
+            interfaccia.delay()
+            interfaccia.set_string("gtk-theme", TEMI[stile, modo][1])
+            interfaccia.set_string("color-scheme", "prefer-dark" if modo == "notte" else "default")
+            interfaccia.apply()
+            Gio.Settings.sync()
         # Il resto, dalle app GTK 4 al terminale. Lo fa anche l'estensione, ma cosi' quando si torna di qui e' tutto a posto
         subprocess.run(["/usr/libexec/neferos-aggiorna-utente", "--subito"], check=True, timeout=60)
         return

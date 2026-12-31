@@ -79,4 +79,12 @@ RemainAfterExit=yes
 ExecStart=/usr/bin/bash -c 'for i in {1..150}; do pgrep -x kwin_wayland >/dev/null && break; sleep 0.2; done; sleep 4; exec plymouth quit --retain-splash'
 SuccessExitStatus=1
 EOF
+    # Chi parte "quando la schermata di avvio e' finita" non deve aspettare anche questo passaggio: il servizio di Bazzite che monta
+    # i dischi dei giochi arriverebbe cinque secondi dopo, e Steam che si apre da solo non troverebbe quelli installati li'
+    mkdir -p /usr/lib/systemd/system/plymouth-quit-wait.service.d
+    cat >/usr/lib/systemd/system/plymouth-quit-wait.service.d/neferos.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=/usr/bin/true
+EOF
 fi

@@ -323,6 +323,10 @@ def lamentele(pc, quando):
     racconta(f"i nostri servizi, {quando}", pc.root(f"systemctl list-unit-files 'neferos*' --no-legend --no-pager; systemctl --user -M {UTENTE}@ list-unit-files 'neferos*' --no-legend --no-pager; "
                                                     "journalctl -b --no-pager -o short-monotonic -u 'neferos*' | tail -40"))
     racconta(f"quanto ci mette ad accendersi, {quando}", pc.root("systemd-analyze; systemd-analyze blame --no-pager | head -12"), False)
+    # Steam che si apre da solo deve trovare i dischi dei giochi: non possono arrivare molto dopo la schermata di accesso
+    racconta(f"i dischi dei giochi, {quando}", pc.root("""da() { systemctl show -P ActiveEnterTimestampMonotonic "$1"; }
+        dischi=$(da ublue-os-media-automount.service); accesso=$(da display-manager.service)
+        echo "montati $(( (dischi - accesso) / 1000 )) ms dopo la schermata di accesso"; ((dischi - accesso < 2500000))"""), not GNOME)
     racconta(f"errori del sistema, {quando}", pc.root("journalctl -b -p err --no-pager -o short-monotonic | tail -60"))
     racconta(f"fermati da SELinux, {quando}", pc.root("journalctl -b _TRANSPORT=audit --no-pager -o cat | grep denied | sed -E 's/.*denied +//; s/ (pid|ino|dev|ses|permissive)=[^ ]*//g' | sort | uniq -c | sort -rn | head -40; true"))
     diario = racconta(f"lamentele della sessione, {quando}", pc.root(r"""journalctl -b _UID=1000 -p warning --no-pager -o short-monotonic | cut -c1-400 | awk '{ riga = $0; sub(/^\[[^]]*\] /, "", riga); gsub(/\[[0-9]+\]/, "", riga); if (!visto[riga]++) print }' | tail -250"""))

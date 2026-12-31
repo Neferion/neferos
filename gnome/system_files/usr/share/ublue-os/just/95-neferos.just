@@ -14,33 +14,42 @@ neferos-aspetto TEMA="notte" STILE="neferos":
     source /usr/share/neferos/lingua.sh
     stile="{{ STILE }}"
     case "{{ TEMA }}:${stile,,}" in
-        notte:neferos | night:neferos) schema=prefer-dark tema=NeferOS-Notte ;;
-        giorno:neferos | day:neferos) schema=default tema=NeferOS-Giorno ;;
-        notte:whitesur | night:whitesur) schema=prefer-dark tema=WhiteSur-Scuro ;;
-        giorno:whitesur | day:whitesur) schema=default tema=WhiteSur-Chiaro ;;
+        notte:neferos | night:neferos | notte:whitesur | night:whitesur) ora=notte ;;
+        giorno:neferos | day:neferos | giorno:whitesur | day:whitesur) ora=giorno ;;
         iniziale:* | initial:*)
             dico "Barra, dock, icone, caratteri, colori, sfondo e profilo del terminale tornano quelli di NeferOS." \
                 "Bar, dock, icons, fonts, colors, wallpaper and terminal profile go back to the NeferOS ones."
             read -rp "$(dico "Continuo? [s/N]" "Go on? [y/N]") " risposta
             [[ "${risposta,,}" == [sy]* ]] || exit 0
-            while read -r nome chiave; do
-                gsettings reset "$nome" "$chiave"
-            done < <(awk -F= '/^\[/ { gsub(/[][]/, ""); nome = $0 } /^[a-z]/ { print nome, $1 }' \
-                /usr/share/glib-2.0/schemas/zz1-neferos*.gschema.override)
+            # Un gruppo alla volta e l'aspetto per ultimo: cambiate una per una mentre GNOME Shell si ridisegna, lo possono bloccare
+            python3 -B - <<'FINE'
+    import configparser, glob
+    from gi.repository import Gio
+    nostre = configparser.RawConfigParser()
+    nostre.optionxform = str
+    nostre.read(glob.glob("/usr/share/glib-2.0/schemas/zz1-neferos*.gschema.override"))
+    for nome in sorted(nostre.sections(), key=lambda n: n.endswith(".interface")):
+        gruppo = Gio.Settings.new(nome)
+        gruppo.delay()
+        for chiave in nostre[nome]:
+            gruppo.reset(chiave)
+        gruppo.apply()
+    Gio.Settings.sync()
+    FINE
             gsettings reset org.gnome.shell disabled-extensions
             dconf reset -f /org/gnome/shell/extensions/Logo-menu/
             dconf reset /org/gnome/Ptyxis/default-profile-uuid
             dconf reset /org/gnome/Ptyxis/profile-uuids
-            schema=prefer-dark tema=NeferOS-Notte
+            ora=notte stile=neferos
             ;;
         *)
             dico "Uso: ujust neferos-aspetto notte|giorno|iniziale neferos|whitesur" "Usage: ujust neferos-look night|day|initial neferos|whitesur" >&2
             exit 2
             ;;
     esac
-    gsettings set org.gnome.desktop.interface gtk-theme "$tema"
-    gsettings set org.gnome.desktop.interface color-scheme "$schema"
-    /usr/libexec/neferos-aggiorna-utente --subito
+    # Come il Portale: vedi metti_tema in pc.py
+    PYTHONPATH=/usr/share/neferos/portale:/usr/share/neferos/gaming-center python3 -B -c \
+        'import sys, pc; pc.metti_tema(*sys.argv[1:])' "${stile,,}" "$ora"
     /usr/libexec/neferos-aggiorna-utente --forza
     dico "Fatto. Le app gia' aperte cambiano del tutto quando le riapri." "Done. Apps that are already open change completely when you reopen them."
 

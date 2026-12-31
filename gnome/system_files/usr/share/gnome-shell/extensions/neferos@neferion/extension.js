@@ -15,14 +15,24 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
+// Lo stile e' quello del tema delle app GTK 3
+const TEMI = {
+    neferos: {notte: 'NeferOS-Notte', giorno: 'NeferOS-Giorno'},
+    whitesur: {notte: 'WhiteSur-Scuro', giorno: 'WhiteSur-Chiaro'},
+};
 // Temi che cambiano insieme a Notte e Giorno. Chi ne sceglie un altro se lo tiene.
 const COPPIE = [
     ['icon-theme', {notte: 'WhiteSur-dark', giorno: 'WhiteSur-light'}],
-    ['gtk-theme', {notte: 'NeferOS-Notte', giorno: 'NeferOS-Giorno'}],
-    ['gtk-theme', {notte: 'WhiteSur-Scuro', giorno: 'WhiteSur-Chiaro'}],
+    ...Object.values(TEMI).map(coppia => ['gtk-theme', coppia]),
 ];
 // Il colore in risalto di partenza dei due stili
 const RISALTO = {neferos: 'yellow', whitesur: 'blue'};
+
+// Il Portale e "ujust neferos-aspetto" non cambiano le impostazioni da soli: lo chiedono qui. Se un altro programma ne cambia una
+// mentre GNOME Shell fa pulizia della memoria, e dopo un cambio di tema la fa sempre, ogni tanto la scrivania si blocca per sempre
+// (https://gitlab.gnome.org/GNOME/gjs/-/issues/696). Quelle che cambia GNOME Shell stesso non danno problemi.
+const PORTA = `<node><interface name="org.neferos.Stile"><method name="Scegli">
+    <arg type="s" name="stile" direction="in"/><arg type="s" name="ora" direction="in"/></method></interface></node>`;
 
 let appenaAcceso = true;
 
@@ -66,6 +76,7 @@ export default class NeferOS extends Extension {
     enable() {
         this._foglio = null;
         this._interfaccia = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._stile = this._qualeStile();
         this._interfaccia.connectObject(
             'changed::color-scheme', () => this._giornoNotte(),
             'changed::accent-color', () => this._accorda(),
@@ -80,6 +91,10 @@ export default class NeferOS extends Extension {
         }, this);
         if (Main.sessionMode.isGreeter)
             Main.uiGroup.add_style_class_name('neferos-accesso');
+        if (!Main.sessionMode.isGreeter) {
+            this._porta = Gio.DBusExportedObject.wrapJSObject(PORTA, this);
+            this._porta.export(Gio.DBus.session, '/org/neferos/Stile');
+        }
         this._scrivaniaSubito();
         this._chiaro('prefer-light');
         this._colora();
@@ -89,6 +104,8 @@ export default class NeferOS extends Extension {
 
     // Resta accesa anche sulla schermata di blocco, dove servono solo i colori
     disable() {
+        this._porta?.unexport();
+        this._porta = null;
         this._interfaccia.disconnectObject(this);
         St.Settings.get().disconnectObject(this);
         Main.sessionMode.disconnectObject(this);
@@ -138,15 +155,37 @@ export default class NeferOS extends Extension {
         St.Settings.get().notify('color-scheme');
     }
 
-    // Le app GTK leggono i colori da un file nella cartella personale, e il terminale dalle sue impostazioni: li cambia questo
+    // Chiamata da fuori: vedi PORTA. Quando finisce le impostazioni sono gia' scritte, e chi ha chiamato le puo' leggere.
+    Scegli(stile, ora) {
+        const tema = TEMI[stile]?.[ora];
+        if (!tema)
+            throw new Error(`${stile} ${ora}?`);
+        this._interfaccia.set_string('gtk-theme', tema);
+        this._interfaccia.set_string('color-scheme', ora === 'notte' ? 'prefer-dark' : 'default');
+        Gio.Settings.sync();
+    }
+
+    _qualeStile() {
+        return this._interfaccia.get_string('gtk-theme').startsWith('WhiteSur-') ? 'whitesur' : 'neferos';
+    }
+
+    // Il colore in risalto va dietro allo stile, ma solo se era quello di partenza dell'altro. Poi le app GTK, che leggono i colori
+    // da un file nella cartella personale, e il terminale, che li ha nelle sue impostazioni: li cambia neferos-aggiorna-utente.
     _accorda() {
+        const prima = this._stile;
+        this._stile = this._qualeStile();
+        if (this._stile !== prima && this._interfaccia.get_string('accent-color') === RISALTO[prima]) {
+            this._interfaccia.set_string('accent-color', RISALTO[this._stile]);
+            // Scritto davvero, prima che parta chi lo legge
+            Gio.Settings.sync();
+        }
         this._colora();
         if (!Main.sessionMode.isGreeter)
             Gio.Subprocess.new(['/usr/libexec/neferos-aggiorna-utente', '--subito'], Gio.SubprocessFlags.NONE);
     }
 
-    // Colori. Lo stile e' quello del tema delle app GTK 3: cambiando quello cambia tutto. Con il suo colore in risalto (il
-    // giallo per NeferOS, che diventa oro, il blu per WhiteSur) si usa la tinta dello stile; con gli altri quella di GNOME.
+    // Colori. Con il suo colore in risalto (il giallo per NeferOS, che diventa oro, il blu per WhiteSur) si usa la tinta dello
+    // stile; con gli altri quella di GNOME.
     // Chi accende il contrasto elevato vede lo stile di GNOME fatto apposta.
     _colora() {
         if (St.Settings.get().high_contrast) {
@@ -154,9 +193,8 @@ export default class NeferOS extends Extension {
             return;
         }
         const ora = Main.getStyleVariant() === 'light' ? 'giorno' : 'notte';
-        const stile = this._interfaccia.get_string('gtk-theme').startsWith('WhiteSur-') ? 'whitesur' : 'neferos';
-        const oro = this._interfaccia.get_string('accent-color') === RISALTO[stile];
-        this._indossa(`${stile}-${ora}${oro ? '-oro' : ''}.css`);
+        const oro = this._interfaccia.get_string('accent-color') === RISALTO[this._stile];
+        this._indossa(`${this._stile}-${ora}${oro ? '-oro' : ''}.css`);
     }
 
     _indossa(foglio) {

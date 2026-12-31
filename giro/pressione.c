@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <signal.h>
@@ -40,6 +41,7 @@ int main(int quanti, char **dati) {
     /* Il browser resta aperto dietro, e ogni tanto una scheda si sveglia */
     pid_t figlio = fork();
     if (!figlio) {
+        prctl(PR_SET_PDEATHSIG, SIGKILL); /* se il gioco finisce male, il browser non deve restare */
         seme = 1234567; char *p = prendi(browser); size_t pagine = browser << 8;
         for (;;) { size_t da = caso() % (pagine - 6000); for (size_t i = 0; i < 6000; i++) p[(da + i) * PAGINA]++; usleep(500000); }
     }
