@@ -113,6 +113,15 @@ def tutte(pc, gnome, utente, racconta):
         in_fila(pc, gnome)
         pc.foto(nome, 3)
         sgombra(pc, utente)
+    # Le icone sul desktop, e davanti la pagina Questo PC
+    metti = "import scrivania\nfor q in ('computer', 'utente', 'documenti', 'scaricati', 'immagini', 'rete', 'cestino', 'gaming-center'): scrivania.metti(q, {})"
+    racconta("icone sul desktop", pc.python(metti.format(True)))
+    pc.apri("neferos-portale --sezione computer")
+    time.sleep(14)
+    in_fila(pc, gnome)
+    pc.foto("questo-pc", 3)
+    sgombra(pc, utente)
+    racconta("e via", pc.python(metti.format(False)))
     pc.apri(f"python3 - <<'FINE_DEL_PEZZO'\nimport sys\nsys.path[:0] = ['/usr/share/neferos/portale', '/usr/share/neferos/gaming-center']\n{AVVISI}\nFINE_DEL_PEZZO")
     pc.foto("avvisi", 9)
     time.sleep(40)

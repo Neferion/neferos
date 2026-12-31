@@ -26,6 +26,7 @@ RITAGLI = {
     "portale": ("portale-inizio", (340, 78, 1580, 952)),
     "portale-sistema": ("portale-sistema", (340, 78, 1580, 952)),
     "aggiornamenti": ("portale-aggiornamenti", (340, 78, 1580, 952)),
+    "questo-pc": ("questo-pc", None),
     "avvisi": ("avvisi", (1500, 0, 1920, 354)),
 }
 
