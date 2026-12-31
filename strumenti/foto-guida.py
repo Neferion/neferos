@@ -17,12 +17,15 @@ from PIL import Image
 RITAGLI = {
     "desktop-giorno": ("desktop-giorno", None),
     "desktop-notte": ("desktop-notte", None),
+    "whitesur-notte": ("desktop-whitesur-notte", None),
+    "whitesur-giorno": ("desktop-whitesur-giorno", None),
     "desktop": ("gaming-center-inizio", None),
     "gaming-center": ("gaming-center-negozi", (370, 115, 1550, 915)),
     "guida-giochi": ("guida-giochi", (620, 162, 1550, 628)),
     "guida-scheda": ("guida-scheda", (640, 146, 1280, 868)),
     "portale": ("portale-inizio", (340, 78, 1580, 952)),
     "portale-sistema": ("portale-sistema", (340, 78, 1580, 952)),
+    "aggiornamenti": ("portale-aggiornamenti", (340, 78, 1580, 952)),
     "avvisi": ("avvisi", (1500, 0, 1920, 354)),
 }
 

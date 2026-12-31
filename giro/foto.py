@@ -106,7 +106,8 @@ def tutte(pc, gnome, utente, racconta):
     racconta("Steam finto", pc.python(STEAM, 180))
     for nome, comando in (("gaming-center-inizio", "neferos-gaming-center"), ("gaming-center-negozi", "neferos-gaming-center --sezione negozi"),
                           ("guida-giochi", "neferos-gaming-center --sezione guida"), ("guida-scheda", "neferos-gaming-center --gioco 306130"),
-                          ("portale-inizio", "neferos-portale"), ("portale-sistema", "neferos-portale --sezione sistema")):
+                          ("portale-inizio", "neferos-portale"), ("portale-sistema", "neferos-portale --sezione sistema"),
+                          ("portale-aggiornamenti", "neferos-portale --sezione aggiornamenti")):
         pc.apri(comando)
         time.sleep(14)
         in_fila(pc, gnome)
