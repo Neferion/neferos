@@ -59,6 +59,8 @@ chroot "${sistema}" bash -euc '
     ln -sf ../usr/share/zoneinfo/Europe/Rome /etc/localtime; echo neferos >/etc/hostname
     systemctl enable sshd.service; mkdir -p -m 0700 /var/roothome/.ssh' _ "${UTENTE}" "${PASSWORD}" "${lingua}"
 install -m 0600 "${chiave}" "${sistema}/var/roothome/.ssh/authorized_keys"
+# Se GNOME cade, o lo si fa cadere perche' e' fermo, scrive anche quale programma JavaScript stava girando
+install -D -m 0644 /dev/stdin "${sistema}/etc/environment.d/90-giro.conf" <<<"SHELL_DEBUG=backtrace-segfaults"
 # Qui SELinux non c'è: le etichette si scrivono a mano, come fa l'installatore
 # Nelle immagini di Bazzite, che si guardano per confronto, la cartella nostra manca
 nostra=$([[ ! -d "${sistema}/usr/share/neferos" ]] || echo /usr/share/neferos)

@@ -193,9 +193,9 @@ def _pezzi():
     return pezzi
 
 
-def _esegui(compito, transazione, verbo, messi=None):
+def _esegui(compito, transazione, verbo, messi=None, saltati=None):
     """Porta a termine una transazione di Flatpak mostrando un avanzamento unico per tutti i pezzi. In "messi" scrive quelli
-    che ha installato, con il loro deposito, anche se poi si ferma."""
+    che ha installato, con il loro deposito, anche se poi si ferma, e in "saltati" quelli in più che non sono arrivati."""
     pesi, necessari, stato = {}, set(), {"fatti": 0, "totale": 1, "massimo": 0}
 
     def pronta(tr):
@@ -230,7 +230,11 @@ def _esegui(compito, transazione, verbo, messi=None):
 
     def errore(_tr, operazione, _errore, _dettagli):
         # Se manca un pezzo in più, come una traduzione, si va avanti: il programma funziona lo stesso
-        return operazione.get_ref() not in necessari and not compito.annulla.is_cancelled()
+        if operazione.get_ref() in necessari or compito.annulla.is_cancelled():
+            return False
+        if saltati is not None and operazione.get_operation_type() == Flatpak.TransactionOperationType.INSTALL:
+            saltati[operazione.get_ref()] = operazione.get_remote()
+        return True
 
     transazione.connect("ready", pronta)
     transazione.connect("new-operation", nuova)
@@ -259,10 +263,14 @@ def installa_flatpak(compito, app, remoto="flathub", ramo="stable"):
         _aggiungi_deposito(impianto, remoto, _scarica(DEPOSITI[remoto]), compito)
     # Una volta al giorno il sistema si aggiorna, e toglie i pezzi che nessun programma usa: anche quelli appena scaricati qui, se il
     # programma non è ancora arrivato. Allora si guarda che cosa manca e lo si rimette.
-    messi = {f"app/{app}/{Flatpak.get_default_arch()}/{ramo}": remoto}
+    messi, saltati = {f"app/{app}/{Flatpak.get_default_arch()}/{ramo}": remoto}, {}
     for prova in range(PROVE):
         presenti = _pezzi()
         mancano = {pezzo: deposito for pezzo, deposito in messi.items() if pezzo not in presenti}
+        solo_in_piu = not mancano
+        # I pezzi in più, come i decodificatori video, si riprovano una volta: se no arrivano solo con l'aggiornamento di domani
+        mancano |= {pezzo: deposito for pezzo, deposito in saltati.items() if pezzo not in presenti}
+        saltati = {}
         if not mancano:
             break
         transazione = Flatpak.Transaction.new_for_installation(impianto, compito.annulla)
@@ -270,8 +278,10 @@ def installa_flatpak(compito, app, remoto="flathub", ramo="stable"):
         for pezzo, deposito in mancano.items():
             transazione.add_install(deposito, pezzo, None)
         try:
-            _esegui(compito, transazione, dico("Scarico"), messi)
+            _esegui(compito, transazione, dico("Scarico"), messi, None if solo_in_piu else saltati)
         except GLib.Error as errore:
+            if solo_in_piu and not compito.annulla.is_cancelled():
+                break  # il programma c'è, e funziona
             if compito.annulla.is_cancelled() or prova == PROVE - 1 or not PEZZO_SPARITO.search(errore.message):
                 raise
             time.sleep(5)

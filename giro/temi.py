@@ -83,6 +83,22 @@ FINE
 n=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/posa.js posa); qdbus-qt6 org.kde.KWin "/Scripting/Script$n" org.kde.kwin.Script.run; sleep 1""")
 
 
+def risponde(pc, gnome):
+    """Il desktop risponde a chi lo chiama? Se e' fermo restano fermi anche i programmi che si aprono."""
+    chi, dove = ("org.gnome.Shell", "/org/gnome/Shell") if gnome else ("org.kde.KWin", "/KWin")
+    return pc.persona(f"gdbus call --session --timeout 25 --dest {chi} --object-path {dove} --method org.freedesktop.DBus.Peer.Ping", 60)[0] == 0
+
+
+def e_fermo(pc, gnome, racconta, difetti, dove):
+    """Che cosa stava facendo il desktop quando si e' fermato: lo si fa cadere, e systemd scrive le funzioni in corso."""
+    difetti.append(f"temi, {dove}: il desktop e' fermo")
+    nome = "gnome-shell" if gnome else "kwin_wayland"
+    racconta(f"IL DESKTOP E' FERMO, {dove}", pc.root(f"""p=$(pgrep -u 1000 -x {nome} | head -1); top -b -H -n 2 -d 3 -p $p | tail -n 16; grep -E 'State|voluntary' /proc/$p/status; free -m | head -2
+for t in /proc/$p/task/*; do echo "$(<$t/comm): $(cat $t/wchan) $(grep -E '^State' $t/status)"; done | sort | uniq -c | head -40
+journalctl -b --no-pager -o short-monotonic -n 60 | cut -c1-260
+kill -ABRT $p; sleep 25; coredumpctl info --no-pager $p | grep -vE '^ +(Module|libdw|Stack trace of thread [0-9]+:$)' | cut -c1-200 | head -130"""), False)
+
+
 def temi(pc, gnome, utente, racconta, difetti, entra, aspetta):
     pc.persona("pkill -f bin/neferos-portale; true")
     pc.apri("gnome-session-inhibit --inhibit idle sleep infinity" if gnome else "kde-inhibit --power --screenSaver sleep infinity")
@@ -99,7 +115,20 @@ def temi(pc, gnome, utente, racconta, difetti, entra, aspetta):
         racconta(f"{stile} {modo}", pc.python(f"import pc\npc.metti_tema({stile!r}, {modo!r})\nassert pc.tema() == ({stile!r}, {modo!r}), pc.tema()", 200))
         print(f"    in {time.time() - inizio:.1f} s")
         pc.foto(f"temi-{n + 1}-{stile}-{modo}", 7)
+        if not risponde(pc, gnome):
+            return e_fermo(pc, gnome, racconta, difetti, f"{n + 1}, {stile} {modo}")
         guarda(pc, gnome, stile, modo, difetti, f"{n + 1}, {stile} {modo}")
+    # Ancora e ancora, piu' in fretta: qualcosa potrebbe rompersi solo ogni tanto
+    pesava = pc.persona(f"ps -o rss= -p $(pgrep -u $UID -x {'gnome-shell' if gnome else 'kwin_wayland'})")[1].strip()
+    for n in range(35):
+        stile, modo = ANDATA_E_RITORNO[n % 7]
+        esito = pc.python(f"import pc\npc.metti_tema({stile!r}, {modo!r})", 200)
+        time.sleep(1)
+        if esito[0] or not risponde(pc, gnome):
+            print(esito)
+            return e_fermo(pc, gnome, racconta, difetti, f"di seguito, {n + 1}, {stile} {modo}")
+    print(f"    35 cambi di seguito: il desktop risponde; pesava {pesava} kB, adesso", pc.persona(f"ps -o rss= -p $(pgrep -u $UID -x {'gnome-shell' if gnome else 'kwin_wayland'})")[1].strip())
+    time.sleep(6)
     dopo = pc.persona(FOTOGRAFIA)[1]
     if prima != dopo:
         import difflib
