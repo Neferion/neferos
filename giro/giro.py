@@ -101,12 +101,14 @@ class PC:
         """Prende quello che c'è in un punto e lo lascia in un altro."""
         bottone = lambda giu: self.qmp("input-send-event", events=[{"type": "btn", "data": {"button": "left", "down": giu}}])  # noqa: E731
         self.punta(*da)
-        time.sleep(0.4)
+        time.sleep(0.8)
         bottone(True)
-        for passo in range(1, 21):
-            time.sleep(0.05)
-            self.punta(*(d + (v - d) * passo / 20 for d, v in zip(da, a)))
-        time.sleep(0.4)
+        time.sleep(0.6)
+        # Piano all'inizio: un trascinamento comincia quando il puntatore si e' spostato di qualche punto con il tasto premuto
+        for passo in (2, 5, 9, 14, 20, *range(26, 101, 3), 100):
+            self.punta(*(d + (v - d) * passo / 100 for d, v in zip(da, a)))
+            time.sleep(0.08)
+        self.foto("trascino", 0.6)
         bottone(False)
 
     def fuori_dai_piedi(self):
