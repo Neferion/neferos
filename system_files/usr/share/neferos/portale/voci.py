@@ -251,6 +251,7 @@ DA_WINDOWS = (
     ("Cattura dello schermo", "Windows + Maiusc + S, uguale. Oppure Stamp.", ""),
     ("Microsoft Store", "Bazaar: migliaia di programmi, quasi tutti gratis.", "bazaar"),
     ("Windows Update", "La pagina Aggiornamenti, qui a sinistra. Non riavvia mai da solo.", "aggiornamenti"),
+    ("NVIDIA App, AMD Adrenalin, Intel Graphics", "Per Linux non ci sono. I driver arrivano con gli aggiornamenti; ventole, consumi e frequenze li regola LACT.", "schede"),
     ("Un file .exe", "Un gioco si apre con Faugus Launcher, un programma con Bottles. Sono nel Gaming Center.", "exe"),
     ("Microsoft Office", "ONLYOFFICE e LibreOffice aprono gli stessi file. Oppure office.com nel browser.", "ufficio"),
     ("Il disco C: di Windows", "È nel gestore dei file, fra i dispositivi. Da lì copi quello che ti serve.", "file"),

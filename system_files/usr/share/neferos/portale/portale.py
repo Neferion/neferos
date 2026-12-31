@@ -605,6 +605,8 @@ class Portale(gc.Finestra):
                 self.apri_sito(GUIDA)
             elif cosa == "exe":
                 sistema.subprocess.Popen(["neferos-gaming-center", "--sezione", "negozi"], start_new_session=True)
+            elif cosa == "schede":
+                sistema.subprocess.Popen(["neferos-gaming-center", "--cerca", "LACT"], start_new_session=True)
             elif cosa in ("ufficio", "aggiornamenti"):
                 self.vai("programmi" if cosa == "ufficio" else cosa)
             else:
