@@ -59,6 +59,11 @@ def prova(pc, a):
     pc.clic(62, 92, 1, "right")
     pc.foto("tasto-destro", 3)
     pc.tasti("esc")
+    # KDE le lascia spostare: resta dove la si mette, anche dopo il riavvio
+    if not a.GNOME:
+        pc.trascina((168, 68), (900, 500))
+        pc.fuori_dai_piedi()
+        pc.foto("trascinata", 4)
 
     # Con il cestino pieno il disegno cambia. Poi nell'altro stile e di giorno, che e' dove un nome bianco si potrebbe non leggere
     pc.persona('echo via >/tmp/via.txt; cp /tmp/via.txt ~/via.txt; gio trash ~/via.txt')

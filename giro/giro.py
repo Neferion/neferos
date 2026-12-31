@@ -97,6 +97,18 @@ class PC:
     def punta(self, x, y):
         self.qmp("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": round(v * 32767 / m)}} for a, v, m in (("x", x, 1919), ("y", y, 1079))])
 
+    def trascina(self, da, a):
+        """Prende quello che c'è in un punto e lo lascia in un altro."""
+        bottone = lambda giu: self.qmp("input-send-event", events=[{"type": "btn", "data": {"button": "left", "down": giu}}])  # noqa: E731
+        self.punta(*da)
+        time.sleep(0.4)
+        bottone(True)
+        for passo in range(1, 21):
+            time.sleep(0.05)
+            self.punta(*(d + (v - d) * passo / 20 for d, v in zip(da, a)))
+        time.sleep(0.4)
+        bottone(False)
+
     def fuori_dai_piedi(self):
         """Il puntatore sul bordo a destra, dove nelle foto non si vede."""
         self.punta(1919, 626)
