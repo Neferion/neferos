@@ -1,34 +1,18 @@
-"""WowUp con gli addon di Wago, su KDE: nella foto del giro c'era la sua icona in alto ma non la finestra."""
+"""WowUp con gli addon di Wago, su KDE: nelle foto del giro a volte c'e' la sua icona in alto ma non la finestra. Quante volte si apre con
+Wayland, che e' come parte da solo, e quante con X11?"""
 import time
 
-# Le finestre che ci sono, dette da KWin
-FINESTRE = """cat >/tmp/finestre.js <<'FINE'
-for (const f of workspace.windowList()) print("FINESTRA", f.resourceClass, "|", f.caption, "|", JSON.stringify(f.frameGeometry), "ridotta", f.minimized, "nascosta", f.hidden, "salta", f.skipTaskbar);
-FINE
-n=$(gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.loadScript /tmp/finestre.js "f$RANDOM" | tr -dc 0-9)
-inizio=$(date '+%F %T'); gdbus call --session --dest org.kde.KWin --object-path /Scripting/Script$n --method org.kde.kwin.Script.run >/dev/null; sleep 1
-journalctl --user --since "$inizio" --no-pager -o cat | grep FINESTRA; gdbus call --session --dest org.kde.KWin --object-path /Scripting/Script$n --method org.kde.kwin.Script.stop >/dev/null"""
-AVVIA = "python3 - <<'FINE'\nimport sys\nsys.path[:0] = ['/usr/share/neferos/portale', '/usr/share/neferos/gaming-center']\nimport sistema, time\nfrom catalogo import VOCI\nsistema.avvia(VOCI['wowup'])\ntime.sleep(8)\nFINE"
+VIA = "pkill -f mount_wowup; sleep 4; true"
 
 
 def prova(pc, a):
     pc.persona("pkill -f bin/neferos-portale; true")
-    pc.apri("kde-inhibit --power --screenSaver sleep infinity")
+    pc.apri("kde-inhibit --power --screenSaver sleep infinity" if not a.GNOME else "gnome-session-inhibit --inhibit idle sleep infinity")
     a.racconta("installazione", pc.python("import sistema\nfrom catalogo import VOCI\nsistema.installa(sistema.in_silenzio(), VOCI['wowup'])", 600))
-    for volta in range(4):
-        if volta == 3:
-            pc.persona("rm -rf ~/.config/WowUp")
-        pc.apri(AVVIA)
-        for secondi in (12, 25, 45):
-            pc.foto(f"wowup-{volta + 1}-dopo-{secondi}", 12 if secondi == 12 else 13 if secondi == 25 else 20)
-        a.racconta(f"finestre, volta {volta + 1}", pc.persona(FINESTRE), False)
-        if volta == 0:
-            # Un clic sulla sua icona, la prima del vassoio
-            for evento in ([{"type": "abs", "data": {"axis": "x", "value": int(1669 / 1920 * 32767)}}, {"type": "abs", "data": {"axis": "y", "value": int(13 / 1080 * 32767)}}],
-                           [{"type": "btn", "data": {"down": True, "button": "left"}}], [{"type": "btn", "data": {"down": False, "button": "left"}}]):
-                pc.qmp("input-send-event", events=evento)
-                time.sleep(0.2)
-            pc.foto("wowup-dopo-il-clic", 5)
-            a.racconta("finestre, dopo il clic", pc.persona(FINESTRE), False)
-        a.racconta(f"che cosa ha scritto, volta {volta + 1}", pc.persona("tail -n 25 ~/.config/WowUp/logs/*.log | cut -c1-220"), False)
-        pc.persona("pkill -f 'mount_wowup'; pkill -i wowup; sleep 3; true")
+    programma = a.racconta("dove sta", pc.persona("find ~/.local ~/Applications ~/Applicazioni -iname '*wowup*.AppImage' 2>/dev/null | head -1")).strip()
+    for volta in range(6):
+        for come in ("wayland", "x11"):
+            pc.apri(f"exec '{programma}' --ozone-platform={come}")
+            pc.foto(f"wowup-{come}-{volta + 1}", 22)
+            # Una finestra X11 la vede anche xprop; per Wayland decide la foto
+            pc.persona(VIA)

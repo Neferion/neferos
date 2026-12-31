@@ -48,7 +48,9 @@ if [[ "${aggiorna}" == aggiorna ]]; then
     desktop=$([[ "${immagine}" == *gnome* ]] && echo GNOME || echo "KDE Plasma")
     sed -i -e "s/@DESKTOP@/${desktop}/" -e "s/@VERSIONE@/$(<"${sistema}/usr/share/neferos/versione")/" "${sistema}/usr/share/neferos/fastfetch-notte.jsonc"
     chroot "${sistema}" bash -c 'chmod 0755 /usr/bin/neferos-* /usr/libexec/neferos-*; rm -rf /usr/share/neferos/*/__pycache__
-        touch /usr/share/neferos/di-adesso; glib-compile-schemas /usr/share/glib-2.0/schemas; systemctl enable neferos-accensione.service neferos-etichette.service neferos-vcache.service'
+        touch /usr/share/neferos/di-adesso; glib-compile-schemas /usr/share/glib-2.0/schemas; # "reenable" toglie anche i collegamenti della versione di prima, che potevano stare altrove
+        systemctl reenable neferos-accensione.service neferos-etichette.service neferos-vcache.service
+        [ ! -e /usr/bin/plasmashell ] || systemctl --global enable neferos-tema.path neferos-batteria.service'
 fi
 
 # Come la lascia l'installatore: una persona amministratrice, con la tastiera italiana
@@ -60,11 +62,13 @@ chroot "${sistema}" bash -euc '
     ln -sf ../usr/share/zoneinfo/Europe/Rome /etc/localtime; echo neferos >/etc/hostname
     systemctl enable sshd.service; mkdir -p -m 0700 /var/roothome/.ssh' _ "${UTENTE}" "${PASSWORD}" "${lingua}"
 install -m 0600 "${chiave}" "${sistema}/var/roothome/.ssh/authorized_keys"
+# L'aggiornamento di ogni giorno potrebbe partire a meta' di una prova, e al riavvio si proverebbe un'altra versione. Quello a mano resta
+install -D -m 0644 /dev/stdin "${sistema}/etc/systemd/system/uupd.service.d/zz-giro.conf" <<<$'[Unit]\nConditionPathExists=/non/adesso'
 # Se GNOME cade, o lo si fa cadere perche' e' fermo, scrive anche quale programma JavaScript stava girando
 install -D -m 0644 /dev/stdin "${sistema}/etc/environment.d/90-giro.conf" <<<"SHELL_DEBUG=backtrace-segfaults"
 # Qui SELinux non c'è: le etichette si scrivono a mano, come fa l'installatore
 # Nelle immagini di Bazzite, che si guardano per confronto, la cartella nostra manca
 nostra=$([[ ! -d "${sistema}/usr/share/neferos" ]] || echo /usr/share/neferos)
 # shellcheck disable=SC2086
-chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var ${nostra} /usr/libexec /usr/bin /usr/lib/systemd
+chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var ${nostra} /usr/libexec /usr/bin /usr/lib/systemd /usr/share/polkit-1
 sync

@@ -331,6 +331,8 @@ def lamentele(pc, quando):
     racconta(f"i nostri servizi, {quando}", pc.root(f"systemctl list-unit-files 'neferos*' --no-legend --no-pager; systemctl --user -M {UTENTE}@ list-unit-files 'neferos*' --no-legend --no-pager; "
                                                     "journalctl -b --no-pager -o short-monotonic -u 'neferos*' | tail -40"))
     racconta(f"quanto ci mette ad accendersi, {quando}", pc.root("systemd-analyze; systemd-analyze blame --no-pager | head -12"), False)
+    # Due servizi che si aspettano a vicenda: systemd ne butta via uno, e quello non parte
+    racconta(f"servizi che si aspettano a vicenda, {quando}", pc.root("! journalctl -b --no-pager -o cat | grep 'ordering cycle'"))
     # Steam che si apre da solo deve trovare i dischi dei giochi: non possono arrivare molto dopo la schermata di accesso
     racconta(f"i dischi dei giochi, {quando}", pc.root("""da() { systemctl show -P ActiveEnterTimestampMonotonic "$1"; }
         dischi=$(da ublue-os-media-automount.service); accesso=$(da display-manager.service)
