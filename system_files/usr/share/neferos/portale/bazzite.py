@@ -280,16 +280,30 @@ def esegui(compito, comando):
     return testo
 
 
+# Certe ricette cercano il desktop in ~/Desktop, che in italiano si chiama ~/Scrivania. Quella che ci scarica un programma lo trova lì
+# finché lavora. Le icone di Steam le toglie il servizio di ogni accesso, che con la nostra aggiunta guarda nella cartella vera
+CORREZIONI = {
+    ("waydroid", "helper"): lambda ricetta: '[ -e ~/Desktop ] || { ln -s "$(xdg-user-dir DESKTOP)" ~/Desktop && trap "rm ~/Desktop" EXIT; }\n' + ricetta,
+    ("steam-icons", "remove"): lambda _ricetta: "systemctl --user start steam-icons-cleanup.service",
+}
+
+
+def comando(azione, scelta=""):
+    """Quello che si lancia per una scelta, o per una voce che fa una cosa sola."""
+    ricetta = azione.opzioni[scelta][1] if scelta and not azione.cask else azione.comando
+    return CORREZIONI.get((azione.id, scelta), lambda com_e: com_e)(ricetta)
+
+
 def fai(compito, azione, scelta=""):
     """Esegue una voce, e poi guarda se è cambiato davvero qualcosa: certi comandi rinunciano senza dirlo."""
     if azione.cask:
-        comando = azione.comando if scelta == "install" else f'eval "$({BREW}/bin/brew shellenv)" && brew uninstall --cask {azione.cask}'
+        ricetta = azione.comando if scelta == "install" else f'eval "$({BREW}/bin/brew shellenv)" && brew uninstall --cask {azione.cask}'
         if not (BREW / "bin/brew").exists():
             raise sistema.Problema(dico("Homebrew non è ancora pronto su questo PC. Si prepara da solo al primo avvio: riprova fra qualche minuto."))
     else:
-        comando = azione.opzioni[scelta][1] if scelta else azione.comando
+        ricetta = comando(azione, scelta)
     prima, aspettava = (_pronta(), dal_riavvio(azione)) if azione.voce.riavvio else ("", "")
-    testo = esegui(compito, comando)
+    testo = esegui(compito, ricetta)
     if azione.id == "password-asterisks":
         ASTERISCHI.parent.mkdir(parents=True, exist_ok=True)
         ASTERISCHI.write_text(scelta)

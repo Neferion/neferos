@@ -54,11 +54,12 @@ def controlla_voci():
             problemi.append(f"{cosa}: {coppia[pc.GNOME]}.desktop non è nell'immagine")
     problemi += [f"non si apre: {dove}" for _t, _x, dove in voci.DA_WINDOWS if dove and dove not in pc.APRI and dove not in ("exe", "schede", *voci.PAGINE)]
     problemi += [f"la pagina {p} non c'è" for p in voci.PAGINE.values() if p not in [nome for nome, *_x in voci.SEZIONI]]
-    problemi += [] if shutil.which("gnome-control-center" if pc.GNOME else "kinfocenter") else ["Com'è fatto: manca il programma"]
+    problemi += [] if shutil.which("gnome-control-center" if pc.GNOME else "systemsettings") else ["Com'è fatto: manca il programma"]
     problemi += [f"manca l'anteprima del tema {stile} {modo}" for stile in pc.STILI for modo in pc.temi() if not pc.anteprima(stile, modo).exists()]
     problemi += [f"sfondo {n}: manca l'anteprima" for n, anteprima, _c in pc.sfondi() if not anteprima.exists()]
     if len(azioni) < 40:
         problemi.append(f"delle voci di Bazzite se ne leggono solo {len(azioni)}: il suo Portale è cambiato")
+    problemi += [f"{nome}: Bazzite non ha più la scelta {scelta}, che correggiamo" for nome, scelta in bazzite.CORREZIONI if nome in azioni and scelta not in azioni[nome].opzioni]
     # Queste cose si vedono e basta
     manca = {v.id for v in voci.di_bazzite()} - set(azioni)
     if manca:

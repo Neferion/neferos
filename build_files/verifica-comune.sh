@@ -121,6 +121,10 @@ if [[ -d /usr/share/plasma ]]; then
     controlla "Portale: le icone sul desktop si mettono e si tolgono" bash -c '
         export HOME="$(mktemp -d)" && xdg-user-dirs-update && python3 /ctx/portale.py icone; esito=$?; rm -r "${HOME}"; exit "${esito}"'
 fi
+# Il servizio e' di Bazzite, e noi ci aggiungiamo la cartella vera del desktop: se cambia nome la nostra aggiunta non serve piu' a niente
+controlla "Desktop pulito: il servizio di Bazzite con la nostra aggiunta" bash -c '
+    grep -q "steam-icons remove" /usr/lib/systemd/user/steam-icons-cleanup.service &&
+    XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify --man=no --recursive-errors=no steam-icons-cleanup.service'
 controlla "Portale: aggiornamenti, permesso" python3 -c "import xml.dom.minidom as x; assert 'neferos-aggiornamenti' in x.parse('/usr/share/polkit-1/actions/org.neferos.aggiornamenti.policy').toxml()"
 controlla "Portale: la finestra si apre" in_lingua it finestra_di_prova portale
 controlla "Portale: anche dove c'è Windows, e in inglese" in_lingua en finestra_di_prova portale windows

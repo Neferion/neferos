@@ -94,9 +94,22 @@ class PC:
         self.qmp("send-key", keys=[{"type": "qcode", "data": n} for n in nomi])
         time.sleep(0.15)
 
+    def punta(self, x, y):
+        self.qmp("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": round(v * 32767 / m)}} for a, v, m in (("x", x, 1919), ("y", y, 1079))])
+
     def fuori_dai_piedi(self):
         """Il puntatore sul bordo a destra, dove nelle foto non si vede."""
-        self.qmp("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": v}} for a, v in (("x", 32767), ("y", 19000))])
+        self.punta(1919, 626)
+
+    def clic(self, x, y, volte=1, tasto="left"):
+        """Il mouse va lì e preme. Con due volte è un doppio clic."""
+        self.punta(x, y)
+        time.sleep(0.4)
+        for _ in range(volte):
+            for giu in (True, False):
+                self.qmp("input-send-event", events=[{"type": "btn", "data": {"button": tasto, "down": giu}}])
+                time.sleep(0.05)
+            time.sleep(0.08)
 
     def scrivi(self, testo):
         for lettera in testo:

@@ -859,7 +859,7 @@ class Portale(gc.Finestra):
         if voce.chiedi and not sicuro and scelta not in bazzite.TOLTO:
             self.domanda(f"{voce.nome}?" if scelta else voce.nome, voce.chiedi, azione.opzioni[scelta][0] if scelta else voce.pulsante, lambda: self.esegui(azione, scelta, True), lambda: self._rimetti(azione))
             return
-        comando = azione.opzioni[scelta][1] if scelta and not azione.cask else azione.comando
+        comando = bazzite.comando(azione, scelta)
         if comando.startswith("xdg-open "):
             self.apri_sito(comando.removeprefix("xdg-open "))
             return

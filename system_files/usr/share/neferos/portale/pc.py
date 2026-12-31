@@ -360,7 +360,7 @@ def rapporto():
 
 def com_e_fatto():
     """Le caratteristiche del PC, nella pagina del desktop."""
-    subprocess.Popen(["gnome-control-center", "system", "about"] if GNOME else ["kinfocenter"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(["gnome-control-center", "system", "about"] if GNOME else ["systemsettings", "kcm_about-distro"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def come_ti_chiami():
