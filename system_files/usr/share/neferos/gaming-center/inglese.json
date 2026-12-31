@@ -522,6 +522,8 @@
     "Il file non si apre": "The file won't open",
     "GE-Proton (sempre l'ultimo)": "GE-Proton (always the latest)",
     "Gli shader non si rifanno ogni volta": "Shaders aren't rebuilt every time",
+    "Un download non inceppa il gioco": "A download doesn't make the game stutter",
+    "Quello che si scarica va sul disco un po' alla volta, e il gioco che carica non resta ad aspettare.": "What you download goes to disk a little at a time, and a game that is loading doesn't have to wait.",
     "Quelli già preparati restano sul disco, fino a 10 GB invece di 1.": "The ones already built stay on disk, up to 10 GB instead of 1.",
     "Vale dal prossimo accesso.": "It applies from your next login."
   },

@@ -72,6 +72,25 @@ controlla "aggiornamenti: aspettano chi gioca" aspetta_il_gioco
 controlla "aggiornamenti: regole al loro posto" systemd-analyze verify --recursive-errors=no uupd.service uupd.timer neferos-pausa-aggiornamento.service
 controlla "shader: il driver ne tiene da parte di piu'" bash -c '
     /usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator | grep -xcE "(__GL_SHADER_DISK_CACHE_SIZE=10737418240|MESA_SHADER_CACHE_MAX_SIZE=10G)" | grep -qx 2'
+# Letto come lo legge tuned: se Bazzite cambia nome al suo profilo, il nostro non saprebbe piu' da dove partire
+tetto_al_disco() {
+    grep -qx 'performance=throughput-performance-neferos' /etc/tuned/ppd.conf || return 1
+    (cd / && python3 -I -) <<'FINE'
+from tuned.profiles.factory import Factory
+from tuned.profiles.loader import Loader
+from tuned.profiles.locator import Locator
+from tuned.profiles.merger import Merger
+from tuned.profiles.variables import Variables
+from tuned.utils.global_config import GlobalConfig
+
+profili = Loader(Locator(["/usr/lib/tuned/profiles"]), Factory(), Merger(), GlobalConfig(), Variables())
+di_bazzite, nostro = ({nome: dict(pezzo.options) for nome, pezzo in profili.load(f"throughput-performance-{chi}").units.items()} for chi in ("bazzite", "neferos"))
+assert nostro.pop("vm") == {"dirty_bytes": "268435456", "dirty_background_bytes": "67108864"}
+del di_bazzite["vm"]
+assert nostro == di_bazzite and "cpu" in nostro
+FINE
+}
+controlla "chi scrive tanto non ferma chi legge" tetto_al_disco
 controlla "Gaming Center: catalogo" python3 /ctx/gaming-center.py catalogo
 controlla "Gaming Center: prepara i giochi di Steam e torna indietro" python3 /ctx/gaming-center.py steam
 controlla "Gaming Center: Claude, ChatGPT e GE-Proton si aggiornano ogni giorno" bash -c '

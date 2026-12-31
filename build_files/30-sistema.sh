@@ -5,6 +5,9 @@ set -euo pipefail
 chmod 0755 /usr/bin/{neferos-game,neferos-gaming-center,neferos-portale,gamemoderun} /usr/libexec/neferos-*
 systemctl enable neferos-vcache.service neferos-accensione.service neferos-etichette.service
 
+# Il profilo Prestazioni passa dal nostro, che e' il suo con un tetto a quello che aspetta di andare sul disco: vedi 75-neferos.conf
+sed -i 's/^performance=throughput-performance-bazzite$/performance=throughput-performance-neferos/' /etc/tuned/ppd.conf
+
 # Bazzite ha il correttore ortografico solo per l'inglese: chi scriveva in italiano vedeva sottolineata ogni parola
 bash /ctx/riprova.sh dnf5 install -y --setopt=install_weak_deps=False hunspell-it
 

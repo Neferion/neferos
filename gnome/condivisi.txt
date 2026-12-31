@@ -2,7 +2,9 @@
 etc/xdg/autostart
 usr/bin
 usr/lib/environment.d/70-neferos-shader.conf
+usr/lib/sysctl.d
 usr/lib/systemd
+usr/lib/tuned
 usr/libexec/neferos-accensione
 usr/libexec/neferos-aggiorna-ora
 usr/libexec/neferos-aggiornamenti
