@@ -2,6 +2,8 @@
 
 Vale anche per le immagini di Bazzite: lo stesso esame, sullo stesso PC virtuale, dice che cosa è nostro e che cosa c'era già.
 """
+import re
+import statistics
 import time
 
 # Memoria: la parte di ogni processo che è davvero sua, più la sua fetta di quella in comune (PSS). Sommata, è quella vera
@@ -46,6 +48,18 @@ righe = [((b[p][1] - a[p][1]) / os.sysconf("SC_CLK_TCK") / durata * 100, (b[p][2
 for c, s, nome, p in sorted(righe, key=lambda r: (-r[0], -r[1]))[:22]:
     print(f"{c:6.2f}% di un core  {s:7.1f} risvegli al secondo  {nome} ({p})")
 print("nati e morti nel frattempo:", len(set(b) - set(a)), "nuovi,", len(set(a) - set(b)), "finiti")
+# Dei tre che si svegliano di piu', quale parte lo fa
+def fili(p):
+    d = {}
+    for t in pathlib.Path("/proc", p, "task").iterdir():
+        try: d[t.name] = ((t / "comm").read_text().strip(), int(re.search(r"^voluntary_ctxt_switches:\s+(\d+)", (t / "status").read_text(), re.M)[1]))
+        except (OSError, TypeError): pass
+    return d
+tre = [p for c, s, nome, p in sorted(righe, key=lambda r: -r[1]) if not nome.startswith(("kworker", "rcu"))][:3]
+prima = {p: fili(p) for p in tre}; time.sleep(20)
+for p in tre:
+    dopo = fili(p)
+    print(b[p][0] + ":", ", ".join(f"{dopo[t][0]} {(dopo[t][1] - prima[p][t][1]) / 20:.1f}/s" for t in sorted(dopo, key=lambda t: prima[p].get(t, (0, 0))[1] - dopo[t][1])[:6] if t in prima[p]))
 """
 IMPOSTAZIONI = r"""
 cat /proc/cmdline
@@ -65,7 +79,38 @@ echo; du -xm --max-depth=2 /usr 2>/dev/null | sort -rn | head -40
 """
 
 
-def esame(pc, gnome, utente, racconta):
+# Quanto ci mettono la schermata di accesso ad arrivare e la scrivania ad aprirsi, in secondi dall'accensione del kernel
+TEMPI = r"""
+da() { systemctl "${@:3}" show -P "$2TimestampMonotonic" "$1"; }
+echo "tempi $(da display-manager.service ActiveEnter) $(da graphical.target ActiveEnter)"
+"""
+SESSIONE = r"""
+da() { systemctl "${@:3}" show -P "$2TimestampMonotonic" "$1"; }
+echo "sessione $(( ($(da SERVIZIO ActiveEnter --user -M UTENTE@) - $(da user@1000.service ActiveEnter)) / 1000 )) ms"
+"""
+SENZA_DISCHI = "grep -v '[.]device$'"
+
+
+def accensioni(pc, gnome, utente, racconta, entra, aspetta, quante=6):
+    """Lo riaccende piu' volte: una sola dipende troppo da che cosa stava facendo in quel momento il computer che lo ospita."""
+    trovati = []
+    for n in range(quante):
+        pc.root("systemctl reboot")
+        time.sleep(12)
+        aspetta(pc, "systemctl is-active --quiet graphical.target", 420, "la fine dell'accensione")
+        time.sleep(12)
+        trovati.append([int(n) / 1e6 for n in re.search(r"tempi (\d+) (\d+)", pc.root(TEMPI)[1]).groups()])
+        print(f"    accensione {n + 1}: schermata di accesso a {trovati[-1][0]:.1f} s, finita a {trovati[-1][1]:.1f} s", flush=True)
+    print("ACCENSIONE, mediana di", quante, ": schermata di accesso", f"{statistics.median(t[0] for t in trovati):.1f} s, tutto finito {statistics.median(t[1] for t in trovati):.1f} s")
+    racconta("chi ci mette di piu', ultima accensione", pc.root(f"systemd-analyze blame --no-pager | {SENZA_DISCHI} | head -45"), False)
+    racconta("che cosa aspetta che cosa", pc.root("systemd-analyze critical-chain --no-pager | tail -n +4 | head -40; systemd-analyze critical-chain --no-pager systemd-tmpfiles-setup.service display-manager.service | tail -n +4 | head -60"), False)
+    entra(pc)
+    racconta("la scrivania", pc.root(SESSIONE.replace("SERVIZIO", "org.gnome.Shell@user.service" if gnome else "plasma-plasmashell.service").replace("UTENTE", utente)), False)
+
+
+def esame(pc, gnome, utente, racconta, entra, aspetta):
+    # L'aggiornamento di ogni giorno non deve partire proprio adesso
+    pc.root("systemctl stop uupd.timer uupd.service")
     chiudi = "pkill -f 'bin/neferos-portale|yafti'; true"
     pc.persona(chiudi)
     # Come lo trova una persona che ha appena fatto l'accesso e guarda la scrivania: si lascia finire quello che parte da solo
@@ -73,7 +118,7 @@ def esame(pc, gnome, utente, racconta):
     pc.persona(chiudi)
     pc.foto("fermo")
     for titolo, comando in (
-            ("accensione", "systemd-analyze; systemd-analyze critical-chain --no-pager | head -40; systemd-analyze blame --no-pager | head -40"),
+            ("accensione", f"systemd-analyze; systemd-analyze critical-chain --no-pager | head -40; systemd-analyze blame --no-pager | {SENZA_DISCHI} | head -40"),
             ("accensione, la sessione", f"runuser -u {utente} -- env XDG_RUNTIME_DIR=/run/user/1000 bash -c 'systemd-analyze --user; systemd-analyze --user blame --no-pager | head -40'"),
             ("memoria", "free -m; sync; echo 3 >/proc/sys/vm/drop_caches; free -m"),
             ("memoria, chi la usa", f"python3 -I - <<'FINE'\n{MEMORIA}\nFINE"),
@@ -89,8 +134,7 @@ def esame(pc, gnome, utente, racconta):
     while pc.root("true", tempo=5)[0] == 0 and time.time() - inizio < 200:
         time.sleep(1)
     racconta("spegnimento", (0, f"la porta si è chiusa dopo {time.time() - inizio:.0f} s"))
-    while pc.root("true", tempo=5)[0] and time.time() - inizio < 400:
-        time.sleep(1)
-    time.sleep(20)
-    racconta("seconda accensione", pc.root("systemd-analyze; systemd-analyze blame --no-pager | head -25; journalctl -b -1 --no-pager -o short-monotonic | grep -iE 'stop job|timed out|Killing process|SIGKILL' | tail -20; "
-                                          "journalctl -b -1 --no-pager -o short-monotonic | grep -E 'Stopped|Stopping|Reached target.*(Shutdown|Reboot)|Shutting down' | tail -5"), False)
+    aspetta(pc, "systemctl is-active --quiet graphical.target", 420, "la riaccensione")
+    racconta("lo spegnimento di prima", pc.root("journalctl -b -1 --no-pager -o short-monotonic | grep -iE 'stop job|timed out|Killing process|SIGKILL' | tail -20; "
+                                                "journalctl -b -1 --no-pager -o short-monotonic | grep -E 'Stopped|Stopping|Reached target.*(Shutdown|Reboot)|Shutting down' | tail -5"), False)
+    accensioni(pc, gnome, utente, racconta, entra, aspetta)

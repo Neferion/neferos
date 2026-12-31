@@ -1,6 +1,6 @@
 ---
 name: Giro nel sistema
-run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }}${{ inputs.costruisci && ', costruita adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.esame && ', esame' || '' }}${{ inputs.temi && ', temi' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
+run-name: Giro ${{ inputs.quale }} (${{ inputs.canale }}${{ inputs.aggiorna && ', con i file di adesso' || '' }}${{ inputs.costruisci && ', costruita adesso' || '' }})${{ inputs.programmi && format(', programmi {0}', inputs.programmi) || '' }}${{ inputs.foto && ', foto della guida' || '' }}${{ inputs.esame && ', esame' || '' }}${{ inputs.confronto && ' e confronto' || '' }}${{ inputs.temi && ', temi' || '' }}${{ inputs.lingua != 'it_IT' && ', in inglese' || '' }}
 
 # Accende NeferOS in un PC virtuale, entra come una persona, apre tutti i nostri programmi, li fotografa e racconta che cosa si e'
 # lamentato. Si lancia a mano. E' piu' rapido delle ISO perche' salta l'installazione, e non pubblica niente.
@@ -52,6 +52,10 @@ on:
         description: Misura soltanto quanto pesa il sistema, accensione, memoria, processore e disco
         type: boolean
         default: false
+      confronto:
+        description: Con l'esame, prima lo fa alla Bazzite da cui parte questa immagine, sullo stesso computer. Cosi' i numeri si confrontano
+        type: boolean
+        default: false
       temi:
         description: Cambia soltanto tema, in tutti gli ordini, e controlla che tornando indietro non resti niente
         type: boolean
@@ -77,6 +81,15 @@ jobs:
 
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Prima Bazzite, per confronto
+        if: inputs.confronto
+        uses: ./.github/actions/giro
+        with:
+          immagine: ${{ contains(inputs.quale, 'gnome') && 'ghcr.io/ublue-os/bazzite-gnome:stable' || 'ghcr.io/ublue-os/bazzite:stable' }}
+          lingua: ${{ inputs.lingua }}
+          foto: --esame
+          nome: confronto-${{ inputs.quale }}
 
       - name: Fai il giro
         uses: ./.github/actions/giro

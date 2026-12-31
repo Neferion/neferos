@@ -41,6 +41,7 @@ runs:
         sudo chmod 666 /dev/kvm
         sudo mkdir -p /mnt/giro
         sudo chown "$(id -u)" /mnt/giro
+        rm -rf /mnt/giro/{chiave,chiave.pub,foto}
         ssh-keygen -q -t ed25519 -N '' -f /mnt/giro/chiave
         df -h / /mnt
 

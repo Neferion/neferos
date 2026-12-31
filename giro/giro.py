@@ -345,7 +345,7 @@ try:
         foto.tutte(pc, GNOME, UTENTE, racconta)
         raise SystemExit(1 if difetti else 0)
     if scelte.esame:
-        esame.esame(pc, GNOME, UTENTE, racconta)
+        esame.esame(pc, GNOME, UTENTE, racconta, entra, aspetta)
         raise SystemExit
     if scelte.temi:
         temi.temi(pc, GNOME, UTENTE, racconta, difetti, entra, aspetta)
