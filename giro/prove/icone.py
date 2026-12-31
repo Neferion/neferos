@@ -64,6 +64,7 @@ def prova(pc, a):
         pc.trascina((168, 68), (900, 500))
         pc.fuori_dai_piedi()
         pc.foto("trascinata", 4)
+        a.racconta("dove sono", pc.persona("grep -nE 'arrangement|sortMode|positions' ~/.config/plasma-org.kde.plasma.desktop-appletsrc | cut -c1-900; grep -q 'sortMode=-1' ~/.config/plasma-org.kde.plasma.desktop-appletsrc"))
 
     # Con il cestino pieno il disegno cambia. Poi nell'altro stile e di giorno, che e' dove un nome bianco si potrebbe non leggere
     pc.persona('echo via >/tmp/via.txt; cp /tmp/via.txt ~/via.txt; gio trash ~/via.txt')

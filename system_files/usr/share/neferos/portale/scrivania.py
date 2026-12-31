@@ -18,10 +18,13 @@ from lingua import dico
 
 ELENCO = sistema.CONFIG / "neferos/sul-desktop"
 SEGNO = "X-NeferOS-Desktop"
-# In colonna da in alto a sinistra, come su Windows. Chi ha già scelto un ordine se lo tiene
-IN_COLONNA = """desktops().forEach(d => {
+# In colonna da in alto a sinistra, e libere di spostarsi, come su Windows: KDE di suo le mette in riga e in ordine alfabetico, e finché
+# c'è un ordine non le lascia muovere. Chi ha già scelto se lo tiene
+COME_SU_WINDOWS = """desktops().forEach(d => {
     d.currentConfigGroup = ["General"];
-    if (String(d.readConfig("arrangement", "")) === "") { d.writeConfig("arrangement", 1); d.reloadConfig(); }
+    const nuove = [["arrangement", 1], ["sortMode", -1]].filter(([voce]) => String(d.readConfig(voce, "")) === "");
+    nuove.forEach(([voce, valore]) => d.writeConfig(voce, valore));
+    if (nuove.length) d.reloadConfig();
 });"""
 _una_alla_volta = threading.Lock()
 
@@ -112,7 +115,7 @@ def metti(id, accesa):
             if not nostre:
                 with contextlib.suppress(GLib.Error):
                     Gio.bus_get_sync(Gio.BusType.SESSION).call_sync("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript",
-                                                                    GLib.Variant("(s)", (IN_COLONNA,)), None, Gio.DBusCallFlags.NONE, 10000, None)
+                                                                    GLib.Variant("(s)", (COME_SU_WINDOWS,)), None, Gio.DBusCallFlags.NONE, 10000, None)
             file = _sul_desktop() / f"neferos-{id}.desktop"
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(scritta(quelle[id]), encoding="utf-8")
