@@ -147,8 +147,8 @@ class Portale(gc.Finestra):
         self.accensioni = []  # le righe del menu di accensione, che cambiano insieme
         self.scheda_video, self.versione, self.riga_versione, self.temi, self.muto = None, None, None, [], False
         self.barre = []  # le tessere della barra: in Aspetto, e nella domanda del primo accesso
-        Adw.StyleManager.get_default().connect("notify::dark", lambda *_: self._disegna_le_barre())
-        self.stile_ora = ("neferos", "")
+        Adw.StyleManager.get_default().connect("notify::dark", lambda *_: (self._disegna_le_barre(), self.tema_da_fuori()))
+        self.stile_ora, self.cambi_di_tema = ("neferos", ""), 0
         self.aggiornamenti, self.canali, self.edizione, self.note_edizione = None, [], None, []
         self.da_sapere = {"presenti", "scheda", "tema"}
         self.nostre = {v.id: v for s in voci.SEZIONI for g in s[4] if isinstance(g, voci.Gruppo) for v in g.voci if isinstance(v, voci.Nostra)}
@@ -418,7 +418,21 @@ class Portale(gc.Finestra):
     def _metti_tema(self, stile, modo):
         # Il desktop che cambia vestito ci mette un paio di secondi: la finestra intanto resta viva, e la scelta si vede subito
         self._ecco_il_tema((stile, modo), None)
-        in_disparte(lambda: pc.metti_tema(stile, modo), lambda _e, errore: (errore and self.dimmi_errore(dico("L'aspetto non è cambiato"), *errore), in_disparte(pc.tema, self._ecco_il_tema)))
+        self.cambi_di_tema += 1
+
+        def fatto(_esito, errore):
+            self.cambi_di_tema -= 1
+            if errore:
+                self.dimmi_errore(dico("L'aspetto non è cambiato"), *errore)
+            self.tema_da_fuori()
+
+        in_disparte(lambda: pc.metti_tema(stile, modo), fatto)
+
+    def tema_da_fuori(self, *_):
+        """Lo stile si cambia anche dalle impostazioni e dal terminale: con il Portale aperto, la scelta che si vede è sempre quella vera. Mentre
+        lo cambia lui si aspetta la fine, se no tornerebbe indietro per un attimo."""
+        if not self.cambi_di_tema:
+            in_disparte(pc.tema, self._ecco_il_tema)
 
     def _scelta_della_barra(self, altezza=234):
         """Barra in alto e dock, o una sola in basso come su Windows. GNOME ha la sua, e non si sceglie."""
@@ -1048,6 +1062,7 @@ class App(gc.App):
         stile = Gtk.CssProvider()
         stile.load_from_path(str(CARTELLA / "stile.css"))
         Gtk.StyleContext.add_provider_for_display(schermo, stile, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+        self.colori.connect("changed", lambda *_: self.finestra and self.finestra.tema_da_fuori())
 
     def do_command_line(self, riga_di_comando):
         argomenti = riga_di_comando.get_arguments()[1:]
