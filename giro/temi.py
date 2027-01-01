@@ -8,7 +8,7 @@ ANDATA_E_RITORNO = [("whitesur", "notte"), ("neferos", "notte"), ("whitesur", "g
                     ("whitesur", "giorno"), ("neferos", "notte")]
 # Che cosa deve esserci scritto, letto come lo leggono le app: scelte della persona, poi quelle del tema, poi quelle del sistema
 LEGGI_KDE = r"""
-import json, os, subprocess, pathlib
+import json, os, re, subprocess, pathlib
 casa = pathlib.Path.home(); dati = {}
 def k(file, gruppo, chiave):
     return subprocess.run(["kreadconfig6", "--file", file, "--group", gruppo, "--key", chiave], capture_output=True, text=True).stdout.strip()
@@ -21,6 +21,11 @@ for nome, dove in {"tema": ("kdeglobals", "KDE", "LookAndFeelPackage"), "colori"
 gtk = casa / ".config/gtk-4.0"
 dati["gtk"] = next((s for s in ("neferos", "whitesur") if (gtk / "neferos-colori.css").read_bytes() == pathlib.Path(f"/usr/share/neferos/gtk/{s}-colori.css").read_bytes()), "?")
 dati["gtk.css"] = "neferos-colori" in (gtk / "gtk.css").read_text()
+# Una finestra del terminale gia' aperta deve cambiare anche lei. Se non ce n'e' nessuna non c'e' niente da guardare
+def chiede(*cosa):
+    return subprocess.run(["gdbus", "call", "--session", "--dest", *cosa], capture_output=True, text=True).stdout
+aperto = re.search(r"org\.kde\.konsole-\d+", chiede("org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus", "--method", "org.freedesktop.DBus.ListNames"))
+dati["terminale aperto"] = chiede(aperto[0], "--object-path", "/Sessions/1", "--method", "org.kde.konsole.Session.profile").strip("(',)\n") if aperto else None
 print(json.dumps(dati))
 """
 LEGGI_GNOME = r"""
@@ -48,7 +53,7 @@ def atteso(gnome, stile, modo):
     bordi = ("whitesur-chiaro", "whitesur-scuro") if ws else ("giorno", "notte")
     return {"tema": coppia[modo], "colori": colori[scuro], "plasma": colori[scuro], "stile": "kvantum-dark" if scuro else "kvantum", "icone": ("NeferOS" if ws else "") + ("WhiteSur-dark" if scuro else "WhiteSur"),
             "bordi": f"__aurorae__svg__NeferOS-{bordi[scuro]}", "kvantum": "NeferOSWhiteSur" if ws else "NeferOS", "terminale": "WhiteSur scuro" if ws else "NeferOS",
-            "gtk": stile, "gtk.css": True, "da solo": "false", **coppia}
+            "gtk": stile, "gtk.css": True, "da solo": "false", "terminale aperto": {"whitesurnotte": "WhiteSur scuro", "whitesurgiorno": "WhiteSur chiaro", "neferosnotte": "NeferOS"}.get(stile + modo, "NeferOS Giorno"), **coppia}
 
 
 def guarda(pc, gnome, stile, modo, difetti, dove, salta=()):
@@ -58,7 +63,7 @@ def guarda(pc, gnome, stile, modo, difetti, dove, salta=()):
     except (ValueError, IndexError):
         difetti.append(f"temi, {dove}: non si legge com'è messo, {testo[-300:]}")
         return
-    storti = {nome: (ora.get(nome), vero) for nome, vero in atteso(gnome, stile, modo).items() if ora.get(nome) != vero and nome not in salta}
+    storti = {nome: (ora.get(nome), vero) for nome, vero in atteso(gnome, stile, modo).items() if ora.get(nome) != vero and nome not in salta and (ora.get(nome) is not None or nome != "terminale aperto")}
     print(f"    {dove}: {'tutto a posto' if not storti else storti}", flush=True)
     difetti.extend(f"temi, {dove}: {nome} è {e!r} invece di {v!r}" for nome, (e, v) in storti.items())
 
@@ -144,8 +149,9 @@ def temi(pc, gnome, utente, racconta, difetti, entra, aspetta):
     # Dopo un riavvio deve esserci ancora lo stile scelto, nelle finestre aperte da nuove
     racconta("WhiteSur chiaro, e riavvio", pc.python("import pc\npc.metti_tema('whitesur', 'giorno')", 200))
     time.sleep(5)
-    # Come chi aveva scelto WhiteSur prima del 2 gennaio 2027, quando le icone erano le stesse di NeferOS
-    pc.persona("gsettings set org.gnome.desktop.interface icon-theme WhiteSur-light" if gnome else 'kwriteconfig6 --file "$HOME/.config/kdedefaults/kdeglobals" --group Icons --key Theme WhiteSur')
+    # Come chi aveva scelto WhiteSur prima del 2 gennaio 2027, quando le icone erano le stesse di NeferOS, e poi ha aggiornato
+    pc.persona("gsettings set org.gnome.desktop.interface icon-theme WhiteSur-light" if gnome else
+               'kwriteconfig6 --file "$HOME/.config/kdedefaults/kdeglobals" --group Icons --key Theme WhiteSur; echo prima >"$HOME/.local/state/neferos/impronta"')
     pc.root("systemctl reboot")
     time.sleep(30)
     aspetta(pc, "true", 420, "la porta, dopo il riavvio")

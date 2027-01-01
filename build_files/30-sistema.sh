@@ -118,7 +118,7 @@ sed -i 's|^Exec=virt-manager\b|Exec=/usr/libexec/neferos-macchine|' /usr/share/a
 # Va calcolata per ultima, e dipende solo dai file: due build uguali danno la stessa.
 cartelle=()
 for cartella in /usr/share/{applications,plasma,aurorae,color-schemes,Kvantum,konsole,neferos} \
-    /usr/share/themes/{NeferOS,WhiteSur}-* /usr/share/icons/{hicolor,WhiteSur*} /usr/libexec/neferos-{aggiorna-utente,tema}; do
+    /usr/share/themes/{NeferOS,WhiteSur}-* /usr/share/icons/{hicolor,WhiteSur*,NeferOSWhiteSur*} /usr/libexec/neferos-{aggiorna-utente,tema}; do
     [[ ! -e "${cartella}" ]] || cartelle+=("${cartella}")
 done
 find "${cartelle[@]}" -type f -print0 |
