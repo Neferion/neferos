@@ -55,7 +55,11 @@ def simbolo(x, y, r, colore):
 
 
 def pulsanti(x, y, c, ordine):
-    """Chiudi pieno, riduci a meta', ingrandisci vuoto. In WhiteSur tre cerchi: rosso, giallo e verde."""
+    """Chiudi pieno, riduci a meta', ingrandisci vuoto. In WhiteSur tre cerchi: rosso, giallo e verde. Con la barra come su Windows, a destra,
+    il nostro stile ha trattino, quadrato e X."""
+    if "oro" in c and ordine == "IAX":
+        return (f'<path transform="translate({x} {y})" d="M-16-.5H-6M10-5.5h7a1.6 1.6 0 0 1 1.6 1.6v7a1.6 1.6 0 0 1-1.6 1.6h-7a1.6 1.6 0 0 1-1.6-1.6v-7a1.6 1.6 0 0 1 1.6-1.6zM33-5.5L43 4.5M43-5.5L33 4.5" '
+                f'fill="none" stroke="{c["testo"]}" stroke-width="1.5" stroke-linecap="round"/>')
     if "oro" not in c:
         return "".join(f'<circle cx="{x + k * 21}" cy="{y}" r="6.5" fill="{dict(X="#ff5f57", I="#febc2e", A="#28c840")[quale]}"/>' for k, quale in enumerate(ordine))
     pezzi, r = [], 7.5

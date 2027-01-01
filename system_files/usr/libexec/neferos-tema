@@ -4,6 +4,7 @@
 #   neferos-tema                                      guarda che tema c'e' e allinea il resto: neferos-tema.path, quando KDE lo cambia
 #   neferos-tema accesso                              lo stesso prima del desktop, quando nessuno ascolta: neferos-aggiorna-utente
 #   neferos-tema neferos|whitesur notte|giorno|auto   sceglie: il Portale e "ujust neferos-aspetto"
+#   neferos-tema pulsanti                             solo i pulsanti delle finestre: portale/barra.py, quando cambia la barra
 set -u
 
 config=${XDG_CONFIG_HOME:-$HOME/.config}
@@ -23,17 +24,27 @@ stile_di() {
     esac
 }
 
+# Quello di adesso. KDE ne scrive il nome nel primo file quando ha finito di applicarlo
+tema_di_adesso() { cat "${dal_tema}/package" 2>/dev/null || globale LookAndFeelPackage; }
+
+# Con la barra come su Windows anche i pulsanti delle finestre sono come la'. WhiteSur si tiene i suoi tre cerchi: chi lo sceglie vuole quelli.
+come_su_windows() { [[ "$1" == neferos ]] && grep -qs '"pulsanti"' "${XDG_STATE_HOME:-$HOME/.local/state}/neferos/barra.json"; }
+
 # App GTK. I file vanno copiati e non collegati: le app Flatpak vedono questa cartella, non /usr.
 app_gtk() {
-    local versione cartella fogli
+    local versione cartella fogli disegno=$1
+    ! come_su_windows "$1" || disegno=neferos-windows
     for versione in 3.0 4.0; do
         cartella=${config}/gtk-${versione}
         fogli=(colors window_decorations neferos)
         mkdir -p "${cartella}"
         install -m 0644 "/usr/share/neferos/gtk/neferos-${versione}.css" "${cartella}/neferos.css"
+        if [[ "${versione}" == 3.0 && "${disegno}" == *-windows ]]; then
+            cat "/usr/share/neferos/gtk/windows-3.0.css" >>"${cartella}/neferos.css"
+        fi
         # Con un tema che non e' nostro prendono i colori di KDE
         if [[ "${versione}" == 4.0 && "$1" != altro ]]; then
-            install -m 0644 "/usr/share/neferos/gtk/$1-colori.css" "${cartella}/neferos-colori.css"
+            install -m 0644 "/usr/share/neferos/gtk/${disegno}-colori.css" "${cartella}/neferos-colori.css"
             fogli+=(neferos-colori)
         fi
         # Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import". Nello stesso momento lo
@@ -45,6 +56,25 @@ app_gtk() {
             kwriteconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name Breeze
         fi
     done
+}
+
+# Il bordo delle finestre lo porta il tema, e quello con i pulsanti come su Windows si scrive sopra. A ogni cambio di tema KDE lo toglie.
+# Chi ha scelto da se' il bordo di un altro se lo tiene.
+bordo() {
+    local ora vuole=
+    ora=$(sed -n '/^\[org\.kde\.kdecoration2\]/,/^\[/s/^theme=//p' "${config}/kwinrc" 2>/dev/null | head -n 1)
+    [[ -z "${ora}" || "${ora}" =~ ^__aurorae__svg__NeferOS-(notte|giorno)-windows$ ]] || return 0
+    if come_su_windows "$(stile_di "$1")"; then
+        vuole=__aurorae__svg__NeferOS-notte-windows
+        [[ "$1" != org.neferos.giorno.* ]] || vuole=__aurorae__svg__NeferOS-giorno-windows
+    fi
+    [[ "${ora}" != "${vuole}" ]] || return 0
+    if [[ -n "${vuole}" ]]; then
+        kwriteconfig6 "${@:2}" --file kwinrc --group org.kde.kdecoration2 --key theme "${vuole}"
+    else
+        kwriteconfig6 "${@:2}" --file kwinrc --group org.kde.kdecoration2 --key theme --delete
+    fi
+    gdbus call --session --timeout 5 --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true
 }
 
 # Pulsanti, menu e terminale. Finisce bene solo se ha cambiato lo stile.
@@ -99,15 +129,17 @@ terminali() {
 allinea() {
     local tema stile suo
     if [[ "${1:-}" == accesso ]]; then
-        stile=$(stile_di "$(globale LookAndFeelPackage)")
+        tema=$(globale LookAndFeelPackage)
+        stile=$(stile_di "${tema}")
         disegni "${stile}"
         coppia "${stile}"
+        bordo "${tema}"
         app_gtk "${stile}"
         return 0
     fi
-    # KDE scrive qui il nome del tema quando ha finito di applicarlo
-    tema=$(cat "${dal_tema}/package" 2>/dev/null || globale LookAndFeelPackage)
+    tema=$(tema_di_adesso)
     stile=$(stile_di "${tema}")
+    bordo "${tema}" --notify
     app_gtk "${stile}"
     if disegni "${stile}"; then
         suo=$(globale widgetStyle)
@@ -150,7 +182,8 @@ scegli() {
     coppia "${stile}" --notify
     if [[ -n "${tema}" ]]; then
         # Rimette anche il nome giusto dello stile
-        plasma-apply-lookandfeel --apply "${tema}"
+        plasma-apply-lookandfeel --apply "${tema}" || return 1
+        bordo "${tema}" --notify
     else
         kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel --type bool true
     fi
@@ -162,5 +195,9 @@ flock -w 60 9
 case "${1:-}" in
     neferos | whitesur) scegli "$1" "${2:-}" ;;
     "" | accesso) allinea "${1:-}" ;;
+    pulsanti)
+        app_gtk "$(stile_di "$(tema_di_adesso)")"
+        bordo "$(tema_di_adesso)" --notify
+        ;;
     *) exit 2 ;;
 esac

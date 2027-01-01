@@ -2,7 +2,7 @@
 
 La costruisce Plasma, con i suoi script. Passando da una all'altra quella che c'era si mette da parte così com'è: chi aveva spostato o aggiunto
 qualcosa lo ritrova tornando indietro. Le app fissate invece sono sempre le stesse. Con la barra come su Windows i pulsanti delle finestre vanno a
-destra, e sul desktop compaiono Questo PC e il Cestino, che nella barra non c'è più.
+destra e prendono la stessa forma, e sul desktop compaiono Questo PC e il Cestino, che nella barra non c'è più.
 """
 
 import json
@@ -113,6 +113,10 @@ def _leggi():
         return {}
 
 
+def _scrivi(ricordo):
+    RICORDO.write_text(json.dumps(ricordo, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def _pulsanti_scelti():
     """I pulsanti delle finestre che la persona ha deciso da sé. Dove c'è None valgono quelli del tema."""
     try:
@@ -124,10 +128,12 @@ def _pulsanti_scelti():
 
 
 def _metti_pulsanti(quali):
+    """A che lato stanno. Che forma hanno lo sa neferos-tema, che guarda se in RICORDO ci sono quelli di prima."""
     for chiave, valore in quali.items():
         subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", chiave, *(["--delete"] if valore is None else [valore])],
                        check=True, capture_output=True, timeout=20)
     _chiama("org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
+    subprocess.run(["/usr/libexec/neferos-tema", "pulsanti"], check=True, capture_output=True, timeout=90)
 
 
 def metti(nuova):
@@ -141,7 +147,7 @@ def metti(nuova):
         if ora or nuova == "windows":
             da_parte[ora or "neferos"] = prima
         RICORDO.parent.mkdir(parents=True, exist_ok=True)
-        RICORDO.write_text(json.dumps(ricordo, ensure_ascii=False, indent=1), encoding="utf-8")
+        _scrivi(ricordo)
         try:
             _plasma("evaluateScript", costruisci(nuova, da_parte.get(nuova)))
         except GLib.Error:
@@ -150,16 +156,19 @@ def metti(nuova):
             raise
         if nuova == "windows":
             ricordo["pulsanti"] = _pulsanti_scelti()
+            _scrivi(ricordo)
             _metti_pulsanti(PULSANTI)
             ricordo["icone"] = [icona for icona in SUL_DESKTOP if icona not in scrivania.scelte()]
             for icona in ricordo["icone"]:
                 scrivania.metti(icona, True)
                 time.sleep(1.2)  # il desktop le mette in fila come arrivano: se arrivano insieme, a caso
         else:
-            _metti_pulsanti(ricordo.pop("pulsanti", dict.fromkeys(PULSANTI)))
+            di_prima = ricordo.pop("pulsanti", dict.fromkeys(PULSANTI))
+            _scrivi(ricordo)
+            _metti_pulsanti(di_prima)
             for icona in ricordo.pop("icone", ()):
                 scrivania.metti(icona, False)
-        RICORDO.write_text(json.dumps(ricordo, ensure_ascii=False, indent=1), encoding="utf-8")
+        _scrivi(ricordo)
 
 
 def rimetti():

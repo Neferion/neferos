@@ -131,6 +131,7 @@ controlla "Desktop pulito: il servizio di Bazzite con la nostra aggiunta" bash -
 controlla "Portale: aggiornamenti, permesso" python3 -c "import xml.dom.minidom as x; assert 'neferos-aggiornamenti' in x.parse('/usr/share/polkit-1/actions/org.neferos.aggiornamenti.policy').toxml()"
 controlla "Portale: la finestra si apre" in_lingua it finestra_di_prova portale
 controlla "Portale: anche dove c'è Windows, e in inglese" in_lingua en finestra_di_prova portale windows
+controlla "Portale: finito l'aggiornamento chiede se riavviare" in_lingua it finestra_di_prova portale riavvio
 controlla "inglese: a nessuna frase manca la sua" python3 /ctx/inglese.py parole
 avvisa "Portale: i programmi si trovano ancora su Flathub" python3 /ctx/portale.py rete
 controlla "Portale: voce nel menu" desktop-file-validate /usr/share/applications/org.neferos.Portale.desktop

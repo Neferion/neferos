@@ -329,7 +329,7 @@
     "NVIDIA App, AMD Adrenalin, Intel Graphics": "NVIDIA App, AMD Adrenalin, Intel Graphics",
     "Per Linux non ci sono. I driver arrivano con gli aggiornamenti; ventole, consumi e frequenze li regola LACT.": "There's no Linux version. Drivers come with updates; LACT sets fans, power and clocks.",
     "Barra come su Windows": "Windows-like taskbar",
-    "Una sola, in basso, con il menu a sinistra. I pulsanti delle finestre vanno a destra.": "A single one at the bottom, with the menu on the left. The window buttons move to the right.",
+    "Una sola, in basso, con il menu a sinistra. Anche i pulsanti delle finestre diventano come là.": "A single one at the bottom, with the menu on the left. The window buttons change to match.",
     "Tema e sfondo": "Theme and wallpaper",
     "NeferOS o WhiteSur, di notte o di giorno, e l'immagine dietro alle finestre.": "NeferOS or WhiteSur, by night or by day, and the picture behind the windows.",
     "Icone sul desktop": "Desktop icons",
@@ -387,7 +387,7 @@
     "Stile": "Style",
     "Barra": "Taskbar",
     "Come su Windows": "Like Windows",
-    "Con quella come su Windows anche i pulsanti delle finestre vanno a destra, e sul desktop ci sono Questo PC e il Cestino. Le app fissate restano le stesse.": "With the Windows-like one the window buttons also move to the right, and This PC and the Trash appear on the desktop. Your pinned apps stay the same.",
+    "Con quella come su Windows i pulsanti delle finestre vanno a destra, e diventano trattino, quadrato e X. Lo stile WhiteSur si tiene i tre cerchi. Sul desktop ci sono Questo PC e il Cestino, e le app fissate restano le stesse.": "With the Windows-like one the window buttons move to the right and become a dash, a square and an X. The WhiteSur style keeps its three circles. This PC and the Trash appear on the desktop, and your pinned apps stay the same.",
     "La barra non è cambiata": "The taskbar didn't change",
     "Come vuoi la barra?": "How do you want the taskbar?",
     "Se arrivi da Windows puoi tenere quella che conosci. Prova tutte e due: poi si cambia quando vuoi, in Aspetto.": "If you're coming from Windows you can keep the one you know. Try both: you can change it any time, in Appearance.",
@@ -570,7 +570,7 @@
     "rollback downgrade annulla": "rollback downgrade undo",
     "scuro chiaro mac wallpaper colori aspetto": "dark light mac background colors appearance style",
     "collegamenti scrivania computer documenti cestino": "shortcuts desktop my computer documents recycle bin trash",
-    "start avvio applicazioni taskbar dock pannello chiudi finestra": "start taskbar dock panel close window buttons"
+    "start avvio applicazioni taskbar dock pannello chiudi riduci ingrandisci pulsanti finestra": "start taskbar dock panel close minimize maximize window buttons"
   },
   "aggiornamenti": {
     "Come si aggiorna": "How it updates",
@@ -615,6 +615,9 @@
     "NeferOS è a posto, i programmi no": "NeferOS is fine, some apps aren't",
     "Qualcuno non si è aggiornato, e continua a funzionare com'era. Riprovo da solo domani.": "Some didn't update, and still work as before. It will try again by itself tomorrow.",
     "L'aggiornamento non è finito": "The update didn't finish",
+    "Aggiornamento di NeferOS completato": "NeferOS update complete",
+    "Per finire serve un riavvio. Vuoi riavviare adesso? Prima salva quello che hai aperto.": "It needs a restart to finish. Restart now? Save anything you have open first.",
+    "Apri il Portale": "Open the Portal",
     "Il PC continua a funzionare come prima.": "The PC still works as before.",
     "Non riuscito": "Failed",
     "In attesa": "Waiting",

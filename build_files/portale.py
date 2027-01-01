@@ -251,6 +251,101 @@ def controlla_finestra():
     return problemi + [f"è rimasto in italiano: {scritta}" for scritta in sorted(dimenticate)]
 
 
+def controlla_riavvio():
+    """Alla fine di un aggiornamento: la domanda se la finestra è davanti, una notifica se la persona è altrove o ha chiuso, niente se non serve
+    riavviare. Aggiornamento, notifiche e riavvio sono finti: quelli veri li prova giro/prove/pagina.py."""
+    import aggiorna
+    import portale
+    from gi.repository import GLib
+
+    problemi, riavvii, com_e = [], [], {"davanti": True, "pronta": "4 gennaio 2027"}
+
+    class Finta:
+        numero, gettone, risposte = 0, "", {}
+
+        def __init__(self, *_):
+            com_e["notifica"] = self
+
+        def manda(self, _titolo, _testo, risposte, _chiusa):
+            self.numero, self.risposte = 1, risposte
+
+        def ritira(self):
+            self.numero = 0
+
+        def rispondi(self, quale):
+            self.ritira()
+            self.risposte[quale][1]()
+
+    def niente(_ascolto):
+        raise OSError("qui systemd non c'è")
+
+    portale.Notifica, portale.Portale.is_active, aggiorna.Ascolto._collega = Finta, lambda _f: com_e["davanti"], niente
+    pc.versione = lambda testo=None: {"immagine": "ghcr.io/neferion/neferos", "canale": "testing", "data": "1 gennaio 2027", "pronta": com_e["pronta"], "in_arrivo": "", "prima": ""}
+    pc.riavvia = lambda: riavvii.append(True)
+    app = portale.App()
+
+    def finisce(davanti=True, a_mano=True, pronta="4 gennaio 2027", guasti=None):
+        com_e.update(davanti=davanti, pronta=pronta)
+        pagina = app.finestra.aggiornamenti
+        pagina.ascolto.a_mano, pagina.ascolto.voluto, pagina.ascolto.andato = a_mano, False, not guasti
+        pagina.ascolto.racconto.guasti = guasti or {}
+        pagina._finito()
+
+    def chiusa_a_meta():
+        app.finestra.aggiornamenti.ascolto.a_mano = app.finestra.aggiornamenti.ascolto.voluto = True
+        app.finestra.close()
+
+    def torna():
+        com_e["davanti"] = True
+        app.finestra._di_nuovo_davanti()
+
+    def deve(che_cosa, domanda=False, pulsanti=(), visibile=True):
+        aperta, notifica = app.finestra.get_visible_dialog(), com_e["notifica"]
+        ora = bool(aperta), sorted(notifica.risposte) if notifica.numero else [], app.finestra.get_visible()
+        if ora != (domanda, sorted(pulsanti), visibile):
+            problemi.append(f"{che_cosa}: domanda, notifica e finestra sono {ora}")
+        if aperta:
+            aperta.close()
+
+    tutti = ("default", "riavvia", "poi")
+    passi = [
+        (lambda: app.finestra.vai("aggiornamenti"), lambda: deve("appena aperta")),
+        (finisce, lambda: deve("finestra davanti", domanda=True)),
+        (lambda: finisce(pronta=""), lambda: deve("niente di nuovo")),
+        (lambda: finisce(a_mano=False), lambda: deve("automatico, ma lo sta guardando", domanda=True)),
+        (lambda: finisce(davanti=False, a_mano=False), lambda: deve("automatico, e la persona è altrove")),
+        (lambda: finisce(guasti={"system": "rete"}), lambda: deve("andata male, e lo vede")),
+        (lambda: finisce(davanti=False, guasti={"system": "rete"}), lambda: deve("andata male, e la persona è altrove", pulsanti=["default"])),
+        (lambda: finisce(davanti=False, guasti={"flatpak": "rete"}), lambda: deve("solo un programma è andato male", pulsanti=tutti)),
+        (torna, lambda: deve("torna sulla finestra", domanda=True)),
+        (lambda: finisce(davanti=False), lambda: deve("la persona è altrove", pulsanti=tutti)),
+        (lambda: com_e["notifica"].rispondi("poi"), lambda: deve("più tardi")),
+        (torna, lambda: deve("dopo «più tardi» non lo chiede di nuovo")),
+        (lambda: finisce(davanti=False), lambda: deve("la persona è altrove, di nuovo", pulsanti=tutti)),
+        (lambda: com_e["notifica"].rispondi("riavvia"), lambda: deve("riavvia adesso")),
+        (chiusa_a_meta, lambda: deve("chiusa a metà", visibile=False)),
+        (lambda: finisce(davanti=False), lambda: deve("chiusa, e ha finito", pulsanti=tutti, visibile=False)),
+        (lambda: com_e["notifica"].rispondi("poi"), lambda: problemi.append("dopo la risposta il programma nascosto resta acceso")),
+    ]
+
+    def avanti(controlla=None):
+        if controlla:
+            controlla()
+        if passi and not problemi:
+            fai, poi = passi.pop(0)
+            fai()
+            GLib.timeout_add(600, avanti, poi)
+        else:
+            app.quit()
+        return False
+
+    GLib.timeout_add(900, avanti)
+    app.run([])
+    if not problemi and (passi or riavvii != [True]):
+        problemi.append(f"mancano {len(passi)} passi, riavvii {riavvii}")
+    return problemi
+
+
 def controlla_windows():
     def rotta():
         raise sistema.Problema("È una prova")
@@ -365,10 +460,13 @@ def controlla_barra():
         problemi.append(f"la barra come su Windows non e' quella giusta: {scritti}")
     if barra._pulsanti_scelti() != barra.PULSANTI or scrivania.scelte() != set(barra.SUL_DESKTOP):
         problemi.append(f"pulsanti {barra._pulsanti_scelti()}, icone {scrivania.scelte()}")
+    bordo = "theme=__aurorae__svg__NeferOS-notte-windows"
+    if bordo not in kwin.read_text(encoding="utf-8"):
+        problemi.append("con la barra come su Windows i pulsanti delle finestre non cambiano forma")
     scrivania.metti("rete", True)
     barra.metti("neferos")
-    if barra._pulsanti_scelti() != {"ButtonsOnLeft": None, "ButtonsOnRight": "IX"} or scrivania.scelte() != {"rete"}:
-        problemi.append(f"al ritorno pulsanti {barra._pulsanti_scelti()}, icone {scrivania.scelte()}")
+    if barra._pulsanti_scelti() != {"ButtonsOnLeft": None, "ButtonsOnRight": "IX"} or scrivania.scelte() != {"rete"} or bordo in kwin.read_text(encoding="utf-8"):
+        problemi.append(f"al ritorno pulsanti {barra._pulsanti_scelti()}, icone {scrivania.scelte()}, {kwin.read_text(encoding='utf-8')}")
     rimessi = json.loads(re.search(r"loadSerializedLayout\((\{.*\})\);", scritti[-1])[1])["panels"]
     if rimessi[1]["applets"][0]["config"]["/General"]["launchers"] != ["applications:a.desktop", "applications:b.desktop"] or rimessi[0]["applets"][1]["config"]["/General"]["title"] != "Carico, in percento":
         problemi.append(f"i pannelli messi da parte non tornano com'erano: {rimessi}")
@@ -398,7 +496,7 @@ def controlla_rete():
 
 
 PROVE = {"voci": controlla_voci, "aggiornamenti": controlla_aggiornamenti, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete, "dischi": controlla_dischi, "icone": controlla_icone,
-         "barra": controlla_barra, "icone-via": togli_le_icone}
+         "barra": controlla_barra, "icone-via": togli_le_icone, "riavvio": controlla_riavvio}
 problemi = PROVE[sys.argv[1]]()
 print("\n".join(problemi))
 sys.exit(bool(problemi))

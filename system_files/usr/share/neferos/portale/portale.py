@@ -26,6 +26,7 @@ import sistema  # noqa: E402
 import voci  # noqa: E402
 from catalogo import VOCI  # noqa: E402
 from lingua import ITALIANO, dico  # noqa: E402
+from notifica import Notifica  # noqa: E402
 from pezzi import Griglia, blocco, etichetta, in_disparte, pagina, pulsante, riga, testata  # noqa: E402
 
 ID = "org.neferos.Portale"
@@ -174,7 +175,8 @@ class Portale(gc.Finestra):
         stretta.add_setter(self.divisa, "collapsed", True)
         self.add_breakpoint(stretta)
 
-        self.connect("notify::is-active", lambda *_: self.is_active() and self.guarda())
+        self.notifica, self.da_chiedere = Notifica(dico("Portale NeferOS"), ID), ()
+        self.connect("notify::is-active", lambda *_: self.is_active() and (self.guarda(), self._di_nuovo_davanti()))
         self.connect("close-request", self._la_chiudono)
         self.guarda()
         in_disparte(sistema.scheda_video, self._ecco_la_scheda)
@@ -496,7 +498,7 @@ class Portale(gc.Finestra):
         fila.connect("map", lambda *_: in_disparte(pc.sfondo, self._ecco_lo_sfondo))
         altro = Adw.PreferencesGroup()
         altro.add(riga(dico("Colori, icone, caratteri e tutto il resto"), dico("Si cambiano dalle impostazioni del desktop."), coda=pulsante(dico("Apri"), pc.altre_impostazioni)))
-        la_barra = None if pc.GNOME else blocco(dico("Barra"), self._scelta_della_barra(), testo=dico("Con quella come su Windows anche i pulsanti delle finestre vanno a destra, e sul desktop ci sono Questo PC e il Cestino. Le app fissate restano le stesse."))
+        la_barra = None if pc.GNOME else blocco(dico("Barra"), self._scelta_della_barra(), testo=dico("Con quella come su Windows i pulsanti delle finestre vanno a destra, e diventano trattino, quadrato e X. Lo stile WhiteSur si tiene i tre cerchi. Sul desktop ci sono Questo PC e il Cestino, e le app fissate restano le stesse."))
         return [*filter(None, [
             blocco(dico("Stile"), self._scelta_del_tema(), testo=dico("NeferOS è blu notte e oro. WhiteSur, di Vince Liuice, ha finestre, pulsanti e icone nello stile di macOS.")), la_barra,
             blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")),
@@ -759,8 +761,8 @@ class Portale(gc.Finestra):
     def _riga_novita(self, voce):
         return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: self.apri_sito(NOVITA)))
 
-    def guarda_la_versione(self):
-        in_disparte(pc.versione, self._ecco_la_versione)
+    def guarda_la_versione(self, poi=None):
+        in_disparte(pc.versione, lambda versione, errore: (self._ecco_la_versione(versione, errore), poi and poi()))
 
     def _ecco_la_versione(self, versione, _errore):
         self.versione = versione
@@ -874,11 +876,56 @@ class Portale(gc.Finestra):
         if compito.stato == "fatto":
             self.chiedi_riavvio(titolo, testo)
 
+    # --- Che cosa dire alla fine, e dove ---
+
     def chiedi_riavvio(self, titolo, testo):
-        self.domanda(titolo, testo, dico("Riavvia adesso"), lambda: in_disparte(pc.riavvia, lambda *_: None), no=dico("Più tardi"))
+        """Qui, se la persona ha la finestra davanti. Se è altrove una notifica con gli stessi pulsanti, e la domanda la ritrova tornando qui."""
+        if self.is_active():
+            self.domanda(titolo, testo, dico("Riavvia adesso"), self._riavvia, no=dico("Più tardi"))
+        else:
+            self.da_chiedere = (titolo, testo)
+            self.fai_sapere(titolo, testo, riavvia=(dico("Riavvia adesso"), self._riavvia), poi=(dico("Più tardi"), self._un_altra_volta))
+
+    def fai_sapere(self, titolo, testo, **pulsanti):
+        try:
+            self.notifica.manda(titolo, testo, {"default": (dico("Apri il Portale"), self._vieni_davanti), **pulsanti}, self._un_altra_volta)
+        except GLib.Error:
+            self.present()  # senza notifiche lo dice la finestra
+
+    def _riavvia(self):
+        in_disparte(pc.riavvia, lambda *_: self._un_altra_volta())
+
+    def _un_altra_volta(self):
+        self.da_chiedere = ()
+        self.chiudi_se_nascosta()
+
+    def _vieni_davanti(self):
+        self.vai("aggiornamenti")
+        if self.notifica.gettone:
+            self.set_startup_id(self.notifica.gettone)
+        self.present()
+
+    def _di_nuovo_davanti(self):
+        self.notifica.ritira()
+        chiedi, self.da_chiedere = self.da_chiedere, ()
+        if chiedi:
+            self.chiedi_riavvio(*chiedi)
+
+    def _la_chiudono(self, finestra):
+        """Anche quando c'è ancora qualcosa da far sapere si nasconde e basta: un aggiornamento chiesto qui, o una notifica senza risposta."""
+        if super()._la_chiudono(finestra):
+            return True
+        if not self.notifica.numero and not (self.aggiornamenti and self.aggiornamenti.da_dire):
+            return False
+        self.set_visible(False)
+        return True
+
+    def chiudi_se_nascosta(self):
+        if not self.get_visible():
+            self.close()
 
     def domanda(self, titolo, testo, scritta, fai, altrimenti=None, no=dico("Annulla")):
-        finestra = Adw.AlertDialog(heading=titolo, body=testo)
+        finestra = Adw.AlertDialog(heading=titolo, body=testo, prefer_wide_layout=True)  # i due pulsanti uno accanto all'altro
         finestra.add_response("no", no)
         finestra.add_response("si", scritta)
         finestra.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)

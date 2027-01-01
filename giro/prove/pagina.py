@@ -1,6 +1,6 @@
 """La pagina Aggiornamenti del Portale, con un aggiornamento vero: il PC ha una versione di qualche giorno fa con sopra i file di adesso,
-e quella nuova la scarica da GitHub. A meta' la finestra si chiude e si riapre. Poi senza rete, e quello che chiede la password.
-Con una batteria finta, anche la percentuale nella barra in alto."""
+e quella nuova la scarica da GitHub. A meta' la finestra si chiude e si riapre, e alla fine chiede se riavviare. Poi senza rete, e quello che
+chiede la password. Poi la notifica, per chi e' altrove: il PC si riavvia da li'. Con una batteria finta, anche la percentuale nella barra in alto."""
 import json
 import re
 import time
@@ -102,6 +102,31 @@ def con_la_password(pc, a, titolo, codice, controllo, tempo=1500):
     a.racconta(titolo, pc.root(f"awk '!visto[$0]++' /tmp/prova-password.txt | (head -12; echo ...; tail -6); grep -q FATTO /tmp/prova-password.txt && {controllo}"))
 
 
+def notifica(pc, a):
+    """Chi chiude la finestra mentre aggiorna, o ne apre un'altra, lo viene a sapere da una notifica."""
+    def fine():
+        for _ in range(200):
+            time.sleep(3)
+            if pc.root(IN_CORSO)[0]:
+                return
+        a.difetti.append("l'aggiornamento non finisce")
+
+    c_e = "pgrep -u $UID -f bin/neferos-portale"
+    pc.persona(CHIUDI)
+    pc.apri("neferos-portale --sezione aggiornamenti")
+    time.sleep(10)
+    a.racconta("si parte, e la finestra si chiude", pc.persona(ATTIVA))
+    time.sleep(2)
+    pc.tasti("alt", "f4")
+    pc.foto("notifica-chiusa", 4)
+    a.racconta("la finestra non si vede, il programma aspetta", pc.persona(c_e))
+    fine()
+    pc.foto("notifica", 9)
+    a.racconta("il programma aspetta la risposta", pc.persona(c_e))
+    for n in range(3):
+        pc.foto(f"notifica-dopo-{n}", 10)
+
+
 def prova(pc, a):
     pc.persona(CHIUDI)
     pc.root("systemctl stop uupd.timer uupd.service")
@@ -119,6 +144,7 @@ def prova(pc, a):
     con_la_password(pc, a, "automatici accesi", "aggiorna.metti_da_soli(compito, True); assert aggiorna.da_soli()", "test \"$(systemctl is-enabled uupd.timer)\" = enabled", 60)
     pc.root("systemctl stop uupd.timer")
     senza_rete(pc, a)
+    notifica(pc, a)
     prima = pc.root("bootc status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"status\"][\"staged\"][\"image\"][\"imageDigest\"])'")[1]
     pc.root("systemctl reboot")
     time.sleep(30)

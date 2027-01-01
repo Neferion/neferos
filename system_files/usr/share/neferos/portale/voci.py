@@ -377,7 +377,7 @@ AGGIORNAMENTI = (
 # La pagina Aspetto non ha righe: queste compaiono solo quando si cerca
 ASPETTO = (
     Gruppo("Aspetto", (
-        Nostra("barra", "Barra come su Windows", "Una sola, in basso, con il menu a sinistra. I pulsanti delle finestre vanno a destra.", "Scegli", "start avvio applicazioni taskbar dock pannello chiudi finestra"),
+        Nostra("barra", "Barra come su Windows", "Una sola, in basso, con il menu a sinistra. Anche i pulsanti delle finestre diventano come là.", "Scegli", "start avvio applicazioni taskbar dock pannello chiudi riduci ingrandisci pulsanti finestra"),
         Nostra("stile", "Tema e sfondo", "NeferOS o WhiteSur, di notte o di giorno, e l'immagine dietro alle finestre.", "Scegli", "scuro chiaro mac wallpaper colori aspetto"),
         Nostra("icone-desktop", "Icone sul desktop", "Questo PC, le cartelle, il cestino e il Gaming Center, come su Windows.", "Scegli", "collegamenti scrivania computer documenti cestino"),
     )),

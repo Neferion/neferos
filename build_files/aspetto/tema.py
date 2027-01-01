@@ -19,7 +19,7 @@ import shutil
 import sys
 import xml.etree.ElementTree as ET
 
-from colori import (PIENEZZA, SEGNI, STILI, VISITATO, esadecimale, leggibile, libadwaita, mescola, numeri, pulsante, ricolora)
+from colori import (ALTO, LARGO, MISURE_WINDOWS, PIENEZZA, SEGNI, STILI, VISITATO, esadecimale, leggibile, libadwaita, mescola, numeri, pulsante, ricolora)
 
 SHARE = sys.argv[1].rstrip("/")
 
@@ -99,7 +99,7 @@ def sostituisci(schema_ricerca, nuovo, testo, dove):
     return testo
 
 
-def metadati(testo, nome, t, versione):
+def metadati(testo, nome, t, versione, windows=False):
     d = json.loads(testo)
     for chiave in [k for k in d["KPlugin"] if k.startswith("Name[")]:
         del d["KPlugin"][chiave]
@@ -107,7 +107,7 @@ def metadati(testo, nome, t, versione):
                           "Tema blu e oro di Neferion & Claude AI, basato su WhiteSur di Vince Liuice") if t["accento"] else
                          ("WhiteSur by Vince Liuice, adapted to NeferOS by Neferion & Claude AI",
                           "WhiteSur di Vince Liuice, adattato a NeferOS da Neferion & Claude AI"))
-    d["KPlugin"].update({"Id": nome, "Name": t["inglese"], "Name[it]": t["titolo"], "Version": versione, "License": "GPL-3.0-or-later",
+    d["KPlugin"].update({"Id": nome, "Name": t["inglese"] + (", buttons like on Windows" if windows else ""), "Name[it]": t["titolo"] + (", pulsanti come su Windows" if windows else ""), "Version": versione, "License": "GPL-3.0-or-later",
                          "Description": inglese, "Description[it]": italiano})
     return json.dumps(d, indent=4, ensure_ascii=False, sort_keys=True) + "\n"
 
@@ -301,6 +301,18 @@ def crea(t):
     pezzi[f"{bordo}/{t['bordo']}rc"] = rc
     for tipo in SEGNI:
         pezzi[f"{bordo}/{tipo}.svg"] = pulsante(tipo, t)
+    bordi = [(bordo, t["bordo"])]
+    if t["accento"]:
+        # Lo stesso bordo con i pulsanti come su Windows, per chi sceglie quella barra: alti come la barra del titolo, e fino all'angolo
+        bordi.append((f"{bordo}-windows", f"{t['bordo']}-windows"))
+        pezzi[f"{bordo}-windows/decoration.svg"] = pezzi[f"{bordo}/decoration.svg"]
+        rc = sostituisci(r"(?m)^ButtonGroupHover=.*\n", "", rc, "bordo")
+        for chiave, valore in {"TitleHeight": ALTO, "ButtonHeight": ALTO, "ButtonWidth": LARGO, "ButtonSpacing": 0, "ButtonMarginTop": 0,
+                               **{f"TitleEdge{lato}{quando}": 0 for lato in ("Top", "Bottom", "Right") for quando in ("", "Maximized")}}.items():
+            rc = sostituisci(rf"(?m)^{chiave}=.*", f"{chiave}={valore}", rc, "bordo")
+        pezzi[f"{bordo}-windows/{t['bordo']}-windowsrc"] = rc
+        for tipo in SEGNI:
+            pezzi[f"{bordo}-windows/{tipo}.svg"] = pulsante(tipo, t, windows=True)
 
     impronta = hashlib.sha256()
     for nome in sorted(pezzi):
@@ -313,9 +325,10 @@ def crea(t):
     pezzi[f"color-schemes/{t['nome']}.colors"] = colori
     pezzi[f"{destinazione}/colors"] = colori
     pezzi[f"{destinazione}/metadata.json"] = metadati(leggi(f"{origine}/metadata.json"), t["nome"], t, versione)
-    pezzi[f"{bordo}/metadata.json"] = metadati(leggi(f"{origine_bordo}/metadata.json"), t["bordo"], t, versione)
+    for cartella, nome in bordi:
+        pezzi[f"{cartella}/metadata.json"] = metadati(leggi(f"{origine_bordo}/metadata.json"), nome, t, versione, windows=cartella != bordo)
 
-    for cartella in (destinazione, bordo):
+    for cartella in (destinazione, *(cartella for cartella, _nome in bordi)):
         shutil.rmtree(f"{SHARE}/{cartella}", ignore_errors=True)
     for nome, testo in pezzi.items():
         scrivi(f"{SHARE}/{nome}", testo)
@@ -327,3 +340,6 @@ for stile, coppia in STILI.items():
         crea(tema)
     scrivi(f"{SHARE}/neferos/gtk/{stile}-colori.css",
            "/* App GTK 4 e libadwaita con i colori del tema. File creato da build_files/aspetto/tema.py */\n" + "".join(map(libadwaita, coppia)))
+scrivi(f"{SHARE}/neferos/gtk/neferos-windows-colori.css",
+       "/* Gli stessi colori, con i pulsanti delle finestre come su Windows. File creato da build_files/aspetto/tema.py */\n"
+       + "".join(libadwaita(tema, windows=True) for tema in STILI["neferos"]) + MISURE_WINDOWS)

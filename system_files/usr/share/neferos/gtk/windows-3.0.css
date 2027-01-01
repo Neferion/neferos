@@ -1,0 +1,13 @@
+
+/* Con la barra come su Windows i pulsanti sono larghi, attaccati fra loro e all'angolo. Plasma li copia in un quadrato: qui riprendono la
+   loro forma. I 6 punti sono lo spazio che GTK 3 mette fra un pulsante e l'altro, e fra l'ultimo e il bordo. */
+headerbar button.titlebutton,
+.titlebar button.titlebutton {
+    min-width: 46px;
+    min-height: 34px;
+    margin: 0 -6px 0 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-size: 46px 34px;
+}

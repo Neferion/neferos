@@ -33,6 +33,20 @@ for id in org.neferos.{,giorno.,whitesur.scuro.,whitesur.chiaro.}desktop; do
 done
 lnf=${temi}/org.neferos.desktop
 controlla "finestre senza cornice" configurato kwinrc org.kde.kdecoration2 BorderSizeAuto false
+# Gli stessi due bordi con i pulsanti come su Windows, per chi sceglie quella barra: ogni pulsante ha tutti i suoi stati
+bordo_windows() {
+    local pulsante stato cartella=/usr/share/aurorae/themes/NeferOS-$1-windows
+    grep -q '^ButtonWidth=46' "${cartella}/NeferOS-$1-windowsrc" && ! grep -q '^ButtonGroupHover=true' "${cartella}/NeferOS-$1-windowsrc" || return 1
+    for pulsante in close minimize maximize restore; do
+        for stato in active inactive hover hover-inactive pressed deactivated; do
+            grep -q "id=\"${stato}-center\"" "${cartella}/${pulsante}.svg" || return 1
+        done
+    done
+    cmp -s "${cartella}/decoration.svg" "/usr/share/aurorae/themes/NeferOS-$1/decoration.svg"
+}
+for ora in notte giorno; do
+    controlla "pulsanti come su Windows: ${ora}" bordo_windows "${ora}"
+done
 stile=$(kreadconfig6 --file /etc/xdg/Kvantum/kvantum.kvconfig --group General --key theme)
 for stile in "${stile}" NeferOSWhiteSur; do
     controlla "stile Kvantum notte: ${stile}" test -s "/usr/share/Kvantum/${stile}/${stile}Dark.kvconfig"
@@ -76,8 +90,9 @@ cambia_stile() {
     mkdir -p "${casa}/.config/kdedefaults"
     con() {
         printf '[KDE]\nLookAndFeelPackage=%s\n%s' "$1" "${2:-}" >"${casa}/.config/kdeglobals"
-        env -u XDG_CONFIG_HOME -u XDG_RUNTIME_DIR HOME="${casa}" /usr/libexec/neferos-tema accesso || esito=1
+        env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_RUNTIME_DIR HOME="${casa}" /usr/libexec/neferos-tema accesso || esito=1
     }
+    bordo_scritto() { [[ "$(sed -n 's/^theme=//p' "${casa}/.config/kwinrc" 2>/dev/null)" == "${1:+__aurorae__svg__$1}" ]]; }
     dice() { [[ "$(HOME="${casa}" XDG_CONFIG_DIRS="${casa}/.config/kdedefaults:/etc/xdg" kreadconfig6 --file "$1" --group "$2" --key "$3")" == "$4" ]]; }
     con org.neferos.desktop
     cp -R "${casa}/.config" "${casa}/prima"
@@ -97,6 +112,24 @@ cambia_stile() {
     ! grep -q neferos-colori "${casa}/.config/gtk-4.0/gtk.css" || esito=10
     con org.neferos.whitesur.chiaro.desktop $'DefaultDarkLookAndFeel=org.kde.breezedark.desktop\n'
     dice kdeglobals KDE DefaultDarkLookAndFeel org.kde.breezedark.desktop || esito=11
+    # Con la barra come su Windows i pulsanti cambiano forma, notte e giorno. Con WhiteSur no, e chi ha un bordo suo se lo tiene
+    mkdir -p "${casa}/.local/state/neferos"
+    echo '{"pannelli": {}, "pulsanti": {"ButtonsOnLeft": null}}' >"${casa}/.local/state/neferos/barra.json"
+    con org.neferos.desktop
+    bordo_scritto NeferOS-notte-windows && cmp -s /usr/share/neferos/gtk/neferos-windows-colori.css "${casa}/.config/gtk-4.0/neferos-colori.css" || esito=12
+    cat /usr/share/neferos/gtk/{neferos,windows}-3.0.css | cmp -s - "${casa}/.config/gtk-3.0/neferos.css" || esito=13
+    con org.neferos.giorno.desktop
+    bordo_scritto NeferOS-giorno-windows || esito=14
+    con org.neferos.whitesur.scuro.desktop
+    bordo_scritto && cmp -s /usr/share/neferos/gtk/whitesur-colori.css "${casa}/.config/gtk-4.0/neferos-colori.css" || esito=15
+    con org.neferos.giorno.desktop
+    echo '{"pannelli": {}}' >"${casa}/.local/state/neferos/barra.json"
+    con org.neferos.giorno.desktop
+    bordo_scritto && cmp -s /usr/share/neferos/gtk/neferos-3.0.css "${casa}/.config/gtk-3.0/neferos.css" || esito=16
+    echo '{"pannelli": {}, "pulsanti": {}}' >"${casa}/.local/state/neferos/barra.json"
+    printf '[org.kde.kdecoration2]\ntheme=__aurorae__svg__Altro\n' >"${casa}/.config/kwinrc"
+    con org.neferos.desktop
+    bordo_scritto Altro || esito=17
     rm -r "${casa}"
     ((esito == 0)) || echo "cambio di stile: punto ${esito}" >&2
     return "${esito}"

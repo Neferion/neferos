@@ -93,6 +93,7 @@ class Ascolto:
 
     def __init__(self, cambia, finito):
         self.cambia, self.finito, self.racconto, self.in_corso, self.andato = cambia, finito, Racconto(), "", None
+        self.a_mano = False  # se quello in corso, o l'ultimo, l'ha chiesto la persona
         self.stati, self.riprove, self.attesa, self.voluto = {}, 0, 0, False
         self.registro = None
         self.rete = None
@@ -130,7 +131,7 @@ class Ascolto:
     def _guarda(self):
         adesso = next((u for u in (A_MANO, DA_SOLO) if self.stati[u]["ActiveState"] not in ("inactive", "failed")), "")
         if adesso and adesso != self.in_corso:
-            self.in_corso, self.andato, self.racconto = adesso, None, Racconto()
+            self.in_corso, self.a_mano, self.andato, self.racconto = adesso, adesso == A_MANO, None, Racconto()
             self._segui(self.stati[adesso]["InvocationID"])
         elif not adesso and self.in_corso:
             self.in_corso = ""
@@ -181,7 +182,7 @@ class Ascolto:
         return GLib.SOURCE_REMOVE
 
     def comincia(self):
-        self.voluto, self.riprove, self.andato = True, 0, None
+        self.voluto, self.a_mano, self.riprove, self.andato = True, True, 0, None
         self._parti()
 
     def _parti(self):
@@ -192,6 +193,7 @@ class Ascolto:
                 self.andato, self.voluto = False, False
                 self.racconto = Racconto()
                 self.racconto.guasti["system"] = errore.message
+                self.finito()
                 self.cambia()
 
         if self.rete:
@@ -370,7 +372,23 @@ class Aggiornamenti(Gtk.Box):
     def _finito(self):
         """Prima di dire com'è andata si rilegge che versione c'è: adesso potrebbe essercene una pronta."""
         self.rilegge = True
-        self.guarda()
+        in_disparte(ultimo_controllo, self._ecco_il_controllo)
+        self.finestra.guarda_la_versione(self._dillo)
+
+    def _dillo(self):
+        """Com'è andato quello che ha chiesto la persona, o che sta guardando. Quello che parte da solo non disturba nessuno."""
+        ascolto, guasti, guarda = self.ascolto, self.ascolto.racconto.guasti, self.finestra.is_active() and self.get_mapped()
+        if ascolto.andato is False and ("system" in guasti or not guasti):
+            if ascolto.a_mano and not guarda:
+                self.finestra.fai_sapere(self.titolo.get_label(), self.testo.get_label())
+        elif (ascolto.a_mano or guarda) and (self.finestra.versione or {}).get("pronta"):
+            self.finestra.chiedi_riavvio(dico("Aggiornamento di NeferOS completato"), dico("Per finire serve un riavvio. Vuoi riavviare adesso? Prima salva quello che hai aperto."))
+        self.finestra.chiudi_se_nascosta()
+
+    @property
+    def da_dire(self):
+        """Se la finestra si chiude adesso, la persona non saprebbe com'è andato quello che ha chiesto."""
+        return self.ascolto.a_mano and (self.ascolto.occupato or self.rilegge)
 
     def versione_letta(self):
         self.rilegge = False

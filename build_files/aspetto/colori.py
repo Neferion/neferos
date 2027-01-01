@@ -320,23 +320,59 @@ def stati(tipo, t):
     }
 
 
-def pulsante(tipo, t):
+# Con la barra come su Windows (portale/barra.py) anche i pulsanti sono quelli che conosce chi arriva da li': trattino, quadrato e X, larghi e
+# attaccati all'angolo. Passandoci sopra si accende solo quello, e la X diventa rossa. La misura e' quella della barra del titolo.
+LARGO, ALTO, ANGOLO = 46, 34, 12
+WINDOWS = {
+    "close": "M18.5 12.5L27.5 21.5M27.5 12.5L18.5 21.5",
+    "minimize": "M18 17.5L28 17.5",
+    "maximize": "M20 12.5H26A1.5 1.5 0 0 1 27.5 14V20A1.5 1.5 0 0 1 26 21.5H20A1.5 1.5 0 0 1 18.5 20V14A1.5 1.5 0 0 1 20 12.5Z",
+    "restore": "M19.5 14.5H24.5A1 1 0 0 1 25.5 15.5V20.5A1 1 0 0 1 24.5 21.5H19.5A1 1 0 0 1 18.5 20.5V15.5A1 1 0 0 1 19.5 14.5ZM20.5 12.5H25.5A2 2 0 0 1 27.5 14.5V19.5",
+}
+ROSSO, ROSSO_PREMUTO = "#c42b1c", "#a92417"
+
+
+def segno_windows(tipo, colore):
+    return f'<path d="{WINDOWS[tipo]}" fill="none" stroke="{colore}" stroke-width="{1.1 if tipo == "close" else 1}" stroke-linejoin="round"/>'
+
+
+def colori_windows(tipo, t):
+    """Per ogni stato il colore del segno, e quello che gli sta dietro: None quando non c'e' niente."""
+    sfondo, testo, _, fermo = t["finestra"]
+    if tipo == "close":
+        sopra, premuto = ("#ffffff", ROSSO), ("#ffffff", ROSSO_PREMUTO)
+    else:
+        sopra, premuto = ((esadecimale(testo), esadecimale(mescola(sfondo, testo, quanto))) for quanto in (0.12, 0.2))
+    return {"active": (esadecimale(testo), None), "inactive": (esadecimale(fermo), None), "hover": sopra, "hover-inactive": sopra, "pressed": premuto}
+
+
+def stati_windows(tipo, t):
+    # In alto a destra la finestra e' tonda, e la X ci sta dentro
+    forma = f"M0 0H{LARGO - ANGOLO}A{ANGOLO} {ANGOLO} 0 0 1 {LARGO} {ANGOLO}V{ALTO}H0Z" if tipo == "close" else f"M0 0H{LARGO}V{ALTO}H0Z"
+    disegni = {stato: (f'<path d="{forma}" {tinta(dietro)}/>' if dietro else "") + segno_windows(tipo, segno) for stato, (segno, dietro) in colori_windows(tipo, t).items()}
+    return disegni | dict.fromkeys(("deactivated", "deactivated-inactive"), f'<g opacity=".35">{disegni["inactive"]}</g>')
+
+
+def pulsante(tipo, t, windows=False):
     """Tutti gli stati di un pulsante in un file solo, come li vuole il bordo delle finestre di KDE."""
-    disegni = stati(tipo, t)
-    largo = 20 * len(disegni)
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{largo}" height="16" viewBox="0 0 {largo} 16">{SFUMATURA}'
+    disegni, largo, alto = (stati_windows(tipo, t), LARGO, ALTO) if windows else (stati(tipo, t), 16, 16)
+    passo = largo + 4
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{passo * len(disegni)}" height="{alto}" viewBox="0 0 {passo * len(disegni)} {alto}">{SFUMATURA}'
     for i, (stato, disegno) in enumerate(disegni.items()):
         # Il quadrato quasi invisibile tiene fissa la misura: senza, il rombo verrebbe stirato
-        svg += (f'<g id="{stato}-center" transform="translate({20 * i} 0)">'
-                f'<path d="M0 0h16v16H0z" fill="#000" fill-opacity="0.004"/>{disegno}</g>')
+        svg += (f'<g id="{stato}-center" transform="translate({passo * i} 0)">'
+                f'<path d="M0 0h{largo}v{alto}H0z" fill="#000" fill-opacity="0.004"/>{disegno}</g>')
     return svg + "</svg>\n"
+
+
+def nel_css(svg):
+    return f'url("data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}")'
 
 
 def pulsante_gtk(tipo, stato, t):
     """Un solo stato, dentro il CSS. E' grande 64 punti perche' resti nitido anche sugli schermi 4K."""
-    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 16 16">'
-           f'{SFUMATURA}{stati(tipo, t)[stato]}</svg>')
-    return f'url("data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}")'
+    return nel_css('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 16 16">'
+                   f'{SFUMATURA}{stati(tipo, t)[stato]}</svg>')
 
 
 # ---------------------------------------------------------------------------
@@ -376,6 +412,28 @@ def pulsanti_gtk(t):
     return regole
 
 
+# libadwaita lascia un margine intorno ai pulsanti, e con questi non ci deve essere: il mouse spinto nell'angolo chiude la finestra
+MISURE_WINDOWS = f"""headerbar > windowhandle > box windowcontrols.end {{ margin: -6px -7px -7px 4px; border-spacing: 0; }}
+headerbar.default-decoration > windowhandle > box windowcontrols.end {{ margin: -3px -4px -4px 4px; }}
+windowcontrols.end > button {{ min-width: {LARGO}px; min-height: {ALTO}px; margin: 0; padding: 0; border-radius: 0; background-size: {LARGO}px {ALTO - 1}px; transition: none; }}
+window:not(.maximized):not(.tiled):not(.fullscreen) windowcontrols.end > button.close {{ border-top-right-radius: {ANGOLO}px; }}
+"""
+
+
+def pulsanti_gtk_windows(t):
+    """Gli stessi, come su Windows: il segno e' un disegno, quello che c'e' dietro un colore che riempie tutta l'altezza."""
+    regole = []
+    for tipo in ("close", "minimize", "maximize", "restore"):
+        nome = f"{'window.maximized ' if tipo == 'restore' else ''}windowcontrols > button.{'maximize' if tipo == 'restore' else tipo}"
+        colori = colori_windows(tipo, t)
+        for selettore, stato in ((nome, "active"), (f"{nome}:backdrop", "inactive"), (f"{nome}:hover", "hover"), (f"{nome}:hover:backdrop", "hover"), (f"{nome}:hover:active", "pressed")):
+            segno, dietro = colori[stato]
+            # La barra di libadwaita e' alta 47 punti: con un disegno dispari le linee cadono sui punti dello schermo, e restano nitide
+            disegno = nel_css(f'<svg xmlns="http://www.w3.org/2000/svg" width="{LARGO * 4}" height="{(ALTO - 1) * 4}" viewBox="0 1 {LARGO} {ALTO - 1}">{segno_windows(tipo, segno)}</svg>')
+            regole.append(f"{selettore} {{ background-image: {disegno}; background-color: {dietro or 'transparent'}; }}")
+    return regole
+
+
 def ora_del_giorno(t, variabili, regole=()):
     """Un pezzo di foglio di stile che vale solo col tema chiaro o solo con quello scuro."""
     righe = [f"    --{nome}-color: {esadecimale(c)};" for nome, c in variabili.items()]
@@ -383,6 +441,6 @@ def ora_del_giorno(t, variabili, regole=()):
     return "\n".join([f"@media (prefers-color-scheme: {modo}) {{", ":root {", *righe, "}", *regole, "}", ""])
 
 
-def libadwaita(t):
+def libadwaita(t, windows=False):
     """Colori e pulsanti per le app GTK 4. Cambiano anche ad app aperta, quando si passa al chiaro o allo scuro."""
-    return ora_del_giorno(t, colori_gtk(t), pulsanti_gtk(t))
+    return ora_del_giorno(t, colori_gtk(t), pulsanti_gtk_windows(t) if windows else pulsanti_gtk(t))
