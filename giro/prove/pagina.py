@@ -103,7 +103,7 @@ def con_la_password(pc, a, titolo, codice, controllo, tempo=1500):
 
 
 # Dove stanno i due pulsanti della notifica, quando e' la sola: (Riavvia adesso, Piu' tardi)
-NOTIFICA = {"KDE": ((1756, 166), (1844, 166)), "GNOME": None}
+NOTIFICA = {"KDE": ((1826, 168), (1738, 168)), "GNOME": None}
 
 
 def notifica(pc, a):
