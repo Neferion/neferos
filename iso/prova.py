@@ -109,7 +109,7 @@ INGLESE = {
     "la chiavetta non si legge bene": "USB drive can.t be read",
     "Installazione riuscita": "Successfully installed",
     "Sei collegato con il cavo": "You are connected by cable",
-    "Il sistema e i programmi, circa|già l.ultima": "The system and the programs, about|already the latest",
+    "Il sistema e i programmi, al|già l.ultima": "The system and the programs, [0-9]|already the latest",
     "Scarica gli aggiornamenti": "Download updates",
     "^Continua$": "^Continue$",
     "Scarico gli aggiornamenti|Aggiorno i programmi|Installazione riuscita": "Downloading the updates|Updating the programs|Successfully installed",
@@ -487,7 +487,7 @@ def internet(pc):
     """Il cavo c'è, quindi si va avanti: prima però la pagina deve dire quanto c'è da scaricare."""
     pc.aspetta("Sei collegato con il cavo", 90)
     pc.schermo("internet")
-    pc.aspetta("Il sistema e i programmi, circa|già l.ultima", 240)
+    pc.aspetta("Il sistema e i programmi, al|già l.ultima", 240)
     if scelte.internet == "no":
         # L'interruttore sta in fondo alla riga
         _, y = pc.aspetta("Scarica gli aggiornamenti", 20)
@@ -500,7 +500,8 @@ def internet(pc):
 def aggiornamenti(pc):
     """Arrivano quando il resto è finito. Se la ISO è di oggi può non essercene nessuno."""
     pc.aspetta("Scarico gli aggiornamenti|Aggiorno i programmi|Installazione riuscita", 4500)
-    time.sleep(20)
+    # Qui la rete e' veloce: per farla cadere, o per saltare, c'e' meno di un minuto
+    time.sleep(12 if scelte.internet == "si" else 0)
     pc.schermo("aggiornamenti")
     if scelte.internet == "cade":
         pc.qmp("set_link", name="cavo", up=False)

@@ -53,7 +53,7 @@ TAPPE = {
     "programmi": (dico("Aggiorno i programmi"), dico("Sono quelli già pronti: così partono all'ultima versione."), 0),
 }
 # I byte al secondo di una rete normale, finché non si vede com'è questa, e i secondi per preparare una versione nuova
-RETE, PREPARA = 8e6, 100
+RETE, PREPARA = 8e6, 200
 ORDINE = list(TAPPE)
 # Dentro «unione», quanto si rilegge rispetto a quello che si è copiato
 RILETTO = 2.03
@@ -266,7 +266,8 @@ class Racconto:
             scelta = {"aggiorna": False}
         if scelta["aggiorna"]:
             sistema, programmi = scelta.get("sistema", 1e9), scelta.get("programmi", 5e8)
-            self.durate |= {"scarica": sistema / RETE, "compone": PREPARA if sistema else 0, "programmi": 1.4 * programmi / RETE}
+            # Dei programmi si scarica quasi sempre solo quello che cambia
+            self.durate |= {"scarica": sistema / RETE, "compone": PREPARA if sistema else 0, "programmi": 0.3 * programmi / RETE}
 
     # La console
 

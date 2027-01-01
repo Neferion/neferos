@@ -79,7 +79,8 @@ def flatpak():
 
 
 def quanto():
-    """Byte del sistema e byte dei programmi. I programmi della chiavetta sono quelli che finiscono nel PC."""
+    """Byte del sistema e byte dei programmi. I programmi della chiavetta sono quelli che finiscono nel PC. I loro sono quelli interi: di
+    solito se ne scarica una parte, ma quanta non si sa prima."""
     indirizzo, pezzi = della_chiavetta()
     nuovi = manifesto(esegui("/usr/libexec/neferos-edizione", "--giusta", indirizzo))
     sistema = sum(grande for nome, grande in nuovi.items() if nome not in pezzi)
@@ -274,8 +275,9 @@ def programmi(disco):
         sys.exit(SALTATI if SALTA.exists() else 1)
     finally:
         fermo.cancel()
-        # I file nuovi nascono da qui dentro: la loro etichetta di SELinux la si mette adesso, come agli altri
-        subprocess.run(["setfiles", "-r", radice, radice / "etc/selinux/targeted/contexts/files/file_contexts", dove], check=False)
+        # I file nuovi nascono da qui dentro: la loro etichetta di SELinux la si mette adesso, come agli altri. Da dentro la versione installata:
+        # la chiavetta non ha tutti i programmi, e le loro etichette non le conosce
+        subprocess.run(["chroot", radice, "setfiles", "/etc/selinux/targeted/contexts/files/file_contexts", "/var/lib/flatpak"], check=False)
 
 
 # --- Tutto ---

@@ -96,9 +96,6 @@
     "Scarica gli aggiornamenti mentre installa": "Download updates while installing",
     "Guardo quanto c'è da scaricare…": "Checking how much there is to download…",
     "Il sistema e i programmi.": "The system and the programs.",
-    "Il sistema e i programmi, {0}.": "The system and the programs, {0}.",
-    "circa {0} GB": "about {0} GB",
-    "circa {0} MB": "about {0} MB",
     "Questa versione è già l'ultima.": "This is already the latest version.",
     "Questa connessione può essere a consumo.": "This connection may be metered.",
     "Arrivano da soli dopo il primo avvio.": "They arrive on their own after the first start.",
@@ -126,6 +123,7 @@
     "Internet non risponde": "The Internet doesn't respond",
     "Qui non vedo una scheda Wi-Fi.": "I don't see a Wi-Fi card here.",
     "Senza Internet gli aggiornamenti arrivano da soli dopo il primo avvio.": "Without Internet, the updates arrive on their own after the first start.",
-    "ma da lì non si esce: controlla il router.": "but it doesn't reach the Internet: check the router."
+    "ma da lì non si esce: controlla il router.": "but it doesn't reach the Internet: check the router.",
+    "Il sistema e i programmi, al massimo {0}.": "The system and the programs, {0} at most."
   }
 }

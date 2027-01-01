@@ -59,7 +59,7 @@ def chiede(punto):
 
 
 def peso(byte):
-    return dico("circa {0} GB", decimale(byte / 1e9)) if byte >= 950e6 else dico("circa {0} MB", max(10, round(byte / 1e7) * 10))
+    return f"{decimale(byte / 1e9)} GB" if byte >= 950e6 else f"{max(10, round(byte / 1e7) * 10)} MB"
 
 
 class Internet(Adw.Window):
@@ -330,7 +330,7 @@ class Internet(Adw.Window):
         elif not sum(self.contati.values()):
             testo = dico("Questa versione è già l'ultima.")
         else:
-            testo = dico("Il sistema e i programmi, {0}.", peso(sum(self.contati.values())))
+            testo = dico("Il sistema e i programmi, al massimo {0}.", peso(sum(self.contati.values())))
         if self.consumo:
             testo += " " + dico("Questa connessione può essere a consumo.")
         if not self.aggiorna.get_active():
