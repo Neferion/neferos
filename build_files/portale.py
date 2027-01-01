@@ -270,9 +270,11 @@ def controlla_dischi():
     for come, elenco in prove.items():
         altri = [parte("sda", None, 6.2e10, tipo="disk", tran="usb", rm=True, hotplug=True, figli=[parte("sda1", "exfat", 6.2e10, etichetta="CHIAVETTA")]),
                  windows, parte("sdb", None, 4e12, tipo="disk", tran="sata", figli=[parte("sdb1", "ext4", 4e12, etichetta="Giochi")]),
+                 parte("sdd", None, 1e12, tipo="disk", tran="sata", figli=[parte("sdd1", None, 1.6e7, genere=servizio), parte("sdd2", "ntfs", 1e12)]),
                  parte("zram0", "swap", 8e9, "[SWAP]", tipo="disk"), parte("loop0", "squashfs", 1e8, tipo="loop")]
         visti = [(d.nome, d.disegno) for d in computer.dischi([*altri, *elenco])]
-        attesi = [("NeferOS", "drive-harddisk-root"), (computer.dico("Disco da {0}", computer.misura(2e12)), "drive-harddisk"), ("Giochi", "drive-harddisk"), ("CHIAVETTA", "drive-removable-media")]
+        attesi = [("NeferOS", "drive-harddisk-root"), ("Windows", "drive-harddisk"), ("Giochi", "drive-harddisk"),
+                  (computer.dico("Disco da {0}", computer.misura(1e12)), "drive-harddisk"), ("CHIAVETTA", "drive-removable-media")]
         if visti != attesi:
             problemi.append(f"{come}: {visti} invece di {attesi}")
     return problemi

@@ -19,8 +19,10 @@ from pezzi import Griglia, blocco, etichetta, in_disparte, pulsante, riga
 COLONNE = "PATH,LABEL,FSTYPE,SIZE,MOUNTPOINTS,TYPE,PARTTYPE,RM,HOTPLUG,TRAN"
 # Pezzi di altri dischi, memoria di scambio e partizioni cifrate: da soli non si aprono
 NON_SI_APRONO = {None, "", "swap", "crypto_LUKS", "BitLocker", "LVM2_member", "linux_raid_member", "zfs_member"}
-# La partizione EFI, il ripristino di Windows e quella che tiene per se', nei dischi di oggi e in quelli di una volta
-DI_SERVIZIO = {"c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "de94bba4-06d1-4d40-a16a-bfd50179d6ac", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "0xef", "0x27"}
+# La partizione EFI e il ripristino di Windows, nei dischi di oggi e in quelli di una volta
+DI_AVVIO = {"c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "de94bba4-06d1-4d40-a16a-bfd50179d6ac", "0xef", "0x27"}
+# E quella che Windows tiene per sé, che c'è anche nei dischi di soli dati
+DI_SERVIZIO = DI_AVVIO | {"e3c9e316-0b5c-4db8-817d-f92df00215ae"}
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,8 @@ def dischi(elenco=None):
     trovati = []
 
     def guarda(pezzi, sopra):
+        # Windows al suo disco non dà un nome: è la partizione più grande, accanto a quelle che gli servono per partire
+        grandi = [p["size"] or 0 for p in pezzi if p.get("fstype") == "ntfs"] if any(p.get("parttype") in DI_AVVIO for p in pezzi) else []
         for pezzo in pezzi:
             pezzo = {**pezzo, "tran": pezzo.get("tran") or sopra.get("tran"), "mobile": pezzo.get("rm") or pezzo.get("hotplug") or sopra.get("mobile")}
             guarda(pezzo.get("children", ()), pezzo)
@@ -67,7 +71,9 @@ def dischi(elenco=None):
                 except OSError:
                     dove = ""
             disegno = ("drive-harddisk-root" if nostro else "media-optical" if pezzo.get("type") == "rom" else "drive-removable-media" if si_stacca else "drive-harddisk")
-            trovati.append(((not nostro, si_stacca), Disco("NeferOS" if nostro else pezzo.get("label") or dico("Disco da {0}", misura(pezzo["size"] or 0)), disegno, pezzo["path"], "/" if nostro else dove, totale, libero)))
+            di_windows = pezzo.get("fstype") == "ntfs" and grandi and pezzo["size"] == max(grandi)
+            nome = "NeferOS" if nostro else pezzo.get("label") or ("Windows" if di_windows else dico("Disco da {0}", misura(pezzo["size"] or 0)))
+            trovati.append(((not nostro, si_stacca), Disco(nome, disegno, pezzo["path"], "/" if nostro else dove, totale, libero)))
 
     guarda(_elenco() if elenco is None else elenco, {})
     return [disco for _ordine, disco in sorted(trovati, key=lambda t: t[0])]
