@@ -1,5 +1,6 @@
 /* App GTK 4 e libadwaita: angoli e misura dei pulsanti. I colori e i diamanti stanno in neferos-colori.css */
-:root { --window-radius: 12px; }
+/* Non in ":root", che e' la finestra stessa: varrebbe anche per quelle ingrandite, che devono arrivare negli angoli dello schermo */
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom) { --window-radius: 12px; }
 
 windowcontrols > button {
     min-width: 16px;
