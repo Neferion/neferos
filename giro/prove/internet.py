@@ -17,7 +17,7 @@ ACCENDI, SPEGNI = "bash /run/rete.sh accendi {0}", "bash /run/rete.sh spegni {0}
 # Cancellarla mentre e' in uso fa inciampare GNOME Shell, che se ne cerca il nome quando non c'e' gia' piu'
 LASCIA = "nmcli dev disconnect wlan0; sleep 2; nmcli con delete '{0}'; "
 # Un router spento resta nell'elenco finche' non si e' cercato qualche volta senza trovarlo
-RICERCA = "; for n in 1 2 3 4; do nmcli dev wifi rescan; sleep 4; done; nmcli -t -f SSID,SECURITY,SIGNAL dev wifi list"
+RICERCA = "; for n in $(seq 30); do nmcli dev wifi rescan 2>/dev/null; sleep 4; nmcli -t -f SSID dev wifi list | grep -qxF '{0}' || break; done; nmcli -t -f SSID,SECURITY,SIGNAL dev wifi list"
 # Il bar risponde con la sua pagina a chiunque chieda qualcosa, e fa uscire chi la apre e preme Entra
 PORTA = r"""
 cat >/run/bar.py <<'F'
@@ -36,7 +36,8 @@ nsenter --net=/run/netns/router bash -c 'nft "add chain ip bar porta { type nat 
 # Al posto del browser: qui i Flatpak non ci sono
 BROWSER = r"""
 mkdir -p ~/.local/share/applications
-printf '[Desktop Entry]\nType=Application\nName=Browser finto\nExec=sh -c "echo %%u >/tmp/aperta; curl -sSL -m 20 %%u >>/tmp/aperta 2>&1"\nMimeType=x-scheme-handler/http;\n' >~/.local/share/applications/finto.desktop
+printf '#!/bin/sh\necho "$1" >/tmp/aperta; curl -sSL -m 20 "$1" >>/tmp/aperta 2>&1\n' >/tmp/finto.sh; chmod +x /tmp/finto.sh
+printf '[Desktop Entry]\nType=Application\nName=Browser finto\nExec=/tmp/finto.sh %%u\nMimeType=x-scheme-handler/http;\n' >~/.local/share/applications/finto.desktop
 update-desktop-database ~/.local/share/applications; gio mime x-scheme-handler/http finto.desktop
 """
 RETI = "nmcli -t -f NAME,TYPE,DEVICE con show; for f in /etc/NetworkManager/system-connections/*; do echo \"$f\"; grep -E '^(ssid|psk|psk-flags|permissions|key-mgmt|hidden)' \"$f\"; done; nmcli networking connectivity check"
@@ -103,7 +104,7 @@ def prova(pc, a):
     if not esito(pc).startswith("10"):
         a.difetti.append(f"Annulla non annulla: {esito(pc)}")
 
-    a.racconta("via CasaMia, c'è il bar", pc.root(LASCIA.format("CasaMia") + SPEGNI.format("wlan1") + "; " + ACCENDI.format("wlan2") + RICERCA))
+    a.racconta("via CasaMia, c'è il bar", pc.root(LASCIA.format("CasaMia") + SPEGNI.format("wlan1") + "; " + ACCENDI.format("wlan2") + RICERCA.format("CasaMia"), tempo=200))
     pc.persona(CHIUDI)
     pagina(pc, "bar", aspetta=22)
     pc.clic(960, 518)
@@ -130,7 +131,7 @@ def prova(pc, a):
     if not esito(pc).startswith("0") or '"aggiorna": true' not in esito(pc):
         a.difetti.append(f"entrato dalla pagina del bar, finisce così: {esito(pc)}")
 
-    a.racconta("una rete che non si fa vedere", pc.root(LASCIA.format("Ospiti del bar") + SPEGNI.format("wlan2") + "; " + ACCENDI.format("wlan3") + RICERCA))
+    a.racconta("una rete che non si fa vedere", pc.root(LASCIA.format("Ospiti del bar") + SPEGNI.format("wlan2") + "; " + ACCENDI.format("wlan3") + RICERCA.format("Ospiti del bar"), tempo=200))
     pc.persona(CHIUDI)
     pagina(pc, "nessuna-rete", aspetta=25)
     pc.clic(960, 518)
