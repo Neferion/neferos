@@ -72,6 +72,7 @@ function mostra(nuovi) {
     }));
     // La guida e' in italiano: agli altri il programma dice di fotografare i passi
     pezzo("guida").hidden = !(dati.guida && italiano);
+    pezzo("salta").hidden = !dati.salta;
     // Quando il programma riparte racconta tutto dall'inizio
     if (nuovi.primo)
         pezzo("righe").replaceChildren();
@@ -99,6 +100,8 @@ pezzo("grande").addEventListener("click", () => {
 });
 
 pezzo("chiudi").addEventListener("click", () => { window.neferos.chiudi = true });
+// Lo legge neferos-aggiorna
+pezzo("salta").addEventListener("click", () => { cockpit.spawn(["touch", "/run/neferos-aggiorna.salta"]) });
 
 function ascolta() {
     let avanzo = "";

@@ -120,10 +120,12 @@ exec >/dev/ttyS0 2>&1; set -x; cd "$(dirname "$0")"
 pkill -f on_gui_login.sh; pkill -x yad
 metti() { cp -r --remove-destination "$1/." /; }
 metti shared; if pgrep -x gnome-shell; then metti gnome; else metti kde; fi; metti overrides
-restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/share/neferos /usr/libexec/neferos-{installa*,lingua,edizione} /usr/bin/on_gui_login.sh
+restorecon -R /usr/share/cockpit /usr/share/anaconda /etc/anaconda /usr/share/neferos /usr/libexec/neferos-{installa*,lingua,edizione,internet,aggiorna} /usr/bin/on_gui_login.sh
 sed -i '/secureboot-docs.ks/d' /usr/share/anaconda/interactive-defaults.ks
 grep -q neferos-edizione /usr/share/anaconda/interactive-defaults.ks ||
     sed -i 's|^# Must run last because set-kargs.*|%include /usr/share/anaconda/post-scripts/neferos-edizione.ks\n&|' /usr/share/anaconda/interactive-defaults.ks
+grep -q neferos-aggiorna /usr/share/anaconda/interactive-defaults.ks ||
+    sed -i 's|^%include .*/set-vconsole-keymap.ks$|&\n%include /usr/share/anaconda/post-scripts/neferos-aggiorna.ks|' /usr/share/anaconda/interactive-defaults.ks
 grep -n post-scripts /usr/share/anaconda/interactive-defaults.ks
 sed -i 's|^Exec=liveinst$|Exec=/usr/libexec/neferos-installa|' /usr/share/applications/liveinst.desktop
 time /usr/libexec/neferos-installazione --prepara "$(podman images --format '{{ index .Names 0 }}' 'neferos*' | head -1)"

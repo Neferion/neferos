@@ -71,6 +71,9 @@ grep -q '^NAME="NeferOS"$' /usr/lib/os-release
     # Con la ISO di un'altra scheda video, il PC installato passa da solo all'edizione giusta
     ("# Must run last because set-kargs writes a new bootversion.\n",
      "%include /usr/share/anaconda/post-scripts/neferos-edizione.ks\n# Must run last because set-kargs writes a new bootversion.\n"),
+    # E se c'è Internet si aggiorna prima ancora di accendersi. Dopo quello che "deve" essere l'ultimo: la versione nuova ne prende i risultati
+    ("%include /usr/share/anaconda/post-scripts/set-vconsole-keymap.ks\n",
+     "%include /usr/share/anaconda/post-scripts/set-vconsole-keymap.ks\n%include /usr/share/anaconda/post-scripts/neferos-aggiorna.ks\n"),
     # Di BitLocker avvisa neferos-installa, prima di aprire l'installatore
     (pezzo("# Check if there is a BitLocker partition", "%ksappend /usr/share/anaconda/pre-scripts/detect-bitlocker.ks"), ""),
     # Il riquadro con i dati del PC sulla scrivania e lo sfondo di Bazzite
@@ -219,12 +222,12 @@ for avanzo in ("shared/usr/share/conky", "overrides/usr/libexec/ublue-motd", "ov
     shutil.rmtree(SISTEMA / avanzo) if (SISTEMA / avanzo).is_dir() else (SISTEMA / avanzo).unlink()
 shutil.copytree(QUI / "live", SISTEMA, dirs_exist_ok=True)
 
-# Il riquadro dell'installatore: ogni frase deve avere la sua in inglese, e niente avanzi
-codice = ast.parse((SISTEMA / "shared/usr/libexec/neferos-installazione").read_text())
-frasi = {nodo.args[0].value for nodo in ast.walk(codice) if isinstance(nodo, ast.Call) and getattr(nodo.func, "id", "") == "dico"}
+# Il riquadro dell'installatore e la pagina Internet: ogni frase deve avere la sua in inglese, e niente avanzi
+frasi = {nodo.args[0].value for nome in ("installazione", "internet") for nodo in ast.walk(ast.parse((SISTEMA / f"shared/usr/libexec/neferos-{nome}").read_text()))
+         if isinstance(nodo, ast.Call) and getattr(nodo.func, "id", "") == "dico"}
 parole = json.loads((SISTEMA / "shared/usr/share/neferos/installatore/inglese.json").read_text())
 if diverse := frasi ^ {frase for gruppo in parole.values() for frase in gruppo}:
-    sys.exit("neferos-installazione: frasi che non ci sono in tutte e due le lingue:\n" + "\n".join(sorted(diverse)))
+    sys.exit("installatore: frasi che non ci sono in tutte e due le lingue:\n" + "\n".join(sorted(diverse)))
 shutil.copyfile(QUI / "iso.yaml", DOVE / "iso.yaml")
 
 # Il nome di Bazzite resta solo dove serve a far funzionare le cose

@@ -1,28 +1,44 @@
 #!/usr/bin/bash
-# neferos-edizione CARTELLA-DEL-DISCO: l'edizione giusta per la scheda video di questo PC.
+# L'edizione giusta per la scheda video di questo PC.
+#     neferos-edizione CARTELLA-DEL-DISCO     la scrive nella NeferOS appena installata
+#     neferos-edizione --giusta INDIRIZZO     la dice soltanto: l'indirizzo che va bene qui al posto di quello
 # Con la ISO di un'altra scheda NeferOS si installa e parte, ma senza il driver che serve, o con quelli che non servono. Qui si cambia
-# solo l'indirizzo da cui il PC installato prendera' gli aggiornamenti: l'edizione giusta arriva con il primo, e intanto si usa questa.
+# solo l'indirizzo da cui il PC installato prendera' gli aggiornamenti: l'edizione giusta arriva subito dopo, con neferos-aggiorna, o con il
+# primo aggiornamento se durante l'installazione non c'e' Internet.
 # Se qualcosa non torna resta tutto com'e': l'installazione non si ferma mai per questo.
 set -u
 
-serve=$(/usr/libexec/bazzite-detect-nvidia-support-status) || { echo "la scheda video non risponde: resta l'edizione della ISO"; exit 0; }
+serve=$(/usr/libexec/bazzite-detect-nvidia-support-status) || serve="non risponde"
 case "${serve}" in
     supported) driver=-nvidia ;;
     legacy) driver=-nvidia-legacy ;;
     "" | unsupported) driver="" ;;
-    *) echo "scheda NVIDIA che non conosco: resta l'edizione della ISO"; exit 0 ;;
+    *) driver="?" ;;
 esac
+giusta() {
+    if [[ "${driver}" == "?" ]]; then
+        echo "$1"
+    else
+        sed -E "s#(/neferos(-gnome)?)(-nvidia(-legacy)?)?(:[a-z]+)\$#\\1${driver}\\5#" <<<"$1"
+    fi
+}
 
+if [[ "$1" == --giusta ]]; then
+    giusta "$2"
+    exit
+fi
+
+[[ "${driver}" != "?" ]] || echo "scheda video: ${serve}. Resta l'edizione della ISO"
 for origine in "$1"/ostree/deploy/*/deploy/*.origin; do
     segue=$(sed -n 's/^container-image-reference=//p' "${origine}")
-    giusta=$(sed -E "s#(/neferos(-gnome)?)(-nvidia(-legacy)?)?(:[a-z]+)\$#\\1${driver}\\5#" <<<"${segue}")
+    nuova=$(giusta "${segue}")
     echo "segue: ${segue:-niente}"
-    [[ -n "${segue}" && "${giusta}" != "${segue}" ]] || continue
+    [[ -n "${segue}" && "${nuova}" != "${segue}" ]] || continue
     # Finito di installare, il disco si puo' solo leggere
     posto=$(findmnt -nro TARGET --target "${origine}")
     chiuso=$(findmnt -nro OPTIONS --target "${origine}" | grep -E '(^|,)ro(,|$)')
     [[ -z "${chiuso}" ]] || mount -o remount,rw "${posto}"
-    sed -i "s#^container-image-reference=.*#container-image-reference=${giusta}#" "${origine}"
+    sed -i "s#^container-image-reference=.*#container-image-reference=${nuova}#" "${origine}"
     [[ -z "${chiuso}" ]] || mount -o remount,ro "${posto}"
     echo "seguirà: $(sed -n 's/^container-image-reference=//p' "${origine}")"
 done

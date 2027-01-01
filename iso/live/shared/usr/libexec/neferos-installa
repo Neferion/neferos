@@ -1,5 +1,6 @@
 #!/usr/bin/bash
-# Apre l'installatore. Se sul PC c'è Windows protetto con BitLocker, prima ricorda di salvare la chiave di ripristino.
+# Apre l'installatore. Prima c'è la pagina Internet, e se sul PC c'è Windows protetto con BitLocker si ricorda di salvare la chiave di
+# ripristino.
 # Bazzite ha un avviso simile dentro l'installatore, ma dalla chiavetta non parte, e starebbe nascosto dietro la finestra.
 source /usr/share/neferos/lingua.sh
 
@@ -28,4 +29,8 @@ or open <b>aka.ms/myrecoverykey</b>. If this is a work PC, whoever manages it ha
     # 252 è la finestra chiusa con la croce. Se invece non si è proprio aperta, l'installatore parte lo stesso
     ((esito != 10 && esito != 252)) || exit 0
 fi
+
+# 10 è chi ci ripensa. Se invece la pagina non si apre, l'installatore parte lo stesso
+/usr/libexec/neferos-internet
+(($? != 10)) || exit 0
 exec liveinst "$@"

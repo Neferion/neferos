@@ -1,0 +1,372 @@
+#!/usr/bin/python3 -I
+"""La pagina Internet, prima dell'installatore: con il cavo si va avanti, senza si sceglie il Wi-Fi e si scrive la password.
+
+Se Internet c'è, mentre si installa si scaricano anche gli aggiornamenti (neferos-aggiorna). La rete scelta qui resta salvata come quelle del
+sistema, e Anaconda la porta nel PC installato. Si può sempre andare avanti senza.
+
+Esce con 10 se si rinuncia a installare. Con qualunque altro numero l'installatore si apre: se questa pagina si rompe non deve fermare niente."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+gi.require_version("NM", "1.0")
+from gi.repository import NM, Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+CENTRO = "/usr/share/neferos/gaming-center"
+sys.path.insert(0, CENTRO)
+from lingua import decimale, dico  # noqa: E402
+from pezzi import etichetta, in_disparte  # noqa: E402
+
+SCELTA = Path("/tmp/neferos-internet.json")
+WIFI = NM.SETTING_WIRELESS_SETTING_NAME
+REGOLE, FA = getattr(NM, "80211ApSecurityFlags"), getattr(NM, "80211ApFlags")  # cominciano con una cifra: Python da sé non li trova
+PROVA = "http://fedoraproject.org/static/hotspot.txt"  # la stessa con cui NetworkManager prova la rete
+SEGNALE = ((75, "excellent"), (50, "good"), (25, "ok"), (0, "weak"))
+# Chi chiede la password al posto del desktop, quando quella scritta qui non è giusta. Risponde sempre di no: la si chiede in questa pagina
+AGENTE = """<node><interface name="org.freedesktop.NetworkManager.SecretAgent">
+  <method name="GetSecrets"><arg type="a{sa{sv}}" direction="in"/><arg type="o" direction="in"/><arg type="s" direction="in"/>
+    <arg type="as" direction="in"/><arg type="u" direction="in"/><arg type="a{sa{sv}}" direction="out"/></method>
+  <method name="CancelGetSecrets"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+  <method name="SaveSecrets"><arg type="a{sa{sv}}" direction="in"/><arg type="o" direction="in"/></method>
+  <method name="DeleteSecrets"><arg type="a{sa{sv}}" direction="in"/><arg type="o" direction="in"/></method>
+</interface></node>"""
+STILE = """
+.bollo-rete { min-width: 72px; min-height: 72px; border-radius: 99px; background-color: alpha(var(--accent-bg-color), .18); color: var(--accent-color); }
+.bollo-rete.senza { background-color: alpha(currentColor, .1); color: inherit; }
+.fondo { padding: 16px 24px 20px; }
+.fondo button { min-height: 36px; padding: 2px 20px; }
+"""
+
+
+def nome_di(punto):
+    return NM.utils_ssid_to_utf8(punto.get_ssid().get_data()) if punto.get_ssid() else ""
+
+
+def chiede(punto):
+    """Che cosa vuole una rete per far entrare: "" niente, "password", "nome" quelle aziendali, che vogliono anche un nome utente."""
+    regole = punto.get_wpa_flags() | punto.get_rsn_flags()
+    if regole & REGOLE.KEY_MGMT_802_1X:
+        return "nome"
+    if regole & (REGOLE.KEY_MGMT_OWE | REGOLE.KEY_MGMT_OWE_TM):  # aperta, ma cifrata lo stesso
+        return ""
+    return "password" if regole or punto.get_flags() & FA.PRIVACY else ""
+
+
+def peso(byte):
+    return dico("circa {0} GB", decimale(byte / 1e9)) if byte >= 950e6 else dico("circa {0} MB", max(10, round(byte / 1e7) * 10))
+
+
+class Internet(Adw.Window):
+    def __init__(self, fine):
+        super().__init__(title="Internet", default_width=720, default_height=620, icon_name="neferos-installa")
+        self.fine, self.esito, self.righe, self.prova, self.contati, self.consumo = fine, 10, {}, None, None, False
+        self.rete = NM.Client.new(None)
+        self._agente()
+        self._componi()
+        self.rete.connect("notify::primary-connection", self.guarda)
+        self.rete.connect("notify::connectivity", self.guarda)
+        self.rete.connect("notify::wireless-enabled", self.guarda)
+        self.rete.connect("notify::wireless-hardware-enabled", self.guarda)
+        self.rete.connect("device-added", self.guarda)
+        self.rete.connect("device-removed", self.guarda)
+        self.connect("close-request", lambda _f: self.fine(self.esito) and False)
+        self.guarda()
+        self.cerca()
+        GLib.timeout_add_seconds(8, self.cerca)
+
+    # --- La finestra ---
+
+    def _componi(self):
+        self.bollo = Gtk.Image(pixel_size=34, css_classes=["bollo-rete"], halign=Gtk.Align.CENTER)
+        self.titolo = etichetta("", "titolo-sezione", xalign=0.5, justify=Gtk.Justification.CENTER)
+        self.testo = etichetta("", "dim-label", xalign=0.5, justify=Gtk.Justification.CENTER, max_width_chars=62)
+        testa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        for pezzo in (self.bollo, self.titolo, self.testo):
+            testa.append(pezzo)
+        self.bollo.set_margin_bottom(6)
+
+        self.aggiorna = Adw.SwitchRow(title=dico("Scarica gli aggiornamenti mentre installa"), active=True)
+        self.aggiorna.connect("notify::active", self._quanto)
+        gruppo = Adw.PreferencesGroup()
+        gruppo.add(self.aggiorna)
+        self.elenco = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], valign=Gtk.Align.START)
+        self.elenco.set_sort_func(lambda a, b: a.posto - b.posto)
+        self.elenco.connect("row-activated", lambda _e, riga: riga.fai())
+        self.altra = Adw.ButtonRow(title=dico("Un'altra rete…"))
+        self.altra.posto, self.altra.fai = 10000, lambda: self.chiedi("")
+        self.elenco.append(self.altra)
+        self.accendi = Gtk.Button(label=dico("Accendi il Wi-Fi"), halign=Gtk.Align.CENTER, css_classes=["pill"])
+        self.accendi.connect("clicked", lambda _b: self.rete.dbus_set_property("/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager", "WirelessEnabled", GLib.Variant("b", True), -1, None, None))
+        self.apri = Gtk.Button(label=dico("Apri la pagina"), halign=Gtk.Align.CENTER, css_classes=["pill"])
+        self.apri.connect("clicked", lambda _b: Gio.AppInfo.launch_default_for_uri_async(PROVA, None, None, None))
+        self.corpo = Gtk.Stack(vhomogeneous=False, transition_type=Gtk.StackTransitionType.CROSSFADE)
+        for nome, pezzo in (("collegato", gruppo), ("reti", self.elenco), ("spento", self.accendi), ("pagina", self.apri), ("niente", Gtk.Box())):
+            self.corpo.add_named(pezzo, nome)
+
+        self.dentro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, margin_top=12, margin_bottom=18, margin_start=36, margin_end=36)
+        self.dentro.append(testa)
+        self.dentro.append(self.corpo)
+        scorre = Gtk.ScrolledWindow(child=Adw.Clamp(child=self.dentro, maximum_size=640), hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        annulla = Gtk.Button(label=dico("Annulla"))
+        annulla.connect("clicked", lambda _b: self.close())
+        self.avanti = Gtk.Button(halign=Gtk.Align.END, hexpand=True)
+        self.avanti.connect("clicked", lambda _b: self.vai())
+        fondo = Gtk.Box(spacing=12, css_classes=["fondo"])
+        fondo.append(annulla)
+        fondo.append(self.avanti)
+        tutto = Adw.ToolbarView(content=scorre)
+        tutto.add_top_bar(Adw.HeaderBar(show_title=False))
+        tutto.add_bottom_bar(fondo)
+        self.set_content(tutto)
+        self.set_default_widget(self.avanti)
+
+    def dice(self, pezzo, simbolo, titolo, testo, avanti):
+        """Che cosa si legge in questo momento. Il pulsante per andare avanti è in evidenza solo quando Internet c'è."""
+        self.corpo.set_visible_child_name(pezzo)
+        self.corpo.set_visible(pezzo != "niente")
+        self.dentro.set_valign(Gtk.Align.START if pezzo == "reti" else Gtk.Align.CENTER)
+        self.bollo.set_from_icon_name(f"network-{simbolo}-symbolic")
+        self.titolo.set_label(titolo)
+        self.testo.set_label(testo)
+        self.avanti.set_label(avanti)
+        self.bollo.set_css_classes(["bollo-rete"] if pezzo == "collegato" else ["bollo-rete", "senza"])
+        self.avanti.set_css_classes(["suggested-action"] if pezzo == "collegato" else [])
+
+    # --- Com'è la rete ---
+
+    def guarda(self, *_):
+        attiva, senza, dopo = self.rete.get_primary_connection(), dico("Continua senza Internet"), dico("Senza Internet gli aggiornamenti arrivano da soli dopo il primo avvio.")
+        if attiva:
+            # Con il cavo il nome della connessione non dice niente a nessuno
+            con = dico("Sei collegato a «{0}»", attiva.get_id()) if attiva.get_connection_type() == WIFI else dico("Sei collegato con il cavo")
+            simbolo = "wireless" if attiva.get_connection_type() == WIFI else "wired"
+            come = self.rete.get_connectivity()
+            if come == NM.ConnectivityState.PORTAL:
+                self.dice("pagina", simbolo, con, dico("Questa rete fa entrare da una pagina web: aprila, entra e torna qui."), senza)
+            elif come in (NM.ConnectivityState.NONE, NM.ConnectivityState.LIMITED):
+                self.dice("niente", "offline", dico("Internet non risponde"), f"{con}, {dico('ma da lì non si esce: controlla il router.')}\n{dopo}", senza)
+            else:
+                resta = "\n" + dico("Questa rete la ritrovi anche dopo.") if simbolo == "wireless" else ""
+                self.dice("collegato", simbolo, con, dico("Mentre si installa, NeferOS scarica anche gli aggiornamenti: al primo avvio il PC è già a posto.") + resta, dico("Continua"))
+                self._conta()
+            if come != NM.ConnectivityState.FULL and not self.prova:
+                self.prova = GLib.timeout_add_seconds(5, self._riprova)
+            return
+        perche = dico("Così NeferOS si aggiorna mentre la installi, e al primo avvio il PC è già a posto.")
+        if not self.schede():
+            self.dice("niente", "offline", dico("Collega il cavo di rete"), f"{perche}\n{dico('Qui non vedo una scheda Wi-Fi.')} {dopo}", senza)
+        elif not self.rete.wireless_get_enabled() or not self.rete.wireless_hardware_get_enabled():
+            dove = "" if self.rete.wireless_hardware_get_enabled() else "\n" + dico("Su questo PC lo accende un tasto, o un interruttore.")
+            self.accendi.set_visible(not dove)
+            self.dice("spento", "wireless-offline", dico("Il Wi-Fi è spento"), perche + dove, senza)
+        else:
+            self.dice("reti", "wireless", dico("Vuoi collegarti a Internet?"), perche + "\n" + dico("Scegli la tua rete, o collega il cavo."), senza)
+            self.mostra_reti()
+
+    def _riprova(self):
+        if not self.rete.get_primary_connection() or self.rete.get_connectivity() == NM.ConnectivityState.FULL:
+            self.prova = None
+            return False
+        self.rete.check_connectivity_async(None, None)
+        return True
+
+    def schede(self):
+        return [scheda for scheda in self.rete.get_devices() if isinstance(scheda, NM.DeviceWifi)]
+
+    def cerca(self):
+        for scheda in self.schede():
+            if not hasattr(scheda, "seguita"):
+                scheda.seguita = [scheda.connect(segnale, lambda *_: self.mostra_reti()) for segnale in ("access-point-added", "access-point-removed")]
+            scheda.request_scan_async(None, None)
+        self.mostra_reti()
+        return True
+
+    def mostra_reti(self):
+        """Una riga per nome, dalla più vicina. Le righe che ci sono già restano: chi sta scegliendo non se le vede scappare."""
+        migliori = {}
+        for scheda in self.schede():
+            for punto in scheda.get_access_points():
+                nome = nome_di(punto)
+                if nome and (nome not in migliori or punto.get_strength() > migliori[nome][1].get_strength()):
+                    migliori[nome] = (scheda, punto)
+        for nome in set(self.righe) - set(migliori):
+            self.elenco.remove(self.righe.pop(nome))
+        for posto, nome in enumerate(sorted(migliori, key=lambda uno: -migliori[uno][1].get_strength() // 10)):
+            nuova = nome not in self.righe
+            riga = self.righe.setdefault(nome, None) or self._riga(nome, chiede(migliori[nome][1]))
+            riga.posto, riga.dove, self.righe[nome] = posto, migliori[nome], riga
+            if nuova:
+                self.elenco.append(riga)
+            riga.segnale.set_from_icon_name(f"network-wireless-signal-{next(quanto for soglia, quanto in SEGNALE if migliori[nome][1].get_strength() >= soglia)}-symbolic")
+        self.elenco.invalidate_sort()
+
+    def _riga(self, nome, serve):
+        riga = Adw.ActionRow(title=nome, use_markup=False, activatable=True)
+        riga.segnale, riga.giro = Gtk.Image(), Adw.Spinner(visible=False)
+        riga.add_prefix(riga.segnale)
+        riga.add_suffix(riga.giro)
+        riga.fai = lambda: self.chiedi(nome) if serve else self.collega(nome)
+        if serve == "nome":
+            riga.set_subtitle(dico("Chiede un nome utente: collegati dall'icona della rete."))
+            riga.set_sensitive(False)
+        elif serve:
+            riga.add_suffix(Gtk.Image(icon_name="network-wireless-encrypted-symbolic", css_classes=["dim-label"]))
+        return riga
+
+    # --- Collegarsi ---
+
+    def chiedi(self, nome, sbagliata=""):
+        """La password, e per una rete che non si fa vedere anche il nome."""
+        gruppo = Adw.PreferencesGroup()
+        rete = Adw.EntryRow(title=dico("Nome della rete"), text=nome if sbagliata else "")
+        password = Adw.PasswordEntryRow(title=dico("Password"), activates_default=True)
+        nascosta = nome not in self.righe
+        if nascosta:
+            gruppo.add(rete)
+        gruppo.add(password)
+        domanda = Adw.AlertDialog(heading=dico("Un'altra rete") if nascosta else nome, body=sbagliata, extra_child=gruppo, default_response="si", close_response="no")
+        domanda.add_response("no", dico("Annulla"))
+        domanda.add_response("si", dico("Collegati"))
+        domanda.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)
+
+        def basta(*_):
+            # Le password del Wi-Fi hanno da 8 a 63 caratteri, o 64 cifre. Una rete nascosta può anche non averne
+            lunga = len(password.get_text())
+            domanda.set_response_enabled("si", 8 <= lunga <= 64 or nascosta and bool(rete.get_text()) and not lunga)
+
+        rete.connect("changed", basta)
+        password.connect("changed", basta)
+        basta()
+        domanda.connect("response", lambda _d, r: r == "si" and self.collega(rete.get_text() if nascosta else nome, password.get_text(), nascosta))
+        domanda.present(self)
+        (rete if nascosta else password).grab_focus()
+
+    def collega(self, nome, password="", nascosta=False):
+        scheda, punto = (self.schede()[0], None) if nascosta else self.righe[nome].dove
+        profilo = NM.SimpleConnection.new()
+        profilo.add_setting(NM.SettingConnection(id=nome, uuid=NM.utils_uuid_generate(), type=WIFI))
+        profilo.add_setting(NM.SettingWireless(ssid=punto.get_ssid() if punto else GLib.Bytes.new(nome.encode()), hidden=nascosta))
+        if password:
+            # Di una rete che si vede, come si protegge lo sa NetworkManager
+            profilo.add_setting(NM.SettingWirelessSecurity(psk=password, **({} if punto else {"key_mgmt": "wpa-psk"})))
+        self._attesa(nome, True)
+        self.rete.add_and_activate_connection_async(profilo, scheda, punto.get_path() if punto else None, None, self._parte, nome, nascosta)
+
+    def _parte(self, rete, esito, nome, nascosta):
+        try:
+            attiva = rete.add_and_activate_connection_finish(esito)
+        except GLib.Error as errore:
+            print(f"{nome}: {errore.message}", file=sys.stderr)
+            return self._non_va(nome, nascosta, "")
+        salvata, perche = attiva.get_connection(), NM.ActiveConnectionStateReason
+
+        def cambia(_attiva, adesso, motivo):
+            if adesso == NM.ActiveConnectionState.ACTIVATED:
+                self._attesa(nome, False)
+                # Le prove di prima con lo stesso nome non servono più
+                for altra in self.rete.get_connections():
+                    if altra.get_id() == nome and altra.get_uuid() != attiva.get_uuid():
+                        altra.delete_async(None, None)
+            elif adesso == NM.ActiveConnectionState.DEACTIVATED:
+                attiva.disconnect(guardia)
+                # Una password sbagliata non deve restare salvata, e finire nel PC installato
+                (salvata or next((c for c in self.rete.get_connections() if c.get_uuid() == attiva.get_uuid()), None)).delete_async(None, None)
+                self._non_va(nome, nascosta, dico("La password non è giusta. Riprova.") if motivo in (perche.NO_SECRETS, perche.LOGIN_FAILED) else "")
+
+        guardia = attiva.connect("state-changed", cambia)
+        cambia(attiva, attiva.get_state(), attiva.get_state_reason())
+
+    def _non_va(self, nome, nascosta, sbagliata):
+        self._attesa(nome, False)
+        if sbagliata:
+            self.chiedi(nome, sbagliata)
+        else:
+            guasto = Adw.AlertDialog(heading=nome, body=dico("Non riesco a collegarmi: la rete non risponde. Avvicinati al router e riprova, o scegline un'altra."))
+            guasto.add_response("no", dico("Chiudi"))
+            guasto.present(self)
+
+    def _attesa(self, nome, si):
+        for altra, riga in self.righe.items():
+            riga.giro.set_visible(si and altra == nome)
+        self.elenco.set_sensitive(not si)
+        self.avanti.set_sensitive(not si)
+
+    # --- Gli aggiornamenti ---
+
+    def _conta(self):
+        """Quanto c'è da scaricare. Su una connessione a consumo, come quella di un telefono, lo decide la persona."""
+        if self.contati is not None:
+            return
+        self.contati = {}
+        self.consumo = self.rete.props.metered in (NM.Metered.YES, NM.Metered.GUESS_YES)
+        self.aggiorna.set_active(not self.consumo)
+
+        def conta():
+            return json.loads(subprocess.run(["/usr/libexec/neferos-aggiorna", "--quanto"], capture_output=True, text=True, timeout=240, check=True).stdout)
+
+        def ecco(quanto, _errore):
+            self.contati = quanto or {}
+            self._quanto()
+
+        self.aggiorna.set_subtitle(dico("Guardo quanto c'è da scaricare…"))
+        in_disparte(conta, ecco)
+
+    def _quanto(self, *_):
+        if not self.contati:
+            testo = dico("Il sistema e i programmi.")
+        elif not sum(self.contati.values()):
+            testo = dico("Questa versione è già l'ultima.")
+        else:
+            testo = dico("Il sistema e i programmi, {0}.", peso(sum(self.contati.values())))
+        if self.consumo:
+            testo += " " + dico("Questa connessione può essere a consumo.")
+        if not self.aggiorna.get_active():
+            testo += " " + dico("Arrivano da soli dopo il primo avvio.")
+        self.aggiorna.set_subtitle(testo)
+
+    def vai(self):
+        collegato = self.corpo.get_visible_child_name() == "collegato"
+        SCELTA.write_text(json.dumps({"aggiorna": collegato and self.aggiorna.get_active(), **(self.contati or {})}))
+        self.esito = 0
+        self.close()
+
+    def _agente(self):
+        bus, nm = Gio.bus_get_sync(Gio.BusType.SYSTEM), "org.freedesktop.NetworkManager"
+
+        def risponde(_bus, _chi, _dove, _interfaccia, metodo, _dati, domanda):
+            if metodo == "GetSecrets":
+                domanda.return_dbus_error(f"{nm}.SecretAgent.UserCanceled", "")
+            else:
+                domanda.return_value(None)
+
+        bus.register_object("/org/freedesktop/NetworkManager/SecretAgent", Gio.DBusNodeInfo.new_for_xml(AGENTE).interfaces[0], risponde, None, None)
+        bus.call(nm, "/org/freedesktop/NetworkManager/AgentManager", f"{nm}.AgentManager", "Register", GLib.Variant("(s)", ("org.neferos.Internet",)), None, 0, -1, None, None)
+
+
+def main():
+    SCELTA.unlink(missing_ok=True)
+    # Con il nome di liveinst sta sotto l'icona dell'installatore nel dock
+    GLib.set_prgname("liveinst")
+    GLib.set_application_name("NeferOS")
+    Adw.init()
+    stile, schermo = Gtk.CssProvider(), Gdk.Display.get_default()
+    stile.load_from_string(Path(CENTRO, "stile.css").read_text() + STILE)
+    Gtk.StyleContext.add_provider_for_display(schermo, stile, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    giro, esito = GLib.MainLoop(), [1]
+
+    def fine(quale):
+        esito[0] = quale
+        giro.quit()
+
+    Internet(fine).present()
+    giro.run()
+    return esito[0]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

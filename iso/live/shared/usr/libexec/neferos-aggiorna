@@ -1,0 +1,342 @@
+#!/usr/bin/python3 -I
+"""Aggiorna la NeferOS appena installata, prima ancora che si accenda: il sistema, nell'edizione giusta per la scheda video, e i programmi.
+
+    neferos-aggiorna /mnt/sysimage    alla fine dell'installazione (neferos-aggiorna.ks)
+    neferos-aggiorna --quanto         quanto c'è da scaricare: lo chiede la pagina Internet
+
+A questo punto l'installazione è finita, e il PC saprebbe già partire. Qui accanto alla versione della chiavetta se ne mette una nuova, che
+diventa quella che si avvia. Finché non c'è tutta quella della chiavetta non si tocca: se la rete cade, o se chi installa salta questo passo,
+il PC parte con quella e gli aggiornamenti arrivano da soli dopo.
+
+A che punto è, e com'è andata, lo scrive in /run/neferos-aggiorna.json: lo legge il riquadro in fondo all'installatore (neferos-installazione),
+che ha una tappa per ogni fase."""
+import contextlib
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+import tomllib
+from pathlib import Path
+
+# Lo scrive la pagina Internet. Se non c'è, l'installatore è stato aperto in un altro modo
+SCELTA = Path("/tmp/neferos-internet.json")
+STATO = Path("/run/neferos-aggiorna.json")
+# Lo mette il pulsante Salta
+SALTA = Path("/run/neferos-aggiorna.salta")
+PESI = Path("/usr/share/neferos/installazione.json")
+DEPOSITO = "ostree/repo/refs/heads/ostree/container/blob"
+VERSIONI = "ostree/deploy/default/deploy"
+# Una versione nuova e i programmi, e che ne resti
+SPAZIO = 12e9
+# Dopo quanti secondi senza un byte la rete si considera caduta
+FERMA = 150
+# Con che numero esce chi aggiorna i programmi, se intanto si è scelto di saltarli
+SALTATI = 3
+
+
+class Basta(Exception):
+    """Non si va avanti: "salta", "rete", "spazio" o "guasto"."""
+
+
+def esegui(*comando, tempo=90):
+    """Quello che scrive un programma. In inglese, perché qui lo si legge."""
+    return subprocess.run(comando, capture_output=True, text=True, timeout=tempo, check=True, env={**os.environ, "LC_ALL": "C.UTF-8"}).stdout.strip()
+
+
+# --- Che cosa c'è di nuovo ---
+
+
+def manifesto(indirizzo):
+    """I pezzi di cui è fatta l'immagine che c'è adesso su Internet."""
+    for attesa in (3, 6, 12, 0):
+        try:
+            letto = json.loads(esegui("skopeo", "inspect", "--raw", f"docker://{indirizzo}"))
+            if "manifests" in letto:
+                questa = next(m["digest"] for m in letto["manifests"] if m["platform"]["architecture"] == "amd64")
+                letto = json.loads(esegui("skopeo", "inspect", "--raw", f"docker://{indirizzo.rpartition(':')[0]}@{questa}"))
+            return {strato["digest"].partition(":")[2]: strato["size"] for strato in letto["layers"]}
+        except (subprocess.SubprocessError, ValueError, KeyError, StopIteration) as errore:
+            racconta(f"{indirizzo} non risponde: {getattr(errore, 'stderr', '') or errore}")
+            time.sleep(attesa)
+    raise Basta("rete")
+
+
+def della_chiavetta():
+    """L'indirizzo da cui la NeferOS della ISO prende gli aggiornamenti, e i pezzi di cui è fatta."""
+    avvio = Path("/usr/share/anaconda/interactive-defaults.ks").read_text()
+    return re.search(r"^bootc .*--target-imgref=(\S+)", avvio, re.M)[1], json.loads(PESI.read_text())["pezzi"]
+
+
+def flatpak():
+    import gi
+    gi.require_version("Flatpak", "1.0")
+    from gi.repository import Flatpak
+    return Flatpak
+
+
+def quanto():
+    """Byte del sistema e byte dei programmi. I programmi della chiavetta sono quelli che finiscono nel PC."""
+    indirizzo, pezzi = della_chiavetta()
+    nuovi = manifesto(esegui("/usr/libexec/neferos-edizione", "--giusta", indirizzo))
+    sistema = sum(grande for nome, grande in nuovi.items() if nome not in pezzi)
+    programmi, casa = 0, flatpak().Installation.new_system(None)
+    for uno in casa.list_installed_refs_for_update(None):
+        with contextlib.suppress(Exception):  # uno che non risponde non toglie il conto agli altri
+            programmi += casa.fetch_remote_size_sync(uno.get_origin(), uno, None).download_size
+    return {"sistema": sistema, "programmi": programmi}
+
+
+# --- Il racconto ---
+
+stato = {"fase": "", "fatti": 0, "tutti": 0, "pezzi": 0, "nome": "", "esito": ""}
+
+
+def racconta(testo):
+    print(time.strftime("%H:%M:%S"), testo, flush=True)
+
+
+def segna(**cosa):
+    stato.update(cosa)
+    provvisorio = STATO.with_suffix(".nuovo")
+    provvisorio.write_text(json.dumps(stato, ensure_ascii=False))
+    provvisorio.replace(STATO)
+
+
+# --- Il sistema ---
+
+
+def passati():
+    """Quanti byte ha consegnato finora chi scarica i pezzi."""
+    for processo in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            if b"experimental-image-proxy" in Path(f"/proc/{processo}/cmdline").read_bytes():
+                return int(re.search(r"wchar: (\d+)", Path(f"/proc/{processo}/io").read_text())[1])
+        except OSError:  # nel frattempo è finito
+            continue
+    return 0
+
+
+def arrivati(disco):
+    try:
+        return {nome.rpartition("_")[2] for nome in os.listdir(disco / DEPOSITO)}
+    except OSError:
+        return set()
+
+
+def versioni(disco):
+    """Le versioni che ci sono sul disco, dalla più vecchia. Di ognuna c'è una cartella, e accanto un file che dice da dove viene."""
+    return [origine.with_suffix("") for origine in sorted((disco / VERSIONI).glob("*.origin"), key=lambda file: file.stat().st_mtime)]
+
+
+def argomenti(versione):
+    """Gli argomenti del kernel che una versione vuole per sé. Le edizioni per NVIDIA ne hanno di diversi."""
+    suoi = []
+    for file in sorted((versione / "usr/lib/bootc/kargs.d").glob("*.toml")):
+        scritto = tomllib.loads(file.read_text())
+        if os.uname().machine in scritto.get("match-architectures", [os.uname().machine]):
+            suoi += " ".join(scritto.get("kargs", [])).split()
+    return suoi
+
+
+def avvio(disco):
+    """Gli argomenti del kernel della versione che si avvia adesso: fra le voci, è quella con il numero più alto."""
+    voce = max((disco / "boot/loader/entries").glob("*.conf"), key=lambda file: int(re.search(r"(\d+)\.conf$", file.name)[1]))
+    return [uno for uno in re.search(r"^options (.*)$", voce.read_text(), re.M)[1].split() if not uno.startswith("ostree=")]
+
+
+def sistema(disco):
+    """Scarica la versione nuova e la mette accanto a quella della chiavetta. È lo stesso comando con cui la metterebbe Anaconda."""
+    vecchia = versioni(disco)[-1]
+    segue = re.search(r"^container-image-reference=(.+)$", Path(f"{vecchia}.origin").read_text(), re.M)[1]
+    indirizzo = re.search(r"(?:registry:|docker://)(.+)$", segue)[1]
+    pezzi = manifesto(indirizzo)
+    if set(pezzi) == set(json.loads(PESI.read_text())["pezzi"]):
+        racconta(f"{indirizzo}: è già l'ultima")
+        return
+    mancano = {nome: grande for nome, grande in pezzi.items() if nome not in arrivati(disco)}
+    tutti = sum(mancano.values())
+    racconta(f"{indirizzo}: {len(mancano)} pezzi su {len(pezzi)}, {tutti / 1e6:.0f} MB")
+    libero = os.statvfs(disco)
+    if libero.f_bavail * libero.f_frsize < SPAZIO + 2 * tutti:
+        raise Basta("spazio")
+
+    prima = avvio(disco)
+    segna(fase="scarica", tutti=tutti, fatti=0, pezzi=len(mancano))
+    provvisoria = disco / "ostree/neferos-tmp"
+    provvisoria.mkdir(exist_ok=True)
+    lavoro = subprocess.Popen(["ostree", "container", "image", "deploy", f"--sysroot={disco}", "--stateroot=default", f"--imgref={segue}"],
+                              stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "TMPDIR": str(provvisoria)})
+    try:
+        mosso, fatti = time.monotonic(), 0
+        while lavoro.poll() is None:
+            time.sleep(1)
+            adesso = min(tutti, passati())
+            if adesso > fatti:
+                fatti, mosso = adesso, time.monotonic()
+                segna(fatti=fatti)
+            finito = not set(mancano) - arrivati(disco)
+            if finito and stato["fase"] != "compone":  # da qui la rete non serve più: non si salta, e non si ha fretta
+                racconta("i pezzi ci sono tutti")
+                segna(fase="compone", fatti=tutti)
+            if not finito and SALTA.exists():
+                raise Basta("salta")
+            if not finito and time.monotonic() - mosso > FERMA:
+                raise Basta("rete")
+        if lavoro.returncode:
+            raise Basta("guasto" if stato["fase"] == "compone" else "rete")
+    finally:
+        if lavoro.poll() is None:
+            os.killpg(lavoro.pid, signal.SIGTERM)
+            try:
+                lavoro.wait(20)
+            except subprocess.TimeoutExpired:
+                os.killpg(lavoro.pid, signal.SIGKILL)
+                lavoro.wait()
+        subprocess.run(["rm", "-rf", provvisoria], check=False)
+
+    nuova = versioni(disco)[-1]
+    if nuova == vecchia:
+        raise Basta("guasto")
+    # La versione nuova prende gli argomenti del kernel di quella di prima, e ci aggiunge in fondo i suoi, anche se ci sono già. Quelli che
+    # un'edizione vuole e l'altra no li toglie bootc quando si aggiorna un sistema acceso: qui si fa lo stesso conto
+    suoi, nuovi = argomenti(vecchia), argomenti(nuova)
+    giusti = [uno for uno in prima if uno not in suoi or uno in nuovi]
+    giusti += [uno for uno in nuovi if uno not in giusti]
+    if avvio(disco) != giusti:
+        racconta(f"argomenti del kernel: {' '.join(giusti)}")
+        esegui("ostree", "admin", f"--sysroot={disco}", "instutil", "set-kargs", *giusti)
+    print(esegui("ostree", "admin", f"--sysroot={disco}", "status"), flush=True)
+
+
+# --- I programmi ---
+
+
+def programmi(disco):
+    """Le app e quello che serve loro, come farebbe "flatpak update". Gira da solo: quando finisce non tiene più aperto niente sul disco, e se
+    si rompe la versione nuova del sistema resta."""
+    from gi.repository import Gio
+    # Le cartelle che cambiano, /var, il disco le mostra solo dentro la versione che ha messo l'installatore
+    radice = next(versione for versione in versioni(disco) if (versione / "var/lib/flatpak/repo").exists())
+    dove = radice / "var/lib/flatpak"
+    casa = flatpak().Installation.new_for_path(Gio.File.new_for_path(str(dove)), False, None)
+    lavoro = flatpak().Transaction.new_for_installation(casa, None)
+    for uno in casa.list_installed_refs_for_update(None):
+        racconta(f"da aggiornare: {uno.format_ref()}")
+        lavoro.add_update(uno.format_ref(), None, None)
+    if lavoro.is_empty():
+        racconta("programmi: sono già gli ultimi")
+        return
+    fermo, finiti, mosso = Gio.Cancellable(), [0], [time.monotonic()]
+
+    def pronto(_lavoro):
+        segna(fase="programmi", fatti=0, tutti=sum(uno.get_download_size() for uno in lavoro.get_operations()))
+        return True
+
+    def comincia(_lavoro, uno, avanti):
+        segna(nome=uno.get_ref().split("/")[1])
+
+        def avanza(_avanti):
+            mosso[0] = time.monotonic()
+            segna(fatti=min(stato["tutti"], finiti[0] + avanti.get_bytes_transferred()))
+
+        avanti.set_update_frequency(700)
+        avanti.connect("changed", avanza)
+
+    def finisce(_lavoro, uno, _impronta, _esito):
+        racconta(f"aggiornato: {uno.get_ref()}")
+        finiti[0] += uno.get_download_size()
+        mosso[0] = time.monotonic()
+
+    def non_va(_lavoro, uno, errore, _dettagli):
+        racconta(f"{uno.get_ref()}: {errore.message}")
+        finiti[0] += uno.get_download_size()
+        return True  # le altre si aggiornano lo stesso
+
+    def guarda():
+        while not fermo.is_cancelled():
+            time.sleep(1)
+            if SALTA.exists() or time.monotonic() - mosso[0] > 2 * FERMA:
+                fermo.cancel()
+
+    lavoro.connect("ready", pronto)
+    lavoro.connect("new-operation", comincia)
+    lavoro.connect("operation-done", finisce)
+    lavoro.connect("operation-error", non_va)
+    threading.Thread(target=guarda, daemon=True).start()
+    try:
+        lavoro.run(fermo)
+    except Exception as errore:
+        racconta(f"programmi: {errore}")
+        sys.exit(SALTATI if SALTA.exists() else 1)
+    finally:
+        fermo.cancel()
+        # I file nuovi nascono da qui dentro: la loro etichetta di SELinux la si mette adesso, come agli altri
+        subprocess.run(["setfiles", "-r", radice, radice / "etc/selinux/targeted/contexts/files/file_contexts", dove], check=False)
+
+
+# --- Tutto ---
+
+
+@contextlib.contextmanager
+def aperto(disco):
+    """Finito di installare, il disco si può solo leggere. Si riapre, e alla fine si richiude com'era."""
+    righe = [riga.split() for riga in esegui("findmnt", "-rno", "TARGET,OPTIONS", "-R", str(disco)).splitlines()]
+    chiusi = [dove for dove, come in righe if "ro" in come.split(",")]
+    for dove in chiusi:
+        subprocess.run(["mount", "-o", "remount,rw", dove], check=True)
+    try:
+        yield
+    finally:
+        subprocess.run(["sync", "-f", disco], check=False)
+        for dove in chiusi:
+            subprocess.run(["mount", "-o", "remount,ro", dove], check=False)
+
+
+def serve():
+    """Se c'è da aggiornare: dipende da quello che si è scelto nella pagina Internet, e dalla rete che c'è adesso."""
+    try:
+        scelto = json.loads(SCELTA.read_text())["aggiorna"]
+    except (OSError, ValueError):
+        # Senza averlo chiesto, su una connessione a consumo non si scarica niente: sono le risposte 1 e 3 di NetworkManager
+        nm = "org.freedesktop.NetworkManager"
+        scelto = esegui("busctl", "get-property", nm, "/org/freedesktop/NetworkManager", nm, "Metered") not in ("u 1", "u 3")
+    if not scelto:
+        racconta("si è scelto di non aggiornare, o la connessione è a consumo")
+        return False
+    collegato = esegui("nmcli", "networking", "connectivity", "check")
+    racconta(f"rete: {collegato}")
+    return collegato in ("full", "unknown")
+
+
+def tutto(disco):
+    SALTA.unlink(missing_ok=True)
+    STATO.unlink(missing_ok=True)
+    try:
+        if not serve():
+            segna(fase="fine", esito="senza")
+            return
+        segna(fase="cerca")
+        with aperto(disco):
+            sistema(disco)
+            andata = subprocess.run([sys.executable, "-I", __file__, "--programmi", disco], check=False).returncode
+        esito = {0: "fatto", SALTATI: "salta"}.get(andata, "rete")
+    except Basta as motivo:
+        esito = str(motivo)
+    except Exception as errore:
+        racconta(f"{type(errore).__name__}: {errore} {getattr(errore, 'stderr', '') or ''}")
+        esito = "guasto"
+    racconta(f"esito: {esito}")
+    segna(fase="fine", esito=esito)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--quanto"]:
+        print(json.dumps(quanto()))
+    elif sys.argv[1] == "--programmi":
+        programmi(Path(sys.argv[2]))
+    else:
+        tutto(Path(sys.argv[1]))

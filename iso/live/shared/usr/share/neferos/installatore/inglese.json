@@ -15,7 +15,13 @@
     "Copio le app già pronte": "Copying the ready-to-use apps",
     "Browser, video, strumenti: le trovi già installate.": "Browser, video, tools: you will find them already installed.",
     "Ultimi ritocchi": "Final touches",
-    "Permessi, tastiera e chiave per Secure Boot.": "Permissions, keyboard and the Secure Boot key."
+    "Permessi, tastiera e chiave per Secure Boot.": "Permissions, keyboard and the Secure Boot key.",
+    "Scarico gli aggiornamenti": "Downloading the updates",
+    "Il PC saprebbe già partire. Se hai fretta saltali: arrivano da soli dopo.": "The PC could already start. If you are in a hurry, skip them: they arrive on their own later.",
+    "Preparo la versione nuova": "Getting the new version ready",
+    "È quella con cui parte il PC. Quella della chiavetta resta di riserva.": "It is the one the PC starts with. The one from the USB drive stays as a fallback.",
+    "Aggiorno i programmi": "Updating the programs",
+    "Sono quelli già pronti: così partono all'ultima versione.": "The ready-to-use ones: they start at their latest version."
   },
   "se si ferma": {
     "la chiavetta non si legge bene": "the USB drive can't be read properly",
@@ -57,7 +63,9 @@
     "Restano solo questi passi.": "Only these steps are left. Take a photo of them: you will need them after the restart.",
     "Premi Riavvio e, quando lo schermo si spegne, togli la chiavetta.": "Press Reboot and, when the screen goes dark, remove the USB drive.",
     "Compare una schermata blu: è normale, serve per Secure Boot. Scegli Enroll MOK, poi Continue, poi Yes.": "A blue screen appears: this is normal, it is for Secure Boot. Choose Enroll MOK, then Continue, then Yes.",
-    "Scrivi la password universalblue: mentre scrivi non si vede niente. Premi Invio e scegli Reboot.": "Type the password universalblue: nothing shows while you type. Press Enter and choose Reboot."
+    "Scrivi la password universalblue: mentre scrivi non si vede niente. Premi Invio e scegli Reboot.": "Type the password universalblue: nothing shows while you type. Press Enter and choose Reboot.",
+    "È già aggiornata. Restano solo questi passi.": "It is already up to date. Only these steps are left.",
+    "Gli aggiornamenti non sono arrivati tutti: li prende da sola dopo il primo avvio. Restano solo questi passi.": "Not all the updates arrived: it gets them on its own after the first start. Only these steps are left."
   },
   "mentre va": {
     "file fuori dai pacchetti": "files outside packages",
@@ -75,6 +83,49 @@
     "Da {0} minuti i dischi sono fermi. Può essere una chiavetta o un disco che risponde a fatica: aspetta ancora un po'.": "The disks have been idle for {0} minutes. It may be a slow USB drive or disk: wait a little longer.",
     "Calcolo quanto manca…": "Working out how long is left…",
     "Iniziata alle {0}": "Started at {0}",
-    "Iniziata alle {0}, {1} minuti fa": "Started at {0}, {1} minutes ago"
+    "Iniziata alle {0}, {1} minuti fa": "Started at {0}, {1} minutes ago",
+    "{0} pezzi nuovi, {1}": "{0} new pieces, {1}",
+    "Li salto: finisco quello che sto facendo e chiudo.": "Skipping them: I finish what I am doing and close.",
+    "La rete non risponde. Aspetto ancora un po', poi vado avanti senza.": "The network doesn't respond. I'll wait a little longer, then go on without it."
+  },
+  "internet": {
+    "Sei collegato con il cavo": "You are connected by cable",
+    "Sei collegato a «{0}»": "You are connected to “{0}”",
+    "Mentre si installa, NeferOS scarica anche gli aggiornamenti: al primo avvio il PC è già a posto.": "While it installs, NeferOS also downloads the updates: the PC is ready from its very first start.",
+    "Questa rete la ritrovi anche dopo.": "This network will still be there afterwards.",
+    "Scarica gli aggiornamenti mentre installa": "Download updates while installing",
+    "Guardo quanto c'è da scaricare…": "Checking how much there is to download…",
+    "Il sistema e i programmi.": "The system and the programs.",
+    "Il sistema e i programmi, {0}.": "The system and the programs, {0}.",
+    "circa {0} GB": "about {0} GB",
+    "circa {0} MB": "about {0} MB",
+    "Questa versione è già l'ultima.": "This is already the latest version.",
+    "Questa connessione può essere a consumo.": "This connection may be metered.",
+    "Arrivano da soli dopo il primo avvio.": "They arrive on their own after the first start.",
+    "Continua": "Continue",
+    "Continua senza Internet": "Continue without Internet",
+    "Annulla": "Cancel",
+    "Vuoi collegarti a Internet?": "Do you want to connect to the Internet?",
+    "Così NeferOS si aggiorna mentre la installi, e al primo avvio il PC è già a posto.": "NeferOS can then update while you install it, and the PC is ready from its very first start.",
+    "Scegli la tua rete, o collega il cavo.": "Choose your network, or plug in the cable.",
+    "Chiede un nome utente: collegati dall'icona della rete.": "It asks for a user name: connect from the network icon.",
+    "Un'altra rete…": "Another network…",
+    "Un'altra rete": "Another network",
+    "Nome della rete": "Network name",
+    "Password": "Password",
+    "Collegati": "Connect",
+    "La password non è giusta. Riprova.": "That password isn't right. Try again.",
+    "Non riesco a collegarmi: la rete non risponde. Avvicinati al router e riprova, o scegline un'altra.": "I can't connect: the network doesn't respond. Move closer to the router and try again, or choose another one.",
+    "Chiudi": "Close",
+    "Il Wi-Fi è spento": "Wi-Fi is off",
+    "Accendi il Wi-Fi": "Turn on Wi-Fi",
+    "Su questo PC lo accende un tasto, o un interruttore.": "On this PC a key or a switch turns it on.",
+    "Collega il cavo di rete": "Plug in the network cable",
+    "Questa rete fa entrare da una pagina web: aprila, entra e torna qui.": "This network lets you in from a web page: open it, sign in and come back here.",
+    "Apri la pagina": "Open the page",
+    "Internet non risponde": "The Internet doesn't respond",
+    "Qui non vedo una scheda Wi-Fi.": "I don't see a Wi-Fi card here.",
+    "Senza Internet gli aggiornamenti arrivano da soli dopo il primo avvio.": "Without Internet, the updates arrive on their own after the first start.",
+    "ma da lì non si esce: controlla il router.": "but it doesn't reach the Internet: check the router."
   }
 }

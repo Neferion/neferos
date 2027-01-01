@@ -31,6 +31,8 @@ PAGINA = Path("/usr/share/cockpit/anaconda-webui/index.html")
 PESI = Path("/usr/share/neferos/installazione.json")
 APP = "/var/lib/flatpak"
 ARRIVATI = Path("/mnt/sysimage/ostree/repo/refs/heads/ostree/container/blob")
+# Che cosa si è scelto nella pagina Internet, a che punto sono gli aggiornamenti, e come si saltano (neferos-internet, neferos-aggiorna)
+SCELTA, AGGIORNA, SALTA = Path("/tmp/neferos-internet.json"), Path("/run/neferos-aggiorna.json"), Path("/run/neferos-aggiorna.salta")
 # Con questo nome Anaconda lo copia nel sistema installato, in /var/log/anaconda
 RACCONTO = Path("/tmp/ks-script-neferos.log")
 
@@ -45,7 +47,13 @@ TAPPE = {
     "sistema": (dico("Imposto lingua, ora e utente"), dico("Sono le scelte che hai fatto all'inizio."), 5),
     "app": (dico("Copio le app già pronte"), dico("Browser, video, strumenti: le trovi già installate."), 160),
     "ritocchi": (dico("Ultimi ritocchi"), dico("Permessi, tastiera e chiave per Secure Boot."), 20),
+    # Da qui la rete conta più del PC: quanto durano si calcola da quanto c'è da scaricare
+    "scarica": (dico("Scarico gli aggiornamenti"), dico("Il PC saprebbe già partire. Se hai fretta saltali: arrivano da soli dopo."), 0),
+    "compone": (dico("Preparo la versione nuova"), dico("È quella con cui parte il PC. Quella della chiavetta resta di riserva."), 0),
+    "programmi": (dico("Aggiorno i programmi"), dico("Sono quelli già pronti: così partono all'ultima versione."), 0),
 }
+# I byte al secondo di una rete normale, finché non si vede com'è questa, e i secondi per preparare una versione nuova
+RETE, PREPARA = 8e6, 100
 ORDINE = list(TAPPE)
 # Dentro «unione», quanto si rilegge rispetto a quello che si è copiato
 RILETTO = 2.03
@@ -250,6 +258,15 @@ class Racconto:
         self.passo, self.percento, self.resta, self.numeri = None, 0, None, ""
         self.console, self.nuove, self.dette = RACCONTO.open("w"), [], deque(maxlen=100)
         self.muti, self.detto, self.guasti, self.disco = {}, 0, Counter(), set()
+        self.durate, self.aggiornata, self.novita = {tappa: secondi for tappa, (_, _, secondi) in TAPPE.items()}, "", ("", "", 0)
+        self.mossa = quando
+        try:
+            scelta = json.loads(SCELTA.read_text())
+        except (OSError, ValueError):  # l'installatore è stato aperto in un altro modo
+            scelta = {"aggiorna": False}
+        if scelta["aggiorna"]:
+            sistema, programmi = scelta.get("sistema", 1e9), scelta.get("programmi", 5e8)
+            self.durate |= {"scarica": sistema / RETE, "compone": PREPARA if sistema else 0, "programmi": 1.4 * programmi / RETE}
 
     # La console
 
@@ -412,6 +429,27 @@ class Racconto:
                 if file.startswith(APP) and len(parti) > 3:
                     self.scrive(parti[2] if parti[1] in ("app", "runtime") else parti[1])
 
+    def aggiorna(self, ora):
+        """Gli aggiornamenti li scarica neferos-aggiorna, quando il resto è finito, e dice lui a che punto è."""
+        try:
+            if AGGIORNA.stat().st_mtime < self.ora_inizio:  # è di un'installazione di prima
+                return
+            detto = json.loads(AGGIORNA.read_text())
+        except (OSError, ValueError):
+            return
+        self.aggiornata, tappa = detto["esito"], detto["fase"]
+        if tappa not in TAPPE:
+            return
+        self.entra(tappa, ora)
+        if tappa == "compone":
+            return
+        if (tappa, detto["nome"]) != self.novita[:2]:
+            self.scrive(detto["nome"] or dico("{0} pezzi nuovi, {1}", detto["pezzi"], peso(detto["tutti"])))
+        if (tappa, detto["nome"], detto["fatti"]) != self.novita:
+            self.novita, self.mossa = (tappa, detto["nome"], detto["fatti"]), ora
+        if detto["tutti"]:
+            self.avanza(ora, detto["fatti"], detto["tutti"], "")
+
     def avanza(self, ora, byte, tutti, prima):
         byte, self.tutti = min(byte, tutti), tutti
         if byte < 0.005 * tutti:  # si sta ancora preparando: la velocità si misura da quando comincia davvero
@@ -425,19 +463,19 @@ class Racconto:
 
     def conta(self, ora):
         """Percentuale e tempo che manca. Le tappe che non si possono misurare vanno avanti con l'orologio."""
-        passati, previsti = ora - self.entrata[self.tappa], TAPPE[self.tappa][2]
+        passati, previsti = ora - self.entrata[self.tappa], self.durate[self.tappa]
         if self.tappa == "copia" and self.quota > 0.01 and passati > 8:
             self.passo = passati / (previsti * self.quota)
         # Se il PC è più veloce della prova, copiare va più svelto di tutto il resto, che lo decide soprattutto il processore
         passo = self.passo or 1
-        durano = {tappa: tempo * {"copia": passo, "app": passo, "unione": max(passo, passo ** 0.5)}.get(tappa, min(1, passo ** 0.5))
-                  for tappa, (_, _, tempo) in TAPPE.items()}
-        if self.tappa not in ("copia", "unione", "app"):
+        durano = {tappa: tempo * {"copia": passo, "app": passo, "unione": max(passo, passo ** 0.5), "scarica": 1, "programmi": 1}.get(tappa, min(1, passo ** 0.5))
+                  for tappa, tempo in self.durate.items()}
+        if self.tappa not in ("copia", "unione", "app", "scarica", "programmi"):
             tetto = min([quota for quota in AVANTI.values() if quota > self.quota], default=0.98) if self.tappa == "posto" else 0.95
-            self.quota = max(self.quota, min(tetto, passati / durano[self.tappa]))
+            self.quota = max(self.quota, min(tetto, passati / (durano[self.tappa] or PREPARA)))
         qui = ORDINE.index(self.tappa)
-        fatti = sum(TAPPE[tappa][2] for tappa in ORDINE[:qui]) + self.quota * previsti
-        self.percento = max(self.percento, 100 * fatti / sum(tappa[2] for tappa in TAPPE.values()))
+        fatti = sum(self.durate[tappa] for tappa in ORDINE[:qui]) + self.quota * previsti
+        self.percento = max(self.percento, 100 * fatti / sum(self.durate.values()))
         if not self.passo:
             return
         mancano = (1 - self.quota) * durano[self.tappa]
@@ -489,7 +527,12 @@ class Racconto:
             if blu := "enrollment request" in chiave:
                 passi += [dico("Compare una schermata blu: è normale, serve per Secure Boot. Scegli Enroll MOK, poi Continue, poi Yes."),
                           dico("Scrivi la password universalblue: mentre scrivi non si vede niente. Premi Invio e scegli Reboot.")]
-            return {"stato": "fatto", "titolo": dico("Fatto: NeferOS è installata"), "spiega": dico("Restano solo questi passi."),
+            spiega = dico("Restano solo questi passi.")
+            if self.aggiornata == "fatto":
+                spiega = dico("È già aggiornata. Restano solo questi passi.")
+            elif self.aggiornata in ("rete", "spazio", "guasto"):
+                spiega = dico("Gli aggiornamenti non sono arrivati tutti: li prende da sola dopo il primo avvio. Restano solo questi passi.")
+            return {"stato": "fatto", "titolo": dico("Fatto: NeferOS è installata"), "spiega": spiega,
                     "passi": passi, "guida": blu}
         for riga in messaggio.splitlines():
             if riga.strip() and riga.strip()[:500] not in self.dette:
@@ -526,17 +569,23 @@ class Racconto:
                 break
             if self.tappa in ("copia", "unione", "posto", "app"):
                 getattr(self, self.tappa)(ora)
+            self.aggiorna(ora)
             self.conta(ora)
             self.ultima = ora
             titolo, spiega, _ = TAPPE[self.tappa]
-            fermi, malato = self.si_muove(ora), self.malato()
+            fermi, malato, in_rete = self.si_muove(ora), self.malato(), self.tappa in ("scarica", "programmi")
+            if in_rete and SALTA.exists():
+                spiega = dico("Li salto: finisco quello che sto facendo e chiudo.")
+            elif in_rete and ora - self.mossa > 40:
+                spiega = dico("La rete non risponde. Aspetto ancora un po', poi vado avanti senza.")
             if malato:
                 spiega = (dico("Attenzione: la chiavetta sta dando errori, e l'installazione può fermarsi.") if malato == "chiavetta"
                           else dico("Attenzione: il disco sta dando errori, e l'installazione può fermarsi."))
-            elif fermi > 120:
+            elif fermi > 120 and not in_rete:
                 spiega = dico("Da {0} minuti i dischi sono fermi. Può essere una chiavetta o un disco che risponde a fatica: aspetta ancora un po'.", round(fermi / 60))
             durata, inizio = (ora - self.entrata["disco"]) / 60, time.strftime("%H:%M", time.localtime(self.ora_inizio))
-            self.dice(stato="corso", avviso=bool(malato or fermi > 120), titolo=titolo, spiega=spiega, passi=[], percento=round(self.percento, 1),
+            self.dice(stato="corso", avviso=bool(malato or fermi > 120 and not in_rete), titolo=titolo, spiega=spiega, passi=[], percento=round(self.percento, 1),
+                      salta=in_rete and not SALTA.exists(),
                       resta=dico("Calcolo quanto manca…") if self.resta is None else manca(self.resta), numeri=self.numeri,
                       orario=dico("Iniziata alle {0}, {1} minuti fa", inizio, round(durata)) if durata >= 2 else dico("Iniziata alle {0}", inizio))
             time.sleep(1)
@@ -545,7 +594,7 @@ class Racconto:
             time.sleep(2)
 
     def dice(self, **dati):
-        print(json.dumps({"avviso": False, "guida": False, **dati, "righe": self.nuove[-1500:], "primo": self.primo}, ensure_ascii=False),
+        print(json.dumps({"avviso": False, "guida": False, "salta": False, **dati, "righe": self.nuove[-1500:], "primo": self.primo}, ensure_ascii=False),
               flush=True)
         self.nuove.clear()
         self.primo = False
