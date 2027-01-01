@@ -102,8 +102,12 @@ def con_la_password(pc, a, titolo, codice, controllo, tempo=1500):
     a.racconta(titolo, pc.root(f"awk '!visto[$0]++' /tmp/prova-password.txt | (head -12; echo ...; tail -6); grep -q FATTO /tmp/prova-password.txt && {controllo}"))
 
 
+# Dove stanno i due pulsanti della notifica, quando e' la sola: (Riavvia adesso, Piu' tardi)
+NOTIFICA = {"KDE": ((1756, 166), (1844, 166)), "GNOME": None}
+
+
 def notifica(pc, a):
-    """Chi chiude la finestra mentre aggiorna, o ne apre un'altra, lo viene a sapere da una notifica."""
+    """Chi chiude la finestra mentre aggiorna, o ne apre un'altra, lo viene a sapere da una notifica. «Piu' tardi» chiude anche il programma nascosto."""
     def fine():
         for _ in range(200):
             time.sleep(3)
@@ -123,8 +127,49 @@ def notifica(pc, a):
     fine()
     pc.foto("notifica", 9)
     a.racconta("il programma aspetta la risposta", pc.persona(c_e))
-    for n in range(3):
-        pc.foto(f"notifica-dopo-{n}", 10)
+    pc.punta(1660, 80)
+    pc.foto("notifica-con-il-mouse", 3)
+    pc.fuori_dai_piedi()
+    pc.foto("notifica-dopo", 20)
+    posti = NOTIFICA["GNOME" if a.GNOME else "KDE"]
+    if not posti:
+        return
+    if a.GNOME:
+        pc.punta(1660, 80)
+        time.sleep(2)
+    pc.clic(*posti[1])
+    pc.foto("notifica-piu-tardi", 3)
+    a.racconta("dopo «più tardi» il programma si è chiuso", pc.persona(f"! {c_e}"))
+
+
+def riavvia(pc, a):
+    """La persona sta facendo altro, e riavvia dalla notifica."""
+    posti = NOTIFICA["GNOME" if a.GNOME else "KDE"]
+    if not posti:
+        pc.root("systemctl reboot")
+        return
+    pc.apri("neferos-portale --sezione aggiornamenti")
+    time.sleep(10)
+    a.racconta("si parte, e si apre un'altra finestra", pc.persona(ATTIVA))
+    pc.apri("nautilus" if a.GNOME else "dolphin")
+    for _ in range(200):
+        time.sleep(3)
+        if pc.root(IN_CORSO)[0]:
+            break
+    pc.foto("notifica-con-altre-finestre", 9)
+    if a.GNOME:
+        pc.punta(1660, 80)
+        time.sleep(2)
+    acceso = pc.root("cat /proc/sys/kernel/random/boot_id")[1]
+    pc.clic(*posti[0])
+    pc.foto("notifica-riavvia", 3)
+    for _ in range(60):
+        time.sleep(3)
+        codice, adesso = pc.root("cat /proc/sys/kernel/random/boot_id", tempo=10)
+        if codice or adesso != acceso:
+            return
+    a.difetti.append("«Riavvia adesso» nella notifica non riavvia")
+    pc.root("systemctl reboot")
 
 
 def prova(pc, a):
@@ -144,9 +189,12 @@ def prova(pc, a):
     con_la_password(pc, a, "automatici accesi", "aggiorna.metti_da_soli(compito, True); assert aggiorna.da_soli()", "test \"$(systemctl is-enabled uupd.timer)\" = enabled", 60)
     pc.root("systemctl stop uupd.timer")
     senza_rete(pc, a)
+    pc.clic(*((1892, 56) if a.GNOME else (1868, 76)))  # via la notifica di uupd, che resterebbe davanti alla nostra
+    time.sleep(2)
     notifica(pc, a)
     prima = pc.root("bootc status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"status\"][\"staged\"][\"image\"][\"imageDigest\"])'")[1]
-    pc.root("systemctl reboot")
+    pc.persona(CHIUDI)
+    riavvia(pc, a)
     time.sleep(30)
     a.aspetta(pc, "true", 600, "la porta, dopo l'aggiornamento")
     a.entra(pc)
