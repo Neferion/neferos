@@ -1,5 +1,6 @@
 /*
-    Orologio di NeferOS: data e ora su una riga, grandi come i menu della barra.
+    Orologio di NeferOS: data e ora su una riga, grandi come i menu della barra. In una barra
+    alta, come quella in stile Windows, la data va sotto l'ora.
 
     Quello di Plasma ricava la dimensione del testo dai millimetri del monitor: su un 4K
     o su un portatile diventa piu' grande di tutto il resto.
@@ -31,6 +32,7 @@ PlasmoidItem {
     }
     readonly property string testoData: lingua.toString(orologio.dateTime, formatoData)
     readonly property string testoOra: lingua.toString(orologio.dateTime, lingua.timeFormat(Locale.ShortFormat))
+    readonly property string testoGiorno: lingua.toString(orologio.dateTime, lingua.dateFormat(Locale.ShortFormat).replace(/y+/, "yyyy"))
     readonly property bool verticale: Plasmoid.formFactor === PlasmaCore.Types.Vertical
 
     preferredRepresentation: compactRepresentation
@@ -58,6 +60,7 @@ PlasmoidItem {
         id: barra
 
         property bool eraAperto: false
+        readonly property bool dueRighe: !root.verticale && height >= Kirigami.Units.gridUnit * 1.9
         // Il margine a destra sta dentro l'orologio: cosi' risponde anche un clic nell'angolo dello schermo
         readonly property int margine: Kirigami.Units.largeSpacing
 
@@ -84,9 +87,11 @@ PlasmoidItem {
                 rightMargin: barra.margine
                 horizontalCenter: root.verticale ? parent.horizontalCenter : undefined
             }
-            text: root.verticale ? root.testoOra : root.testoData + " " + root.testoOra
+            text: root.verticale ? root.testoOra : barra.dueRighe ? root.testoOra + "\n" + root.testoGiorno : root.testoData + " " + root.testoOra
             textFormat: Text.PlainText
-            font.weight: Font.Medium
+            horizontalAlignment: barra.dueRighe ? Text.AlignRight : Text.AlignHCenter
+            lineHeight: 0.95
+            font.weight: barra.dueRighe ? Font.Normal : Font.Medium
             font.features: ({ "tnum": 1 })
         }
     }

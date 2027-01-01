@@ -14,6 +14,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 import aggiorna  # noqa: E402
+import barra  # noqa: E402
 import bazzite  # noqa: E402
 import catalogo  # noqa: E402
 import computer  # noqa: E402
@@ -38,7 +39,8 @@ gc.SEZIONE_DI.update({v.id: "film" for g in voci.FILM for v in g.voci} | {v.id: 
 gc.RISERVA.update(film="np-schermo", programmi="gc-strumento")
 sistema.APRE = "neferos-portale"  # chi apre i servizi messi nel menu da qui
 sistema.ICONE.append(CARTELLA)
-DA_WINDOWS = [(dico(titolo), dico(voci.SU_GNOME.get(titolo, testo) if pc.GNOME else testo), dove) for titolo, testo, dove in voci.DA_WINDOWS]
+DA_WINDOWS = [(dico(titolo), dico(voci.SU_GNOME.get(titolo, testo) if pc.GNOME else testo), dove) for titolo, testo, dove in voci.DA_WINDOWS
+              if not (pc.GNOME and dove == "barra")]
 
 
 class Scheda(gc.Scheda):
@@ -144,6 +146,8 @@ class Portale(gc.Finestra):
         self.azioni, self.stati, self.righe, self.chiesti, self.dal_riavvio = bazzite.leggi(), {}, {}, set(), set()
         self.accensioni = []  # le righe del menu di accensione, che cambiano insieme
         self.scheda_video, self.versione, self.riga_versione, self.temi, self.muto = None, None, None, [], False
+        self.barre = []  # le tessere della barra: in Aspetto, e nella domanda del primo accesso
+        Adw.StyleManager.get_default().connect("notify::dark", lambda *_: self._disegna_le_barre())
         self.stile_ora = ("neferos", "")
         self.aggiornamenti, self.canali, self.edizione, self.note_edizione = None, [], None, []
         self.da_sapere = {"presenti", "scheda", "tema"}
@@ -416,6 +420,58 @@ class Portale(gc.Finestra):
         self._ecco_il_tema((stile, modo), None)
         in_disparte(lambda: pc.metti_tema(stile, modo), lambda _e, errore: (errore and self.dimmi_errore(dico("L'aspetto non è cambiato"), *errore), in_disparte(pc.tema, self._ecco_il_tema)))
 
+    def _scelta_della_barra(self, altezza=234):
+        """Barra in alto e dock, o una sola in basso come su Windows. GNOME ha la sua, e non si sceglie."""
+        self.muto = True
+        fila, gruppo = Gtk.Box(spacing=14, homogeneous=True), []
+        for quale, nome in barra.NOMI.items():
+            fila.append(self._tessera(nome, self._disegno_della_barra(quale), lambda q=quale: self._metti_barra(q), gruppo, altezza))
+        fila.tessere = dict(zip(barra.NOMI, gruppo))
+        self.barre.append(fila.tessere)
+        fila.connect("map", lambda *_: in_disparte(barra.quale, self._ecco_la_barra))
+        return fila
+
+    def _disegno_della_barra(self, quale):
+        return str(CARTELLA / f"barra-{quale}-{'notte' if Adw.StyleManager.get_default().get_dark() else 'giorno'}.jpg")
+
+    def _disegna_le_barre(self):
+        for quale, tessera in (coppia for tessere in self.barre for coppia in tessere.items()):
+            tessera.figura.set_filename(self._disegno_della_barra(quale))
+
+    def _ecco_la_barra(self, quale, _errore):
+        self.muto = True
+        for tessere in self.barre:
+            for nome, tessera in tessere.items():
+                tessera.set_active(nome == quale)
+        self.muto = False
+
+    def _metti_barra(self, quale):
+        def fatto(_e, errore):
+            if errore:
+                self.dimmi_errore(dico("La barra non è cambiata"), *errore)
+            in_disparte(barra.quale, self._ecco_la_barra)
+            if hasattr(self, "sul_desktop"):  # con la barra come su Windows sul desktop compaiono due icone
+                in_disparte(scrivania.scelte, self._ecco_le_icone)
+
+        self._ecco_la_barra(quale, None)
+        in_disparte(lambda: barra.metti(quale), fatto)
+
+    def chiedi_la_barra(self):
+        """Al primo accesso, per chi arriva da Windows: tenere la barra che conosce o provare quella di NeferOS. Si cambia subito, e si vede dietro."""
+        dentro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20, margin_top=30, margin_bottom=28, margin_start=28, margin_end=28)
+        testa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        testa.append(etichetta(dico("Come vuoi la barra?"), "titolo-sezione", xalign=0.5, justify=Gtk.Justification.CENTER))
+        testa.append(etichetta(dico("Se arrivi da Windows puoi tenere quella che conosci. Prova tutte e due: poi si cambia quando vuoi, in Aspetto."), "dim-label", xalign=0.5, justify=Gtk.Justification.CENTER))
+        dentro.append(testa)
+        scelta = self._scelta_della_barra(190)
+        dentro.append(scelta)
+        fatto = Gtk.Button(label=dico("Va bene così"), halign=Gtk.Align.CENTER, css_classes=["suggested-action", "pill"])
+        dentro.append(fatto)
+        domanda = Adw.Dialog(title=dico("Come vuoi la barra?"), child=dentro, content_width=760, focus_widget=fatto)
+        fatto.connect("clicked", lambda _b: domanda.close())
+        domanda.connect("closed", lambda _d: self.barre.remove(scelta.tessere))
+        domanda.present(self)
+
     def _pezzi_aspetto(self):
         self.muto = True
         self.sfondi, gruppo, fila = {}, [], Gtk.Box(spacing=14, homogeneous=True)
@@ -425,8 +481,11 @@ class Portale(gc.Finestra):
         fila.connect("map", lambda *_: in_disparte(pc.sfondo, self._ecco_lo_sfondo))
         altro = Adw.PreferencesGroup()
         altro.add(riga(dico("Colori, icone, caratteri e tutto il resto"), dico("Si cambiano dalle impostazioni del desktop."), coda=pulsante(dico("Apri"), pc.altre_impostazioni)))
-        return [blocco(dico("Stile"), self._scelta_del_tema(), testo=dico("NeferOS è blu notte e oro. WhiteSur, di Vince Liuice, ha finestre, pulsanti e icone nello stile di macOS.")), blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")),
-                blocco(dico("Icone sul desktop"), self._icone_sul_desktop(), testo=dico("Come su Windows, scegli tu quali tenere. Un clic le mette, un altro le toglie.")), altro]
+        la_barra = None if pc.GNOME else blocco(dico("Barra"), self._scelta_della_barra(), testo=dico("Con quella come su Windows anche i pulsanti delle finestre vanno a destra, e sul desktop ci sono Questo PC e il Cestino. Le app fissate restano le stesse."))
+        return [*filter(None, [
+            blocco(dico("Stile"), self._scelta_del_tema(), testo=dico("NeferOS è blu notte e oro. WhiteSur, di Vince Liuice, ha finestre, pulsanti e icone nello stile di macOS.")), la_barra,
+            blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")),
+            blocco(dico("Icone sul desktop"), self._icone_sul_desktop(), testo=dico("Come su Windows, scegli tu quali tenere. Un clic le mette, un altro le toglie.")), altro])]
 
     def _icone_sul_desktop(self):
         """Come nelle impostazioni di Windows: quelle accese stanno sul desktop."""
@@ -467,6 +526,9 @@ class Portale(gc.Finestra):
         self.muto = False
 
     # --- Righe nostre ---
+
+    def _riga_barra(self, voce):
+        return None if pc.GNOME else self._riga_da_aprire(voce)
 
     def _riga_da_aprire(self, voce):
         nuova = riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: self.apri(voce.id)))
@@ -997,6 +1059,8 @@ class App(gc.App):
             self.finestra.aspetta_le_risposte()
         if argomenti == ["--benvenuto"]:
             self.finestra.saluto.set_label(dico("Benvenuto in NeferOS, {0}", pc.come_ti_chiami()))
+            if not pc.GNOME:
+                self.finestra.chiedi_la_barra()
         elif len(argomenti) == 2 and argomenti[0] == "--sezione" and argomenti[1] in self.finestra.nomi:
             self.finestra.vai(argomenti[1])
         self.finestra.present()

@@ -121,6 +121,8 @@ controlla "Portale: in Questo PC ci sono i dischi veri" python3 /ctx/portale.py 
 if [[ -x /usr/bin/plasmashell ]]; then
     controlla "Portale: le icone sul desktop si mettono e si tolgono" bash -c '
         export HOME="$(mktemp -d)" && xdg-user-dirs-update && python3 /ctx/portale.py icone; esito=$?; rm -r "${HOME}"; exit "${esito}"'
+    controlla "Portale: barra come su Windows, e ritorno" bash -c '
+        export HOME="$(mktemp -d)" && xdg-user-dirs-update && python3 /ctx/portale.py barra; esito=$?; rm -r "${HOME}"; exit "${esito}"'
 fi
 # Il servizio e' di Bazzite, e noi ci aggiungiamo la cartella vera del desktop: se cambia nome la nostra aggiunta non serve piu' a niente
 controlla "Desktop pulito: il servizio di Bazzite con la nostra aggiunta" bash -c '

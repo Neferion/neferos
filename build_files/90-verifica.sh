@@ -167,7 +167,7 @@ avvisa "parte del cestino: la cartella di Plasma" bash -c '
     cd /usr/lib64/qt6/qml/org/kde/private/desktopcontainment/folder &&
     grep -q "name: \"dropCwd\"" folderplugin.qmltypes && grep -q "name: \"openUrl\"" folderplugin.qmltypes'
 
-for widget in kickoff appmenu panelspacer systemtray icontasks; do
+for widget in kickoff appmenu panelspacer systemtray icontasks marginsseparator showdesktop; do
     avvisa "widget ${widget}" bash -c "
         test -d /usr/share/plasma/plasmoids/org.kde.plasma.${widget} ||
         compgen -G '/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.${widget}.so'"

@@ -15,6 +15,8 @@
 """
 
 import concurrent.futures
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -189,8 +191,17 @@ def controlla_finestra():
 
     dimenticate = set()
 
+    def sulla_barra():
+        """Al primo accesso si chiede che barra si vuole. GNOME ne ha una sola, e non lo chiede."""
+        app.finestra.chiedi_la_barra()
+        if not lingua.ITALIANO:
+            dimenticate.update(rimasto_in_italiano(app.finestra.get_visible_dialog()))
+        app.finestra.get_visible_dialog().close()
+
     app = portale.App()
     passi, domande = ["inizio", *(s[0] for s in voci.SEZIONI)], [app.riavvia_in_windows] if pc.c_e_windows() else []
+    if not pc.GNOME:
+        domande.append(sulla_barra)
     cerca = {"office": 2, "ssh": 1, "audio": 1, "netflix": 1, "zzzz": 0}
 
     def quante():
@@ -228,6 +239,8 @@ def controlla_finestra():
             return True
         elif pc.c_e_windows() and not finestra.get_visible_dialog():
             problemi.append("«Riavvia in Windows» non apre niente")
+        elif len(finestra.barre) != (not pc.GNOME):
+            problemi.append(f"la scelta della barra c'è {len(finestra.barre)} volte")
         app.quit()
         return False
 
@@ -319,6 +332,50 @@ def togli_le_icone():
     return []
 
 
+def controlla_barra():
+    """Dalla barra di NeferOS a quella come su Windows e ritorno, con un Plasma finto: qui il desktop non c'e'. Quello vero lo prova giro/prove/barra.py."""
+    import barra
+    import scrivania
+
+    def pannello(dove, *pezzi):
+        return {"location": dove, "height": 2, "config": {"/": {"formfactor": "2"}}, "applets": [{"plugin": p, "config": {"/General": dict(c)}} for p, c in pezzi]}
+
+    menu, app = ("org.kde.plasma.kickoff", {"icon": "neferos-symbolic"}), ("org.kde.plasma.icontasks", {"launchers": "applications:a.desktop,applications:b.desktop"})
+    suoi = [pannello("top", menu, ("org.kde.plasma.systemmonitor", {"title": "Carico, in percento"})), pannello("bottom", app)]
+    di_windows = [pannello("bottom", menu, app)]
+    adesso, scritti, problemi = {"pannelli": suoi}, [], []
+
+    def plasma(metodo, *script):
+        if metodo == "dumpCurrentLayoutJS":
+            return list(f"var plasma = getApiVersion(1);\n\nvar layout = {json.dumps({'panels': adesso['pannelli'], 'desktops': []}, indent=4)};\n\nplasma.loadSerializedLayout(layout);\n".encode())
+        if script == (barra.GUARDA,):
+            return json.dumps([[p["location"], [w["plugin"] for w in p["applets"]]] for p in adesso["pannelli"]])
+        scritti.append(script[0])
+        adesso["pannelli"] = di_windows if adesso["pannelli"] is suoi else suoi
+        return ""
+
+    barra._plasma, barra._chiama, scrivania.Gio = plasma, lambda *_: None, type("Muto", (), {"bus_get_sync": staticmethod(lambda _b: type("B", (), {"call_sync": lambda *_: None})()), "BusType": barra.Gio.BusType, "DBusCallFlags": barra.Gio.DBusCallFlags})
+    kwin = sistema.CONFIG / "kwinrc"
+    kwin.parent.mkdir(parents=True, exist_ok=True)
+    kwin.write_text("[Compositing]\nButtonsOnLeft=no\n\n[org.kde.kdecoration2]\nButtonsOnRight=IX\n", encoding="utf-8")
+    barra.metti("windows")
+    barra.metti("windows")  # c'e' gia': non deve fare niente
+    if len(scritti) != 1 or 'barra.location = "bottom"' not in scritti[0] or "org.kde.konsole.desktop" not in scritti[0]:
+        problemi.append(f"la barra come su Windows non e' quella giusta: {scritti}")
+    if barra._pulsanti_scelti() != barra.PULSANTI or scrivania.scelte() != set(barra.SUL_DESKTOP):
+        problemi.append(f"pulsanti {barra._pulsanti_scelti()}, icone {scrivania.scelte()}")
+    scrivania.metti("rete", True)
+    barra.metti("neferos")
+    if barra._pulsanti_scelti() != {"ButtonsOnLeft": None, "ButtonsOnRight": "IX"} or scrivania.scelte() != {"rete"}:
+        problemi.append(f"al ritorno pulsanti {barra._pulsanti_scelti()}, icone {scrivania.scelte()}")
+    rimessi = json.loads(re.search(r"loadSerializedLayout\((\{.*\})\);", scritti[-1])[1])["panels"]
+    if rimessi[1]["applets"][0]["config"]["/General"]["launchers"] != ["applications:a.desktop", "applications:b.desktop"] or rimessi[0]["applets"][1]["config"]["/General"]["title"] != "Carico, in percento":
+        problemi.append(f"i pannelli messi da parte non tornano com'erano: {rimessi}")
+    if "// --- Barra in alto ---" not in barra.costruisci("neferos") or "wallpaperPlugin" in barra.costruisci("neferos"):
+        problemi.append("la barra di partenza non si riconosce piu' nella disposizione del tema")
+    return problemi
+
+
 def controlla_rete():
     def guarda(voce):
         indirizzo = f"https://flathub.org/api/v2/appstream/{voce.rif}"
@@ -340,7 +397,7 @@ def controlla_rete():
 
 
 PROVE = {"voci": controlla_voci, "aggiornamenti": controlla_aggiornamenti, "finestra": controlla_finestra, "windows": controlla_windows, "rete": controlla_rete, "dischi": controlla_dischi, "icone": controlla_icone,
-         "icone-via": togli_le_icone}
+         "barra": controlla_barra, "icone-via": togli_le_icone}
 problemi = PROVE[sys.argv[1]]()
 print("\n".join(problemi))
 sys.exit(bool(problemi))

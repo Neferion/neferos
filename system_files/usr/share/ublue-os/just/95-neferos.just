@@ -27,6 +27,8 @@ neferos-aspetto TEMA="notte" STILE="neferos":
     kbuildsycoca6 --noincremental &>/dev/null || true
     /usr/libexec/neferos-aggiorna-utente --forza
     /usr/libexec/neferos-tema "${stile,,}" "$ora"
+    # Chi aveva la barra come su Windows riprende anche i pulsanti delle finestre e le icone del desktop
+    python3 -c 'import sys; sys.path[:0] = ["/usr/share/neferos/portale", "/usr/share/neferos/gaming-center"]; import barra; barra.rimetti()' || true
     # Lo stesso tema un'altra volta, per rimettere barra e dock
     plasma-apply-lookandfeel --apply "$(<"${XDG_CONFIG_HOME:-$HOME/.config}/kdedefaults/package")" --resetLayout
     dico "Fatto. Esci e rientra nella sessione per completare il cambio." "Done. Log out and back in to complete the change."
