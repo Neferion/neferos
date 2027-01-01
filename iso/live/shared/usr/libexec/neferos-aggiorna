@@ -81,17 +81,32 @@ def flatpak():
     return Flatpak
 
 
+def lavoro_sui_programmi(casa):
+    """Quello che farebbe adesso "flatpak update" nei programmi che stanno in casa. Di alcuni manca solo un pezzo che va con loro, e allora si
+    prende solo quello."""
+    lavoro = flatpak().Transaction.new_for_installation(casa, None)
+    for uno in casa.list_installed_refs_for_update(None):
+        lavoro.add_update(uno.format_ref(), None, None)
+    return lavoro
+
+
 def quanto():
     """Byte del sistema e byte dei programmi. I programmi della chiavetta sono quelli che finiscono nel PC. I loro sono quelli interi: di
     solito se ne scarica una parte, ma quanta non si sa prima."""
     indirizzo, pezzi = della_chiavetta()
     nuovi = manifesto(esegui("/usr/libexec/neferos-edizione", "--giusta", indirizzo))
-    sistema = sum(grande for nome, grande in nuovi.items() if nome not in pezzi)
-    programmi, casa = 0, flatpak().Installation.new_system(None)
-    for uno in casa.list_installed_refs_for_update(None):
-        with contextlib.suppress(Exception):  # uno che non risponde non toglie il conto agli altri
-            programmi += casa.fetch_remote_size_sync(uno.get_origin(), uno, None).download_size
-    return {"sistema": sistema, "programmi": programmi}
+    sistema, programmi = sum(grande for nome, grande in nuovi.items() if nome not in pezzi), [0]
+
+    def pronto(lavoro):
+        programmi[0] = sum(uno.get_download_size() for uno in lavoro.get_operations())
+        return False  # qui si conta e basta: senza il permesso, il lavoro si ferma prima di cominciare
+
+    lavoro = lavoro_sui_programmi(flatpak().Installation.new_system(None))
+    lavoro.connect("ready", pronto)
+    with contextlib.suppress(Exception):
+        if not lavoro.is_empty():
+            lavoro.run(None)
+    return {"sistema": sistema, "programmi": programmi[0]}
 
 
 # --- Il racconto ---
@@ -226,17 +241,15 @@ def programmi(disco):
     # Le cartelle che cambiano, /var, il disco le mostra solo dentro la versione che ha messo l'installatore
     radice = next(versione for versione in versioni(disco) if (versione / "var/lib/flatpak/repo").exists())
     dove = radice / "var/lib/flatpak"
-    casa = flatpak().Installation.new_for_path(Gio.File.new_for_path(str(dove)), False, None)
-    lavoro = flatpak().Transaction.new_for_installation(casa, None)
-    for uno in casa.list_installed_refs_for_update(None):
-        racconta(f"da aggiornare: {uno.format_ref()}")
-        lavoro.add_update(uno.format_ref(), None, None)
+    lavoro = lavoro_sui_programmi(flatpak().Installation.new_for_path(Gio.File.new_for_path(str(dove)), False, None))
     if lavoro.is_empty():
         racconta("programmi: sono già gli ultimi")
         return
     fermo, finiti, presi, mosso = Gio.Cancellable(), [0], [0], [time.monotonic()]
 
     def pronto(_lavoro):
+        for uno in lavoro.get_operations():
+            racconta(f"da aggiornare: {uno.get_ref()}, {uno.get_download_size() / 1e6:.0f} MB")
         segna(fase="programmi", fatti=0, tutti=sum(uno.get_download_size() for uno in lavoro.get_operations()))
         return True
 
