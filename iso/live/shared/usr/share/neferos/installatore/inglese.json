@@ -91,7 +91,7 @@
   "internet": {
     "Sei collegato con il cavo": "You are connected by cable",
     "Sei collegato a «{0}»": "You are connected to “{0}”",
-    "Mentre si installa, NeferOS scarica anche gli aggiornamenti: al primo avvio il PC è già a posto.": "While it installs, NeferOS also downloads the updates: the PC is ready from its very first start.",
+    "Gli aggiornamenti arrivano mentre si installa: al primo avvio il PC è già a posto.": "The updates arrive while it installs: the PC is ready from its very first start.",
     "Questa rete la ritrovi anche dopo.": "This network will still be there afterwards.",
     "Scarica gli aggiornamenti mentre installa": "Download updates while installing",
     "Guardo quanto c'è da scaricare…": "Checking how much there is to download…",

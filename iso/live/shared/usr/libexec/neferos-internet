@@ -176,7 +176,7 @@ class Internet(Adw.Window):
                 self.dice("niente", "offline", dico("Internet non risponde"), f"{con}, {dico('ma da lì non si esce: controlla il router.')}\n{dopo}", senza)
             else:
                 resta = "\n" + dico("Questa rete la ritrovi anche dopo.") if simbolo == "wireless" and self.resta(attiva) else ""
-                self.dice("collegato", simbolo, con, dico("Mentre si installa, NeferOS scarica anche gli aggiornamenti: al primo avvio il PC è già a posto.") + resta, dico("Continua"))
+                self.dice("collegato", simbolo, con, dico("Gli aggiornamenti arrivano mentre si installa: al primo avvio il PC è già a posto.") + resta, dico("Continua"))
                 self._conta()
             if come != NM.ConnectivityState.FULL and not self.prova:
                 self.prova = GLib.timeout_add_seconds(5, self._riprova)
