@@ -16,7 +16,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from lingua import dico
+from lingua import dico, ordinale
 
 INDIRIZZO = "https://raw.githubusercontent.com/Neferion/neferos/guida/guida.json.gz"
 VOTO = "https://www.protondb.com/api/v1/reports/summaries/{}.json"
@@ -219,7 +219,7 @@ def mese(testo):
 
 def giorno(testo):
     anno, numero, giorno_ = testo.split("-")
-    return f"{int(giorno_)} {MESI[int(numero) - 1]}" + ("" if anno == time.strftime("%Y") else f" {anno}")
+    return f"{ordinale(int(giorno_))} {MESI[int(numero) - 1]}" + ("" if anno == time.strftime("%Y") else f" {anno}")
 
 
 def su(coppia):

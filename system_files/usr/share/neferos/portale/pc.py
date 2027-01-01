@@ -13,7 +13,7 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 import sistema
-from lingua import ITALIANO, dico
+from lingua import ITALIANO, dico, ordinale
 
 GNOME = shutil.which("plasmashell") is None
 SFONDI = Path("/usr/share/wallpapers")
@@ -143,7 +143,7 @@ def altre_impostazioni():
 
 def giorno(secondi):
     quando = time.localtime(secondi)
-    return f"{quando.tm_mday} {MESI[quando.tm_mon - 1]}{'' if quando.tm_year == time.localtime().tm_year else f' {quando.tm_year}'}"
+    return f"{ordinale(quando.tm_mday)} {MESI[quando.tm_mon - 1]}{'' if quando.tm_year == time.localtime().tm_year else f' {quando.tm_year}'}"
 
 
 def versione(testo=None):

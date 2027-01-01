@@ -32,6 +32,11 @@ def dico(frase, *pezzi):
     return re.sub(r"\{(\d)\}", lambda buco: str(pezzi[int(buco[1])]), frase) if pezzi else frase
 
 
+def ordinale(giorno):
+    """Il giorno del mese: in italiano il primo è 1°."""
+    return "1°" if ITALIANO and giorno == 1 else str(giorno)
+
+
 def decimale(numero, cifre=1):
     """12,5 in italiano, 12.5 in inglese."""
     testo = f"{numero:.{cifre}f}"

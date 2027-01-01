@@ -101,7 +101,7 @@ PER_CHI = {f"neferos{d}{s}": f"{nome}, {scheda}" for d, nome in (("", "KDE"), ("
 def data_scritta(data, lingua):
     anno, mese, giorno = data.split("-")
     nome_mese = MESI[lingua][int(mese) - 1]
-    return f"{int(giorno)} {nome_mese} {anno}" if lingua == "it" else f"{nome_mese} {int(giorno)}, {anno}"
+    return f"{'1°' if int(giorno) == 1 else int(giorno)} {nome_mese} {anno}" if lingua == "it" else f"{nome_mese} {int(giorno)}, {anno}"
 
 
 def scheda_iso(nome):
