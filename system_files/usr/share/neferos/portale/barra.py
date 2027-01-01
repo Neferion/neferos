@@ -78,8 +78,8 @@ def _elenco(scritto):
 
 
 def pannelli(testo):
-    """I pannelli di adesso, dallo script con cui Plasma saprebbe rifare tutto il desktop."""
-    trovati = json.loads(re.search(r"var layout = (\{.*\});", testo, re.S)[1])["panels"]
+    """I pannelli di adesso, dallo script con cui Plasma saprebbe rifare tutto il desktop: "var layout = {…}" e due comandi."""
+    trovati = json.JSONDecoder().raw_decode(testo, testo.index("{"))[0]["panels"]
     for pannello in trovati:
         for pezzo in pannello["applets"]:
             for gruppo in pezzo["config"].values():

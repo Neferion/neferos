@@ -347,7 +347,7 @@ def controlla_barra():
 
     def plasma(metodo, *script):
         if metodo == "dumpCurrentLayoutJS":
-            return list(f"var plasma = getApiVersion(1);\n\nvar layout = {json.dumps({'panels': adesso['pannelli'], 'desktops': []}, indent=4)};\n\nplasma.loadSerializedLayout(layout);\n".encode())
+            return list(f"var plasma = getApiVersion(1);\n\nvar layout = {json.dumps({'panels': adesso['pannelli'], 'desktops': []}, indent=4)}\n;\n\nplasma.loadSerializedLayout(layout);\n".encode())
         if script == (barra.GUARDA,):
             return json.dumps([[p["location"], [w["plugin"] for w in p["applets"]]] for p in adesso["pannelli"]])
         scritti.append(script[0])
