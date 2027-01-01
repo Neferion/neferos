@@ -2,6 +2,7 @@
 """Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
 
     prova.py ISO CARTELLA IMMAGINE [--lingua it|en] [--accanto windows|bitlocker] [--aggiorna] [--guasto disco|chiavetta|spazio]
+             [--internet si|no|cade|salta]
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
@@ -21,6 +22,10 @@ c'è un disco cifrato vero, fatto con Windows: è uno di quelli con cui si prova
 
 Con --guasto si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non
 scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installatore si ferma e dice perché.
+
+Il PC virtuale ha il cavo di rete: la pagina Internet lo deve vedere, e mentre si installa arrivano gli aggiornamenti. Al primo avvio il
+sistema deve essere già l'ultimo, e accanto deve esserci ancora la versione della ISO. Con «--internet no» si sceglie di non scaricarli, con
+«cade» la rete sparisce a metà e con «salta» si preme il pulsante: in tutti e tre i casi il PC deve partire con la versione della ISO.
 
 La chiavetta parte in italiano. Con «--lingua en» si preme English nella prima finestra: la scrivania riparte, si torna una
 volta all'italiano e si preme English di nuovo. Da lì in poi testi e tastiera sono quelli americani, fino al sistema installato.
@@ -54,6 +59,7 @@ scelte.add_argument("--lingua", default="it", choices=["it", "en"])
 scelte.add_argument("--accanto", default="", choices=["", "windows", "bitlocker"])
 scelte.add_argument("--aggiorna", action="store_true")
 scelte.add_argument("--guasto", default="", choices=["", "disco", "chiavetta", "spazio"])
+scelte.add_argument("--internet", default="si", choices=["si", "no", "cade", "salta"])
 scelte = scelte.parse_args()
 if scelte.lingua != "it" and scelte.accanto:
     raise SystemExit("la prova accanto a Windows si fa in italiano: cerca «Riavvia in Windows» fra i programmi")
@@ -102,6 +108,13 @@ INGLESE = {
     "il disco non risponde bene": "disk is not responding",
     "la chiavetta non si legge bene": "USB drive can.t be read",
     "Installazione riuscita": "Successfully installed",
+    "Sei collegato con il cavo": "You are connected by cable",
+    "Il sistema e i programmi, circa|già l.ultima": "The system and the programs, about|already the latest",
+    "Scarica gli aggiornamenti": "Download updates",
+    "^Continua$": "^Continue$",
+    "Scarico gli aggiornamenti|Aggiorno i programmi|Installazione riuscita": "Downloading the updates|Updating the programs|Successfully installed",
+    "La rete non risponde": "network doesn.t respond",
+    "Salta gli aggiornamenti": "Skip updates",
     "^Riavvio$": "^Reboot$",
 }
 schermo_in = "it"
@@ -235,7 +248,7 @@ mount "${giro}p1" /tmp/windows; avvio_finto; umount /tmp/windows; losetup -d "$g
             "-drive", f"if=pflash,format=raw,unit=1,file={self.variabili}",
             "-device", f"virtio-vga,xres={LARGO},yres={ALTO}", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
             "-drive", f"if=none,id=d,format=qcow2,file={self.file_disco},cache=unsafe,discard=unmap",
-            "-nic", "user,model=virtio-net-pci", "-device", "virtio-rng-pci", "-rtc", "base=utc",
+            "-nic", "user,model=virtio-net-pci,id=cavo", "-device", "virtio-rng-pci", "-rtc", "base=utc",
             "-qmp", f"unix:{spina},server=on,wait=off",
             "-chardev", f"file,id=s,path={CARTELLA}/seriale.txt,append=on", "-serial", "chardev:s",
         ]
@@ -470,6 +483,34 @@ def benvenuto(pc, lingua=scelte.lingua):
     time.sleep(6)
 
 
+def internet(pc):
+    """Il cavo c'è, quindi si va avanti: prima però la pagina deve dire quanto c'è da scaricare."""
+    pc.aspetta("Sei collegato con il cavo", 90)
+    pc.schermo("internet")
+    pc.aspetta("Il sistema e i programmi, circa|già l.ultima", 240)
+    if scelte.internet == "no":
+        # L'interruttore sta in fondo alla riga
+        _, y = pc.aspetta("Scarica gli aggiornamenti", 20)
+        pc.clicca(LARGO // 2 + 225, y + 8)
+        time.sleep(2)
+    pc.schermo("internet-contato")
+    pc.premi("^Continua$", ultima=True)
+
+
+def aggiornamenti(pc):
+    """Arrivano quando il resto è finito. Se la ISO è di oggi può non essercene nessuno."""
+    pc.aspetta("Scarico gli aggiornamenti|Aggiorno i programmi|Installazione riuscita", 4500)
+    time.sleep(20)
+    pc.schermo("aggiornamenti")
+    if scelte.internet == "cade":
+        pc.qmp("set_link", name="cavo", up=False)
+        pc.aspetta("La rete non risponde", 120)
+        pc.schermo("rete-caduta")
+    elif scelte.internet == "salta":
+        pc.premi("Salta gli aggiornamenti")
+        pc.schermo("saltati")
+
+
 def installa(pc):
     dice("Accendo dalla ISO, con Secure Boot")
     pc.accendi(ISO)
@@ -494,6 +535,7 @@ def installa(pc):
         pc.aspetta("chiave di BitLocker", 60)
         pc.schermo("bitlocker")
         pc.premi("continua", ultima=True)
+    internet(pc)
     pc.aspetta(r"\bAvanti\b", 240)
     pc.schermo("lingua")
     for _ in range(4):
@@ -556,6 +598,8 @@ def installa(pc):
         pc.qemu.wait(30)
         return
     inizio = time.time()
+    if scelte.internet != "no":
+        aggiornamenti(pc)
     pc.aspetta("Installazione riuscita", 4500)
     dice(f"Installata in {(time.time() - inizio) / 60:.0f} minuti")
     pc.aspetta("Enroll MOK", 60)
@@ -568,6 +612,7 @@ def installa(pc):
         pc.schermo("attesa")
     if scelte.aggiorna:
         pc.diari()
+    pc.qmp("set_link", name="cavo", up=True)
     pc.riavvia()
 
 
@@ -578,6 +623,9 @@ da_rimettere() { restorecon -iRnv /boot /etc /var 2>/dev/null | grep '^Would rel
 {
     echo; echo INIZIO
     mokutil --sb-state; bootc status --format yaml | grep "image: "; bootc upgrade --check
+    echo "Versioni: $(bootc status --format json | python3 -c 'import json, sys; s = json.load(sys.stdin)["status"]; print(*(f"{q}={s[q]["image"]["version"]}" for q in ("booted", "rollback") if s.get(q)))')"
+    echo "Programmi da aggiornare: $(flatpak remote-ls --system --updates --columns=ref 2>/dev/null | wc -l)"; cat /proc/cmdline
+    echo Aggiornamenti:; cat /var/log/anaconda/ks-script-neferos-aggiorna.log
     pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"
     echo "SELinux: $(getenforce)"; echo "Nome: $(hostname)"; localectl status
     echo "Accensione: $(cat /var/lib/neferos/accensione.json 2>/dev/null)"
@@ -626,9 +674,12 @@ if [ -n "$2" ]; then printf %s "$2" | cryptsetup open --key-file - "$cifrato" ap
 lsblk -o NAME,FSTYPE,LABEL,SIZE /dev/nbd0
 radice=$(lsblk -rno PATH,FSTYPE /dev/nbd0 | awk '$2 == "btrfs" {print $1}' | tail -1)
 mount -o subvol=root "$radice" /tmp/dentro
-cd /tmp/dentro/ostree/deploy/*/deploy
-cat ./*.origin
-cd ./*.0
+mkdir -p /tmp/avvio; mount -o ro "$(lsblk -rno PATH,LABEL /dev/nbd0 | awk '$2 == "bazzite_xboot" {print $1}')" /tmp/avvio
+# Con gli aggiornamenti le versioni sono due: si guarda quella che si avvia, la voce con il numero piu' alto
+voce=$(ls /tmp/avvio/loader/entries/*.conf | sort -V | tail -n 1); grep -H ^options /tmp/avvio/loader/entries/*.conf
+versione=$(readlink -f "/tmp/dentro$(grep -oP 'ostree=\K\S+' "$voce")"); umount /tmp/avvio
+cat "$versione.origin"
+cd "$versione"
 grep -hE '^(PRETTY_NAME|ID|VARIANT_ID)=' usr/lib/os-release
 grep -h ':1000:' etc/passwd; cat etc/locale.conf etc/vconsole.conf
 # Prima del primo avvio, che qualcosa la sistema da solo. Qui SELinux non c'è, e restorecon non farebbe niente: setfiles sì
@@ -706,6 +757,15 @@ def primo_avvio(pc):
     alla_scrivania(pc)
     testo = rapporto(pc, 1)
     prima = testo.partition("\nEtichette da rimettere:")[0]
+    esito = re.search(r"esito: (\w+)$", prima, re.M)
+    versioni = re.search(r"^Versioni: booted=(\S+)(?: rollback=(\S+))?$", prima, re.M)
+    atteso = {"si": "fatto", "no": None, "cade": "rete", "salta": "salta"}[scelte.internet]
+    if (esito and esito[1]) != atteso:
+        pc.difetti.append(f"gli aggiornamenti durante l'installazione: {esito and esito[1]}, invece di {atteso}")
+    if scelte.internet == "si" and "No changes in" not in prima:
+        pc.difetti.append("al primo avvio il sistema non è l'ultimo")
+    if not versioni or "è già l'ultima" not in prima and bool(versioni[2]) != (scelte.internet == "si"):
+        pc.difetti.append(f"le versioni sul disco non sono quelle giuste: {versioni and versioni[0]}")
     for serve in ("^SELinux: Enforcing$", "^Nome: neferos$", rf"^ *X11 Layout: {LINGUE[scelte.lingua][1]}$", "^Servizi nostri spenti: *$"):
         if not re.search(serve, prima, re.M):
             pc.difetti.append(f"nel sistema appena installato non trovo «{serve}»")

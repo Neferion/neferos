@@ -1,7 +1,7 @@
 ---
 name: Costruisci le ISO
 # Nell'elenco delle esecuzioni si legge subito quale ISO c'e' dentro
-run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }}${{ inputs.lingua != 'it' && ', provata in inglese' || '' }})${{ inputs.guasto != 'nessuno' && format(', guasto {0}', inputs.guasto) || '' }}${{ inputs.accanto != 'no' && format(', accanto a {0}', inputs.accanto) || '' }}${{ inputs.aggiorna && ', aggiornata' || '' }}
+run-name: ${{ inputs.esecuzione && 'Prova' || 'ISO' }} ${{ inputs.quali }} (${{ inputs.canale }}${{ inputs.lingua != 'it' && ', provata in inglese' || '' }})${{ inputs.guasto != 'nessuno' && format(', guasto {0}', inputs.guasto) || '' }}${{ inputs.internet != 'si' && format(', internet {0}', inputs.internet) || '' }}${{ inputs.accanto != 'no' && format(', accanto a {0}', inputs.accanto) || '' }}${{ inputs.aggiorna && ', aggiornata' || '' }}
 
 # Le ISO per installare NeferOS da una chiavetta. Si fanno a mano, quando servono: pesano circa 8 GB l'una e GitHub
 # le tiene per 90 giorni, il massimo che permette. Le immagini di NeferOS non vengono toccate: qui si prendono quelle gia' pubblicate.
@@ -60,9 +60,18 @@ on:
           - disco
           - chiavetta
           - spazio
+      internet:
+        description: Gli aggiornamenti mentre si installa. no non li vuole, cade perde la rete a meta', salta preme il pulsante
+        type: choice
+        default: si
+        options:
+          - si
+          - 'no'
+          - cade
+          - salta
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}-${{ inputs.aggiorna }}-${{ inputs.lingua }}-${{ inputs.accanto }}-${{ inputs.guasto }}
+  group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}-${{ inputs.aggiorna }}-${{ inputs.lingua }}-${{ inputs.accanto }}-${{ inputs.guasto }}-${{ inputs.internet }}
   cancel-in-progress: true
 
 permissions:
@@ -253,7 +262,7 @@ jobs:
           NOME: ${{ matrix.nome }}
           PROPRIETARIO: ${{ github.repository_owner }}
           AGGIORNA: ${{ inputs.aggiorna }}
-          MODO: --lingua ${{ inputs.lingua }} ${{ inputs.aggiorna && '--aggiorna' || '' }} ${{ inputs.accanto != 'no' && format('--accanto {0}', inputs.accanto) || '' }} ${{ inputs.guasto != 'nessuno' && format('--guasto {0}', inputs.guasto) || '' }}
+          MODO: --lingua ${{ inputs.lingua }} ${{ inputs.aggiorna && '--aggiorna' || '' }} ${{ inputs.accanto != 'no' && format('--accanto {0}', inputs.accanto) || '' }} ${{ inputs.guasto != 'nessuno' && format('--guasto {0}', inputs.guasto) || '' }} --internet ${{ inputs.internet }}
         run: |
           if [[ "${AGGIORNA}" == true ]]; then mv iso/bazzite/installer iso/installer; python3 iso/adatta.py iso/installer; fi
           # shellcheck disable=SC2086
