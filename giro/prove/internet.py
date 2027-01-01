@@ -23,7 +23,7 @@ for n in 1 2 3; do nmcli dev set wlan$n managed no; iw phy "$(cat /sys/class/net
 nmcli dev set "$fuori" managed no; ip link set "$fuori" netns router
 # La scheda da cui passa la prova resta accesa, ma NetworkManager non la vede: per lui il cavo non c'e'
 nmcli dev set "$qui" managed no; sleep 1; ip link set "$qui" up; ip addr replace 10.0.2.15/24 dev "$qui"
-ip netns exec router bash -x -c '
+nsenter --net=/run/netns/router bash -x -c '
     ip link set lo up; ip addr add 10.0.3.15/24 dev '"$fuori"'; ip link set '"$fuori"' up; ip route add default via 10.0.3.2; sysctl -qw net.ipv4.ip_forward=1
     for n in 1 2 3; do ip addr add 192.168.7$n.1/24 dev wlan$n; done
     nft add table ip casa; nft "add chain ip casa dopo { type nat hook postrouting priority 100; }"; nft add rule ip casa dopo oifname '"$fuori"' masquerade
@@ -36,9 +36,10 @@ chiave='key_mgmt=WPA-PSK proto=RSN pairwise=CCMP group=CCMP psk="PASSWORD"'
 printf 'network={\nssid="CasaMia"\nmode=2\nfrequency=2437\n%s\n}\n' "$(tr ' ' '\n' <<<"$chiave")" >/run/wlan1.conf
 printf 'network={\nssid="Ospiti del bar"\nmode=2\nfrequency=2412\nkey_mgmt=NONE\n}\n' >/run/wlan2.conf
 printf 'network={\nssid="Segreta"\nmode=2\nfrequency=2462\nignore_broadcast_ssid=1\n%s\n}\n' "$(tr ' ' '\n' <<<"$chiave")" >/run/wlan3.conf
-ip -br addr; nmcli dev; ip netns exec router ping -c1 -W3 10.0.3.2
+ip -br addr; nmcli dev; nsenter --net=/run/netns/router curl -sS -m 9 -o /dev/null -w 'il router esce: %{http_code}\n' http://fedoraproject.org/static/hotspot.txt
 """.replace("PASSWORD", PASSWORD)
-ACCENDI = "ip netns exec router wpa_supplicant -B -i {0} -D nl80211 -c /run/{0}.conf -P /run/{0}.pid >/dev/null; sleep 2; ip netns exec router iw dev {0} info | grep -E 'ssid|type'"
+ROUTER = "nsenter --net=/run/netns/router "
+ACCENDI = ROUTER + "wpa_supplicant -B -i {0} -D nl80211 -c /run/{0}.conf -P /run/{0}.pid -f /run/{0}.txt; sleep 2; " + ROUTER + "iw dev {0} info | grep -E 'ssid|type'; tail -5 /run/{0}.txt"
 SPEGNI = "kill $(cat /run/{0}.pid); sleep 1"
 RETI = "nmcli -t -f NAME,TYPE,DEVICE con show; for f in /etc/NetworkManager/system-connections/*; do echo \"$f\"; grep -E '^(ssid|psk|psk-flags|permissions|key-mgmt|hidden)' \"$f\"; done; nmcli networking connectivity check"
 CHIUDI = "pkill -f bin/neferos-portale; pkill -f libexec/neferos-internet; rm -f /tmp/neferos-internet.json /tmp/esito; true"
@@ -59,7 +60,9 @@ def prova(pc, a):
     pc.qmp("set_link", name="presa", up=False)
     pc.persona(CHIUDI)
     pc.apri("gnome-session-inhibit --inhibit idle sleep infinity" if a.GNOME else "kde-inhibit --power --screenSaver sleep infinity")
-    a.racconta("i file dell'installatore", pc.root("bootc usr-overlay; mkdir -p /usr/share/neferos/installatore /usr/share/anaconda"))
+    # /usr si puo' solo leggere: ci si appoggia sopra un foglio, che sparisce spegnendo
+    a.racconta("i file dell'installatore", pc.root("mkdir -p /run/foglio/{sopra,lavoro} && mount -t overlay -o lowerdir=/usr,upperdir=/run/foglio/sopra,workdir=/run/foglio/lavoro foglio /usr && "
+                                                   "mkdir -p /usr/share/neferos/installatore /usr/share/anaconda"))
     for file in ("libexec/neferos-internet", "libexec/neferos-aggiorna", "libexec/neferos-edizione", "share/neferos/installatore/inglese.json"):
         a.racconta(file, pc.root(f"cat >/usr/{file}; chmod 755 /usr/{file}; restorecon /usr/{file}", (INSTALLATORE / file).read_text()))
     # Come se la ISO fosse di qualche giorno fa: le manca un pezzo su cinque
@@ -68,7 +71,8 @@ def prova(pc, a):
             >/usr/share/neferos/installazione.json; wc -c /usr/share/neferos/installazione.json"""))
     a.racconta("quanto c'è da scaricare", pc.persona("time /usr/libexec/neferos-aggiorna --quanto", 240))
     pc.root("cat >/run/rete.sh", RETE)
-    pc.root("systemd-run --unit=rete-finta --collect bash /run/rete.sh; sleep 20", tempo=60)
+    # Dalla chiavetta SELinux guarda e basta
+    pc.root("setenforce 0; systemd-run --no-block --unit=rete-finta -p Type=oneshot -p RemainAfterExit=yes bash /run/rete.sh; sleep 20", tempo=60)
     time.sleep(5)
     a.racconta("la rete finta", pc.root("journalctl -u rete-finta --no-pager -o cat | tail -40"))
 
