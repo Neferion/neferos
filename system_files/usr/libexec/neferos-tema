@@ -62,6 +62,15 @@ disegni() {
     fi
 }
 
+# Le icone le cambia KDE insieme al tema. Ma chi aveva scelto WhiteSur quando erano uguali nei due stili ha ancora scritte le altre
+icone_di_prima() {
+    local ora
+    [[ "$1" == whitesur ]] || return 0
+    ora=$(kreadconfig6 --file "${dal_tema}/kdeglobals" --group Icons --key Theme)
+    [[ "${ora}" != WhiteSur && "${ora}" != WhiteSur-dark ]] ||
+        kwriteconfig6 --file "${dal_tema}/kdeglobals" --group Icons --key Theme "NeferOS${ora}"
+}
+
 # La coppia delle "Impostazioni rapide", che KDE alterna da sola in modalita' automatica. Chi ne ha scelta una di un altro se la tiene.
 coppia() {
     local chiave ora tema di_sistema
@@ -101,6 +110,7 @@ allinea() {
     if [[ "${1:-}" == accesso ]]; then
         stile=$(stile_di "$(globale LookAndFeelPackage)")
         disegni "${stile}"
+        icone_di_prima "${stile}"
         coppia "${stile}"
         app_gtk "${stile}"
         return 0

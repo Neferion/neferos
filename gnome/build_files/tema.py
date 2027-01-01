@@ -191,7 +191,7 @@ def gtk3():
         # Per GTK 4 il tema non conta, ma senza questa cartella le app che non usano libadwaita si lamentano
         scrivi(cartella / "index.theme", "\n".join([
             "[Desktop Entry]", "Type=X-GNOME-Metatheme", f"Name={t['titolo']}", "Encoding=UTF-8", "",
-            "[X-GNOME-Metatheme]", f"GtkTheme={t['gtk3']}", f"IconTheme=WhiteSur-{'dark' if t['scuro'] else 'light'}",
+            "[X-GNOME-Metatheme]", f"GtkTheme={t['gtk3']}", f"IconTheme={'NeferOS' if t in STILI['whitesur'] else ''}WhiteSur-{'dark' if t['scuro'] else 'light'}",
             "CursorTheme=WhiteSur-cursors", "ButtonLayout=close,minimize,maximize:", ""]))
         for tipo in ("close", "minimize", "maximize", "restore"):
             for stato in ("active", "inactive", "hover", "pressed"):

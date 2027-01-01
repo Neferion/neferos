@@ -1,0 +1,76 @@
+# I programmi degli altri che con lo stile WhiteSur prendono la tessera arrotondata di Vince Liuice. Li legge whitesur.py.
+# Ogni nome e' un disegno del tema, e vale anche per gli altri nomi dello stesso programma. Quelli che da soli non si capiscono stanno dopo "=".
+# Qui ci sono solo disegni con il marchio del programma a cui servono. Restano fuori, e mostrano l'icona ufficiale, i giochi, l'intelligenza
+# artificiale e i disegni con il marchio di un altro: la bandierina di Windows su Wine, le app di Apple, 1Password sugli altri portachiavi.
+
+# Internet
+firefox firefox-nightly firefox-developer-icon chromium ungoogled-chromium google-chrome brave brave-beta brave-nightly vivaldi opera
+opera-beta microsoft-edge microsoft-edge-beta microsoft-edge-dev librewolf waterfox floorp zen-browser zen_browser zen-twilight
+zen_browser_twilight mullvad-browser browser-tor thorium trivalent helium konqueror qutebrowser org.midori_browser.Midori discord Vesktop
+telegram signal-desktop whatsapp com.rtosta.zapzap karere element-desktop slack teams-for-linux skype Zoom thunderbird betterbird
+mailspring ferdium rambox franz caprine fractal cinny org.gajim.Gajim hexchat teamspeak viber simplex-chat org.kde.neochat pidgin beeper
+tutanota-desktop proton-mail protonmail-bridge com.chatterino.chatterino org.squidowl.halloy Flare org.nicotine_plus.Nicotine
+dev.geopjr.Tuba mattermost rustdesk anydesk teamviewer remmina NoMachine-icon guiscrcpy qtscrcpy newsflash fluent-reader dropbox mega
+nextcloud pcloud google-drive rclone-browser rclone-manager syncthing localsend warpinator transporter packet qbittorrent transmission
+deluge ktorrent kget fragments motrix uget-icon persepolis io.github.giantpinkrobots.varia freedownloadmanager jdownloader filezilla
+protonvpn-gui mullvad-vpn nordvpn surfshark airvpn forticlient cisco-anyconnect citrix-workspace opensnitch-ui wireshark
+
+# Musica, film e creativita'
+vlc mpv smplayer mplayer Cine kodi plex plexmediaserver jellyfin spotify-client spotube strawberry clementine amarok elisa juk rhythmbox
+lollypop audacious tauonmb g4music io.bassi.Amberol monophony deezer youtube-music-desktop-app=app.ytmdesktop.ytmdesktop freetube
+tubefeeder obs kdenlive shotcut openshot losslesscut pitivi olive-editor flowblade vidcutter hb-icon=handbrake,fr.handbrake.ghb audacity
+tenacity lmms musescore=mscore cockos-reaper com.bitwig.BitwigStudio carla easyeffects io.github.seadve.Kooha GPU.Screen.Recorder
+simplescreenrecorder com.uploadedlobster.peek mkvmerge=mkvtoolnix-gui,org.bunkus.mkvtoolnix-gui kid3 easytag puddletag musicbrainz-picard
+net.baseart.Glide org.gnome.Decibels Showtime net.mkiol.SpeechNote shortwave goodvibes com.github.louis77.tuner gpodder org.kde.audiotube
+resolve zrythm quodlibet spek brasero Flacon app.drey.EarTag de.haeckerfelix.AudioSharing de.k_bo.Televido nl.g4d.Girens gimp inkscape
+krita blender darktable com.rawtherapee.RawTherapee digikam com.github.maoschanz.drawing photoflare com.boxy_svg.BoxySVG scribus fontforge
+freecad openscad librecad qcad orca-slicer prusa-slicer super-slicer cura-icon aseprite com.orama_interactive.Pixelorama colorgrab
+eyedropper com.github.huluti.Curtail switcheroo upscayl converseen nomacs org.gnome.Loupe org.kde.koko synfig_icon draw-io dia blockbench
+f3d flameshot shutter gradia affinity com.belmoussaoui.Obfuscate com.belmoussaoui.Decoder Halftone
+
+# Ufficio e studio
+libreoffice=org.libreoffice.LibreOffice libreoffice-base libreoffice-calc libreoffice-draw libreoffice-impress libreoffice-math libreoffice-oasis-web
+libreoffice-template libreoffice-writer onlyoffice freeoffice-planmaker freeoffice-presentations freeoffice-textmaker
+wps-office2019-etmain wps-office2019-kprometheus wps-office2019-pdfmain wps-office2019-wppmain wps-office2019-wpsmain
+wps-office2023-etmain wps-office2023-kprometheus wps-office2023-pdfmain wps-office2023-wppmain wps-office2023-wpsmain obsidian joplin
+notion logseq com.github.xournalpp.xournalpp xournal rnote zotero calibre calibre-gui calibre-viewer calibre-ebook-edit
+com.github.johnfactotum.Foliate foliate okular com.github.jeromerobert.pdfarranger masterpdfeditor MasterPDFEditor foxit-reader
+pdf-mix-tool anki com.ticktick.TickTick ticktick todoist notesnook simplenote Zettlr marktext typora ghostwriter uberwriter texstudio
+org.cvfosammmm.Setzer lyx gnucash-icon homebank anytype appflowy trilium evernote mendeleydesktop jabref koreader info.febvre.Komikku
+folio org.gnome.World.Iotas io.posidon.Paper superProductivity org.gnome.World.Citations calligragemini calligrasheets calligrastage
+calligrawords karbon evolution-tasks gnome-todo name.abuchen.portfolio geogebra octave stellarium com.github.hugolabe.Wike
+com.github.gi_lom.dialect com.github.dynobo.normcap com.github.tenderowl.frog gnome-books
+
+# Giochi: negozi, emulatori e strumenti
+steam lutris heroic com.usebottles.bottles protonplus ProtonPlus pupgui2=protonup-qt com.vysp3r.RetroPlus prismlauncher minecraft
+atlauncher modrinth retroarch dolphin-emu pcsx-icon ppsspp cemu mgba net.kuribo64.melonDS emudeck steam-rom-manager
+com.github.mtkennerly.ludusavi cartridges corectrl lact coolero=coolercontrol,org.coolercontrol.CoolerControl openrgb solaar
+org.freedesktop.Piper rog-control-center com.feaneron.Boatswain alvr adw-steam-gtk io.github.Foldex.AdwSteamGtk battlenet hyperplay
+playonlinux crossover winboat dosbox dosbox-ece dosbox-staging dosbox-x fightcade cpu-x geekbench wootility com.github.timecraft.js-test
+io.github.lawstorant.boxflat nvidia gnome-aisleriot gnome-mahjongg gnome-mines gnome-nibbles gnome-robots gnome-klotski gnome-taquin
+gnome-tetravex four-in-a-row iagno hitori quadrapassel swell-foop tali lightsoff ksudoku palapeli
+
+# Sviluppo
+visual-studio-code=vscode,code-oss visual-studio-code-insiders vscodium sublime-text sublime-merge zed zed-preview jetbrains-toolbox
+idea=intellij,com.jetbrains.Intellij-Community pycharm webstorm clion goland phpstorm rider rubymine datagrip rustrover android-studio
+arduino docker postman insomnia dbeaver mongodb-compass mysql-workbench pgadmin4 sqlitebrowser github-desktop gitkraken SourceGit Gittyup
+gittyup Gitnuro smartgit gitbutler meld io.github.mightycreak.Diffuse kompare qtcreator qtdesigner qtassistant qtlinguistic qtdbusviewer
+emacs neovim=nvim vim helix geany bluefish-icon eclipse netbeans gnome-builder glade ar.xjuan.Cambalache distroshelf
+io.github.dvlv.boxbuddyrs com.mitchellh.ghostty kitty alacritty terminix=tilix,com.gexperts.Tilix tabby termius yakuake guake xterm
+org.gnome.Ptyxis ptyxis org.gnome.Terminal.Preferences cmake kicad eeschema gerbview pcbnew pcbcalculator lite-xl brackets bruno
+beekeeper-studio sequeler com.mardojai.ForgeSparks re.sonny.Commit lazarus fritzing godot redot unityhub unreal-editor python ipython
+jupyter rstudio R ghex anjuta zeal manuals org.gaphor.Gaphor renderdoc dconf-editor hwloc=lstopo
+
+# Sistema e strumenti
+flatseal io.github.flattool.Warehouse flatsweep gearlever AppImageLauncher bleachbit stacer btop htop nvtop io.missioncenter.MissionCenter
+net.nokyan.Resources org.gnome.PowerStats bitwarden enpass protonpass-desktop nordpass authy ente_auth
+gnome-twofactorauth=com.belmoussaoui.Authenticator org.kde.keysmith com.borgbase.Vorta pika-backup virtualbox=vbox vmware-player=vmplayer
+vmware-workstation vmware-netcfg vmware-view vmware-vmrc virt-manager gnome-boxes gnome-connections qemu-launcher balena-etcher-electron
+etcher usb-creator ventoy io.gitlab.adhami3310.Impression.Source copyq ulauncher albert vicinae bold-brew PeaZip doublecmd krusader_user
+krusader_root hp-logo=hplip home-assistant gnome-tweak-tool page.tesk.Refine extensions org.gnome.Tecla org.gnome.Shell.CaptivePortal
+org.gnome.Evolution-alarm-notify ibus ibus-anthy ibus-bopomofo ibus-pinyin ibus-typing-booster fcitx org.freedesktop.IBus.Chewing.Setup
+plasma rygel webapp-manager kig kmouth kmeet skanpage org.kde.qrca apps-org.kde.marknote kontact-import-wizard akonadi akonadiconsole
+sieveeditor veracrypt com.github.ADBeveridge.Raider com.rafaelmardojai.Blanket fr.romainvigier.MetadataCleaner
+io.github.diegoivan.pdf_metadata_editor safeeyes io.github.diegopvlk.Dosage android-file-transfer dev.bragefuglseth.Keypunch
+hu.irl.cameractrls org.gustavoperedo.FontDownloader gnome-power-manager gtkhash grub-customizer btrfs-assistant kate kwalletmanager gufw
+access=orca bookmarks-organize tools-check-spelling

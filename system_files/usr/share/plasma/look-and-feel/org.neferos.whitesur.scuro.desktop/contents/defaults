@@ -10,7 +10,7 @@ smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [kdeglobals][Icons]
-Theme=WhiteSur-dark
+Theme=NeferOSWhiteSur-dark
 
 [kdeglobals][KDE]
 widgetStyle=kvantum-dark

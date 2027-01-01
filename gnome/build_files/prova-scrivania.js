@@ -22,7 +22,8 @@
     guarda('dock', !!dock && Main.layoutManager.uiGroup.get_children().some(a => a.name === 'dashtodockContainer'));
     const aspetto = new (imports.gi.Gio.Settings)({schema_id: 'org.gnome.desktop.interface'});
     const temi = {neferos: ['NeferOS-Notte', 'NeferOS-Giorno'], whitesur: ['WhiteSur-Scuro', 'WhiteSur-Chiaro']}[stile] ?? [];
-    const attesi = ora === 'notte' ? ['WhiteSur-dark', temi[0]] : ['WhiteSur-light', temi[1]];
+    const icone = stile === 'whitesur' ? 'NeferOSWhiteSur' : 'WhiteSur';
+    const attesi = ora === 'notte' ? [`${icone}-dark`, temi[0]] : [`${icone}-light`, temi[1]];
     guarda('temi di icone e app', aspetto.get_string('icon-theme') === attesi[0] && aspetto.get_string('gtk-theme') === attesi[1]);
     return problemi.length ? problemi.join('; ') : `tutto a posto, ${stile} ${ora}`;
 })()

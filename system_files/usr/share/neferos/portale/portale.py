@@ -425,7 +425,7 @@ class Portale(gc.Finestra):
         fila.connect("map", lambda *_: in_disparte(pc.sfondo, self._ecco_lo_sfondo))
         altro = Adw.PreferencesGroup()
         altro.add(riga(dico("Colori, icone, caratteri e tutto il resto"), dico("Si cambiano dalle impostazioni del desktop."), coda=pulsante(dico("Apri"), pc.altre_impostazioni)))
-        return [blocco(dico("Stile"), self._scelta_del_tema(), testo=dico("NeferOS è blu notte e oro. WhiteSur è il tema di Vince Liuice, con le finestre chiare o grigie e i tre pulsanti tondi.")), blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")),
+        return [blocco(dico("Stile"), self._scelta_del_tema(), testo=dico("NeferOS è blu notte e oro. WhiteSur, di Vince Liuice, ha finestre, pulsanti e icone nello stile di macOS.")), blocco(dico("Sfondo"), fila, testo=dico("Dune ed Eclisse cambiano con la notte e il giorno.")),
                 blocco(dico("Icone sul desktop"), self._icone_sul_desktop(), testo=dico("Come su Windows, scegli tu quali tenere. Un clic le mette, un altro le toglie.")), altro]
 
     def _icone_sul_desktop(self):

@@ -18,6 +18,8 @@ scarica WhiteSur-icon-theme "${ICONE_COMMIT}"
 scarica WhiteSur-cursors "${CURSORI_COMMIT}"
 
 (cd /tmp/WhiteSur-icon-theme && bash ./install.sh --kde-plasma --dest /usr/share/icons)
+# Qui sotto cambia quasi tutto: la copia serve alle icone dello stile WhiteSur
+cp -a /usr/share/icons/WhiteSur /tmp/WhiteSur-originale
 (cd /tmp/WhiteSur-cursors && bash ./install.sh)
 
 # La licenza e i nomi degli autori viaggiano con l'immagine, come chiede la GPL
@@ -74,9 +76,12 @@ find /usr/share/icons/WhiteSur*/places/scalable -type f -name '*.svg' -exec \
 
 # A ogni programma la sua icona ufficiale, e le nostre a quelli di sistema, alle cartelle e al cestino
 python3 -I /ctx/aspetto/programmi.py /ctx/icone
+# Lo stile WhiteSur ha le sue, come su macOS: NeferOSWhiteSur
+python3 -I /ctx/aspetto/whitesur.py /tmp/WhiteSur-icon-theme /tmp/WhiteSur-originale
 
 # Le icone sono una versione modificata di WhiteSur: il nome mostrato lo dice (GPL-3.0, punto 5)
-declare -A nomi=([WhiteSur]="NeferOS Day|NeferOS Giorno" [WhiteSur-light]="NeferOS Day, light|NeferOS Giorno, chiara" [WhiteSur-dark]="NeferOS Night|NeferOS Notte")
+declare -A nomi=([WhiteSur]="NeferOS Day|NeferOS Giorno" [WhiteSur-light]="NeferOS Day, light|NeferOS Giorno, chiara" [WhiteSur-dark]="NeferOS Night|NeferOS Notte"
+    [NeferOSWhiteSur]="WhiteSur Day|WhiteSur Giorno" [NeferOSWhiteSur-light]="WhiteSur Day, light|WhiteSur Giorno, chiara" [NeferOSWhiteSur-dark]="WhiteSur Night|WhiteSur Notte")
 for tema in "${!nomi[@]}"; do
     sed -i -e "s/^Name=.*/Name=${nomi[${tema}]%|*}\nName[it]=${nomi[${tema}]#*|}/" \
         -e 's/^Comment=.*/Comment=Icons by Neferion \& Claude AI, from WhiteSur by Vince Liuice\nComment[it]=Icone di Neferion \& Claude AI, da WhiteSur di Vince Liuice/' \

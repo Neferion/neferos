@@ -41,12 +41,12 @@ def atteso(gnome, stile, modo):
     ws, scuro = stile == "whitesur", modo == "notte"
     if gnome:
         return {"tema": (("WhiteSur-Chiaro", "WhiteSur-Scuro") if ws else ("NeferOS-Giorno", "NeferOS-Notte"))[scuro], "scuro": "prefer-dark" if scuro else "default",
-                "icone": "WhiteSur-dark" if scuro else "WhiteSur-light", "risalto": "blue" if ws else "yellow", "terminale": "WhiteSur" if ws else "NeferOS",
+                "icone": ("NeferOS" if ws else "") + ("WhiteSur-dark" if scuro else "WhiteSur-light"), "risalto": "blue" if ws else "yellow", "terminale": "WhiteSur" if ws else "NeferOS",
                 "gtk colori": stile, "gtk oro": stile, "gtk.css": True}
     coppia = {"notte": "org.neferos.whitesur.scuro.desktop" if ws else "org.neferos.desktop", "giorno": "org.neferos.whitesur.chiaro.desktop" if ws else "org.neferos.giorno.desktop"}
     colori = ("NeferOSWhiteSurChiaro", "NeferOSWhiteSurScuro") if ws else ("NeferOSGiorno", "NeferOSNotte")
     bordi = ("whitesur-chiaro", "whitesur-scuro") if ws else ("giorno", "notte")
-    return {"tema": coppia[modo], "colori": colori[scuro], "plasma": colori[scuro], "stile": "kvantum-dark" if scuro else "kvantum", "icone": "WhiteSur-dark" if scuro else "WhiteSur",
+    return {"tema": coppia[modo], "colori": colori[scuro], "plasma": colori[scuro], "stile": "kvantum-dark" if scuro else "kvantum", "icone": ("NeferOS" if ws else "") + ("WhiteSur-dark" if scuro else "WhiteSur"),
             "bordi": f"__aurorae__svg__NeferOS-{bordi[scuro]}", "kvantum": "NeferOSWhiteSur" if ws else "NeferOS", "terminale": "WhiteSur scuro" if ws else "NeferOS",
             "gtk": stile, "gtk.css": True, "da solo": "false", **coppia}
 
@@ -144,6 +144,8 @@ def temi(pc, gnome, utente, racconta, difetti, entra, aspetta):
     # Dopo un riavvio deve esserci ancora lo stile scelto, nelle finestre aperte da nuove
     racconta("WhiteSur chiaro, e riavvio", pc.python("import pc\npc.metti_tema('whitesur', 'giorno')", 200))
     time.sleep(5)
+    # Come chi aveva scelto WhiteSur prima del 2 gennaio 2027, quando le icone erano le stesse di NeferOS
+    pc.persona("gsettings set org.gnome.desktop.interface icon-theme WhiteSur-light" if gnome else 'kwriteconfig6 --file "$HOME/.config/kdedefaults/kdeglobals" --group Icons --key Theme WhiteSur')
     pc.root("systemctl reboot")
     time.sleep(30)
     aspetta(pc, "true", 420, "la porta, dopo il riavvio")

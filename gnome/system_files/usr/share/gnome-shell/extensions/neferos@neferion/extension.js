@@ -22,9 +22,14 @@ const TEMI = {
     neferos: {notte: 'NeferOS-Notte', giorno: 'NeferOS-Giorno'},
     whitesur: {notte: 'WhiteSur-Scuro', giorno: 'WhiteSur-Chiaro'},
 };
+// Le icone dei due stili. La famiglia WhiteSur e' quella con i nostri disegni, l'altra e' come su macOS: vedi build_files/aspetto/icone.sh
+const ICONE = {
+    neferos: {notte: 'WhiteSur-dark', giorno: 'WhiteSur-light'},
+    whitesur: {notte: 'NeferOSWhiteSur-dark', giorno: 'NeferOSWhiteSur-light'},
+};
 // Temi che cambiano insieme a Notte e Giorno. Chi ne sceglie un altro se lo tiene.
 const COPPIE = [
-    ['icon-theme', {notte: 'WhiteSur-dark', giorno: 'WhiteSur-light'}],
+    ...Object.values(ICONE).map(coppia => ['icon-theme', coppia]),
     ...Object.values(TEMI).map(coppia => ['gtk-theme', coppia]),
 ];
 // Il colore in risalto di partenza dei due stili
@@ -82,7 +87,10 @@ export default class NeferOS extends Extension {
         this._interfaccia.connectObject(
             'changed::color-scheme', () => this._giornoNotte(),
             'changed::accent-color', () => this._accorda(),
-            'changed::gtk-theme', () => this._accorda(), this);
+            'changed::gtk-theme', () => {
+                this._accordaIcone();
+                this._accorda();
+            }, this);
         // GNOME ha gia' cambiato il suo foglio di stile quando arrivano questi avvisi
         St.Settings.get().connectObject(
             'notify::color-scheme', () => this._colora(),
@@ -103,6 +111,8 @@ export default class NeferOS extends Extension {
         this._colora();
         this._disponi();
         this._giornoNotte();
+        // Chi aveva gia' scelto WhiteSur quando le icone erano uguali nei due stili
+        this._accordaIcone();
     }
 
     // Resta accesa anche sulla schermata di blocco, dove servono solo i colori
@@ -176,6 +186,21 @@ export default class NeferOS extends Extension {
 
     _qualeStile() {
         return this._interfaccia.get_string('gtk-theme').startsWith('WhiteSur-') ? 'whitesur' : 'neferos';
+    }
+
+    // Le icone vanno con il tema delle app: stesso stile e stessa ora. Chi ne ha scelte di un altro se le tiene.
+    _accordaIcone() {
+        if (Main.sessionMode.isGreeter)
+            return;
+        const tema = this._interfaccia.get_string('gtk-theme');
+        const attuali = this._interfaccia.get_string('icon-theme');
+        if (!Object.values(ICONE).some(coppia => Object.values(coppia).includes(attuali)))
+            return;
+        for (const [stile, coppia] of Object.entries(TEMI)) {
+            const ora = Object.keys(coppia).find(quale => coppia[quale] === tema);
+            if (ora && ICONE[stile][ora] !== attuali)
+                this._interfaccia.set_string('icon-theme', ICONE[stile][ora]);
+        }
     }
 
     // Il colore in risalto va dietro allo stile, ma solo se era quello di partenza dell'altro. Poi le app GTK, che leggono i colori

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Guarda le icone come le vede il desktop: stesso nome che usa il programma, stesso modo di cercarle. Esce con 1 se una non va.
 
-I nostri disegni devono arrivare a tutti i nomi per cui sono fatti. I programmi degli altri devono mostrare l'icona che portano
-con se', e nessun programma nel menu deve restare senza.
+Stile NeferOS: i nostri disegni devono arrivare a tutti i nomi per cui sono fatti, e i programmi degli altri devono mostrare l'icona che portano
+con se'. Stile WhiteSur: tutto deve venire dal suo tema, e nessun disegno con il marchio di Apple. In tutti e due nessun programma del menu resta senza.
 """
 
 import configparser
@@ -12,9 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import programmi  # noqa: E402
+import whitesur  # noqa: E402
 
 ICONE = Path("/usr/share/icons")
-TEMA = "WhiteSur-dark"
 # Nel sistema ci sono gia', e hanno un'icona ufficiale
 UFFICIALI = ("steam", "net.lutris.Lutris", "io.github.kolunmi.Bazaar", "input-remapper", "io.github.ublue_os.yafti_gtk")
 # Questi si installano dopo: il tema non deve avere un disegno suo da mettere al posto del loro
@@ -42,23 +42,23 @@ def cartelle(tema):
             yield ICONE / tema / nome, (indice[nome].getint("MinSize", misura) if scorre else misura), (indice[nome].getint("MaxSize", misura) if scorre else misura)
 
 
-def catena():
-    temi = [TEMA]
+def catena(primo):
+    temi = [primo]
     for tema in temi:
         if (ICONE / tema / "index.theme").exists():
             temi += [t for t in leggi(tema)["Icon Theme"].get("Inherits", "").split(",") if t and t not in temi]
     return [t for t in temi if t != "hicolor"] + ["hicolor"]
 
 
-TEMI = {tema: list(cartelle(tema)) for tema in catena() if (ICONE / tema / "index.theme").exists()}
+TEMI = {primo: {tema: list(cartelle(tema)) for tema in catena(primo) if (ICONE / tema / "index.theme").exists()} for primo in ("WhiteSur-dark", "NeferOSWhiteSur-dark")}
 
 
-def trova(nome, misura=48):
+def trova(nome, misura=48, primo="WhiteSur-dark"):
     """il file che il desktop sceglie per questo nome"""
     if nome.startswith("/"):
         return Path(nome) if Path(nome).exists() else None
-    for tema, posti in TEMI.items():
-        tipi = (".svg",) if programmi.KDE and tema.startswith("WhiteSur") else (".png", ".svg")
+    for tema, posti in TEMI[primo].items():
+        tipi = (".svg",) if programmi.KDE and "WhiteSur" in tema else (".png", ".svg")
         for tipo in tipi:
             trovati = [((minima - misura if misura < minima else (misura - massima) * 100 if misura > massima else 0), file)
                        for posto, minima, massima in posti if (file := posto / f"{nome}{tipo}").exists()]
@@ -70,8 +70,34 @@ def trova(nome, misura=48):
     return None
 
 
+def senza_icona(primo):
+    for voce in sorted(Path("/usr/share/applications").glob("*.desktop")):
+        testo = voce.read_text(errors="replace").split("\n[Desktop Action", 1)[0]
+        if re.search(r"(?mi)^(NoDisplay|Hidden)=true", testo):
+            continue
+        icona = re.search(r"(?m)^Icon=(\S+)", testo)
+        if icona and trova(icona[1], primo=primo) is None:
+            yield f"{primo}: {voce.stem} resta senza icona, {icona[1]}"
+
+
+def stile_whitesur():
+    """Con lo stile WhiteSur i nomi dei nostri disegni, i programmi gia' installati e quelli dell'elenco vengono tutti dal suo tema."""
+    primo, problemi = "NeferOSWhiteSur-dark", []
+    nomi = [nome for gruppo in (programmi.PROGRAMMI, programmi.LUOGHI, programmi.DISPOSITIVI) for suoi in gruppo.values() for nome in suoi.split()]
+    for nome in (*nomi, *UFFICIALI, "org.mozilla.firefox", "com.discordapp.Discord", "com.obsproject.Studio", "com.valvesoftware.Steam", "start-here", "start-here-symbolic"):
+        for misura in (33, 48, 200):
+            if "/NeferOSWhiteSur" not in str(trova(nome, misura, primo)):
+                problemi.append(f"con WhiteSur {nome} a {misura} punti: {trova(nome, misura, primo)}")
+    suo = ICONE / whitesur.NUOVO
+    problemi += [f"{nome}: nel tema WhiteSur c'e' un disegno con il marchio di un altro" for nome in whitesur.MAI
+                 if (file := suo / f"apps/scalable/{nome}.svg").exists() and not file.is_symlink() and nome not in nomi]  # fmt: skip
+    # Tutte le altre mele le cerca strumenti/cerca-mela.py, quando si cambia ICONE_COMMIT
+    problemi += [f"{file}: c'e' la mela" for file in suo.glob("*/scalable/*.svg") if not file.is_symlink() and "M14.225 15.594" in file.read_text()]
+    return problemi
+
+
 def main():
-    problemi = []
+    problemi = stile_whitesur()
     for gruppo, dove in ((programmi.PROGRAMMI, "/neferos/programmi/48/"), (programmi.LUOGHI, "/neferos/luoghi/48/"), (programmi.DISPOSITIVI, "/neferos/dispositivi/48/")):
         for foto, nomi in gruppo.items():
             primo = nomi.split()[0]
@@ -96,13 +122,7 @@ def main():
     # Le app di GNOME cercano anche "steam-symbolic", tema per tema: se il nostro ce l'ha, vince lui
     nel_tema = {f.stem.removesuffix("-symbolic") for dove in ("apps/scalable", "apps/symbolic", "neferos/*/48") for f in ICONE.glob(f"WhiteSur*/{dove}/*")}
     problemi += [f"{nome}: il tema ha ancora un disegno suo" for nome in (*UFFICIALI, *NON_NOSTRE) if nome in nel_tema]
-    for voce in sorted(Path("/usr/share/applications").glob("*.desktop")):
-        testo = voce.read_text(errors="replace").split("\n[Desktop Action", 1)[0]
-        if re.search(r"(?mi)^(NoDisplay|Hidden)=true", testo):
-            continue
-        icona = re.search(r"(?m)^Icon=(\S+)", testo)
-        if icona and trova(icona[1]) is None:
-            problemi.append(f"{voce.stem} resta senza icona: {icona[1]}")
+    problemi += [problema for primo in TEMI for problema in senza_icona(primo)]
     if problemi:
         sys.exit("\n".join(problemi))
     print(f"{sum(len(n.split()) for g in (programmi.PROGRAMMI, programmi.LUOGHI, programmi.DISPOSITIVI) for n in g.values())} nomi a posto")

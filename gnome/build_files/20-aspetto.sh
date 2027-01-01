@@ -11,9 +11,8 @@ export HOME=/tmp/casa
 mkdir -p "${HOME}"
 bash /ctx/aspetto/icone.sh
 # In quel tema quello che manca si cerca fra le icone di KDE: qui fra quelle di GNOME
-sed -i 's/^Inherits=.*/Inherits=Adwaita,hicolor/' /usr/share/icons/WhiteSur{,-light,-dark}/index.theme
-
-for tema in /usr/share/icons/WhiteSur{,-light,-dark}; do
+for tema in /usr/share/icons/{WhiteSur,NeferOSWhiteSur}{,-light,-dark}; do
+    sed -i 's/^Inherits=.*/Inherits=Adwaita,hicolor/' "${tema}/index.theme"
     gtk-update-icon-cache -f -t "${tema}"
 done
 
