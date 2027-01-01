@@ -228,6 +228,12 @@ frasi = {nodo.args[0].value for nome in ("installazione", "internet") for nodo i
 parole = json.loads((SISTEMA / "shared/usr/share/neferos/installatore/inglese.json").read_text())
 if diverse := frasi ^ {frase for gruppo in parole.values() for frase in gruppo}:
     sys.exit("installatore: frasi che non ci sono in tutte e due le lingue:\n" + "\n".join(sorted(diverse)))
+# lingua.py legge i file di tutti i nostri programmi insieme: la stessa frase non può avere due traduzioni
+nostre = {frase: detta for gruppo in parole.values() for frase, detta in gruppo.items()}
+for file in (QUI.parent / "system_files/usr/share/neferos").glob("*/inglese.json"):
+    for frase, detta in (coppia for gruppo in json.loads(file.read_text()).values() for coppia in gruppo.items()):
+        if nostre.get(frase, detta) != detta:
+            sys.exit(f"installatore: «{frase}» qui è «{nostre[frase]}», e in {file.parent.name} «{detta}»")
 shutil.copyfile(QUI / "iso.yaml", DOVE / "iso.yaml")
 
 # Il nome di Bazzite resta solo dove serve a far funzionare le cose
