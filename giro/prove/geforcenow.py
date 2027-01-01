@@ -2,9 +2,10 @@
 In questo PC finto nessuna scheda decodifica i video: il Gaming Center lo dice, e nel browser ci va solo chi lo sceglie."""
 import re
 
+NOSTRI = 'import sys\nsys.path[:0] = ["/usr/share/neferos/portale", "/usr/share/neferos/gaming-center"]\n'
 DEPOSITO = "https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo"
 COM_E = ("flatpak info --user com.nvidia.geforcenow | grep -E '^ *(ID|Ref|Origin|Commit|Installation|Runtime):'; "
-         "sed -n '/remote \"GeForceNOW\"/,/^$/p' ~/.local/share/flatpak/repo/config; sha256sum ~/.local/share/flatpak/repo/GeForceNOW.trustedkeys.gpg")
+         "sed -n '/remote \"GeForceNOW\"/,/^$/p' ~/.local/share/flatpak/repo/config | sort; sha256sum ~/.local/share/flatpak/repo/GeForceNOW.trustedkeys.gpg")
 AVVIA = """
 import finestra
 from catalogo import VOCI
@@ -31,7 +32,7 @@ def prova(pc, a):
     a.racconta("il Gaming Center vede quello messo a mano", pc.python("import sistema\nprint(sistema.presenti() & {'geforcenow'})\nassert 'geforcenow' in sistema.presenti()"))
     print(pc.python("import sistema; print('decodifica i video:', sistema.decodifica_video())")[1], flush=True)
 
-    pc.apri(f"python3 - <<'FINE'\n{a.NOSTRI}{'import gnome' if a.GNOME else ''}\n{AVVIA}\nFINE")
+    pc.apri(f"python3 - <<'FINE'\n{NOSTRI}{'import gnome' if a.GNOME else ''}\n{AVVIA}\nFINE")
     pc.foto("la-scelta", 16)
     pc.tasti("ret")
     pc.foto("prova-lo-stesso", 30)

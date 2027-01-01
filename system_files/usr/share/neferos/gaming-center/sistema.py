@@ -245,8 +245,12 @@ def _esegui(compito, transazione, verbo, messi=None, saltati=None):
 
 def _aggiungi_deposito(impianto, nome, file, compito):
     """Il deposito di un produttore, dal suo file .flatpakrepo: indirizzo e chiave di firma."""
-    deposito = Flatpak.Remote.new_from_file(nome, GLib.Bytes.new(file))
-    impianto.add_remote(deposito, True, compito.annulla)
+    impianto.add_remote(Flatpak.Remote.new_from_file(nome, GLib.Bytes.new(file)), True, compito.annulla)
+    # Da sola la libreria controlla la firma dei programmi ma non quella dell'elenco, e il comando di flatpak tutte e due. Si sistema anche
+    # un deposito che c'era già
+    deposito = impianto.get_remote_by_name(nome, compito.annulla)
+    deposito.set_gpg_verify(True)
+    impianto.modify_remote(deposito, compito.annulla)
 
 
 def installa_flatpak(compito, app, remoto="flathub", ramo="stable"):
