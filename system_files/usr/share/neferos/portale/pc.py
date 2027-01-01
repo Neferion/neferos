@@ -211,6 +211,10 @@ def torna_indietro(compito):
     con_permesso(compito, "rpm-ostree", "rollback")
 
 
+def si_gioca():
+    return subprocess.run(["/usr/libexec/neferos-aggiorna-ora", "--si-gioca"], timeout=20).returncode == 0
+
+
 def riavvia():
     """Passa dal desktop, che chiude i programmi e fa salvare quello che è aperto. False se lì qualcuno ha annullato."""
     chi, dove, cosa = ("org.gnome.SessionManager", "/org/gnome/SessionManager", "Reboot") if GNOME else ("org.kde.Shutdown", "/Shutdown", "logoutAndReboot")

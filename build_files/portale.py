@@ -266,7 +266,7 @@ def controlla_riavvio():
         def __init__(self, *_):
             com_e["notifica"] = self
 
-        def manda(self, _titolo, _testo, risposte, _chiusa):
+        def manda(self, _titolo, _testo, risposte, _chiusa, urgente):
             self.numero, self.risposte = 1, risposte
 
         def ritira(self):

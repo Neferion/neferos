@@ -886,7 +886,7 @@ class Portale(gc.Finestra):
         self.da_chiedere = (titolo, testo)
         try:
             self.notifica.manda(titolo, testo, {"default": (dico("Apri il Portale"), self._vieni_davanti), "riavvia": (dico("Riavvia adesso"), self._riavvia),
-                                                "poi": (dico("Più tardi"), self._un_altra_volta)}, self._un_altra_volta)
+                                                "poi": (dico("Più tardi"), self._un_altra_volta)}, self._un_altra_volta, urgente=pc.GNOME and not pc.si_gioca())
         except GLib.Error:
             self.present()  # dove le notifiche non ci sono lo chiede la finestra
 

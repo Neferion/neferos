@@ -1,5 +1,5 @@
-"""Una notifica del desktop con i suoi pulsanti, per quando la finestra non è davanti. Resta finché qualcuno risponde o la si ritira: KDE e GNOME
-si intendono allo stesso modo, e quando chi l'ha mandata si chiude la tolgono."""
+"""Una notifica del desktop con i suoi pulsanti, per quando la finestra non è davanti. Resta finché qualcuno risponde o la si ritira. KDE la tiene
+sullo schermo; GNOME, se non è urgente, dopo qualche secondo la mette fra quelle sotto l'orologio, e i pulsanti si vedono solo lì."""
 
 from gi.repository import Gio, GLib
 
@@ -11,14 +11,15 @@ class Notifica:
         self.programma, self.icona, self.rete = programma, icona, None
         self.numero, self.gettone, self.risposte, self.chiusa = 0, "", {}, None
 
-    def manda(self, titolo, testo, risposte, chiusa):
+    def manda(self, titolo, testo, risposte, chiusa, urgente=False):
         """risposte è {nome: (scritta, che cosa fare)}, e "default" è il clic sulla notifica. chiusa() se la mandano via senza rispondere."""
         if not self.rete:
             self.rete = Gio.bus_get_sync(Gio.BusType.SESSION)
             nome, percorso, interfaccia = CHI
             self.rete.signal_subscribe(nome, interfaccia, None, percorso, None, Gio.DBusSignalFlags.NONE, self._segnale)
         scritte = [pezzo for nome, (scritta, _fai) in risposte.items() for pezzo in (nome, scritta)]
-        contenuto = GLib.Variant("(susssasa{sv}i)", (self.programma, self.numero, self.icona, titolo, testo, scritte, {"desktop-entry": GLib.Variant("s", self.icona)}, 0))
+        suggerimenti = {"desktop-entry": GLib.Variant("s", self.icona), "urgency": GLib.Variant("y", 2 if urgente else 1)}
+        contenuto = GLib.Variant("(susssasa{sv}i)", (self.programma, self.numero, self.icona, titolo, testo, scritte, suggerimenti, 0))
         self.numero = self.rete.call_sync(*CHI, "Notify", contenuto, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 5000).unpack()[0]
         self.gettone, self.risposte, self.chiusa = "", risposte, chiusa
 
