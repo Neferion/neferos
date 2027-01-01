@@ -8,10 +8,18 @@ set -x
 router() { nsenter --net=/run/netns/router "$@"; }
 quale() { grep -l "$1" /sys/class/net/*/address | cut -d/ -f5; }
 
+# La chiavetta ha il kernel di Fedora, che questo modulo lo tiene da parte
+modulo() {
+    local k v r; k=$(uname -r) v=${k%%-*} r=${k#*-} r=${r%.*}
+    mkdir -p /run/hwsim
+    (cd /run/hwsim && curl -sSfL "https://kojipkgs.fedoraproject.org/packages/kernel/$v/$r/x86_64/kernel-modules-internal-$k.rpm" | rpm2cpio | cpio -idm --quiet '*mac80211_hwsim*')
+    modprobe mac80211; insmod "$(find /run/hwsim -name 'mac80211_hwsim.ko*')" radios=4
+}
+
 prepara() {
     local password=$1 fuori qui=${3:+$(quale "$3")} n
     fuori=$(quale "$2")
-    modprobe mac80211_hwsim radios=4; sleep 2
+    modprobe mac80211_hwsim radios=4 || modulo; sleep 2
     ip netns add router
     for n in 1 2 3; do nmcli dev set wlan$n managed no; iw phy "$(cat /sys/class/net/wlan$n/phy80211/name)" set netns name router; done
     nmcli dev set "$fuori" managed no; ip link set "$fuori" netns router

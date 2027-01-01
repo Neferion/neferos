@@ -14,6 +14,8 @@ PEZZI = ["-netdev", "user,id=fuori,net=10.0.3.0/24", "-device", "virtio-net-pci,
 PASSWORD = "diamante2026"
 
 ACCENDI, SPEGNI = "bash /run/rete.sh accendi {0}", "bash /run/rete.sh spegni {0}"
+# Cancellarla mentre e' in uso fa inciampare GNOME Shell, che se ne cerca il nome quando non c'e' gia' piu'
+LASCIA = "nmcli dev disconnect wlan0; sleep 2; nmcli con delete '{0}'; "
 # Un router spento resta nell'elenco finche' non si e' cercato qualche volta senza trovarlo
 RICERCA = "; for n in 1 2 3 4; do nmcli dev wifi rescan; sleep 4; done; nmcli -t -f SSID,SECURITY,SIGNAL dev wifi list"
 # Il bar risponde con la sua pagina a chiunque chieda qualcosa, e fa uscire chi la apre e preme Entra
@@ -34,7 +36,7 @@ nsenter --net=/run/netns/router bash -c 'nft "add chain ip bar porta { type nat 
 # Al posto del browser: qui i Flatpak non ci sono
 BROWSER = r"""
 mkdir -p ~/.local/share/applications
-printf '[Desktop Entry]\nType=Application\nName=Browser finto\nExec=sh -c "echo %%u >/tmp/aperta; curl -sSL -m 9 %%u >>/tmp/aperta"\nMimeType=x-scheme-handler/http;\n' >~/.local/share/applications/finto.desktop
+printf '[Desktop Entry]\nType=Application\nName=Browser finto\nExec=sh -c "echo %%u >/tmp/aperta; curl -sSL -m 20 %%u >>/tmp/aperta 2>&1"\nMimeType=x-scheme-handler/http;\n' >~/.local/share/applications/finto.desktop
 update-desktop-database ~/.local/share/applications; gio mime x-scheme-handler/http finto.desktop
 """
 RETI = "nmcli -t -f NAME,TYPE,DEVICE con show; for f in /etc/NetworkManager/system-connections/*; do echo \"$f\"; grep -E '^(ssid|psk|psk-flags|permissions|key-mgmt|hidden)' \"$f\"; done; nmcli networking connectivity check"
@@ -101,7 +103,7 @@ def prova(pc, a):
     if not esito(pc).startswith("10"):
         a.difetti.append(f"Annulla non annulla: {esito(pc)}")
 
-    a.racconta("via CasaMia, c'è il bar", pc.root("nmcli con delete CasaMia; " + SPEGNI.format("wlan1") + "; " + ACCENDI.format("wlan2") + RICERCA))
+    a.racconta("via CasaMia, c'è il bar", pc.root(LASCIA.format("CasaMia") + SPEGNI.format("wlan1") + "; " + ACCENDI.format("wlan2") + RICERCA))
     pc.persona(CHIUDI)
     pagina(pc, "bar", aspetta=22)
     pc.clic(960, 518)
@@ -118,8 +120,7 @@ def prova(pc, a):
     pc.persona(CHIUDI)
     pagina(pc, "pagina-del-bar", aspetta=25)
     pc.clic(960, 620)
-    time.sleep(6)
-    aperta = a.racconta("la pagina che si apre", pc.persona("cat /tmp/aperta"))
+    aperta = a.racconta("la pagina che si apre", pc.persona("for n in $(seq 12); do grep -qs Ospiti /tmp/aperta && break; sleep 2; done; cat /tmp/aperta; pgrep -a curl"), False)
     if "Ospiti del bar" not in aperta:
         a.difetti.append("il pulsante non apre la pagina del bar")
     a.racconta("entra", pc.persona("curl -sS -m 9 http://192.168.72.1:8080/entra"))
@@ -129,7 +130,7 @@ def prova(pc, a):
     if not esito(pc).startswith("0") or '"aggiorna": true' not in esito(pc):
         a.difetti.append(f"entrato dalla pagina del bar, finisce così: {esito(pc)}")
 
-    a.racconta("una rete che non si fa vedere", pc.root("nmcli con delete 'Ospiti del bar'; " + SPEGNI.format("wlan2") + "; " + ACCENDI.format("wlan3") + RICERCA))
+    a.racconta("una rete che non si fa vedere", pc.root(LASCIA.format("Ospiti del bar") + SPEGNI.format("wlan2") + "; " + ACCENDI.format("wlan3") + RICERCA))
     pc.persona(CHIUDI)
     pagina(pc, "nessuna-rete", aspetta=25)
     pc.clic(960, 518)
@@ -145,7 +146,7 @@ def prova(pc, a):
         a.difetti.append("la rete nascosta non si collega")
     pc.persona(CHIUDI)
 
-    a.racconta("Wi-Fi spento", pc.root("nmcli con delete Segreta; nmcli radio wifi off; sleep 2; nmcli radio"))
+    a.racconta("Wi-Fi spento", pc.root(LASCIA.format("Segreta") + "nmcli radio wifi off; sleep 2; nmcli radio"))
     pagina(pc, "wifi-spento")
     pc.clic(960, 620)
     pc.foto("wifi-acceso", 8)

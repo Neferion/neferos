@@ -492,13 +492,13 @@ def benvenuto(pc, lingua=scelte.lingua):
 
 
 def solo_wifi(pc):
-    """Stacca il cavo e accende un router finto: da qui in poi Internet c'è solo per chi sceglie CasaMia e sa la password."""
-    pc.qmp("set_link", name="cavo", up=False)
+    """Accende un router finto e stacca il cavo: da qui in poi Internet c'è solo per chi sceglie CasaMia e sa la password."""
     pc.da_root("mkdir -p /run/a; mount LABEL=AGGIUNTA /run/a; sh /run/a/wifi.sh")
     for _ in range(40):
         time.sleep(3)
         if "\nrouter acceso" in (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", ""):
             break
+    pc.qmp("set_link", name="cavo", up=False)
     pc.schermo("router")
     pc.torna("Installa NeferOS")
 
