@@ -26,8 +26,9 @@
     --accent-bg-color: @theme_hovering_selected_bg_color_breeze;
     --accent-fg-color: @theme_selected_fg_color_breeze;
     --accent-color: mix(@theme_hovering_selected_bg_color_breeze, @theme_fg_color_breeze, 0.3);
-    --window-radius: 12px;
 }
+/* Non in ":root", che e' la finestra stessa: varrebbe anche per quelle ingrandite, che devono arrivare negli angoli dello schermo */
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom) { --window-radius: 12px; }
 
 /* Pulsanti delle finestre: Plasma li disegna solo nella cartella di GTK 3, quindi si prendono da li' */
 windowcontrols > button {

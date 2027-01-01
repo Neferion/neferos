@@ -412,11 +412,19 @@ def pulsanti_gtk(t):
     return regole
 
 
-# libadwaita lascia un margine intorno ai pulsanti, e con questi non ci deve essere: il mouse spinto nell'angolo chiude la finestra
-MISURE_WINDOWS = f"""headerbar > windowhandle > box windowcontrols.end {{ margin: -6px -7px -7px 4px; border-spacing: 0; }}
-headerbar.default-decoration > windowhandle > box windowcontrols.end {{ margin: -3px -4px -4px 4px; }}
-windowcontrols.end > button {{ min-width: {LARGO}px; min-height: {ALTO}px; margin: 0; padding: 0; border-radius: 0; background-size: {LARGO}px {ALTO - 1}px; transition: none; }}
-window:not(.maximized):not(.tiled):not(.fullscreen) windowcontrols.end > button.close {{ border-top-right-radius: {ANGOLO}px; }}
+# Intorno ai pulsanti c'e' un margine, e con questi non ci deve essere: il mouse spinto nell'angolo chiude la finestra. libadwaita lo mette nel
+# riquadro dentro la barra, GTK da solo nella barra: qui si fa sempre come la prima, cosi' si sa quanto si devono allargare
+MISURE_WINDOWS = f"""headerbar.titlebar {{ padding: 0; }}
+headerbar.titlebar > windowhandle > box {{ padding: 6px 7px; }}
+headerbar.titlebar.default-decoration > windowhandle > box {{ padding: 3px 4px; }}
+windowcontrols.end {{ margin: -6px -7px -6px 4px; border-spacing: 0; }}
+.collapse-spacing windowcontrols.end {{ margin-top: -6px; margin-bottom: -4px; }}
+.default-decoration windowcontrols.end {{ margin: -3px -4px -3px 4px; }}
+.collapse-spacing .default-decoration windowcontrols.end {{ margin-top: -3px; margin-bottom: -1px; }}
+windowcontrols.end > button {{ min-width: {LARGO}px; min-height: {ALTO}px; margin: 0; padding: 0; border-radius: 0; background-size: {LARGO}px {ALTO}px; transition: none; }}
+window:not(.maximized):not(.fullscreen):not(.tiled) windowcontrols.end > button.close {{ border-top-right-radius: {ANGOLO}px; }}
+sheet windowcontrols.end > button {{ min-height: {ALTO + 12}px; }}
+sheet windowcontrols.end > button.close {{ border-top-right-radius: 15px; }}
 """
 
 
@@ -428,8 +436,7 @@ def pulsanti_gtk_windows(t):
         colori = colori_windows(tipo, t)
         for selettore, stato in ((nome, "active"), (f"{nome}:backdrop", "inactive"), (f"{nome}:hover", "hover"), (f"{nome}:hover:backdrop", "hover"), (f"{nome}:hover:active", "pressed")):
             segno, dietro = colori[stato]
-            # La barra di libadwaita e' alta 47 punti: con un disegno dispari le linee cadono sui punti dello schermo, e restano nitide
-            disegno = nel_css(f'<svg xmlns="http://www.w3.org/2000/svg" width="{LARGO * 4}" height="{(ALTO - 1) * 4}" viewBox="0 1 {LARGO} {ALTO - 1}">{segno_windows(tipo, segno)}</svg>')
+            disegno = nel_css(f'<svg xmlns="http://www.w3.org/2000/svg" width="{LARGO * 4}" height="{ALTO * 4}" viewBox="0 0 {LARGO} {ALTO}">{segno_windows(tipo, segno)}</svg>')
             regole.append(f"{selettore} {{ background-image: {disegno}; background-color: {dietro or 'transparent'}; }}")
     return regole
 

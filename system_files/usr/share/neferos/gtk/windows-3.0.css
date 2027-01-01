@@ -1,13 +1,23 @@
 
 /* Con la barra come su Windows i pulsanti sono larghi, attaccati fra loro e all'angolo. Plasma li copia in un quadrato: qui riprendono la
-   loro forma. I 6 punti sono lo spazio che GTK 3 mette fra un pulsante e l'altro, e fra l'ultimo e il bordo. */
+   loro forma. I 6 punti sono lo spazio che GTK 3 mette fra un pulsante e l'altro, e fra l'ultimo e il bordo. I disegni sono alti 34: fino
+   in cima ci arriva il colore, cosi' il mouse spinto nell'angolo chiude la finestra. */
 headerbar button.titlebutton,
 .titlebar button.titlebutton {
     min-width: 46px;
     min-height: 34px;
     margin: 0 -6px 0 0;
-    padding: 0;
+    padding: 7px 0;
     border-width: 0;
     border-radius: 0;
     background-size: 46px 34px;
 }
+headerbar button.titlebutton:hover,
+.titlebar button.titlebutton:hover { background-color: mix(@theme_titlebar_background_breeze, @theme_titlebar_foreground_breeze, 0.12); }
+headerbar button.titlebutton:active,
+.titlebar button.titlebutton:active { background-color: mix(@theme_titlebar_background_breeze, @theme_titlebar_foreground_breeze, 0.2); }
+headerbar button.titlebutton.close:hover,
+.titlebar button.titlebutton.close:hover { background-color: #c42b1c; }
+headerbar button.titlebutton.close:active,
+.titlebar button.titlebutton.close:active { background-color: #a92417; }
+window.csd:not(.maximized):not(.fullscreen):not(.tiled) button.titlebutton.close { border-top-right-radius: 12px; }

@@ -130,6 +130,12 @@ cambia_stile() {
     printf '[org.kde.kdecoration2]\ntheme=__aurorae__svg__Altro\n' >"${casa}/.config/kwinrc"
     con org.neferos.desktop
     bordo_scritto Altro || esito=17
+    # Tornando indietro vale quello che dice il tema, anche per chi si e' trovato le scelte nascoste
+    printf '[org.kde.kdecoration2]\nButtonsOnLeft=XIA\ntheme=daltema\n' >"${casa}/.config/kdedefaults/kwinrc"
+    printf '[Desktops]\nNumber=1\n\n[org.kde.kdecoration2]\nButtonsOnLeft[$d]\nButtonsOnRight[$d]\ntheme=__aurorae__svg__NeferOS-notte-windows\n\n[Plugins]\ntheme=suo\n' >"${casa}/.config/kwinrc"
+    echo '{"pannelli": {}}' >"${casa}/.local/state/neferos/barra.json"
+    con org.neferos.desktop
+    dice kwinrc org.kde.kdecoration2 ButtonsOnLeft XIA && dice kwinrc org.kde.kdecoration2 theme daltema && dice kwinrc Plugins theme suo && dice kwinrc Desktops Number 1 || esito=18
     rm -r "${casa}"
     ((esito == 0)) || echo "cambio di stile: punto ${esito}" >&2
     return "${esito}"

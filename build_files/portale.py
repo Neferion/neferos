@@ -465,7 +465,7 @@ def controlla_barra():
         problemi.append("con la barra come su Windows i pulsanti delle finestre non cambiano forma")
     scrivania.metti("rete", True)
     barra.metti("neferos")
-    if barra._pulsanti_scelti() != {"ButtonsOnLeft": None, "ButtonsOnRight": "IX"} or scrivania.scelte() != {"rete"} or bordo in kwin.read_text(encoding="utf-8"):
+    if barra._pulsanti_scelti() != {"ButtonsOnLeft": None, "ButtonsOnRight": "IX"} or scrivania.scelte() != {"rete"} or bordo in kwin.read_text(encoding="utf-8") or "[$d]" in kwin.read_text(encoding="utf-8"):
         problemi.append(f"al ritorno pulsanti {barra._pulsanti_scelti()}, icone {scrivania.scelte()}, {kwin.read_text(encoding='utf-8')}")
     rimessi = json.loads(re.search(r"loadSerializedLayout\((\{.*\})\);", scritti[-1])[1])["panels"]
     if rimessi[1]["applets"][0]["config"]["/General"]["launchers"] != ["applications:a.desktop", "applications:b.desktop"] or rimessi[0]["applets"][1]["config"]["/General"]["title"] != "Carico, in percento":

@@ -130,10 +130,9 @@ def _pulsanti_scelti():
 def _metti_pulsanti(quali):
     """A che lato stanno. Che forma hanno lo sa neferos-tema, che guarda se in RICORDO ci sono quelli di prima."""
     for chiave, valore in quali.items():
-        subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", chiave, *(["--delete"] if valore is None else [valore])],
-                       check=True, capture_output=True, timeout=20)
-    _chiama("org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
-    subprocess.run(["/usr/libexec/neferos-tema", "pulsanti"], check=True, capture_output=True, timeout=90)
+        if valore is not None:
+            subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", chiave, valore], check=True, capture_output=True, timeout=20)
+    subprocess.run(["/usr/libexec/neferos-tema", "pulsanti", *(chiave for chiave, valore in quali.items() if valore is None)], check=True, capture_output=True, timeout=90)
 
 
 def metti(nuova):

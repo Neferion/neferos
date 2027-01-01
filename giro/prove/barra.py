@@ -8,7 +8,12 @@ PULSANTI = ("grep -A3 'org.kde.kdecoration2' ~/.config/kwinrc; grep -H decoratio
             "gsettings get org.gnome.desktop.wm.preferences button-layout; true")
 # Quello che c'e' nei pannelli, letto da Plasma, e che cosa ne pensa il Portale. Del bordo delle finestre quello scritto per la persona, e quello che KWin usa davvero
 COM_E = """
-import json, re, subprocess, barra, scrivania, sistema
+import json, re, subprocess, time, barra, scrivania, sistema
+time.sleep(2)
+def lato():
+    """Da che parte stanno i pulsanti: lo dice KDE alle app GTK, leggendo le stesse impostazioni di KWin. Una scelta "nascosta" non ci deve mai essere."""
+    assert "[$d]" not in (sistema.CONFIG / "kwinrc").read_text(), "in kwinrc c'e' una scelta nascosta"
+    return re.search(r"^gtk-decoration-layout=(.*)$", (sistema.CONFIG / "gtk-4.0/settings.ini").read_text(), re.M)[1]
 def bordo():
     scritto = re.search(r"^theme=__aurorae__svg__(.*)$", (sistema.CONFIG / "kwinrc").read_text(), re.M)
     kwin = subprocess.run(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "supportInformation"], capture_output=True, text=True).stdout
@@ -16,10 +21,10 @@ def bordo():
 script = '''print(JSON.stringify(panels().map(p => ({dove: p.location, alta: p.height, larga: p.lengthMode, staccata: p.floating, pezzi: p.widgets().map(w => w.type),
     fissate: p.widgets("org.kde.plasma.icontasks").map(w => { w.currentConfigGroup = ["General"]; return w.readConfig("launchers", []); })}))));'''
 ora = json.loads(barra._plasma("evaluateScript", script))
-print(json.dumps(ora, indent=1)); print(barra.quale(), scrivania.scelte(), bordo())
+print(json.dumps(ora, indent=1)); print(barra.quale(), scrivania.scelte(), bordo(), lato())
 """
-A_DESTRA = 'assert barra.quale() == "windows" and len(ora) == 1 and {"computer", "cestino"} <= scrivania.scelte() and barra._pulsanti_scelti() == barra.PULSANTI\n'
-COME_PRIMA = 'assert barra.quale() == "neferos" and len(ora) == 2 and not {"computer", "cestino"} & scrivania.scelte() and set(barra._pulsanti_scelti().values()) == {None} and bordo() == ("", "NeferOS-notte")\n'
+A_DESTRA = 'assert barra.quale() == "windows" and len(ora) == 1 and {"computer", "cestino"} <= scrivania.scelte() and barra._pulsanti_scelti() == barra.PULSANTI and lato() == ":minimize,maximize,close"\n'
+COME_PRIMA = 'assert barra.quale() == "neferos" and len(ora) == 2 and not {"computer", "cestino"} & scrivania.scelte() and set(barra._pulsanti_scelti().values()) == {None} and bordo() == ("", "NeferOS-notte") and lato() == "close,minimize,maximize:"\n'
 # La finestra davanti in un punto che si conosce, per andarci sopra con il mouse
 AL_SUO_POSTO = """cat >/tmp/posto.js <<'FINE'
 const f = workspace.activeWindow; f.setMaximize(false, false); f.frameGeometry = {x: 420, y: 200, width: 1000, height: 620};
@@ -114,7 +119,9 @@ def prova(pc, a):
 
     # Indietro: torna com'era. Poi la persona fissa un'app e aggiunge un pezzo in alto, e va avanti e indietro
     a.racconta("di nuovo NeferOS", pc.python(f"import barra\nbarra.metti('neferos')\n{COM_E}{COME_PRIMA}"))
-    pc.foto("di-nuovo-neferos", 6)
+    pc.apri("dolphin")
+    pc.foto("di-nuovo-neferos", 8)
+    pc.persona(CHIUDI)
     dopo = pc.persona('ls -A "$(xdg-user-dir DESKTOP)"; grep -v "^$" ~/.config/kwinrc')[1]
     print("kwinrc e desktop prima:\n", prima, "\ndopo:\n", dopo, flush=True)
     a.racconta("un'app fissata e un pezzo in più", pc.python(f"import barra, time\n{FISSA_E_AGGIUNGI}\ntime.sleep(3)\n{COM_E}"))

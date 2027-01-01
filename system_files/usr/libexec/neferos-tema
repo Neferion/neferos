@@ -4,7 +4,8 @@
 #   neferos-tema                                      guarda che tema c'e' e allinea il resto: neferos-tema.path, quando KDE lo cambia
 #   neferos-tema accesso                              lo stesso prima del desktop, quando nessuno ascolta: neferos-aggiorna-utente
 #   neferos-tema neferos|whitesur notte|giorno|auto   sceglie: il Portale e "ujust neferos-aspetto"
-#   neferos-tema pulsanti                             solo i pulsanti delle finestre: portale/barra.py, quando cambia la barra
+#   neferos-tema pulsanti [CHIAVE...]                 solo i pulsanti delle finestre, quando cambia la barra: portale/barra.py. Per le chiavi
+#                                                     di kwinrc scritte qui torna a valere il tema
 set -u
 
 config=${XDG_CONFIG_HOME:-$HOME/.config}
@@ -58,6 +59,18 @@ app_gtk() {
     done
 }
 
+# Toglie dalle finestre una scelta scritta per la persona, e vale di nuovo il tema. "kwriteconfig6 --delete" nasconderebbe anche quello: resterebbe
+# il valore di KDE, con i pulsanti a destra. Chi e' in ascolto va avvisato a mano, e i nomi vogliono scritti un carattere alla volta.
+torna_al_tema() {
+    local chiave nomi=
+    for chiave in "$@"; do
+        sed -i "/^\[org\.kde\.kdecoration2\]/,/^\[/{/^${chiave}\(\[[^]]*\]\)\?\(=.*\)\?\$/d}" "${config}/kwinrc" 2>/dev/null
+        nomi+="${nomi:+, }[$(printf %s "${chiave}" | od -An -v -tx1 | tr -d '\n' | sed 's/ \(..\)/, 0x\1/g; s/^, //')]"
+    done
+    gdbus emit --session --object-path /kwinrc --signal org.kde.kconfig.notify.ConfigChanged "@a{saay} {'org.kde.kdecoration2': [${nomi}]}" >/dev/null 2>&1 || true
+}
+rileggi_le_finestre() { gdbus call --session --timeout 5 --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true; }
+
 # Il bordo delle finestre lo porta il tema, e quello con i pulsanti come su Windows si scrive sopra. A ogni cambio di tema KDE lo toglie.
 # Chi ha scelto da se' il bordo di un altro se lo tiene.
 bordo() {
@@ -72,9 +85,9 @@ bordo() {
     if [[ -n "${vuole}" ]]; then
         kwriteconfig6 "${@:2}" --file kwinrc --group org.kde.kdecoration2 --key theme "${vuole}"
     else
-        kwriteconfig6 "${@:2}" --file kwinrc --group org.kde.kdecoration2 --key theme --delete
+        torna_al_tema theme
     fi
-    gdbus call --session --timeout 5 --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true
+    rileggi_le_finestre
 }
 
 # Pulsanti, menu e terminale. Finisce bene solo se ha cambiato lo stile.
@@ -133,6 +146,8 @@ allinea() {
         stile=$(stile_di "${tema}")
         disegni "${stile}"
         coppia "${stile}"
+        # Le prime versioni con la barra come su Windows, tornando indietro, lasciavano nascosto il lato scelto dal tema
+        ! grep -qs '^ButtonsOn[A-Za-z]*\[\$d\]' "${config}/kwinrc" || torna_al_tema ButtonsOnLeft ButtonsOnRight
         bordo "${tema}"
         app_gtk "${stile}"
         return 0
@@ -196,8 +211,10 @@ case "${1:-}" in
     neferos | whitesur) scegli "$1" "${2:-}" ;;
     "" | accesso) allinea "${1:-}" ;;
     pulsanti)
+        (($# == 1)) || torna_al_tema "${@:2}"
         app_gtk "$(stile_di "$(tema_di_adesso)")"
         bordo "$(tema_di_adesso)" --notify
+        rileggi_le_finestre
         ;;
     *) exit 2 ;;
 esac
