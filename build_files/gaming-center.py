@@ -70,9 +70,9 @@ def controlla_catalogo():
 
     with tempfile.TemporaryDirectory() as prov:
         impianto = sistema.Flatpak.Installation.new_for_path(sistema.Gio.File.new_for_path(prov), True, None)
-        for _volta in range(2):
-            sistema._aggiungi_deposito(impianto, "prova", Path("/etc/flatpak/remotes.d/flathub.flatpakrepo").read_bytes(), sistema.in_silenzio())
-        if not {"gpg-verify=true", "gpg-verify-summary=true"} <= set(Path(prov, "repo/config").read_text(encoding="utf-8").split()):
+        for deposito in ("flathub", *catalogo.DEPOSITI) * 2:
+            sistema._aggiungi_deposito(impianto, deposito, Path("/etc/flatpak/remotes.d/flathub.flatpakrepo").read_bytes(), sistema.in_silenzio())
+        if Path(prov, "repo/config").read_text(encoding="utf-8").split().count("gpg-verify-summary=true") != 1 + len(catalogo.DEPOSITI):
             problemi.append("i depositi dei produttori si aggiungono senza controllare tutte le firme")
     for _nome, _titolo, simbolo, _testo, _gruppi in catalogo.SEZIONI:
         if not (CARTELLA / f"icone/{simbolo}.svg").exists():

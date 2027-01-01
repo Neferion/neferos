@@ -246,11 +246,18 @@ def _esegui(compito, transazione, verbo, messi=None, saltati=None):
 def _aggiungi_deposito(impianto, nome, file, compito):
     """Il deposito di un produttore, dal suo file .flatpakrepo: indirizzo e chiave di firma."""
     impianto.add_remote(Flatpak.Remote.new_from_file(nome, GLib.Bytes.new(file)), True, compito.annulla)
-    # Da sola la libreria controlla la firma dei programmi ma non quella dell'elenco, e il comando di flatpak tutte e due. Si sistema anche
-    # un deposito che c'era già
-    deposito = impianto.get_remote_by_name(nome, compito.annulla)
-    deposito.set_gpg_verify(True)
-    impianto.modify_remote(deposito, compito.annulla)
+    _controlla_le_firme(impianto)
+
+
+def _controlla_le_firme(impianto):
+    """Da sola la libreria controlla la firma dei programmi ma non quella dell'elenco. Il comando di flatpak tutte e due, e qui si fa come lui: anche
+    per i depositi aggiunti dal Gaming Center prima del 2027."""
+    scritto = (Path(impianto.get_path().get_path()) / "repo/config").read_text(encoding="utf-8")
+    for deposito in impianto.list_remotes(None):
+        nome = deposito.get_name()
+        if nome in ("flathub", *DEPOSITI) and not re.search(rf'^\[remote "{re.escape(nome)}"\]\n(?:[^\[].*\n)*?gpg-verify-summary=', scritto, re.M):
+            deposito.set_gpg_verify(True)
+            impianto.modify_remote(deposito, None)
 
 
 def installa_flatpak(compito, app, remoto="flathub", ramo="stable"):
@@ -786,6 +793,9 @@ def in_silenzio():
 
 def aggiorna_da_soli():
     """Il giro di ogni giorno, chiamato da neferos-programmi.timer: questi su Linux non si aggiornano da soli."""
+    for chi, impianto in _impianti():
+        if chi == "utente" and (Path(impianto.get_path().get_path()) / "repo/config").exists():
+            _controlla_le_firme(impianto)
     giro = [("GE-Proton", versione_ge, installa_ge)]
     for voce in VOCI.values():
         if voce.tipo == "pacchetto":
