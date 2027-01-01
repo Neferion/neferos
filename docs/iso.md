@@ -60,13 +60,19 @@ Ogni ISO, prima di finire sul sito, viene provata davvero: in un PC virtuale con
 <!-- passo -->
 ## Preparare la chiavetta
 
-Serve da almeno 16 GB, e tutto quello che contiene viene cancellato. Da Windows, in un terminale:
+Serve da almeno 16 GB, e tutto quello che contiene viene cancellato. Si scrive con Fedora Media Writer. Da Windows, in un terminale:
 
 ```
 winget install Fedora.FedoraMediaWriter
 ```
 
-Apri Fedora Media Writer, scegli *Select .iso file*, poi la ISO e la chiavetta.
+Da NeferOS lo trovi in **Bazaar**. Da un altro Linux con Flatpak:
+
+```
+flatpak install flathub org.fedoraproject.MediaWriter
+```
+
+Aprilo, scegli *Seleziona file .iso*, poi la ISO e la chiavetta. I dischi interni non compaiono, ma quelli USB esterni sì: se ne hai uno collegato, staccalo prima.
 
 <!-- passo -->
 ## Preparare Windows, se resta

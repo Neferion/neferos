@@ -60,13 +60,19 @@ Every ISO is really tested before it gets to the website: in a virtual PC with S
 <!-- passo -->
 ## Preparing the USB drive
 
-It has to be at least 16 GB, and everything on it is erased. From Windows, in a terminal:
+It has to be at least 16 GB, and everything on it is erased. You write it with Fedora Media Writer. From Windows, in a terminal:
 
 ```
 winget install Fedora.FedoraMediaWriter
 ```
 
-Open Fedora Media Writer, choose *Select .iso file*, then the ISO and the USB drive.
+From NeferOS you find it in **Bazaar**. From another Linux with Flatpak:
+
+```
+flatpak install flathub org.fedoraproject.MediaWriter
+```
+
+Open it, choose *Select .iso file*, then the ISO and the USB drive. Internal disks aren't listed, but external USB ones are: if you have one connected, unplug it first.
 
 <!-- passo -->
 ## Preparing Windows, if it stays
