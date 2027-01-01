@@ -11,7 +11,7 @@ COM_E = """
 import json, re, subprocess, time, barra, scrivania, sistema
 time.sleep(2)
 def lato():
-    """Da che parte stanno i pulsanti: lo dice KDE alle app GTK, leggendo le stesse impostazioni di KWin. Una scelta "nascosta" non ci deve mai essere."""
+    # Da che parte stanno i pulsanti: KDE lo dice alle app GTK, leggendo le stesse impostazioni di KWin. Una scelta nascosta non ci deve mai essere
     assert "[$d]" not in (sistema.CONFIG / "kwinrc").read_text(), "in kwinrc c'e' una scelta nascosta"
     return re.search(r"^gtk-decoration-layout=(.*)$", (sistema.CONFIG / "gtk-4.0/settings.ini").read_text(), re.M)[1]
 def bordo():
