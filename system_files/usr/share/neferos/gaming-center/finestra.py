@@ -532,11 +532,20 @@ class Finestra(Adw.ApplicationWindow):
         if voce.id != "geforcenow":
             self._avvia(voce, gettone)
             return
-        # Senza decodifica video nella scheda il programma di NVIDIA si chiude con un codice: meglio saperlo prima
-        in_disparte(sistema.decodifica_video, lambda c_e, _errore: self._avvia(voce, gettone) if c_e is not False else self.nel_browser(
-            voce, dico("La scheda video non basta al programma: apro GeForce NOW nel browser")))
+        # Senza decodifica video nella scheda il programma di NVIDIA si chiude con un codice: meglio saperlo prima. Nel browser ci va solo chi lo sceglie
+        in_disparte(sistema.decodifica_video, lambda c_e, _errore: self._senza_video(voce, gettone) if c_e is False else self._avvia(voce, gettone))
 
-    def nel_browser(self, voce, avviso=""):
+    def _senza_video(self, voce, gettone):
+        finestra = Adw.AlertDialog(heading=dico("La scheda video potrebbe non bastare"), body=dico(
+            "Il programma di NVIDIA ne vuole una che decodifichi i video H.264 o H.265 con Vulkan, e qui non la trovo. In una macchina virtuale è normale."))
+        finestra.add_response("no", dico("Annulla"))
+        finestra.add_response("browser", dico("Apri nel browser"))
+        finestra.add_response("prova", dico("Prova lo stesso"))
+        finestra.set_default_response("prova")
+        finestra.connect("response", lambda _f, r: {"browser": lambda: self.nel_browser(voce), "prova": lambda: self._avvia(voce, gettone)}.get(r, lambda: None)())
+        finestra.present(self)
+
+    def nel_browser(self, voce):
         """Apre lo stesso servizio nel browser. Se manca un browser adatto, prima lo installa."""
         if not sistema.browser_adatto():
             self.lavora("browser", dico("Installo Chrome per {0}", voce.nome), lambda c: sistema.installa_web(c, voce), dico("Chrome è pronto"), dico("Chrome non è stato installato"),
@@ -544,7 +553,7 @@ class Finestra(Adw.ApplicationWindow):
             return
         in_disparte(lambda: (sistema.installa_web(None, voce), sistema.avvia_web(voce)),
                     lambda _e, errore: self.dimmi_errore(dico("{0} non si apre", voce.nome), *errore) if errore else None)
-        self.avvisa(avviso or dico("Apro {0} nel browser", voce.nome))
+        self.avvisa(dico("Apro {0} nel browser", voce.nome))
 
     def _avvia(self, voce, gettone):
         try:

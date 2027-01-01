@@ -1016,11 +1016,15 @@ def scheda_video(testo=None):
     return min(schede, key=lambda s: s[0])[1] if schede else None
 
 
+# Sulle schede Intel, e su alcune AMD, la decodifica video di Vulkan è spenta finché un programma non la chiede. Quello di NVIDIA la chiede da sé.
+VIDEO_ACCESI = {"ANV_DEBUG": "video-decode", "RADV_EXPERIMENTAL": "video_decode"}
+
+
 def decodifica_video(testo=None):
     """Se una scheda video decodifica H.264 o H.265 con Vulkan, come vuole il programma di GeForce NOW. None = non si sa."""
     if testo is None:
         try:
-            esito = subprocess.run(["vulkaninfo"], capture_output=True, text=True, errors="replace", timeout=30)
+            esito = subprocess.run(["vulkaninfo"], env={**os.environ, **VIDEO_ACCESI}, capture_output=True, text=True, errors="replace", timeout=30)
         except (OSError, subprocess.TimeoutExpired):
             return None
         testo = esito.stdout
