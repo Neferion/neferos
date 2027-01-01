@@ -21,3 +21,6 @@ headerbar button.titlebutton.close:hover,
 headerbar button.titlebutton.close:active,
 .titlebar button.titlebutton.close:active { background-color: #a92417; }
 window.csd:not(.maximized):not(.fullscreen):not(.tiled) button.titlebutton.close { border-top-right-radius: 12px; }
+/* Il filo in cima alla barra, che terrebbe i pulsanti un punto sotto il bordo dello schermo */
+headerbar,
+.titlebar { border-top-width: 0; }
