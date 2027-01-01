@@ -103,7 +103,7 @@ def con_la_password(pc, a, titolo, codice, controllo, tempo=1500):
 
 
 # Dove stanno i due pulsanti della notifica, quando e' la sola: (Riavvia adesso, Piu' tardi)
-NOTIFICA = {"KDE": ((1826, 168), (1738, 168)), "GNOME": None}
+NOTIFICA = {"KDE": ((1826, 168), (1738, 168)), "GNOME": ((1790, 166), (1530, 166))}
 
 
 def notifica(pc, a):
@@ -132,11 +132,6 @@ def notifica(pc, a):
     pc.fuori_dai_piedi()
     pc.foto("notifica-dopo", 20)
     posti = NOTIFICA["GNOME" if a.GNOME else "KDE"]
-    if not posti:
-        return
-    if a.GNOME:
-        pc.punta(1660, 80)
-        time.sleep(2)
     pc.clic(*posti[1])
     pc.foto("notifica-piu-tardi", 3)
     a.racconta("dopo «più tardi» il programma si è chiuso", pc.persona(f"! {c_e}"))
@@ -145,9 +140,6 @@ def notifica(pc, a):
 def riavvia(pc, a):
     """La persona sta facendo altro, e riavvia dalla notifica."""
     posti = NOTIFICA["GNOME" if a.GNOME else "KDE"]
-    if not posti:
-        pc.root("systemctl reboot")
-        return
     pc.apri("neferos-portale --sezione aggiornamenti")
     time.sleep(10)
     a.racconta("si parte, e si apre un'altra finestra", pc.persona(ATTIVA))
@@ -157,9 +149,6 @@ def riavvia(pc, a):
         if pc.root(IN_CORSO)[0]:
             break
     pc.foto("notifica-con-altre-finestre", 9)
-    if a.GNOME:
-        pc.punta(1660, 80)
-        time.sleep(2)
     acceso = pc.root("cat /proc/sys/kernel/random/boot_id")[1]
     pc.clic(*posti[0])
     pc.foto("notifica-riavvia", 3)
