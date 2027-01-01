@@ -1,0 +1,11 @@
+name: I have an idea
+description: Something that's missing, or that could be better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Tell us what you'd use it for, too. If you've already seen it somewhere else, say where.
+    validations:
+      required: true

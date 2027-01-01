@@ -1,0 +1,45 @@
+name: L'ho provata sul mio PC
+description: Com'è andata, anche se va tutto bene. Serve a sapere su quali PC funziona.
+body:
+  - type: input
+    id: pc
+    attributes:
+      label: Che PC è?
+      placeholder: HP Pavilion 15, oppure Ryzen 7 7800X3D con una Radeon RX 7800 XT
+    validations:
+      required: true
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Che desktop hai scelto?
+      options:
+        - KDE
+        - GNOME
+    validations:
+      required: true
+  - type: checkboxes
+    id: funziona
+    attributes:
+      label: Che cosa funziona?
+      description: Spunta quello che hai provato, e che va.
+      options:
+        - label: Parte dalla chiavetta
+        - label: Si installa
+        - label: Wi-Fi
+        - label: Bluetooth
+        - label: Audio
+        - label: Si addormenta e si risveglia
+        - label: Luminosità e batteria, su un portatile
+        - label: HDR
+        - label: Un gioco
+  - type: textarea
+    id: resto
+    attributes:
+      label: E che cosa non va, o si può fare meglio?
+      description: Se hai provato un gioco, scrivi anche quale.
+  - type: textarea
+    id: rapporto
+    attributes:
+      label: Il rapporto del PC
+      description: "Apri il Portale, poi *Aiuto*. Accanto a *Rapporto sul PC* premi *Crea*, poi *Copia*, e incollalo qui. Dentro non ci sono password né nomi di file."
+      render: text

@@ -26,6 +26,7 @@ on:
       - 'strumenti/**'
       - 'sito/**'
       - '.github/workflows/sito.yml'
+      - '.github/ISSUE_TEMPLATE/**'
       - '.github/actions/**'
       - '.github/workflows/giro.yml'
       - '.github/workflows/stabile.yml'

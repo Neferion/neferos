@@ -1,0 +1,45 @@
+name: I tried it on my PC
+description: How it went, even if everything works. It tells us which PCs it runs on.
+body:
+  - type: input
+    id: pc
+    attributes:
+      label: Which PC is it?
+      placeholder: HP Pavilion 15, or Ryzen 7 7800X3D with a Radeon RX 7800 XT
+    validations:
+      required: true
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Which desktop did you choose?
+      options:
+        - KDE
+        - GNOME
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      description: Tick what you've tried, and that works.
+      options:
+        - label: It starts from the USB drive
+        - label: It installs
+        - label: Wi-Fi
+        - label: Bluetooth
+        - label: Sound
+        - label: It goes to sleep and wakes up
+        - label: Brightness and battery, on a laptop
+        - label: HDR
+        - label: A game
+  - type: textarea
+    id: rest
+    attributes:
+      label: And what doesn't work, or could be better?
+      description: If you tried a game, tell us which one.
+  - type: textarea
+    id: report
+    attributes:
+      label: The PC report
+      description: "Open the Portal, then *Help*. Next to *PC report* press *Create*, then *Copy*, and paste it here. There are no passwords or file names in it."
+      render: text

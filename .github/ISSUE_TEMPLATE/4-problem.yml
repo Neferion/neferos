@@ -1,0 +1,60 @@
+name: Something's wrong
+description: Tell us what happens. A few words are enough, the PC report says the rest.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What you were doing, and what happened. A picture of the screen helps, even one taken with your phone. Drag it in here.
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: When?
+      options:
+        - From the USB drive, while I try it or install it
+        - When I turn on the PC
+        - While I use the PC
+        - In a game
+        - After an update
+    validations:
+      required: true
+  - type: dropdown
+    id: always
+    attributes:
+      label: Does it always happen?
+      options:
+        - Every time
+        - Now and then
+        - It happened only once
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Which desktop do you have?
+      options:
+        - KDE
+        - GNOME
+        - I don't know
+    validations:
+      required: true
+  - type: dropdown
+    id: card
+    attributes:
+      label: Which graphics card do you have?
+      multiple: true
+      options:
+        - Nvidia
+        - AMD
+        - Intel
+        - Virtual machine
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: The PC report
+      description: "Open the Portal, then *Help*. Next to *PC report* press *Create*, then *Copy*, and paste it here. If the Portal doesn't open, type `ujust neferos-report` in the terminal. There are no passwords or file names in it."
+      render: text

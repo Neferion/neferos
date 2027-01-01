@@ -1,0 +1,9 @@
+# Quello che si vede premendo «New issue»: prima i moduli, in italiano e in inglese, poi la guida. I moduli sono gli altri file di questa cartella
+blank_issues_enabled: true
+contact_links:
+  - name: La guida
+    url: https://neferos.org/guida/ogni-giorno/#se-qualcosa-non-va
+    about: I problemi più comuni, e come si risolvono.
+  - name: The guide
+    url: https://neferos.org/en/guide/every-day/#if-somethings-wrong
+    about: The most common problems, and how to solve them.

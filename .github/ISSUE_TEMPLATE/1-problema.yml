@@ -1,0 +1,60 @@
+name: Qualcosa non va
+description: Racconta che cosa succede. Basta poco, il resto lo dice il rapporto del PC.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Che cosa succede?
+      description: Che cosa stavi facendo, e che cosa è successo. Una foto dello schermo aiuta, anche fatta con il telefono. Trascinala qui dentro.
+    validations:
+      required: true
+  - type: dropdown
+    id: quando
+    attributes:
+      label: Quando?
+      options:
+        - Dalla chiavetta, mentre la provo o la installo
+        - All'accensione
+        - Mentre uso il PC
+        - In un gioco
+        - Dopo un aggiornamento
+    validations:
+      required: true
+  - type: dropdown
+    id: sempre
+    attributes:
+      label: Succede sempre?
+      options:
+        - Ogni volta
+        - Ogni tanto
+        - È successo una volta sola
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Che desktop hai?
+      options:
+        - KDE
+        - GNOME
+        - Non lo so
+    validations:
+      required: true
+  - type: dropdown
+    id: scheda
+    attributes:
+      label: Che scheda video hai?
+      multiple: true
+      options:
+        - Nvidia
+        - AMD
+        - Intel
+        - Macchina virtuale
+        - Non lo so
+    validations:
+      required: true
+  - type: textarea
+    id: rapporto
+    attributes:
+      label: Il rapporto del PC
+      description: "Apri il Portale, poi *Aiuto*. Accanto a *Rapporto sul PC* premi *Crea*, poi *Copia*, e incollalo qui. Se il Portale non si apre, scrivi `ujust neferos-rapporto` nel terminale. Dentro non ci sono password né nomi di file."
+      render: text
