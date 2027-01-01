@@ -167,6 +167,8 @@ def guida_intera(valori):
     for p in [*fatte.values(), *novita.values()]:
         rotti = [f"{via}#{punto}" for via, punto in p.collegamenti if punto and punto not in punti[via]]
         assert not rotti, f"{p.file}: collegamenti che non portano da nessuna parte: {rotti}"
+    for via, punto in pagine_guida.DALLE_ISO:
+        assert punto in punti[via], f"{via}#{punto} non c'è: lo apre il codice QR delle ISO già scaricate"
     for (lingua, file), p in fatte.items():
         altra = "en" if lingua == "it" else "it"
         via, gemella = pagine_guida.PAGINE[lingua][file], list(pagine_guida.PAGINE[altra].values())[list(pagine_guida.PAGINE[lingua]).index(file)]

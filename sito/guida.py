@@ -24,6 +24,8 @@ PAGINE = {"it": {"docs/iso.md": "guida/", "docs/README.md": "guida/ogni-giorno/"
           "en": {"docs/en/install.md": "en/guide/", "docs/en/README.md": "en/guide/every-day/", "docs/en/gnome.md": "en/guide/gnome/", "docs/en/virtual-machine.md": "en/guide/virtual-machine/"}}
 # Le novità non sono un capitolo della guida: stanno nella pagina per scaricare NeferOS
 NOVITA = {"it": ("docs/novita.md", "scarica/"), "en": ("docs/en/changelog.md", "en/download/")}
+# Dove portano i codici QR che l'installatore mostra alla fine: strumenti/codici-guida.py
+DALLE_ISO = (("guida/", "la-schermata-blu"), ("en/guide/", "the-blue-screen"))
 ISTRUZIONE = re.compile(r"<!-- *(passo|se|qui)(?:: *(.+?))? *-->")
 
 

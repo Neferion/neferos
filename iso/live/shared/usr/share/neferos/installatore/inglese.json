@@ -60,7 +60,7 @@
     "Installata, ma il disco ha dato errori": "Installed, but the disk returned errors",
     "Qualche file può essere arrivato rovinato. Meglio rifare l'installazione:": "Some files may be damaged. It is better to install again:",
     "Fatto: NeferOS è installata": "Done: NeferOS is installed",
-    "Restano solo questi passi.": "Only these steps are left. Take a photo of them: you will need them after the restart.",
+    "Restano solo questi passi.": "Only these steps are left.",
     "Premi Riavvio e, quando lo schermo si spegne, togli la chiavetta.": "Press Reboot and, when the screen goes dark, remove the USB drive.",
     "Compare una schermata blu: è normale, serve per Secure Boot. Scegli Enroll MOK, poi Continue, poi Yes.": "A blue screen appears: this is normal, it is for Secure Boot. Choose Enroll MOK, then Continue, then Yes.",
     "Scrivi la password universalblue: mentre scrivi non si vede niente. Premi Invio e scegli Reboot.": "Type the password universalblue: nothing shows while you type. Press Enter and choose Reboot.",

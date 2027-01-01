@@ -18,6 +18,8 @@ for (const [nome, frase, inglese] of [
     ["righe", "Tutto quello che l'installatore sta facendo", "Everything the installer is doing"],
 ])
     pezzo(nome).setAttribute("aria-label", dico(frase, inglese));
+if (!italiano)
+    Object.assign(document.querySelector("#guida img"), { src: "neferos-guida-en.svg", alt: "QR code of the NeferOS guide" });
 
 let ultimo = Date.now();
 let dati = {};
@@ -70,8 +72,7 @@ function mostra(nuovi) {
         voce.textContent = testo;
         return voce;
     }));
-    // La guida e' in italiano: agli altri il programma dice di fotografare i passi
-    pezzo("guida").hidden = !(dati.guida && italiano);
+    pezzo("guida").hidden = !dati.guida;
     pezzo("salta").hidden = !dati.salta;
     // Quando il programma riparte racconta tutto dall'inizio
     if (nuovi.primo)
