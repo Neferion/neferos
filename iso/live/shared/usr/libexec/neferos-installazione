@@ -514,6 +514,7 @@ class Racconto:
         return "occupato" if "resource busy" in testo else ""
 
     def finita(self, stato, messaggio):
+        self.aggiorna(adesso())  # neferos-aggiorna dice com'è andata, e un attimo dopo è tutto finito
         if stato == "succeeded" and self.malato():
             passi = MOTIVI[self.malato()][2]
             titolo = dico("Installata, ma la chiavetta ha dato errori") if self.malato() == "chiavetta" else dico("Installata, ma il disco ha dato errori")
@@ -575,9 +576,11 @@ class Racconto:
             self.ultima = ora
             titolo, spiega, _ = TAPPE[self.tappa]
             fermi, malato, in_rete = self.si_muove(ora), self.malato(), self.tappa in ("scarica", "programmi")
+            # Un programma grande, quando è arrivato, ci mette un po' a prendere posto
+            caduta = in_rete and ora - self.mossa > (40 if self.tappa == "scarica" else 90)
             if in_rete and SALTA.exists():
                 spiega = dico("Li salto: finisco quello che sto facendo e chiudo.")
-            elif in_rete and ora - self.mossa > 40:
+            elif caduta:
                 spiega = dico("La rete non risponde. Aspetto ancora un po', poi vado avanti senza.")
             if malato:
                 spiega = (dico("Attenzione: la chiavetta sta dando errori, e l'installazione può fermarsi.") if malato == "chiavetta"
@@ -587,7 +590,7 @@ class Racconto:
             durata, inizio = (ora - self.entrata["disco"]) / 60, time.strftime("%H:%M", time.localtime(self.ora_inizio))
             self.dice(stato="corso", avviso=bool(malato or fermi > 120 and not in_rete), titolo=titolo, spiega=spiega, passi=[], percento=round(self.percento, 1),
                       salta=in_rete and not SALTA.exists(),
-                      resta=dico("Calcolo quanto manca…") if self.resta is None else manca(self.resta), numeri=self.numeri,
+                      resta="" if caduta else dico("Calcolo quanto manca…") if self.resta is None else manca(self.resta), numeri=self.numeri,
                       orario=dico("Iniziata alle {0}, {1} minuti fa", inizio, round(durata)) if durata >= 2 else dico("Iniziata alle {0}", inizio))
             time.sleep(1)
         while True:  # la finestra resta aperta finché non si riavvia

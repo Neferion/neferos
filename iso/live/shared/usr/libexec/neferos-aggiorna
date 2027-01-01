@@ -32,8 +32,11 @@ DEPOSITO = "ostree/repo/refs/heads/ostree/container/blob"
 VERSIONI = "ostree/deploy/default/deploy"
 # Una versione nuova e i programmi, e che ne resti
 SPAZIO = 12e9
-# Dopo quanti secondi senza un byte la rete si considera caduta
-FERMA = 150
+# Dopo quanti secondi senza un byte la rete si considera caduta. Chi scarica i pezzi se ne accorge dopo due minuti e mezzo, e prova a
+# ricollegarsi: se nel frattempo è tornata, deve fare in tempo a ripartire
+FERMA = 200
+# Meno di così non è un pezzo che arriva: è un errore che chi scarica ha scritto nel suo diario
+POCO = 50_000
 # Con che numero esce chi aggiorna i programmi, se intanto si è scelto di saltarli
 SALTATI = 3
 
@@ -176,7 +179,7 @@ def sistema(disco):
         while lavoro.poll() is None:
             time.sleep(1)
             adesso = min(tutti, passati())
-            if adesso > fatti:
+            if adesso > fatti + POCO:
                 fatti, mosso = adesso, time.monotonic()
                 segna(fatti=fatti)
             finito = not set(mancano) - arrivati(disco)
@@ -231,7 +234,7 @@ def programmi(disco):
     if lavoro.is_empty():
         racconta("programmi: sono già gli ultimi")
         return
-    fermo, finiti, mosso = Gio.Cancellable(), [0], [time.monotonic()]
+    fermo, finiti, presi, mosso = Gio.Cancellable(), [0], [0], [time.monotonic()]
 
     def pronto(_lavoro):
         segna(fase="programmi", fatti=0, tutti=sum(uno.get_download_size() for uno in lavoro.get_operations()))
@@ -239,10 +242,13 @@ def programmi(disco):
 
     def comincia(_lavoro, uno, avanti):
         segna(nome=uno.get_ref().split("/")[1])
+        presi[0] = 0
 
         def avanza(_avanti):
-            mosso[0] = time.monotonic()
-            segna(fatti=min(stato["tutti"], finiti[0] + avanti.get_bytes_transferred()))
+            quanti = avanti.get_bytes_transferred()
+            if quanti > presi[0] + POCO:
+                presi[0], mosso[0] = quanti, time.monotonic()
+                segna(fatti=min(stato["tutti"], finiti[0] + quanti))
 
         avanti.set_update_frequency(700)
         avanti.connect("changed", avanza)
@@ -260,7 +266,8 @@ def programmi(disco):
     def guarda():
         while not fermo.is_cancelled():
             time.sleep(1)
-            if SALTA.exists() or time.monotonic() - mosso[0] > 2 * FERMA:
+            # Di più che per il sistema: quando i byte ci sono tutti, i file si mettono ancora a posto
+            if SALTA.exists() or time.monotonic() - mosso[0] > FERMA + 100:
                 fermo.cancel()
 
     lavoro.connect("ready", pronto)
