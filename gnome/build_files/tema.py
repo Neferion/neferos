@@ -188,6 +188,9 @@ def gtk3():
         if quanti < 5 or "@define-color window_bg_color" not in originale:
             raise SystemExit(f"il tema {base} e' cambiato: angoli {quanti}")
         scrivi(cartella / "gtk-3.0/gtk.css", TESTA.format("App GTK 3: il tema adw-gtk3 di lassekongo83 (LGPL-2.1)") + originale + "\n" + "\n".join(colori) + "\n" + forma)
+        if t["scuro"]:
+            # Le app fatte con libhandy, come Dischi, di notte cercano il foglio con questo nome: se non c'e' tornano grigie
+            scrivi(cartella / "gtk-3.0/gtk-dark.css", '@import url("gtk.css");\n')
         # Per GTK 4 il tema non conta, ma senza questa cartella le app che non usano libadwaita si lamentano
         scrivi(cartella / "index.theme", "\n".join([
             "[Desktop Entry]", "Type=X-GNOME-Metatheme", f"Name={t['titolo']}", "Encoding=UTF-8", "",

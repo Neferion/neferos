@@ -58,6 +58,9 @@ for tema in NeferOS-Notte NeferOS-Giorno WhiteSur-Scuro WhiteSur-Chiaro; do
         cd /usr/share/themes/${tema}/gtk-3.0 &&
         grep -oE 'url\\([^)]+\\)' gtk.css | tr -d \"\\\"'\" | sed 's/^url(//; s/)\$//' | grep -v '^resource' | sort -u | xargs ls"
 done
+for tema in NeferOS-Notte WhiteSur-Scuro; do
+    controlla "app GTK 3: tema ${tema} anche per Dischi" test -s "/usr/share/themes/${tema}/gtk-3.0/gtk-dark.css"
+done
 controlla "app GTK 3 da Flathub: i temi si trovano" bash -c '
     systemd-tmpfiles --dry-run --create neferos-temi-flatpak.conf >/dev/null &&
     while read -r _ _ _ _ _ _ tema; do test -s "${tema}/gtk.css" || exit 1; done < <(grep "^L+" /usr/lib/tmpfiles.d/neferos-temi-flatpak.conf)'
