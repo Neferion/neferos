@@ -61,13 +61,14 @@ on:
           - chiavetta
           - spazio
       internet:
-        description: Gli aggiornamenti mentre si installa. no non li vuole, cade perde la rete a meta', salta preme il pulsante, wifi stacca il cavo
+        description: Gli aggiornamenti mentre si installa. no non li vuole, cade perde la rete a meta', torna la perde per un minuto, salta preme il pulsante, wifi stacca il cavo
         type: choice
         default: si
         options:
           - si
           - 'no'
           - cade
+          - torna
           - salta
           - wifi
 

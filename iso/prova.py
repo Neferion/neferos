@@ -2,7 +2,7 @@
 """Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
 
     prova.py ISO CARTELLA IMMAGINE [--lingua it|en] [--accanto windows|bitlocker] [--aggiorna] [--guasto disco|chiavetta|spazio]
-             [--internet si|no|cade|salta|wifi]
+             [--internet si|no|cade|torna|salta|wifi]
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
@@ -26,7 +26,7 @@ scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova ries
 Il PC virtuale ha il cavo di rete: la pagina Internet lo deve vedere, e mentre si installa arrivano gli aggiornamenti. Finita
 l'installazione, sul disco accanto alla versione nuova ci deve essere quella della ISO, e al primo avvio il sistema deve essere già l'ultimo. Con «--internet no» si sceglie di non scaricarli, con
 «cade» la rete sparisce a metà e con «salta» si preme il pulsante: in tutti e tre i casi il PC deve partire con la versione della ISO. Con
-«wifi» il cavo è staccato: si sceglie la rete di casa, fatta da giro/rete-finta.sh, si scrive la password e gli aggiornamenti arrivano da lì.
+«torna» la rete sparisce per un minuto, e gli aggiornamenti devono arrivare lo stesso. Con «wifi» il cavo è staccato: si sceglie la rete di casa, fatta da giro/rete-finta.sh, si scrive la password e gli aggiornamenti arrivano da lì.
 Nel sistema installato quella rete ci deve essere già.
 
 La chiavetta parte in italiano. Con «--lingua en» si preme English nella prima finestra: la scrivania riparte, si torna una
@@ -61,7 +61,7 @@ scelte.add_argument("--lingua", default="it", choices=["it", "en"])
 scelte.add_argument("--accanto", default="", choices=["", "windows", "bitlocker"])
 scelte.add_argument("--aggiorna", action="store_true")
 scelte.add_argument("--guasto", default="", choices=["", "disco", "chiavetta", "spazio"])
-scelte.add_argument("--internet", default="si", choices=["si", "no", "cade", "salta", "wifi"])
+scelte.add_argument("--internet", default="si", choices=["si", "no", "cade", "torna", "salta", "wifi"])
 scelte = scelte.parse_args()
 if scelte.lingua != "it" and scelte.accanto:
     raise SystemExit("la prova accanto a Windows si fa in italiano: cerca «Riavvia in Windows» fra i programmi")
@@ -116,7 +116,8 @@ INGLESE = {
     "Il sistema e i programmi, al|già l.ultima": "The system and the programs, [0-9]|already the latest",
     "Scarica gli aggiornamenti": "Download updates",
     "^Continua$": "^Continue$",
-    "Scarico gli aggiornamenti|Aggiorno i programmi|Installazione riuscita": "Downloading the updates|Updating the programs|Successfully installed",
+    "Scarico gli aggiornamenti|Aggiorno i programmi|Installazione riuscita": "Downloading the updates|Updating your apps|Successfully installed",
+    "Preparo la versione nuova|Aggiorno i programmi": "Getting the new version ready|Updating your apps",
     "La rete non risponde": "network doesn.t respond",
     "Salta gli aggiornamenti": "Skip updates",
     "^Riavvio$": "^Reboot$",
@@ -531,10 +532,14 @@ def aggiornamenti(pc):
     # Qui la rete e' veloce: per farla cadere, o per saltare, c'e' meno di un minuto
     time.sleep(12 if scelte.internet in ("si", "wifi") else 0)
     pc.schermo("aggiornamenti")
-    if scelte.internet == "cade":
+    if scelte.internet in ("cade", "torna"):
         pc.qmp("set_link", name="cavo", up=False)
         pc.aspetta("La rete non risponde", 120)
         pc.schermo("rete-caduta")
+        if scelte.internet == "torna":
+            pc.qmp("set_link", name="cavo", up=True)
+            pc.aspetta("Preparo la versione nuova|Aggiorno i programmi", 1800)
+            pc.schermo("rete-tornata")
     elif scelte.internet == "salta":
         pc.premi("Salta gli aggiornamenti")
         pc.schermo("saltati")
@@ -792,7 +797,7 @@ def primo_avvio(pc):
     prima = testo.partition("\nEtichette da rimettere:")[0]
     esito = re.search(r"esito: (\w+)$", prima, re.M)
     versioni = re.search(r"^Versioni: booted=(\S+)(?: rollback=(\S+))?$", prima, re.M)
-    aggiornata = scelte.internet in ("si", "wifi")
+    aggiornata = scelte.internet in ("si", "torna", "wifi")
     atteso = {"no": None, "cade": "rete", "salta": "salta"}.get(scelte.internet, "fatto")
     if (esito and esito[1]) != atteso:
         pc.difetti.append(f"gli aggiornamenti durante l'installazione: {esito and esito[1]}, invece di {atteso}")
