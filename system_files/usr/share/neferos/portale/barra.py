@@ -67,6 +67,11 @@ def _plasma(metodo, *argomenti):
     return risposta
 
 
+def disegno(barra, stile, scuro):
+    """L'immagine della tessera nel Portale, con le finestre e le icone dello stile di adesso."""
+    return Path(__file__).parent / f"barra-{'' if stile == 'neferos' else f'{stile}-'}{barra}-{'notte' if scuro else 'giorno'}.jpg"
+
+
 def quale():
     """"neferos", "windows", o niente se i pannelli la persona li ha messi in un altro modo."""
     con_il_menu = {dove for dove, pezzi in json.loads(_plasma("evaluateScript", GUARDA)) if MENU & set(pezzi)}

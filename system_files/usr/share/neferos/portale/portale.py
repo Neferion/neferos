@@ -413,6 +413,7 @@ class Portale(gc.Finestra):
             for modo, tessera in scelte.items():
                 tessera.figura.set_filename(str(pc.anteprima(stile or "neferos", modo)))
                 tessera.set_active(bool(stile) and modo == quale)
+        self._disegna_le_barre()
         self.muto = False
 
     def _metti_tema(self, stile, modo):
@@ -446,7 +447,7 @@ class Portale(gc.Finestra):
         return fila
 
     def _disegno_della_barra(self, quale):
-        return str(CARTELLA / f"barra-{quale}-{'notte' if Adw.StyleManager.get_default().get_dark() else 'giorno'}.jpg")
+        return str(barra.disegno(quale, self.stile_ora[0] or "neferos", Adw.StyleManager.get_default().get_dark()))
 
     def _disegna_le_barre(self):
         for quale, tessera in (coppia for tessere in self.barre for coppia in tessere.items()):

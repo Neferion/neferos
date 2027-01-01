@@ -32,6 +32,7 @@ sys.path[:0] = [str(CARTELLA), str(CENTRO)]
 if (CENTRO / "gnome.py").exists():
     import gnome  # noqa: F401
 
+import barra  # noqa: E402
 import bazzite  # noqa: E402
 import pc  # noqa: E402
 import sistema  # noqa: E402
@@ -59,6 +60,7 @@ def controlla_voci():
     problemi += [f"la pagina {p} non c'è" for p in voci.PAGINE.values() if p not in [nome for nome, *_x in voci.SEZIONI]]
     problemi += [] if shutil.which("gnome-control-center" if pc.GNOME else "systemsettings") else ["Com'è fatto: manca il programma"]
     problemi += [f"manca l'anteprima del tema {stile} {modo}" for stile in pc.STILI for modo in pc.temi() if not pc.anteprima(stile, modo).exists()]
+    problemi += [f"barra {quale}: manca il disegno {stile}" for quale in barra.NOMI for stile in pc.STILI for scuro in (True, False) if not barra.disegno(quale, stile, scuro).exists()]
     problemi += [f"sfondo {n}: manca l'anteprima" for n, anteprima, _c in pc.sfondi() if not anteprima.exists()]
     if len(azioni) < 40:
         problemi.append(f"delle voci di Bazzite se ne leggono solo {len(azioni)}: il suo Portale è cambiato")
@@ -334,7 +336,6 @@ def togli_le_icone():
 
 def controlla_barra():
     """Dalla barra di NeferOS a quella come su Windows e ritorno, con un Plasma finto: qui il desktop non c'e'. Quello vero lo prova giro/prove/barra.py."""
-    import barra
     import scrivania
 
     def pannello(dove, *pezzi):
