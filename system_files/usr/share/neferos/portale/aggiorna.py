@@ -376,12 +376,11 @@ class Aggiornamenti(Gtk.Box):
         self.finestra.guarda_la_versione(self._dillo)
 
     def _dillo(self):
-        """Com'è andato quello che ha chiesto la persona, o che sta guardando. Quello che parte da solo non disturba nessuno."""
-        ascolto, guasti, guarda = self.ascolto, self.ascolto.racconto.guasti, self.finestra.is_active() and self.get_mapped()
-        if ascolto.andato is False and ("system" in guasti or not guasti):
-            if ascolto.a_mano and not guarda:
-                self.finestra.fai_sapere(self.titolo.get_label(), self.testo.get_label())
-        elif (ascolto.a_mano or guarda) and (self.finestra.versione or {}).get("pronta"):
+        """Se c'è da riavviare lo si chiede, a chi ha voluto l'aggiornamento o lo sta guardando: quello che parte da solo non disturba nessuno. Se è
+        andato male qui c'è scritto perché, e uupd manda già una notifica sua."""
+        ascolto, guasti = self.ascolto, self.ascolto.racconto.guasti
+        male = ascolto.andato is False and ("system" in guasti or not guasti)
+        if not male and (ascolto.a_mano or self.finestra.is_active() and self.get_mapped()) and (self.finestra.versione or {}).get("pronta"):
             self.finestra.chiedi_riavvio(dico("Aggiornamento di NeferOS completato"), dico("Per finire serve un riavvio. Vuoi riavviare adesso? Prima salva quello che hai aperto."))
         self.finestra.chiudi_se_nascosta()
 

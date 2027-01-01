@@ -315,7 +315,7 @@ def controlla_riavvio():
         (lambda: finisce(a_mano=False), lambda: deve("automatico, ma lo sta guardando", domanda=True)),
         (lambda: finisce(davanti=False, a_mano=False), lambda: deve("automatico, e la persona è altrove")),
         (lambda: finisce(guasti={"system": "rete"}), lambda: deve("andata male, e lo vede")),
-        (lambda: finisce(davanti=False, guasti={"system": "rete"}), lambda: deve("andata male, e la persona è altrove", pulsanti=["default"])),
+        (lambda: finisce(davanti=False, guasti={"system": "rete"}), lambda: deve("andata male, e la persona è altrove")),
         (lambda: finisce(davanti=False, guasti={"flatpak": "rete"}), lambda: deve("solo un programma è andato male", pulsanti=tutti)),
         (torna, lambda: deve("torna sulla finestra", domanda=True)),
         (lambda: finisce(davanti=False), lambda: deve("la persona è altrove", pulsanti=tutti)),

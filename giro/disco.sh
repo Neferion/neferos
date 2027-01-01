@@ -32,6 +32,10 @@ mount --bind "${sistema%/deploy/*}/var" "${sistema}/var"
 for cosa in dev proc sys; do mount --rbind "/${cosa}" "${sistema}/${cosa}"; done
 mount -t tmpfs tmpfs "${sistema}/run"
 
+# Un'immagine vecchia, per esempio testing-20270101-e91bb36, segue comunque il suo canale: cosi' c'e' un aggiornamento vero da provare
+etichetta=${immagine##*:}
+sed -i "s/:${etichetta}\$/:${etichetta%%-*}/" "${sistema}.origin"
+
 # I file del sistema sono gli stessi del deposito di ostree: scrivendoci sopra si cambierebbero anche li', e la versione che arriva con un
 # aggiornamento li prenderebbe cambiati, mischiati con i suoi. Per questo prima si tolgono
 if [[ "${aggiorna}" == aggiorna ]]; then

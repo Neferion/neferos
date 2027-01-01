@@ -882,15 +882,13 @@ class Portale(gc.Finestra):
         """Qui, se la persona ha la finestra davanti. Se è altrove una notifica con gli stessi pulsanti, e la domanda la ritrova tornando qui."""
         if self.is_active():
             self.domanda(titolo, testo, dico("Riavvia adesso"), self._riavvia, no=dico("Più tardi"))
-        else:
-            self.da_chiedere = (titolo, testo)
-            self.fai_sapere(titolo, testo, riavvia=(dico("Riavvia adesso"), self._riavvia), poi=(dico("Più tardi"), self._un_altra_volta))
-
-    def fai_sapere(self, titolo, testo, **pulsanti):
+            return
+        self.da_chiedere = (titolo, testo)
         try:
-            self.notifica.manda(titolo, testo, {"default": (dico("Apri il Portale"), self._vieni_davanti), **pulsanti}, self._un_altra_volta)
+            self.notifica.manda(titolo, testo, {"default": (dico("Apri il Portale"), self._vieni_davanti), "riavvia": (dico("Riavvia adesso"), self._riavvia),
+                                                "poi": (dico("Più tardi"), self._un_altra_volta)}, self._un_altra_volta)
         except GLib.Error:
-            self.present()  # senza notifiche lo dice la finestra
+            self.present()  # dove le notifiche non ci sono lo chiede la finestra
 
     def _riavvia(self):
         in_disparte(pc.riavvia, lambda *_: self._un_altra_volta())
