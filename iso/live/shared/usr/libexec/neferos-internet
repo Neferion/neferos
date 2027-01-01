@@ -124,9 +124,30 @@ class Internet(Adw.Window):
         fondo.append(self.avanti)
         tutto = Adw.ToolbarView(content=scorre)
         tutto.add_top_bar(Adw.HeaderBar(show_title=False))
+        tutto.add_top_bar(self._batteria())
         tutto.add_bottom_bar(fondo)
         self.set_content(tutto)
         self.set_default_widget(self.avanti)
+
+    def _batteria(self):
+        """Installare dura anche più di mezz'ora: se un portatile si spegne a metà, si ricomincia da capo."""
+        avviso = Adw.Banner(title=dico("Il PC va a batteria: collega il caricatore. Installare può durare anche più di mezz'ora."))
+
+        def guarda(*_):
+            a_batteria = self.corrente.get_cached_property("OnBattery")
+            avviso.set_revealed(bool(a_batteria and a_batteria.unpack()))
+
+        def trovata(_origine, esito):
+            try:
+                self.corrente = Gio.DBusProxy.new_for_bus_finish(esito)
+            except GLib.Error:
+                return
+            self.corrente.connect("g-properties-changed", guarda)
+            guarda()
+
+        chi = "org.freedesktop.UPower"
+        Gio.DBusProxy.new_for_bus(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE, None, chi, "/org/freedesktop/UPower", chi, None, trovata)
+        return avviso
 
     def dice(self, pezzo, simbolo, titolo, testo, avanti):
         """Che cosa si legge in questo momento. Il pulsante per andare avanti è in evidenza solo quando Internet c'è."""

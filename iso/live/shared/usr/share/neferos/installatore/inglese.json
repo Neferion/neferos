@@ -124,6 +124,7 @@
     "Qui non vedo una scheda Wi-Fi.": "I don't see a Wi-Fi card here.",
     "Senza Internet gli aggiornamenti arrivano da soli dopo il primo avvio.": "Without Internet, the updates arrive on their own after the first start.",
     "ma da lì non si esce: controlla il router.": "but it doesn't reach the Internet: check the router.",
-    "Il sistema e i programmi, al massimo {0}.": "The system and the programs, {0} at most."
+    "Il sistema e i programmi, al massimo {0}.": "The system and the programs, {0} at most.",
+    "Il PC va a batteria: collega il caricatore. Installare può durare anche più di mezz'ora.": "The PC is running on battery: plug in the charger. Installing can take more than half an hour."
   }
 }
