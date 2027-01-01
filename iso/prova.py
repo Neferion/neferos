@@ -48,6 +48,7 @@ import socket
 import subprocess
 import time
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -529,6 +530,7 @@ def internet(pc):
 def aggiornamenti(pc):
     """Arrivano quando il resto è finito. Se la ISO è di oggi può non essercene nessuno."""
     pc.aspetta("Scarico gli aggiornamenti|Aggiorno i programmi|Installazione riuscita", 4500)
+    pc.cercati = time.time()
     # Qui la rete e' veloce: per farla cadere, o per saltare, c'e' meno di un minuto
     time.sleep(12 if scelte.internet in ("si", "wifi") else 0)
     pc.schermo("aggiornamenti")
@@ -775,6 +777,13 @@ def entra(pc):
     pc.tasto("ret")
 
 
+def uscita_dopo(quando):
+    """Se la versione che c'è adesso è nata dopo quel momento. Capita quando si pubblica mentre una prova gira."""
+    detto = subprocess.run(["skopeo", "inspect", "--no-tags", f"docker://{SEGUE}"], capture_output=True, text=True)
+    print(detto.stderr, flush=True)
+    return not detto.returncode and datetime.fromisoformat(json.loads(detto.stdout)["Created"]).timestamp() > quando
+
+
 def primo_avvio(pc):
     dice("Riaccendo dal disco")
     pc.accendi()
@@ -802,7 +811,10 @@ def primo_avvio(pc):
     if (esito and esito[1]) != atteso:
         pc.difetti.append(f"gli aggiornamenti durante l'installazione: {esito and esito[1]}, invece di {atteso}")
     if aggiornata and "No changes in" not in prima:
-        pc.difetti.append("al primo avvio il sistema non è l'ultimo")
+        if uscita_dopo(pc.cercati):
+            dice("Mentre si installava è uscita una versione più nuova: quella del PC era l'ultima quando l'ha cercata")
+        else:
+            pc.difetti.append("al primo avvio il sistema non è l'ultimo")
     # Al primo avvio Bazzite prepara il PC e si fa un'altra copia della versione che gira: quella di prima non c'è più
     due = aggiornata and "è già l'ultima" not in prima
     if pc.versioni != 1 + due:
