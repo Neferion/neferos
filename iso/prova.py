@@ -23,8 +23,8 @@ c'è un disco cifrato vero, fatto con Windows: è uno di quelli con cui si prova
 Con --guasto si guarda invece che cosa racconta l'installatore quando qualcosa non va: «disco» che a un certo punto non
 scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova riesce se l'installatore si ferma e dice perché.
 
-Il PC virtuale ha il cavo di rete: la pagina Internet lo deve vedere, e mentre si installa arrivano gli aggiornamenti. Al primo avvio il
-sistema deve essere già l'ultimo, e accanto deve esserci ancora la versione della ISO. Con «--internet no» si sceglie di non scaricarli, con
+Il PC virtuale ha il cavo di rete: la pagina Internet lo deve vedere, e mentre si installa arrivano gli aggiornamenti. Finita
+l'installazione, sul disco accanto alla versione nuova ci deve essere quella della ISO, e al primo avvio il sistema deve essere già l'ultimo. Con «--internet no» si sceglie di non scaricarli, con
 «cade» la rete sparisce a metà e con «salta» si preme il pulsante: in tutti e tre i casi il PC deve partire con la versione della ISO. Con
 «wifi» il cavo è staccato: si sceglie la rete di casa, fatta da giro/rete-finta.sh, si scrive la password e gli aggiornamenti arrivano da lì.
 Nel sistema installato quella rete ci deve essere già.
@@ -738,6 +738,7 @@ setfattr -h -n security.selinux -v system_u:object_r:systemd_unit_file_t:s0 etc/
     print(esito.stdout, esito.stderr, flush=True)
     if esito.returncode or SEGUE not in esito.stdout:
         raise SystemExit(f"il sistema installato non segue {SEGUE}")
+    pc.versioni = len(re.findall(r"^/tmp/avvio/loader/entries/\S+:options ", esito.stdout, re.M))
     luogo, tastiera = LINGUE[scelte.lingua]
     if not re.search(rf'^LANG="?{luogo}\.', esito.stdout, re.M) or not re.search(rf'^KEYMAP="?{tastiera}"?$', esito.stdout, re.M):
         raise SystemExit(f"il sistema installato non parla {luogo}, o ha un'altra tastiera")
@@ -797,8 +798,12 @@ def primo_avvio(pc):
         pc.difetti.append(f"gli aggiornamenti durante l'installazione: {esito and esito[1]}, invece di {atteso}")
     if aggiornata and "No changes in" not in prima:
         pc.difetti.append("al primo avvio il sistema non è l'ultimo")
-    if not versioni or "è già l'ultima" not in prima and bool(versioni[2]) != aggiornata:
-        pc.difetti.append(f"le versioni sul disco non sono quelle giuste: {versioni and versioni[0]}")
+    # Al primo avvio Bazzite prepara il PC e si fa un'altra copia della versione che gira: quella di prima non c'è più
+    due = aggiornata and "è già l'ultima" not in prima
+    if pc.versioni != 1 + due:
+        pc.difetti.append(f"finita l'installazione le versioni sul disco erano {pc.versioni}, invece di {1 + due}")
+    if not versioni or not aggiornata and versioni[2] not in (None, versioni[1]):
+        pc.difetti.append(f"al primo avvio le versioni non sono quelle giuste: {versioni and versioni[0]}")
     if scelte.internet == "wifi" and not (re.search("^Reti: .*CasaMia:802-11-wireless", prima, re.M) and re.search(r"^600 root \S+:NetworkManager_etc_rw_t:\S+ .*CasaMia", prima, re.M)):
         pc.difetti.append("il Wi-Fi scelto nell'installatore non c'è nel sistema installato")
     for serve in ("^SELinux: Enforcing$", "^Nome: neferos$", rf"^ *X11 Layout: {LINGUE[scelte.lingua][1]}$", "^Servizi nostri spenti: *$"):
