@@ -306,7 +306,8 @@ class Internet(Adw.Window):
             elif adesso == NM.ActiveConnectionState.DEACTIVATED:
                 attiva.disconnect(guardia)
                 # Una password sbagliata non deve restare salvata, e finire nel PC installato
-                (salvata or next((c for c in self.rete.get_connections() if c.get_uuid() == attiva.get_uuid()), None)).delete_async(None, None)
+                if avanzo := salvata or next((c for c in self.rete.get_connections() if c.get_uuid() == attiva.get_uuid()), None):
+                    avanzo.delete_async(None, None)
                 self._non_va(nome, nascosta, dico("La password non è giusta. Riprova.") if self.rifiutata else "")
 
         guardia = attiva.connect("state-changed", cambia)
