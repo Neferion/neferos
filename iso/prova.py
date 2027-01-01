@@ -2,7 +2,7 @@
 """Installa NeferOS dalla ISO in un PC virtuale, come farebbe una persona: guarda lo schermo, clicca e scrive.
 
     prova.py ISO CARTELLA IMMAGINE [--lingua it|en] [--accanto windows|bitlocker] [--aggiorna] [--guasto disco|chiavetta|spazio]
-             [--internet si|no|cade|salta]
+             [--internet si|no|cade|salta|wifi]
 
 Il PC virtuale ha Secure Boot acceso, come quasi tutti quelli con Windows 11. Si avvia dalla ISO, si installa sul disco
 vuoto, si accetta la chiave nella schermata blu, si riavvia dal disco e si entra. In CARTELLA restano le schermate di ogni
@@ -25,7 +25,9 @@ scrive più, «chiavetta» copiata male, «spazio» che non basta. La prova ries
 
 Il PC virtuale ha il cavo di rete: la pagina Internet lo deve vedere, e mentre si installa arrivano gli aggiornamenti. Al primo avvio il
 sistema deve essere già l'ultimo, e accanto deve esserci ancora la versione della ISO. Con «--internet no» si sceglie di non scaricarli, con
-«cade» la rete sparisce a metà e con «salta» si preme il pulsante: in tutti e tre i casi il PC deve partire con la versione della ISO.
+«cade» la rete sparisce a metà e con «salta» si preme il pulsante: in tutti e tre i casi il PC deve partire con la versione della ISO. Con
+«wifi» il cavo è staccato: si sceglie la rete di casa, fatta da giro/rete-finta.sh, si scrive la password e gli aggiornamenti arrivano da lì.
+Nel sistema installato quella rete ci deve essere già.
 
 La chiavetta parte in italiano. Con «--lingua en» si preme English nella prima finestra: la scrivania riparte, si torna una
 volta all'italiano e si preme English di nuovo. Da lì in poi testi e tastiera sono quelli americani, fino al sistema installato.
@@ -59,7 +61,7 @@ scelte.add_argument("--lingua", default="it", choices=["it", "en"])
 scelte.add_argument("--accanto", default="", choices=["", "windows", "bitlocker"])
 scelte.add_argument("--aggiorna", action="store_true")
 scelte.add_argument("--guasto", default="", choices=["", "disco", "chiavetta", "spazio"])
-scelte.add_argument("--internet", default="si", choices=["si", "no", "cade", "salta"])
+scelte.add_argument("--internet", default="si", choices=["si", "no", "cade", "salta", "wifi"])
 scelte = scelte.parse_args()
 if scelte.lingua != "it" and scelte.accanto:
     raise SystemExit("la prova accanto a Windows si fa in italiano: cerca «Riavvia in Windows» fra i programmi")
@@ -109,6 +111,8 @@ INGLESE = {
     "la chiavetta non si legge bene": "USB drive can.t be read",
     "Installazione riuscita": "Successfully installed",
     "Sei collegato con il cavo": "You are connected by cable",
+    "Vuoi collegarti a Internet": "want to connect to the Internet",
+    "Sei collegato a": "You are connected to",
     "Il sistema e i programmi, al|già l.ultima": "The system and the programs, [0-9]|already the latest",
     "Scarica gli aggiornamenti": "Download updates",
     "^Continua$": "^Continue$",
@@ -125,9 +129,11 @@ def dice(testo):
 
 
 def prepara_aggiunta():
-    """Un CD con i file dell'installatore, e quello che ci fa la costruzione della ISO."""
-    dentro, disco = CARTELLA / "aggiunta", CARTELLA / "aggiunta.iso"
-    shutil.copytree(Path(__file__).resolve().parent / "installer/system_files", dentro)
+    """Un CD con i file dell'installatore, e quello che ci fa la costruzione della ISO. E la rete finta, per chi prova con il Wi-Fi."""
+    dentro, disco, qui = CARTELLA / "aggiunta", CARTELLA / "aggiunta.iso", Path(__file__).resolve().parent
+    shutil.copytree(qui / "installer/system_files", dentro)
+    shutil.copy(qui.parent / "giro/rete-finta.sh", dentro)
+    (dentro / "wifi.sh").write_text(f"exec >/dev/ttyS0 2>&1; cd \"$(dirname \"$0\")\"\nbash rete-finta.sh prepara {PASSWORD} 52:54:00:00:03:01; bash rete-finta.sh accendi wlan1; echo router acceso\n")
     (dentro / "metti.sh").write_text(r"""
 exec >/dev/ttyS0 2>&1; set -x; cd "$(dirname "$0")"
 pkill -f on_gui_login.sh; pkill -x yad
@@ -262,7 +268,9 @@ mount "${giro}p1" /tmp/windows; avvio_finto; umount /tmp/windows; losetup -d "$g
             # Quando dalla chiavetta si riavvia, il PC virtuale si spegne: la chiavetta va tolta
             comando += ["-no-reboot", "-drive", f"if=none,id=c,snapshot=on,format=raw,file={iso}",
                         "-device", ("usb-storage,removable=on" if self.vero else "ide-cd") + ",drive=c,bootindex=2"]
-        if iso and scelte.aggiorna:
+        if iso and scelte.internet == "wifi":
+            comando += ["-nic", "user,model=virtio-net-pci,net=10.0.3.0/24,mac=52:54:00:00:03:01"]
+        if iso and (scelte.aggiorna or scelte.internet == "wifi"):
             comando += ["-drive", f"if=none,id=a,readonly=on,format=raw,file={prepara_aggiunta()}", "-device", "ide-cd,drive=a,bus=ide.1"]
         self.qemu = subprocess.Popen(comando)
         for _ in range(100):
@@ -483,9 +491,29 @@ def benvenuto(pc, lingua=scelte.lingua):
     time.sleep(6)
 
 
+def solo_wifi(pc):
+    """Stacca il cavo e accende un router finto: da qui in poi Internet c'è solo per chi sceglie CasaMia e sa la password."""
+    pc.qmp("set_link", name="cavo", up=False)
+    pc.da_root("mkdir -p /run/a; mount LABEL=AGGIUNTA /run/a; sh /run/a/wifi.sh")
+    for _ in range(40):
+        time.sleep(3)
+        if "\nrouter acceso" in (CARTELLA / "seriale.txt").read_text(errors="replace").replace("\r", ""):
+            break
+    pc.schermo("router")
+    pc.torna("Installa NeferOS")
+
+
 def internet(pc):
-    """Il cavo c'è, quindi si va avanti: prima però la pagina deve dire quanto c'è da scaricare."""
-    pc.aspetta("Sei collegato con il cavo", 90)
+    """Con il cavo si va avanti, con il Wi-Fi si sceglie la rete: prima però la pagina deve dire quanto c'è da scaricare."""
+    if scelte.internet == "wifi":
+        pc.aspetta("Vuoi collegarti a Internet", 90)
+        pc.schermo("wifi")
+        pc.premi("CasaMia", 60)
+        time.sleep(3)
+        pc.scrivi(PASSWORD)
+        pc.schermo("wifi-password")
+        pc.tasto("ret")
+    pc.aspetta("Sei collegato a" if scelte.internet == "wifi" else "Sei collegato con il cavo", 90)
     pc.schermo("internet")
     pc.aspetta("Il sistema e i programmi, al|già l.ultima", 240)
     if scelte.internet == "no":
@@ -501,7 +529,7 @@ def aggiornamenti(pc):
     """Arrivano quando il resto è finito. Se la ISO è di oggi può non essercene nessuno."""
     pc.aspetta("Scarico gli aggiornamenti|Aggiorno i programmi|Installazione riuscita", 4500)
     # Qui la rete e' veloce: per farla cadere, o per saltare, c'e' meno di un minuto
-    time.sleep(12 if scelte.internet == "si" else 0)
+    time.sleep(12 if scelte.internet in ("si", "wifi") else 0)
     pc.schermo("aggiornamenti")
     if scelte.internet == "cade":
         pc.qmp("set_link", name="cavo", up=False)
@@ -531,6 +559,8 @@ def installa(pc):
         time.sleep(3)
         pc.schermo("voce-windows")
         pc.torna("Installa NeferOS")
+    if scelte.internet == "wifi":
+        solo_wifi(pc)
     pc.premi("Installa NeferOS", ultima=True)
     if scelte.accanto == "bitlocker":
         pc.aspetta("chiave di BitLocker", 60)
@@ -627,6 +657,7 @@ da_rimettere() { restorecon -iRnv /boot /etc /var 2>/dev/null | grep '^Would rel
     echo "Versioni: $(bootc status --format json | python3 -c 'import json, sys; s = json.load(sys.stdin)["status"]; print(*(f"{q}={s[q]["image"]["version"]}" for q in ("booted", "rollback") if s.get(q)))')"
     echo "Programmi da aggiornare: $(flatpak remote-ls --system --updates --columns=ref 2>/dev/null | wc -l)"; cat /proc/cmdline
     echo Aggiornamenti:; cat /var/log/anaconda/ks-script-neferos-aggiorna.log
+    echo "Reti: $(nmcli -t -f NAME,TYPE con show | tr '\n' ' ')"; stat -c '%a %U %C %n' /etc/NetworkManager/system-connections/*
     pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"
     echo "SELinux: $(getenforce)"; echo "Nome: $(hostname)"; localectl status
     echo "Accensione: $(cat /var/lib/neferos/accensione.json 2>/dev/null)"
@@ -760,13 +791,16 @@ def primo_avvio(pc):
     prima = testo.partition("\nEtichette da rimettere:")[0]
     esito = re.search(r"esito: (\w+)$", prima, re.M)
     versioni = re.search(r"^Versioni: booted=(\S+)(?: rollback=(\S+))?$", prima, re.M)
-    atteso = {"si": "fatto", "no": None, "cade": "rete", "salta": "salta"}[scelte.internet]
+    aggiornata = scelte.internet in ("si", "wifi")
+    atteso = {"no": None, "cade": "rete", "salta": "salta"}.get(scelte.internet, "fatto")
     if (esito and esito[1]) != atteso:
         pc.difetti.append(f"gli aggiornamenti durante l'installazione: {esito and esito[1]}, invece di {atteso}")
-    if scelte.internet == "si" and "No changes in" not in prima:
+    if aggiornata and "No changes in" not in prima:
         pc.difetti.append("al primo avvio il sistema non è l'ultimo")
-    if not versioni or "è già l'ultima" not in prima and bool(versioni[2]) != (scelte.internet == "si"):
+    if not versioni or "è già l'ultima" not in prima and bool(versioni[2]) != aggiornata:
         pc.difetti.append(f"le versioni sul disco non sono quelle giuste: {versioni and versioni[0]}")
+    if scelte.internet == "wifi" and not (re.search("^Reti: .*CasaMia:802-11-wireless", prima, re.M) and re.search(r"^600 root \S+:NetworkManager_etc_rw_t:\S+ .*CasaMia", prima, re.M)):
+        pc.difetti.append("il Wi-Fi scelto nell'installatore non c'è nel sistema installato")
     for serve in ("^SELinux: Enforcing$", "^Nome: neferos$", rf"^ *X11 Layout: {LINGUE[scelte.lingua][1]}$", "^Servizi nostri spenti: *$"):
         if not re.search(serve, prima, re.M):
             pc.difetti.append(f"nel sistema appena installato non trovo «{serve}»")

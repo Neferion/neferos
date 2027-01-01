@@ -13,38 +13,7 @@ PEZZI = ["-netdev", "user,id=fuori,net=10.0.3.0/24", "-device", "virtio-net-pci,
          "-netdev", "user,id=cavo,net=10.0.4.0/24", "-device", "virtio-net-pci,netdev=cavo,id=presa,mac=52:54:00:00:04:01"]
 PASSWORD = "diamante2026"
 
-# Quattro radio: wlan0 e' quella del PC, le altre stanno in un posto a parte e fanno tre router
-RETE = r"""
-set -x
-di() { grep -l "$1" /sys/class/net/*/address | cut -d/ -f5; }
-qui=$(di 52:54:00:12:34:56) fuori=$(di 52:54:00:00:03:01)
-modprobe mac80211_hwsim radios=4; sleep 2
-ip netns add router
-for n in 1 2 3; do nmcli dev set wlan$n managed no; iw phy "$(cat /sys/class/net/wlan$n/phy80211/name)" set netns name router; done
-nmcli dev set "$fuori" managed no; ip link set "$fuori" netns router
-# La scheda da cui passa la prova resta accesa, ma NetworkManager non la vede: per lui il cavo non c'e'. Riparte perche' altrimenti si ricorda che
-# da li' si usciva, e direbbe che Internet c'e' anche senza nessuna rete
-mkdir -p /run/NetworkManager/conf.d; printf '[keyfile]\nunmanaged-devices=interface-name:%s\n' "$qui" >/run/NetworkManager/conf.d/90-prova.conf
-sysctl -qw "net.ipv6.conf.$qui.disable_ipv6=1"; systemctl restart NetworkManager; sleep 4
-ip link set "$qui" up; ip addr replace 10.0.2.15/24 dev "$qui"; ip route del default dev "$qui"; ip route
-nsenter --net=/run/netns/router bash -x -c '
-    ip link set lo up; ip addr add 10.0.3.15/24 dev '"$fuori"'; ip link set '"$fuori"' up; ip route add default via 10.0.3.2; sysctl -qw net.ipv4.ip_forward=1
-    for n in 1 2 3; do ip addr add 192.168.7$n.1/24 dev wlan$n; done
-    nft add table ip casa; nft "add chain ip casa dopo { type nat hook postrouting priority 100; }"; nft add rule ip casa dopo oifname '"$fuori"' masquerade
-    nft add table ip bar; nft "add chain ip bar passa { type filter hook forward priority 0; }"; nft add rule ip bar passa iifname wlan2 drop
-    dnsmasq --conf-file=/dev/null --no-resolv --server=10.0.3.3 --bind-dynamic --except-interface=lo --interface=wlan1 --interface=wlan2 --interface=wlan3 \
-        --dhcp-range=192.168.71.10,192.168.71.99,1h --dhcp-range=192.168.72.10,192.168.72.99,1h --dhcp-range=192.168.73.10,192.168.73.99,1h \
-        --dhcp-leasefile=/run/router.dhcp --pid-file=/run/router.pid
-'
-chiave='key_mgmt=WPA-PSK proto=RSN pairwise=CCMP group=CCMP psk="PASSWORD"'
-printf 'network={\nssid="CasaMia"\nmode=2\nfrequency=2437\n%s\n}\n' "$(tr ' ' '\n' <<<"$chiave")" >/run/wlan1.conf
-printf 'network={\nssid="Ospiti del bar"\nmode=2\nfrequency=2412\nkey_mgmt=NONE\n}\n' >/run/wlan2.conf
-printf 'network={\nssid="Segreta"\nmode=2\nfrequency=2462\nignore_broadcast_ssid=1\n%s\n}\n' "$(tr ' ' '\n' <<<"$chiave")" >/run/wlan3.conf
-ip -br addr; nmcli dev; nsenter --net=/run/netns/router curl -sS -m 9 -o /dev/null -w 'il router esce: %{http_code}\n' http://fedoraproject.org/static/hotspot.txt
-""".replace("PASSWORD", PASSWORD)
-ROUTER = "nsenter --net=/run/netns/router "
-ACCENDI = ROUTER + "wpa_supplicant -B -i {0} -D nl80211 -c /run/{0}.conf -P /run/{0}.pid -f /run/{0}.txt; sleep 2; " + ROUTER + "iw dev {0} info | grep -E 'ssid|type'; tail -5 /run/{0}.txt"
-SPEGNI = "kill $(cat /run/{0}.pid); sleep 1"
+ACCENDI, SPEGNI = "bash /run/rete.sh accendi {0}", "bash /run/rete.sh spegni {0}"
 # Un router spento resta nell'elenco finche' non si e' cercato qualche volta senza trovarlo
 RICERCA = "; for n in 1 2 3 4; do nmcli dev wifi rescan; sleep 4; done; nmcli -t -f SSID,SECURITY,SIGNAL dev wifi list"
 # Il bar risponde con la sua pagina a chiunque chieda qualcosa, e fa uscire chi la apre e preme Entra
@@ -97,9 +66,9 @@ def prova(pc, a):
         skopeo inspect --raw docker://ghcr.io/neferion/neferos:testing | python3 -c 'import json, sys; print(json.dumps({"app": 0, "pezzi": {s["digest"][7:]: [["x"], 0, s["size"], 0] for n, s in enumerate(json.load(sys.stdin)["layers"]) if n % 5}}))' \\
             >/usr/share/neferos/installazione.json; wc -c /usr/share/neferos/installazione.json"""))
     a.racconta("quanto c'è da scaricare", pc.persona("time /usr/libexec/neferos-aggiorna --quanto", 240))
-    pc.root("cat >/run/rete.sh", RETE)
+    pc.root("cat >/run/rete.sh", (QUI / "giro/rete-finta.sh").read_text())
     # Dalla chiavetta SELinux guarda e basta
-    pc.root("setenforce 0; systemd-run --no-block --unit=rete-finta -p Type=oneshot -p RemainAfterExit=yes bash /run/rete.sh; sleep 20", tempo=60)
+    pc.root("setenforce 0; systemd-run --no-block --unit=rete-finta -p Type=oneshot -p RemainAfterExit=yes bash /run/rete.sh prepara " + PASSWORD + " 52:54:00:00:03:01 52:54:00:12:34:56; sleep 20", tempo=60)
     time.sleep(5)
     a.racconta("la rete finta", pc.root("journalctl -u rete-finta --no-pager -o cat | tail -40"))
 

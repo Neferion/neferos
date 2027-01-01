@@ -61,7 +61,7 @@ on:
           - chiavetta
           - spazio
       internet:
-        description: Gli aggiornamenti mentre si installa. no non li vuole, cade perde la rete a meta', salta preme il pulsante
+        description: Gli aggiornamenti mentre si installa. no non li vuole, cade perde la rete a meta', salta preme il pulsante, wifi stacca il cavo
         type: choice
         default: si
         options:
@@ -69,6 +69,7 @@ on:
           - 'no'
           - cade
           - salta
+          - wifi
 
 concurrency:
   group: ${{ github.workflow }}-${{ inputs.quali }}-${{ inputs.canale }}-${{ inputs.esecuzione }}-${{ inputs.aggiorna }}-${{ inputs.lingua }}-${{ inputs.accanto }}-${{ inputs.guasto }}-${{ inputs.internet }}
