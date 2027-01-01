@@ -6,7 +6,7 @@ import time
 
 # File e terminale affiancati, il resto al centro
 KDE = """
-const dove = { "dolphin": [80, 70, 900, 600], "konsole": [850, 250, 1020, 740] };
+const dove = { "dolphin": [CARTELLE], "konsole": [850, 250, 1020, 740] };
 for (const f of workspace.windowList()) {
     const nome = String(f.resourceClass);
     for (const n in dove) if (nome.includes(n)) { const [x, y, w, h] = dove[n]; f.frameGeometry = { x: x, y: y, width: w, height: h }; }
@@ -63,11 +63,11 @@ chi.giro.run()
 """
 
 
-def in_fila(pc, gnome):
+def in_fila(pc, gnome, cartelle="80, 70, 900, 600"):
     if gnome:
         pc.persona("gnome-extensions enable posa@giro; sleep 3; gnome-extensions disable posa@giro")
     else:
-        pc.persona(f"""cat >/tmp/posa.js <<'FINE'{KDE}FINE
+        pc.persona(f"""cat >/tmp/posa.js <<'FINE'{KDE.replace("CARTELLE", cartelle)}FINE
 n=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/posa.js "posa$RANDOM")
 qdbus-qt6 org.kde.KWin "/Scripting/Script$n" org.kde.kwin.Script.run; sleep 1; qdbus-qt6 org.kde.KWin "/Scripting/Script$n" org.kde.kwin.Script.stop""")
 
@@ -114,7 +114,8 @@ def tutte(pc, gnome, utente, racconta):
         pc.foto(nome, 3)
         sgombra(pc, utente)
     # Le icone sul desktop, e davanti la pagina Questo PC
-    metti = "import scrivania\nfor q in ('computer', 'utente', 'documenti', 'scaricati', 'immagini', 'rete', 'cestino', 'gaming-center'): scrivania.metti(q, {})"
+    metti = ("import scrivania, time\nfor q in ('computer', 'utente', 'documenti', 'scaricati', 'immagini', 'rete', 'cestino', 'gaming-center'):\n"
+             "    scrivania.metti(q, {})\n    time.sleep(1.5)  # una alla volta: se no il desktop le mette in fila a caso")
     racconta("icone sul desktop", pc.python(metti.format(True)))
     pc.apri("neferos-portale --sezione computer")
     time.sleep(14)
@@ -126,7 +127,7 @@ def tutte(pc, gnome, utente, racconta):
     racconta("barra come su Windows", pc.python("import barra\nbarra.metti('windows')"))
     pc.apri("dolphin --new-window \"$HOME\"")
     time.sleep(8)
-    in_fila(pc, gnome)
+    in_fila(pc, gnome, "510, 190, 900, 600")
     pc.fuori_dai_piedi()
     pc.foto("barra-windows", 5)
     sgombra(pc, utente)
