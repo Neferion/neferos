@@ -2,7 +2,7 @@
 
 **Italiano** · [English](en/gnome.md)
 
-La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni sono separate in tutto: immagini, costruzione, impostazioni e aggiornamenti. In comune hanno i pezzi che non parlano di un desktop: Portale NeferOS, Gaming Center, guida ai giochi, macchine virtuali, icone, sfondi e schermata di avvio. Per quelli vale la [guida generale](README.md).
+La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni sono separate in tutto: immagini, costruzione, impostazioni e aggiornamenti. In comune hanno i pezzi che non parlano di un desktop: Portale NeferOS, Gaming Center, guida ai giochi, macchine virtuali, icone, sfondi e schermata di avvio. Per quelli vale la [guida generale](README.md). Qui c'è già anche quello che arriva con la RC 2, il 9 gennaio 2027.
 
 ![Il desktop di NeferOS GNOME, versione Notte: File, terminale con il logo, barra in alto e dock sullo sfondo Dune](gnome.jpg)
 
@@ -37,9 +37,11 @@ systemctl reboot
 ## Aspetto
 
 - **Barra:** il logo apre il menu del sistema. Accanto c'è il nome dell'app in uso: un clic apre le sue azioni, come *Nuova finestra* ed *Esci*. Data, ora e notifiche stanno in fondo a destra.
-- **Dock:** in basso, si nasconde quando una finestra ha bisogno dello spazio. Un diamante d'oro segna le app aperte. L'ultima icona a destra apre la griglia di tutte le app.
+- **Dock:** in basso, si nasconde quando una finestra ha bisogno dello spazio. La [barra come su Windows](README.md#barra-come-su-windows) invece c'è solo nella versione KDE. Un diamante d'oro segna le app aperte. L'ultima icona a destra apre la griglia di tutte le app.
 - **Notte e Giorno:** si cambiano dalle impostazioni rapide, in alto a destra, con **Stile scuro**. Cambiano insieme barra, menu, app, terminale, icone e sfondo.
-- **Colore in risalto:** in *Impostazioni → Aspetto* il giallo è l'oro di NeferOS. Con un altro colore si usa quello di GNOME.
+- **WhiteSur:** è l'altro stile, con i colori, i pulsanti e le icone dei temi di [Vince Liuice](https://github.com/vinceliuice/WhiteSur-gtk-theme) che ricordano il Mac, chiaro o scuro. Si sceglie nel Portale, in *Aspetto → Stile*, e si torna indietro allo stesso modo. Le app aperte lo prendono quando le riapri.
+- **Colore in risalto:** in *Impostazioni → Aspetto* il giallo è l'oro di NeferOS. Con un altro colore si usa quello di GNOME. Con WhiteSur si parte dal blu.
+- **Icone sul desktop:** GNOME non ne ha. Quelle che scegli nel Portale, in *Aspetto*, le disegna l'estensione di NeferOS: due clic per aprirle, tasto destro per toglierle. Stanno in colonna a sinistra, e non si spostano. I file che metti nella cartella Scrivania continuano a vedersi solo nel gestore dei file.
 - **Panoramica:** tasto Windows, oppure *Attività* nel menu del logo. Per cercare basta premerlo e scrivere.
 - **Lingua:** *Impostazioni → Sistema → Regione e lingua*. NeferOS la segue in italiano e in inglese.
 
@@ -51,7 +53,7 @@ Sono gli stessi della [guida generale](README.md#comandi). Cambia solo questo:
 
 | Comando | Cosa fa |
 |---|---|
-| `ujust neferos-aspetto notte` | Passa alla versione scura (`giorno` per quella chiara, `iniziale` per rimettere barra, dock, colori e sfondo di partenza) |
+| `ujust neferos-aspetto notte` | Passa alla versione scura (`giorno` per quella chiara, `notte whitesur` o `giorno whitesur` per l'altro stile, `iniziale` per rimettere barra, dock, colori e sfondo di partenza) |
 
 **Scorciatoie di Windows:** `Windows + E` apre i file, `Windows + I` le impostazioni e `Windows + Maiusc + S` cattura una parte dello schermo. Per chiudere un gioco bloccato c'è *Forza chiusura applicazione*, nel menu del logo.
 

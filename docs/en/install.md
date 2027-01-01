@@ -2,11 +2,11 @@
 
 [Italiano](../iso.md) · **English**
 
-You start the PC from a USB drive, look at NeferOS without touching anything and then, if you like, install it. The installer is Bazzite's, with NeferOS in place of Bazzite.
+You start the PC from a USB drive, look at NeferOS without touching anything and then, if you like, install it. The installer is Bazzite's, with NeferOS in place of Bazzite. From RC 2 on, if there is Internet, it updates itself while you install it.
 
 ![The first page of the installer, in midnight blue and gold, with the choice of language](installatore.jpg)
 
-> NeferOS is at 1.0 RC 1, the last step before 1.0: before installing it, copy your data somewhere else. If you only want to look at it, you can do that in a [virtual machine](virtual-machine.md).
+> NeferOS is at 1.0 RC 1, and RC 2 arrives on January 9, 2027. This guide already covers it: the only thing missing in today's ISO is the Internet page, which comes before the installer. With either one, copy your data somewhere else before installing. If you only want to look at it, you can do that in a [virtual machine](virtual-machine.md).
 
 <!-- se: github -->
 On the website this guide follows you step by step, and shows only what concerns your PC: **[neferos.org/en/guide](https://neferos.org/en/guide/)**
@@ -39,7 +39,7 @@ Don't know which desktop to pick? **KDE**: it's the one NeferOS was born on, and
 
 Don't know which graphics card you have? In Windows press `Ctrl + Shift + Esc`, open *Performance* and then *GPU*: the name is at the top right.
 
-If the PC's graphics card isn't the right one for the ISO, a warning appears before you install. AMD and Intel processors use the same image.
+If the PC's graphics card isn't the right one for the ISO, a warning appears before you install. You can also go on: the right edition arrives while installing, if there is Internet, or with the first update. AMD and Intel processors use the same image.
 
 <!-- passo -->
 ## Downloading the ISO
@@ -52,7 +52,7 @@ You download it from the website, without an account: **[neferos.org/en/download
 <!-- se: github -->
 There you also find the day it was made and the SHA-256 fingerprint. To check that the file arrived in one piece, in PowerShell type `Get-FileHash` and the name of the file.
 
-Whatever came out after that day arrives by itself, with the first update.
+Whatever came out after that day arrives while you install, if there is Internet, or with the first update.
 
 <!-- se: github -->
 Every ISO is really tested before it gets to the website: in a virtual PC with Secure Boot on it is installed, restarts and gets to the desktop.
@@ -107,16 +107,19 @@ You need at least 64 GB, and many more for playing. If there isn't enough space 
 1. Start the PC from the USB drive. The key for choosing where to start from depends on the motherboard: usually it's F8, F11 or F12.
 2. Choose **Avvia NeferOS / Start NeferOS**. If the screen stays black, try again with **Avvia con la grafica di base / Start with basic graphics**.
 3. In the welcome window press **English**: the desktop restarts in a few seconds, and the keyboard changes too. Then press **Install NeferOS**.
-4. **Welcome:** choose the language and the keyboard.
-5. **Date and time:** with the network connected the right time zone is found automatically. If not, you choose it from the list.
-6. **Installation method:** if the PC has more than one disk, the installer doesn't choose any. Press *Change destination* and tick **only** the one for NeferOS: you'll recognize it by its name, its size and the system already installed on it, which is written next to it. Then:
+4. **Internet**, from RC 2 on: with the cable plugged in, press *Continue*. Without a cable, choose your Wi-Fi network and type the password: it will still be there afterwards. That way the updates arrive while it installs, and the PC is ready from its very first start. You can also go on without Internet. If the laptop is running on battery it tells you here: plug in the charger.
+5. **Welcome:** choose the language and the keyboard.
+6. **Date and time:** with the network connected the right time zone is found automatically. If not, you choose it from the list.
+7. **Installation method:** if the PC has more than one disk, the installer doesn't choose any. Press *Change destination* and tick **only** the one for NeferOS: you'll recognize it by its name, its size and the system already installed on it, which is written next to it. Then:
    - **If Windows is on another disk** <!-- se: due dischi --> choose *Use entire disk*. The Windows one can stay connected: the installer doesn't touch it, and if it sees it, it makes the two agree on the time.
    - **If Windows is there, and stays,** <!-- se: un disco --> the installer sees it and already suggests *Share disk with other operating systems*. Leave it like that: *Use entire disk* would erase Windows too.
    - **If there is no Windows, or you're erasing it,** <!-- se: senza windows --> choose *Use entire disk*.
-7. **Storage configuration:** *Encrypt my data* asks for a password every time you turn on the PC, inside the eclipse. The first start asks for it twice, because the PC sets itself up and restarts on its own. It's optional, and if you forget it the data is lost.
-8. **Create Account:** user name and password.
-9. **Review and install:** check the disk again, then press the button at the bottom, **Erase data and install** or **Install**. At the bottom of the window you see what it's doing, how long is left and the console with everything that happens. It can take more than half an hour: it does everything by itself.
-10. When it's done press **Reboot**, and remove the USB drive when the screen goes dark.
+8. **Storage configuration:** *Encrypt my data* asks for a password every time you turn on the PC, inside the eclipse. The first start asks for it twice, because the PC sets itself up and restarts on its own. It's optional, and if you forget it the data is lost.
+9. **Create Account:** user name and password.
+10. **Review and install:** check the disk again, then press the button at the bottom, **Erase data and install** or **Install**. At the bottom of the window you see what it's doing, how long is left and the console with everything that happens. It can take more than half an hour: it does everything by itself. From RC 2 on the updates come last: if you're in a hurry press *Skip updates*, and it gets them later.
+11. When it's done press **Reboot**, and remove the USB drive when the screen goes dark.
+
+![The Internet page: the list of Wi-Fi networks, and at the bottom the button to continue without](internet.jpg)
 
 ![The installer while it copies NeferOS: the percentage, the time left and the console](installazione.jpg)
 
@@ -196,13 +199,13 @@ If you already have [Bazzite](https://bazzite.gg) with the same desktop, you can
    ujust neferos-look
    ```
 
-`latest` is the stable channel: it's updated every Saturday, and only with a version that has passed the tests. With `testing` in its place new things arrive as soon as they're ready, and now and then something may not work. You can change whenever you like from the Portal, under *System*, with *Channel*.
+`latest` is the stable channel: it's updated every Saturday, and only with a version that has passed the tests. With `testing` in its place new things arrive as soon as they're ready, and now and then something may not work. You can change whenever you like from the Portal, under *Updates*, with *Channel*.
 
 ## Going back
 
 Your personal files stay where they are, in every case.
 
-**To the previous version, if an update goes wrong.** After every update the previous version stays in the boot menu.
+**To the previous version, if an update goes wrong.** After every update the previous version stays on the disk. If the PC starts, open the Portal, *Updates*, and press *Go back*. If it no longer starts, it's in the boot menu.
 
 1. Restart, and choose the previous one:
    - **If "What should I start?" appears when you turn on the PC**, choose *Earlier versions and BIOS*, then *Previous NeferOS*.

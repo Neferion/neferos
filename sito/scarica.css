@@ -40,7 +40,7 @@ i.pieno { background: var(--oro) }
 .novita header { position: sticky; top: 76px; align-self: start }
 .novita h3 { display: flex; align-items: center; gap: 14px; margin: 0; font: 350 28px/1.2 Geologica, sans-serif; font-variation-settings: "SHRP" 100; scroll-margin-top: 90px }
 .novita h3 i { margin-left: 2px }
-.novita header p { margin: 6px 0 0 28px; font-size: 15px; color: var(--ombra) }
+.novita article header p { margin: 6px 0 0 28px; font-size: 15px; color: var(--ombra) }
 .novita article p, .novita article ul { margin: 0 }
 .novita h4 { margin: 28px 0 10px; font-size: 18px; font-weight: 600; color: var(--oro) }
 .novita ul { padding-left: 20px }
@@ -48,7 +48,7 @@ i.pieno { background: var(--oro) }
 .novita p + ul { margin-top: 12px }
 .novita strong { color: var(--carta); font-weight: 600 }
 .novita code, .tutte p code { padding: .14em .4em; border-radius: 5px; background: rgb(163 175 220 / .16); color: var(--carta); font: .9em/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace }
-.altrove { margin: 34px 0 0 }
+.altrove { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 34px 0 0 }
 
 .tutte > p { margin: 18px 0 0 }
 .elenco { margin: 28px 0 32px; padding: 0; list-style: none; border-top: 1px solid var(--filo) }

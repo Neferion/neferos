@@ -4,6 +4,8 @@
 
 Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la sua pagina](gnome.md), ma la parte sui giochi è la stessa.
 
+> Qui c'è già anche quello che arriva con la **RC 2**, il 9 gennaio 2027. Se nel tuo NeferOS qualcosa manca ancora, arriva da solo con quella. Chi ha scelto il canale *Di prova* ha già tutto.
+
 <!-- se: github -->
 **Non ce l'hai ancora?** [Installarla](iso.md) · [Guardarla in una macchina virtuale](macchina-virtuale.md)
 
@@ -23,8 +25,8 @@ Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la su
 
 ## Primi passi
 
-1. **Collegati a Internet.** Il Wi-Fi si sceglie in alto a destra.
-2. **Guarda il [Portale NeferOS](#portale-neferos).** Si apre da solo al primo accesso: scegli il tema, installi i programmi che usi, e in cima c'è scritto se la scheda video è pronta. Poi lo ritrovi nel menu.
+1. **Collegati a Internet**, se non l'hai fatto mentre la installavi. Il Wi-Fi si sceglie dall'icona della rete, nella barra.
+2. **Guarda il [Portale NeferOS](#portale-neferos).** Si apre da solo al primo accesso. Ti chiede come vuoi la barra, quella di NeferOS o una in basso come su Windows. Poi scegli il tema e installi i programmi che usi, e in cima c'è scritto se la scheda video è pronta. Dopo lo ritrovi nel menu.
 3. **Apri Steam** ed entra con il tuo account. I giochi per Windows si scaricano e si avviano come gli altri.
 4. **Se compare un avviso, premi Prepara.** Mentre scarichi un gioco, NeferOS controlla se gli serve qualcosa. Di solito non serve niente e non vedi nulla.
 5. **Giochi anche fuori da Steam?** Epic, GOG, Battle.net, EA, Ubisoft e gli altri si installano dal [Gaming Center](#gaming-center), l'icona viola nel dock.
@@ -39,13 +41,16 @@ Molte scorciatoie sono le stesse.
 
 | In Windows | In NeferOS |
 |---|---|
-| Menu Start | Il logo in alto a sinistra, oppure il tasto `Windows` |
+| Menu Start | Il logo di NeferOS, oppure il tasto `Windows` |
+| Barra delle applicazioni | Può stare in basso come su Windows: te lo chiede NeferOS al primo accesso. [Barra come su Windows](#barra-come-su-windows) |
 | Cerca | `Alt + Spazio`: programmi, impostazioni e file |
 | Gestione attività | `Ctrl + Maiusc + Esc`, uguale |
 | Esplora file | `Windows + E`, uguale |
 | Impostazioni | `Windows + I`, uguale |
 | Cattura dello schermo | `Windows + Maiusc + S`, uguale, oppure `Stamp` |
 | Mostra desktop | `Windows + D`, uguale |
+| Questo PC, Cestino e cartelle sul desktop | Si scelgono nel Portale, sotto *Aspetto*. [Icone sul desktop](#icone-sul-desktop) |
+| Il disco `C:` di Windows | In *Questo PC*, nel Portale, con gli altri dischi |
 | Cambia finestra, chiudi finestra | `Alt + Tab` e `Alt + F4`, uguali |
 | Blocca il PC | `Windows + L`, uguale |
 | Microsoft Store | Bazaar, nel dock |
@@ -62,15 +67,28 @@ Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra 
 
 | Sezione | Cosa c'è |
 |---|---|
-| **Aspetto** | Notte, Giorno o automatico, e lo sfondo |
+| **Aspetto** | Lo stile, NeferOS o WhiteSur, di notte, di giorno o automatico. La barra, lo sfondo e le icone sul desktop |
 | **Giochi** | Quello che sta intorno al Gaming Center: DLSS e FSR per tutti i giochi, plugin per Steam a tutto schermo, gioco da un altro schermo |
 | **Programmi** | Browser, chat, ufficio, foto e video, già scelti. Tutti gli altri sono in Bazaar |
 | **Film e musica** | Netflix, RaiPlay, DAZN, Spotify e gli altri, ognuno nella sua finestra |
+| **Questo PC** | I dischi, lo spazio che resta e le tue cartelle |
 | **Dispositivi** | Bluetooth, schermo e HDR, luci, mouse, controller, cuffie, TV e dischi |
-| **Sistema** | Versione e canale, energia, riposo, lingua, macchine virtuali, e la scelta fra NeferOS e Windows all'accensione |
+| **Sistema** | Energia, percentuale della batteria, riposo, lingua, macchine virtuali, e la scelta fra NeferOS e Windows all'accensione |
+| **Aggiornamenti** | La versione nuova si cerca, si scarica e si applica da qui. Ci sono anche il canale e il ritorno alla versione di prima |
 | **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. E la tabella per chi viene da Windows |
 
-![La sezione Sistema del Portale: accanto a ogni voce c'è la scelta di adesso, come Di prova, Bilanciato e Il PC resta acceso](portale-sistema.jpg)
+![La sezione Sistema del Portale: accanto a ogni voce c'è la scelta di adesso, come Bilanciato e Il PC resta acceso](portale-sistema.jpg)
+
+### Aggiornamenti
+
+NeferOS cerca una versione nuova una volta al giorno, la scarica mentre usi il PC e la mette da parte. Vale dal riavvio dopo, quando vuoi tu: da sola non riavvia mai.
+
+![La pagina Aggiornamenti del Portale: un anello d'oro, la versione di adesso e il pulsante Cerca adesso](aggiornamenti.jpg)
+
+- **Per farlo subito** premi *Cerca adesso*. L'anello si riempie mentre scarica, e la finestra si può chiudere. Quando la versione nuova è pronta ti chiede se riavviare. Se fai altro, o hai chiuso la finestra, ti arriva una notifica con gli stessi pulsanti: *Riavvia adesso* e *Più tardi*.
+- **Se con la versione nuova qualcosa va peggio**, da qui torni a quella di prima. Resta sempre sul disco.
+- **Se la tua scheda video vuole un'altra edizione**, il Portale lo dice e ci passa. Succede installando con la ISO di un'altra scheda, o cambiando scheda.
+- **La finestra di Bazzite** resta nel menu, si chiama *Aggiornamento del sistema* e fa lo stesso lavoro.
 
 <details>
 <summary><b>E il Portale di Bazzite?</b></summary>
@@ -103,7 +121,7 @@ Quando serve la password la chiede il Portale. Le poche voci che fanno domande i
 <summary><b>Da dove arrivano i programmi</b></summary>
 
 - **Quasi tutti da Flathub**, installati per tutto il PC e aggiornati insieme al sistema. Amethyst e DLSS Updater arrivano allo stesso modo, ma dal deposito firmato di chi li fa.
-- **GeForce NOW dal deposito di NVIDIA**, che lo pubblica per conto suo. NVIDIA lo supporta ufficialmente solo su Ubuntu. Se la finestra non si apre: `flatpak override --user --nosocket=wayland com.nvidia.geforcenow`. Vuole una scheda video che decodifichi H.264 o H.265 con Vulkan: se manca, per esempio in una macchina virtuale, si chiude con l'errore 0xC0F11312. In quel caso il Gaming Center lo apre nel browser, che usa il processore.
+- **GeForce NOW dal deposito di NVIDIA**, che lo pubblica per conto suo. NVIDIA lo supporta ufficialmente solo su Ubuntu. Se la finestra non si apre: `flatpak override --user --nosocket=wayland com.nvidia.geforcenow`. Vuole una scheda video che decodifichi H.264 o H.265 con Vulkan: se manca, per esempio in una macchina virtuale, si chiude con l'errore 0xC0F11312. In quel caso il Gaming Center te lo dice prima di avviarlo: puoi provare lo stesso, o aprirlo nel browser, che usa il processore.
 - **Battle.net, EA, Ubisoft, Rockstar, TexTools e il launcher ufficiale di Final Fantasy XIV** sono programmi per Windows: li installa Lutris, e il Gaming Center li mostra quando ha finito.
 - **Shadow PC dal sito di Shadow**, che lo pubblica come AppImage. Il Gaming Center controlla l'impronta SHA-512 e lo mette nel menu; poi si aggiorna da solo. Se il video non parte c'è la versione nel browser, dai tre puntini della sua scheda, che si ferma a 1440p e 60 Hz.
 - **WowUp dalla sua pagina su GitHub**, come AppImage, con lo stesso controllo dell'impronta.
@@ -204,7 +222,9 @@ Per misurare danni e cure c'è **IINACT**, al posto di ACT. È un plugin: il Gam
 Kernel, driver e gran parte delle ottimizzazioni sono di Bazzite, e sono già buone. NeferOS aggiunge questo, senza che tu debba fare niente:
 
 - **V-Cache automatica.** Su 7900X3D, 7950X3D, 9900X3D e 9950X3D solo metà dei core ha la 3D V-Cache. I giochi di Steam, Heroic, Epic, Faugus, Lutris e XIVLauncher vengono tenuti su quella metà, gli altri programmi restano liberi. Su tutte le altre CPU non succede nulla.
-- **Aggiornamenti che aspettano.** Quelli automatici partono solo se non stai giocando. Se apri un gioco si fermano, e riprendono dopo da dove erano arrivati. Se giochi sempre, dopo una settimana partono lo stesso, in secondo piano. Per farli subito: *Aggiornamento del sistema* nel menu, oppure `ujust update`.
+- **Aggiornamenti che aspettano.** Quelli automatici partono solo se non stai giocando. Se apri un gioco si fermano, e riprendono dopo da dove erano arrivati. Se giochi sempre, dopo una settimana partono lo stesso, in secondo piano. Per farli subito: Portale, [*Aggiornamenti*](#aggiornamenti).
+- **Gli shader non si rifanno ogni volta.** Un gioco li prepara la prima volta che gli servono, e in quel momento va a scatti. Il driver li tiene da parte per le volte dopo, ma di suo si ferma a 1 GB o poco più: un gioco grosso lo riempie da solo, e a ogni avvio ricomincia. Qui può tenerne fino a 10 GB.
+- **Un download non inceppa il gioco.** Quello che si scarica resta prima in memoria, e va sul disco dopo, tutto insieme: in quel momento chi deve leggere aspetta. Qui ci va un po' alla volta. Misurato mentre un altro programma scrive 5 GB: le attese che si notano sono quasi la metà, e i 5 GB finiscono prima.
 - **I consigli di ProtonDB funzionano.** Molti suggeriscono `gamemoderun %command%`: Bazzite non ha GameMode, e lì il gioco non partirebbe. Qui parte.
 - **I tasti da Ctrl+F1 a Ctrl+F12 arrivano al gioco.** In World of Warcraft cambiano forma e posizione, ma KDE ne teneva una parte per sé. Le stesse funzioni restano sul tasto Windows: `Windows + F9` mostra le finestre aperte, `Windows + D` il desktop.
 - **Gestione attività con `Ctrl + Maiusc + Esc`**, anche sopra un gioco a tutto schermo. Apre Mission Center, se l'hai installato dal Gaming Center: per ogni programma mostra processore, memoria, disco e scheda video, e chiude quelli bloccati. Se non c'è, apre il Monitor di sistema di KDE, che resta comunque al suo posto con la sua scorciatoia, `Windows + Esc`.
@@ -242,14 +262,37 @@ NeferOS ha due temi: **Notte**, blu notte e oro, e **Giorno**, sabbia e oro. Si 
 
 ![NeferOS Giorno: le stesse finestre, chiare, sullo sfondo Dune di giorno](desktop-giorno.jpg)
 
+Se preferisci un aspetto come quello del Mac c'è **WhiteSur**, il tema di [Vince Liuice](https://github.com/vinceliuice/WhiteSur-kde), chiaro o scuro. Si sceglie nel Portale, in *Aspetto → Stile*. Cambiano finestre, menu, barra, terminale e icone: cartelle azzurre, e i programmi nel riquadro arrotondato. Lo sfondo resta quello di NeferOS. I programmi già aperti cambiano del tutto quando li riapri. Per tornare indietro basta scegliere di nuovo **NeferOS**.
+
+![WhiteSur scuro: gestore file e terminale grigi, con i pulsanti rosso, giallo e verde](whitesur-notte.jpg)
+
+![WhiteSur chiaro: le stesse finestre, bianche](whitesur-giorno.jpg)
+
 Mentre il PC parte si accende l'eclisse della schermata di accesso, e quando l'anello è chiuso sei arrivato. Se il disco è cifrato, la password si scrive lì dentro. Quando spegni, l'ultimo a restare acceso è il diamante.
 
 ![Tre momenti dell'accensione: solo il diamante, mezzo anello, l'eclisse intera](avvio.jpg)
 
-- **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire.
-- **Icone:** cartelle, cestino e programmi di sistema hanno le nostre. Tutti gli altri programmi tengono la loro, quella ufficiale. Quelle dei servizi nel Portale e nel Gaming Center le scarica il PC la prima volta che le vedi, dalla pagina della loro app o dal loro sito.
-- **Terminale:** segue il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
+- **Pulsanti delle finestre:** diamante pieno per chiudere, mezzo per ridurre, vuoto per ingrandire. In WhiteSur sono rosso, giallo e verde.
+- **Icone:** cartelle, cestino e programmi di sistema hanno le nostre, e con WhiteSur quelle sue. Giochi e assistenti AI tengono sempre la loro, quella ufficiale. Quelle dei servizi nel Portale e nel Gaming Center le scarica il PC la prima volta che le vedi, dalla pagina della loro app o dal loro sito.
+- **Terminale:** segue lo stile e il tema. Il saluto con il logo si nasconde con `ujust toggle-user-motd`.
+- **Batteria:** sui portatili l'icona nella barra mostra anche la percentuale. Si toglie dal Portale, in *Sistema*.
 - **Dopo un aggiornamento** le novità dell'aspetto arrivano da sole al primo accesso, senza toccare quello che hai scelto tu nelle Impostazioni.
+
+### Barra come su Windows
+
+Di suo NeferOS ha una barra in alto e il dock in basso. Se arrivi da Windows e vuoi ritrovarti subito, in *Portale → Aspetto → Barra* scegli **Come su Windows**: una barra sola in basso, con il menu a sinistra, i programmi e l'ora con la data. I pulsanti delle finestre vanno a destra e sono quelli che conosci: trattino, quadrato e X, che diventa rossa quando ci passi sopra. Lo stile WhiteSur si tiene i suoi tre cerchi. Sul desktop compaiono Questo PC e il Cestino.
+
+![Il desktop con la barra in basso: menu a sinistra, programmi, ora e data a destra. Sul desktop Questo PC e il Cestino](barra-windows.jpg)
+
+Le app che hai fissato sono le stesse in tutte e due, e quello che aggiungi a una barra lo ritrovi quando ci torni. Questa scelta c'è solo nella versione KDE.
+
+### Icone sul desktop
+
+Il desktop parte vuoto. Se lo preferisci come su Windows, in *Portale → Aspetto → Icone sul desktop* scegli che cosa tenerci: Questo PC, i tuoi file, Documenti, Scaricati, Immagini, Musica, Video, Rete, Cestino, Gaming Center e Portale. Un clic le mette, un altro le toglie. Si aprono con due clic. Sulla versione KDE le sposti dove vuoi, e restano lì.
+
+![Il desktop con le icone a sinistra, e davanti la pagina Questo PC del Portale con i dischi e le cartelle](questo-pc.jpg)
+
+**Questo PC** mostra tutti i dischi, anche quello di Windows e quelli dei giochi. Se un disco non è ancora aperto basta farci clic.
 
 ## Lingua
 
@@ -267,7 +310,7 @@ Si scrivono nel terminale, l'icona con `>` nel dock. Nessuno è indispensabile. 
 
 | Comando | Cosa fa |
 |---|---|
-| `ujust neferos-aspetto` | Riapplica il tema e ricrea barra e dock (`giorno` per la versione chiara) |
+| `ujust neferos-aspetto` | Riapplica il tema e rimette la barra e il dock di NeferOS (`giorno` per la versione chiara, `notte whitesur` o `giorno whitesur` per l'altro stile) |
 | `ujust neferos-virt on` | Accende le macchine virtuali, come fa anche il Gestore macchine virtuali (`off` per spegnerle, `stato` per controllare) |
 | `ujust neferos-x3d stato` | Mostra se i giochi usano i core con la V-Cache (`auto` e `spento` per cambiare) |
 | `ujust neferos-x3d escludi NUMERO` | Lascia tutti i core a un gioco di Steam (`includi` per tornare indietro) |
@@ -298,4 +341,4 @@ Se questi difetti danno fastidio, `neferos-nvidia-legacy` ha il driver 580, che 
 
 ### Segnalare un problema
 
-Se qui non c'è la risposta, scrivilo nelle [segnalazioni di NeferOS](https://github.com/Neferion/neferos/issues), con quello che stavi facendo e il testo di `ujust neferos-rapporto`. Non scrivere a Bazzite: di quello che aggiunge NeferOS non sanno niente.
+Se qui non c'è la risposta, [scrivilo su GitHub](https://github.com/Neferion/neferos/issues/new/choose): c'è un modulo con le domande giuste, anche per raccontare che sul tuo PC va tutto bene. Ti chiede il rapporto del PC, che si copia dal Portale, in *Aiuto*, oppure con `ujust neferos-rapporto`. Non scrivere a Bazzite: di quello che aggiunge NeferOS non sanno niente.

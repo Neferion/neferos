@@ -1,0 +1,22 @@
+/* I piani futuri: il filo della prima pagina, con il posto per raccontare */
+.barra { background: #030616 }
+.barra .ai-piani { color: var(--oro) }
+.pagina-piani { max-width: calc(1180px + 2 * var(--lato)); margin: 0 auto; padding: clamp(36px, 4.5vw, 64px) var(--lato) 40px }
+.pagina-piani h1 { font-size: clamp(42px, 5vw, 68px) }
+.pagina-piani p, .pagina-piani li { color: #d9def5 }
+.pagina-piani > h1 + p { margin: 20px 0 0; font-size: 20px; line-height: 1.5 }
+.intere { margin-top: clamp(48px, 5.5vw, 76px) }
+.intere > li { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 12px clamp(32px, 5vw, 76px); padding: 0 0 clamp(48px, 5vw, 68px) 48px }
+.intere > li::after { top: 11px }
+.intere > li::before { top: 24px; bottom: -10px }
+.intere h2 { font-size: 28px; font-weight: 350; line-height: 1.22; scroll-margin-top: 24px }
+.intere .quando { margin-top: 6px; font-size: 17px }
+.intere p + p, .intere p + ul { margin-top: 14px }
+.intere ul { margin: 0; padding-left: 20px; list-style: disc }
+.intere li li + li { margin-top: 9px }
+.intere strong { color: var(--carta); font-weight: 600 }
+.pagina-piani section { margin-top: clamp(64px, 7vw, 96px) }
+.pagina-piani section p { margin: 16px 0 0 }
+.pagina-piani .su-github { margin: 34px 0 0; font-size: 16px }
+
+@media (max-width: 860px) { .intere > li { grid-template-columns: minmax(0, 1fr); padding-left: 38px } }

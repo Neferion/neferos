@@ -40,11 +40,11 @@ NeferOS is a [bootc](https://bootc-dev.github.io/bootc/) image built on top of B
 | `build_files/native.py` | Checks that Bazzite's apps stay as they were, and lists the few exceptions |
 | `build_files/40-avvio.sh` | Installs the boot screen. Bazzite's boot file, the initramfs, stays as it is: our piece is added at the end |
 | `build_files/aspetto/programmi.py` | Gives every program its icon: the official one to other people's programs, ours to system programs, folders and trash |
-| `build_files/aspetto/tema.py` | Creates the Night and Day themes: colors, contrast, window buttons |
+| `build_files/aspetto/tema.py` | Creates the Night and Day themes, and the light and dark WhiteSur style: colors, contrast, window buttons |
 | `system_files/` | Files copied into the system: theme, commands, settings |
 | `system_files/usr/share/neferos/versione` | The version number. It's changed only here, at the top of the README and in [what's new](changelog.md) |
 | `system_files/usr/share/neferos/gaming-center/` | The Gaming Center: catalog, window and engine |
-| `system_files/usr/share/neferos/portale/` | The NeferOS Portal: texts in `voci.py`, Bazzite's commands in `bazzite.py`, differences between KDE and GNOME in `pc.py` |
+| `system_files/usr/share/neferos/portale/` | The NeferOS Portal: texts in `voci.py`, Bazzite's commands in `bazzite.py`, the Updates page in `aggiorna.py`, the desktop icons in `scrivania.py`, the disks of This PC in `computer.py`, differences between KDE and GNOME in `pc.py` |
 | `inglese.json`, next to Portal, Gaming Center and installer | The English sentences. In the code they are in Italian, inside `dico()`; if one is missing its translation, the build stops |
 | `system_files/usr/libexec/neferos-accensione` | The menu that asks for NeferOS or Windows when you turn on the PC. It's added to Bazzite's, which stays as it is: if ours can't start NeferOS, the PC starts again by itself with that one |
 | `system_files/usr/libexec/neferos-windows` | *Restart in Windows*: it asks the motherboard, without going through the boot menu |
@@ -52,12 +52,13 @@ NeferOS is a [bootc](https://bootc-dev.github.io/bootc/) image built on top of B
 | `guida/` | The game guide: the program that builds it and the handwritten notes |
 | `icone/` | The icons: 3D models written in Python, to be photographed with Blender (`fai.py`), and the finished pictures |
 | `iso/` | The parts of the ISO |
-| `giro/` | Turns on an image in a virtual PC, opens all our programs, photographs them and reports what complained. You start it from GitHub, *Giro nel sistema* ("Tour of the system"). With the *foto* option it takes the pictures for these pages instead, in Italian or English |
+| `giro/` | Turns on an image in a virtual PC, opens all our programs, photographs them and reports what complained. You start it from GitHub, *Giro nel sistema* ("Tour of the system"). With the *foto* option it takes the pictures for these pages instead, in Italian or English. With *temi* it changes theme in every order, with *aggiornamento* it starts from the stable version and updates it, with *prova* it runs a single test among those in `giro/prove/` |
 | `sfondi/` | Code that draws the wallpapers, the boot screen and the startup menu |
-| `sito/` | The website, neferos.org. `costruisci.py` builds it: the front page is `casa.html`, the download one `scarica.html`, the guide and [what's new](changelog.md) come from these same pages through `guida.py` |
+| `sito/` | The website, neferos.org. `costruisci.py` builds it: the front page is `casa.html`, the download one `scarica.html`, the guide, [what's new](changelog.md) and the [future plans](plans.md) come from these same pages through `guida.py` |
 | `strumenti/logo-terminale.py` | Draws the terminal logo |
 | `strumenti/cerca-mela.py` | Checks that the Apple logo isn't in the icons |
 | `strumenti/foto-guida.py` | Crops the pictures from the tour and puts them in these pages |
+| `strumenti/anteprime-temi.py` | Makes the previews of the themes, for the Portal and for Settings, from the pictures of the tour |
 | `strumenti/documenti.py` | Checks these pages: links and pictures that exist, same sections and same commands in both languages |
 | `docs/`, `docs/en/` | These pages and their pictures, in Italian and English. They can be read on the website too: the hidden comments, like `<!-- passo -->`, tell it how to show them, and are explained in `sito/guida.py` |
 | `.github/workflows/build.yml` | List of the KDE images and publication in `testing` |
@@ -69,6 +70,7 @@ NeferOS is a [bootc](https://bootc-dev.github.io/bootc/) image built on top of B
 | `.github/workflows/sito.yml` | Builds the website and publishes it: when it changes, and every day after the game guide |
 | `.github/workflows/iso.yml` | Builds and tests the ISOs |
 | `.github/workflows/iso-online.yml` | Takes the tested ISOs to their permanent place, then rebuilds the website |
+| `.github/ISSUE_TEMPLATE/` | The forms for writing to us on GitHub: a problem, a test on another PC, an idea. In Italian and English |
 | `neferos.env` | Project settings |
 
 The programs in the Gaming Center are listed in `catalogo.py`, one per line. At every build a check warns if one has disappeared from its store.
@@ -77,7 +79,9 @@ The programs in the Gaming Center are listed in `catalogo.py`, one per line. At 
 
 The workflow downloads a fixed version of Bazzite's installer, `iso/adatta.py` puts names, colors and texts in Italian and English into it, then `iso/prova.py` uses it as a person would: it looks at the screen, clicks and types. If Bazzite changes one of the parts to adapt, the build stops instead of making half an ISO.
 
-The NeferOS images aren't touched: the ISO takes the ones already published, and the installed PC keeps following the channel chosen when it was built.
+The NeferOS images aren't touched: the ISO takes the ones already published, and the installed PC keeps following the channel chosen when it was built. If the ISO is for another graphics card, `neferos-edizione` makes it follow the right edition.
+
+Before the installer there's the Internet page, `neferos-internet`, which talks to NetworkManager. When the installation is over, `neferos-aggiorna` puts today's version next to the one from the ISO, with the same command Fedora's installer would use, and then updates the programs. Until the new one is complete, the other isn't touched: if the network drops, the PC starts with it. With the *internet* option the test says no to the updates, skips them, makes the network disappear halfway or installs with Wi-Fi only. Wrong passwords, hidden networks and those that let you in from a web page are tested by `giro/prove/internet.py`. The router is a pretend one, made with the radios the kernel can simulate: `giro/rete-finta.sh`.
 
 At the bottom of the installer window there's a panel of ours, with the status and the console. `neferos-installazione` fills it, reading the system journal and watching the data arrive on the disk: it doesn't touch anything, and if it stops, the installation goes on all the same. To see whether it explains a problem well, the workflow can also try a finished ISO with a damaged USB drive, a disk that breaks or one that's too small.
 

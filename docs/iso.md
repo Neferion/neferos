@@ -2,11 +2,11 @@
 
 **Italiano** · [English](en/install.md)
 
-Avvii il PC da una chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi, la installi. L'installatore è quello di Bazzite, con NeferOS al posto di Bazzite.
+Avvii il PC da una chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi, la installi. L'installatore è quello di Bazzite, con NeferOS al posto di Bazzite. Dalla RC 2, se c'è Internet, si aggiorna mentre la installi.
 
 ![La prima pagina dell'installatore, in blu notte e oro: lingua e tastiera sono già in italiano](installatore.jpg)
 
-> NeferOS è alla 1.0 RC 1, l'ultimo gradino prima della 1.0: prima di installarla copia i tuoi dati da un'altra parte. Se vuoi solo guardarla, puoi farlo in una [macchina virtuale](macchina-virtuale.md).
+> NeferOS è alla 1.0 RC 1, e la RC 2 arriva il 9 gennaio 2027. Questa guida la racconta già: nella ISO di adesso manca solo la pagina Internet, che viene prima dell'installatore. Con tutte e due, prima di installare copia i tuoi dati da un'altra parte. Se vuoi solo guardarla, puoi farlo in una [macchina virtuale](macchina-virtuale.md).
 
 <!-- se: github -->
 Sul sito questa guida ti segue passo per passo, e mostra solo quello che riguarda il tuo PC: **[neferos.org/guida](https://neferos.org/guida/)**
@@ -39,7 +39,7 @@ Non sai quale desktop prendere? **KDE**: è quello su cui NeferOS è nata ed è 
 
 Non sai che scheda video hai? In Windows premi `Ctrl + Maiusc + Esc`, apri *Prestazioni* e poi *GPU*: il nome è in alto a destra.
 
-Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di installare. I processori AMD e Intel usano la stessa immagine.
+Se la scheda del PC non è quella giusta per la ISO, un avviso compare prima di installare. Puoi anche andare avanti: l'edizione giusta arriva mentre si installa, se c'è Internet, o con il primo aggiornamento. I processori AMD e Intel usano la stessa immagine.
 
 <!-- passo -->
 ## Scaricare la ISO
@@ -52,7 +52,7 @@ Si scarica dal sito, senza account: **[neferos.org/scarica](https://neferos.org/
 <!-- se: github -->
 Lì ci sono anche il giorno in cui è stata fatta e l'impronta SHA-256. Per controllare che il file sia arrivato intero, in PowerShell scrivi `Get-FileHash` e il nome del file.
 
-Quello che è uscito dopo quel giorno arriva da solo, con il primo aggiornamento.
+Quello che è uscito dopo quel giorno arriva mentre la installi, se c'è Internet, o con il primo aggiornamento.
 
 <!-- se: github -->
 Ogni ISO, prima di finire sul sito, viene provata davvero: in un PC virtuale con Secure Boot acceso si installa, si riavvia e arriva al desktop.
@@ -107,16 +107,19 @@ Servono almeno 64 GB, e per giocare molti di più. Se lo spazio non basta l'inst
 1. Accendi il PC dalla chiavetta. Il tasto per scegliere da dove partire cambia con la scheda madre: di solito è F8, F11 o F12.
 2. Scegli **Avvia NeferOS**. Se lo schermo resta nero, riprova con **Avvia con la grafica di base**.
 3. Nella finestra di benvenuto premi **Installa NeferOS**. Per avere tutto in inglese premi prima **English**: la scrivania riparte in pochi secondi, e cambia anche la tastiera.
-4. **Benvenuto:** lingua e tastiera sono già in italiano.
-5. **Data e ora:** con la rete collegata il fuso orario giusto si trova da solo. Se no, si sceglie *Europe* e *Rome*.
-6. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello per NeferOS: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto. Poi:
+4. **Internet**, dalla RC 2: con il cavo collegato premi *Continua*. Senza cavo scegli la tua rete Wi-Fi e scrivi la password: la ritrovi anche dopo. Così gli aggiornamenti arrivano mentre si installa, e al primo avvio il PC è già a posto. Puoi anche andare avanti senza Internet. Se il portatile va a batteria te lo dice qui: collega il caricatore.
+5. **Benvenuto:** lingua e tastiera sono già in italiano.
+6. **Data e ora:** con la rete collegata il fuso orario giusto si trova da solo. Se no, si sceglie *Europe* e *Rome*.
+7. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello per NeferOS: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto. Poi:
    - **Se Windows è su un altro disco** <!-- se: due dischi --> scegli *Utilizza l'intero disco*. Quello di Windows può restare collegato: l'installatore non lo tocca, e se lo vede mette d'accordo l'ora.
    - **Se Windows è lì, e resta,** <!-- se: un disco --> l'installatore lo vede e propone già *Condividi il disco con altri sistemi operativi*. Lascia così: *Utilizza l'intero disco* cancellerebbe anche Windows.
    - **Se Windows non c'è, o lo cancelli,** <!-- se: senza windows --> scegli *Utilizza l'intero disco*.
-7. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione, dentro l'eclisse. Il primo avvio la chiede due volte, perché il PC si prepara e riparte da solo. È facoltativo, e se la dimentichi i dati sono persi.
-8. **Creare account:** nome utente e password.
-9. **Verifica e installa:** ricontrolla il disco, poi premi il pulsante in basso, **Cancella i dati e installa** o **Installa**. In fondo alla finestra vedi che cosa sta facendo, quanto manca e la console con tutto quello che succede. Può volerci anche più di mezz'ora: fa tutto da sola.
-10. Quando ha finito premi **Riavvio**, e togli la chiavetta quando lo schermo si spegne.
+8. **Configurazione dello storage:** *Cifra i miei dati* chiede una password a ogni accensione, dentro l'eclisse. Il primo avvio la chiede due volte, perché il PC si prepara e riparte da solo. È facoltativo, e se la dimentichi i dati sono persi.
+9. **Creare account:** nome utente e password.
+10. **Verifica e installa:** ricontrolla il disco, poi premi il pulsante in basso, **Cancella i dati e installa** o **Installa**. In fondo alla finestra vedi che cosa sta facendo, quanto manca e la console con tutto quello che succede. Può volerci anche più di mezz'ora: fa tutto da sola. Dalla RC 2 gli aggiornamenti arrivano per ultimi: se hai fretta premi *Salta gli aggiornamenti*, e li prende dopo.
+11. Quando ha finito premi **Riavvio**, e togli la chiavetta quando lo schermo si spegne.
+
+![La pagina Internet: l'elenco delle reti Wi-Fi, e in fondo il pulsante per continuare senza](internet.jpg)
 
 ![L'installatore mentre copia NeferOS: la percentuale, il tempo che manca e la console](installazione.jpg)
 
@@ -196,13 +199,13 @@ Chi ha già [Bazzite](https://bazzite.gg) con lo stesso desktop può passare a N
    ujust neferos-aspetto
    ```
 
-`latest` è il canale stabile: si aggiorna ogni sabato, e solo con una versione che ha superato le prove. Con `testing` al suo posto le novità arrivano appena sono pronte, e ogni tanto qualcosa può non andare. Si cambia quando vuoi dal Portale, in *Sistema*, alla voce *Canale*.
+`latest` è il canale stabile: si aggiorna ogni sabato, e solo con una versione che ha superato le prove. Con `testing` al suo posto le novità arrivano appena sono pronte, e ogni tanto qualcosa può non andare. Si cambia quando vuoi dal Portale, in *Aggiornamenti*, alla voce *Canale*.
 
 ## Tornare indietro
 
 I file personali restano dove sono, in tutti i casi.
 
-**Alla versione di prima, se un aggiornamento va storto.** Dopo ogni aggiornamento la versione precedente resta nel menu di avvio.
+**Alla versione di prima, se un aggiornamento va storto.** Dopo ogni aggiornamento la versione precedente resta sul disco. Se il PC si accende, apri il Portale, *Aggiornamenti*, e premi *Torna indietro*. Se non si accende più, sta nel menu di avvio.
 
 1. Riavvia, e scegli quella di prima:
    - **Se all'accensione compare «Che cosa avvio?»**, scegli *Versioni di prima e BIOS*, poi *NeferOS di prima*.

@@ -24,8 +24,11 @@ PAGINE = {"it": {"docs/iso.md": "guida/", "docs/README.md": "guida/ogni-giorno/"
           "en": {"docs/en/install.md": "en/guide/", "docs/en/README.md": "en/guide/every-day/", "docs/en/gnome.md": "en/guide/gnome/", "docs/en/virtual-machine.md": "en/guide/virtual-machine/"}}
 # Le novità non sono un capitolo della guida: stanno nella pagina per scaricare NeferOS
 NOVITA = {"it": ("docs/novita.md", "scarica/"), "en": ("docs/en/changelog.md", "en/download/")}
+# I piani hanno la loro pagina, e in breve stanno anche nella prima
+PIANI = {"it": ("docs/piani.md", "piani/"), "en": ("docs/en/plans.md", "en/plans/")}
 # Dove portano i codici QR che l'installatore mostra alla fine: strumenti/codici-guida.py
 DALLE_ISO = (("guida/", "la-schermata-blu"), ("en/guide/", "the-blue-screen"))
+DATATA = re.compile(r"<p><em>(.+?)</em></p>\n(.*)", re.S)   # una parte che comincia con una data in corsivo: una versione, o una tappa dei piani
 ISTRUZIONE = re.compile(r"<!-- *(passo|se|qui)(?:: *(.+?))? *-->")
 
 
@@ -103,7 +106,7 @@ class Pagina:
             return dove
         file, _, punto = dove.partition("#")
         meta = ((PROGETTO / self.dove).parent / file).resolve().relative_to(PROGETTO).as_posix() if file else self.dove
-        via = (PAGINE[self.lingua] | dict([NOVITA[self.lingua]])).get(meta)
+        via = (PAGINE[self.lingua] | dict([NOVITA[self.lingua], PIANI[self.lingua]])).get(meta)
         if via is None:
             return GITHUB + dove if not file else GITHUB + meta + (f"#{punto}" if punto else "")
         self.collegamenti.append((via, punto))
@@ -273,11 +276,38 @@ def corpo(pagina):
         .replace("{{nome-pagina}}", pagina.titolo).replace("{{inizio}}", apertura[:primo] + su_github + apertura[primo:]).replace("{{parti}}", testo)
 
 
-def uscite(pagina):
-    """Le versioni, dalla più nuova: a sinistra il numero e il giorno, a destra che cosa cambia. Il rombo è a metà finché è una candidata."""
-    testo = ""
+def uscite(pagina, adesso):
+    """Le versioni, dalla più nuova: a sinistra il numero e il giorno, a destra che cosa cambia. Il rombo è a metà finché è una candidata, e vuoto finché
+    non è uscita: «adesso» è quella che si scarica."""
+    testo, uscita = "", False
     for parte in pagina.parti[1:]:
-        giorno, resto = re.fullmatch(r"<p><em>(.+?)</em></p>\n(.*)", parte["testo"], re.S).groups()
-        stato = "mezzo" if "RC" in parte["titolo"] else "pieno" if re.match(r"\d", parte["titolo"]) else ""
+        giorno, resto = DATATA.fullmatch(parte["testo"]).groups()
+        uscita |= parte["titolo"] == adesso
+        stato = "" if not uscita else "mezzo" if "RC" in parte["titolo"] else "pieno" if re.match(r"\d", parte["titolo"]) else ""
         testo += f'  <article>\n<header><h3 id="{parte["nome"]}"><i class="{stato}" aria-hidden="true"></i>{parte["titolo"]}</h3><p>{giorno}</p></header>\n<div>\n{resto}</div>\n  </article>\n'
     return testo
+
+
+def tappe(pagina, gia_uscite):
+    """I piani, uno per uno, lungo un filo. Quello che è già uscito ha il rombo pieno, il prossimo ce l'ha vuoto e d'oro, gli altri sono ancora spenti."""
+    elenco, prossima = [], False
+    for parte in pagina.parti[1:]:
+        if datata := DATATA.fullmatch(parte["testo"]):
+            stato = "fatta" if parte["titolo"] in gia_uscite else "" if prossima else "prossima"
+            prossima |= stato == "prossima"
+            elenco.append(parte | {"giorno": datata[1], "testo": datata[2], "stato": stato})
+    return elenco
+
+
+def piani_in_breve(elenco):
+    """Per la prima pagina: di ogni tappa che ha una data, la prima frase."""
+    return "".join(f'    <li class="{t["stato"]}"><div><h3>{t["titolo"]}</h3><p class="quando">{t["giorno"]}</p></div>{t["testo"].partition("</p>")[0]}</p></li>\n'
+                   for t in elenco if re.search(r"\d{4}", t["giorno"]))
+
+
+def piani_interi(pagina, elenco):
+    """La loro pagina: in cima di che si tratta, poi il filo, e in fondo le parti senza una data."""
+    fili = "".join(f'<li class="{t["stato"]}"><div><h2 id="{t["nome"]}">{t["titolo"]}</h2><p class="quando">{t["giorno"]}</p></div>\n<div>\n{t["testo"]}</div></li>\n' for t in elenco)
+    resto = "".join(f'<section>\n<h2 id="{p["nome"]}">{p["titolo"]}</h2>\n{p["testo"]}</section>\n' for p in pagina.parti[1:] if p["nome"] not in {t["nome"] for t in elenco})
+    su_github = f'<p class="su-github"><a href="{GITHUB}{pagina.file}">[[Questa pagina su GitHub||This page on GitHub]]</a></p>'
+    return f'<main class="pagina-piani" id="contenuto">\n<h1>{pagina.titolo}</h1>\n{pagina.parti[0]["testo"]}<ol class="tappe intere">\n{fili}</ol>\n{resto}{su_github}\n</main>\n'

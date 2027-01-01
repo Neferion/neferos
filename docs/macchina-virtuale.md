@@ -51,4 +51,4 @@ Hai già una macchina con Bazzite? Puoi [passare a NeferOS da lì](iso.md#da-baz
 - **L'installazione sembra ferma su *layers needed*:** apri un terminale ed esegui `journalctl -k -g polled`. Se compaiono righe con `timeout, completion polled`, la causa è il disco NVMe virtuale: usa un disco SCSI con `pvscsi`.
 - **Lo schermo diventa nero dopo aver bloccato Windows o dopo una richiesta UAC:** usa *Suspend* e poi *Resume*.
 - **La memoria cresce senza fermarsi:** spegni la macchina e disattiva *Accelerate 3D graphics*.
-- **GeForce NOW non parte, con l'errore 0xC0F11312:** nella macchina virtuale manca la decodifica video. Il Gaming Center lo apre nel browser.
+- **GeForce NOW non parte, con l'errore 0xC0F11312:** nella macchina virtuale manca la decodifica video. Quando il Gaming Center te lo chiede, scegli *Apri nel browser*.

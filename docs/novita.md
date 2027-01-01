@@ -4,11 +4,46 @@
 
 Che cosa cambia da una versione all'altra. Se hai già NeferOS arriva tutto da solo, con gli aggiornamenti: non serve scaricare di nuovo la ISO.
 
+## 1.0 RC 2
+
+*In arrivo il 9 gennaio 2027*
+
+La seconda candidata. Chi ha scelto il canale *Di prova* ha già tutto. Dopo viene la RC 3, e poi la 1.0: vedi [Piani futuri](piani.md).
+
+### Nuovo
+
+- **WhiteSur, l'altro aspetto.** Finestre grigie o bianche, con i pulsanti tondi rosso, giallo e verde, e le sue icone: cartelle azzurre e programmi nel riquadro arrotondato. Si sceglie nel Portale, e si torna a NeferOS quando vuoi. Il tema è di [Vince Liuice](https://github.com/vinceliuice/WhiteSur-kde).
+- **La barra come su Windows, a chi la vuole.** Al primo accesso NeferOS chiede se vuoi la sua, in alto e con il dock, o una sola in basso con il menu a sinistra. Con quella anche i pulsanti delle finestre sono come su Windows. Poi si cambia nel Portale, sotto *Aspetto*. Solo nella versione KDE. Vedi [Barra come su Windows](README.md#barra-come-su-windows).
+- **Si aggiorna mentre la installi.** Prima dell'installatore c'è la pagina Internet: con il cavo vai avanti, con il Wi-Fi scegli la rete e scrivi la password. Gli aggiornamenti del sistema e dei programmi arrivano alla fine dell'installazione, e al primo avvio il PC è già a posto. Se la rete cade, o se hai fretta e li salti, parte lo stesso. Vedi [Installare su un PC](iso.md#installare-su-un-pc).
+- **Le icone sul desktop, come su Windows.** Questo PC, i tuoi file, le cartelle, il cestino, il Gaming Center: nel Portale, sotto *Aspetto*, scegli quali tenere. Su KDE le sposti dove vuoi. Di partenza il desktop resta vuoto. Vedi [Icone sul desktop](README.md#icone-sul-desktop).
+- **Questo PC.** Una pagina del Portale con i dischi, lo spazio che resta e le cartelle.
+- **Gli aggiornamenti hanno la loro pagina nel Portale.** Si cercano, si scaricano e si applicano da lì, con l'anello che si riempie. Quando la versione nuova è pronta ti chiede se riavviare, e se nel frattempo fai altro ti arriva una notifica. Ci sono anche il canale, gli automatici e il ritorno alla versione di prima. Vedi [Aggiornamenti](README.md#aggiornamenti).
+- **L'edizione giusta per la scheda video.** Chi installa con la ISO di un'altra scheda non resta più con i driver sbagliati: quella giusta arriva mentre si installa, se c'è Internet, o con il primo aggiornamento. Chi ha già installato la prende dal Portale.
+- **Portatili:** l'icona della batteria mostra anche la percentuale.
+
+### Più veloce
+
+- **Gli shader non si rifanno a ogni avvio.** Il driver può tenerne da parte fino a 10 GB invece di 1 o poco più: i giochi grossi smettono di andare a scatti ogni volta per rifarli.
+- **Un download non inceppa più il gioco.** Mentre qualcosa scrive tanto sul disco, un gioco che carica aspetta meno: le attese che si notano sono quasi la metà.
+- **Steam trova subito i giochi sugli altri dischi.** Su KDE i dischi arrivavano 5 secondi dopo la schermata di accesso, e adesso sono pronti prima.
+
+### Corretto
+
+- **GNOME:** cambiare tema dal Portale poteva bloccare la scrivania.
+- *Desktop pulito*, che toglie le icone messe da Steam, in italiano non trovava la cartella.
+- Se mentre installavi un programma partiva l'aggiornamento automatico, al programma potevano mancare i pezzi per vedere i video. Adesso il Gaming Center se ne accorge e li rimette.
+- **GeForce NOW con le schede Intel, e con le AMD meno recenti:** il Gaming Center credeva che non bastassero, e al posto del programma di NVIDIA apriva il browser. Adesso parte il programma, e nel browser ci vai solo se lo scegli tu.
+- **Le finestre ingrandite arrivano negli angoli dello schermo.** In Bazaar, nel Portale e in molte altre app gli angoli restavano tondi, e dietro si vedeva lo sfondo.
+
+### Da sapere
+
+- La versione KDE gira su due PC veri: uno fisso con una RTX 4090 e un portatile con la scheda video Intel. Il resto è provato in macchine virtuali.
+
 ## 1.0 RC 1
 
 *30 dicembre 2026*
 
-La prima versione che si scarica dal sito. «RC» vuol dire candidata: se nelle prossime settimane non esce niente di grosso, diventa la 1.0.
+La prima versione che si scarica dal sito. «RC» vuol dire candidata: è quasi la 1.0, e serve a trovare quello che non va.
 
 ### Nuovo
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 RADICE = Path(__file__).resolve().parent.parent
 COPPIE = {"README.md": "README.en.md", "docs/README.md": "docs/en/README.md", "docs/iso.md": "docs/en/install.md", "docs/gnome.md": "docs/en/gnome.md",
-          "docs/macchina-virtuale.md": "docs/en/virtual-machine.md", "docs/progetto.md": "docs/en/project.md", "docs/novita.md": "docs/en/changelog.md"}
+          "docs/macchina-virtuale.md": "docs/en/virtual-machine.md", "docs/progetto.md": "docs/en/project.md", "docs/novita.md": "docs/en/changelog.md", "docs/piani.md": "docs/en/plans.md"}
 # Come si dicono in inglese le parole che stanno dentro ai comandi
 PAROLE = {"neferos-aspetto": "neferos-look", "neferos-avvio": "neferos-startup", "neferos-rapporto": "neferos-report", "stato": "status", "spento": "off",
           "escludi": "exclude", "includi": "include", "leggero": "light", "completo": "full", "giorno": "day", "notte": "night", "iniziale": "initial",
@@ -78,7 +78,18 @@ for italiana, inglese in COPPIE.items():
 
 versione = (RADICE / "system_files/usr/share/neferos/versione").read_text().strip()
 problemi += [f"{nome}: non dice che siamo alla {versione}" for nome in ("README.md", "README.en.md") if f" {versione}.**" not in pagine[nome]]
-problemi += [f"{nome}: la prima versione non è la {versione}" for nome in ("docs/novita.md", "docs/en/changelog.md") if titoli(pagine[nome])[1] != ("##", versione)]
+# Le novità di una versione si possono scrivere prima che esca: in cima, e con scritto quando arriva
+for nome, arriva in (("docs/novita.md", "*In arrivo il "), ("docs/en/changelog.md", "*Coming on ")):
+    prima, _, _ = pagine[nome].partition(f"\n## {versione}\n")
+    if prima == pagine[nome]:
+        problemi.append(f"{nome}: manca la {versione}")
+    problemi += [f"{nome}: la {titolo} sta prima della {versione} ma non dice quando arriva" for titolo in re.findall(r"^## (.+)$", prima, re.M) if f"## {titolo}\n\n{arriva}" not in prima]
+# Le date dei piani stanno anche nel README: se ne cambia una, cambiano tutte e due
+for nome, piani, prefissi in (("README.md", "docs/piani.md", r"(?:Beta il |Beta a )?"), ("README.en.md", "docs/en/plans.md", r"(?:Beta on |Beta in )?")):
+    date = [giorno for giorno in re.findall(rf"^\*{prefissi}(.*\d{{4}})\*$", pagine[piani], re.M) if " il " not in giorno and " on " not in giorno]
+    nel_readme = [giorno.lower() for giorno in re.findall(r"^\| \*\*([^*]*\d{4})\*\*", pagine[nome], re.M)]
+    if [giorno.lower() for giorno in date] != nel_readme:
+        problemi.append(f"{nome}: le date dei piani sono {nel_readme}, in {piani} sono {date}")
 
 if "--rete" in sys.argv:
     for sito in sorted(siti):

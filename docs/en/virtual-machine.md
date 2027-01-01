@@ -51,4 +51,4 @@ Do you already have a machine with Bazzite? You can [move to NeferOS from there]
 - **The installation seems stuck on *layers needed*:** open a terminal and run `journalctl -k -g polled`. If lines with `timeout, completion polled` appear, the cause is the virtual NVMe disk: use a SCSI disk with `pvscsi`.
 - **The screen goes black after you lock Windows or after a UAC prompt:** use *Suspend* and then *Resume*.
 - **Memory keeps growing:** shut down the machine and turn off *Accelerate 3D graphics*.
-- **GeForce NOW doesn't start, with error 0xC0F11312:** the virtual machine lacks video decoding. The Gaming Center opens it in the browser.
+- **GeForce NOW doesn't start, with error 0xC0F11312:** the virtual machine lacks video decoding. When the Gaming Center asks, choose *Open in the browser*.
