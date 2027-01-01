@@ -25,7 +25,9 @@ from pezzi import etichetta, in_disparte  # noqa: E402
 SCELTA = Path("/tmp/neferos-internet.json")
 WIFI = NM.SETTING_WIRELESS_SETTING_NAME
 REGOLE, FA = getattr(NM, "80211ApSecurityFlags"), getattr(NM, "80211ApFlags")  # cominciano con una cifra: Python da sé non li trova
-PROVA = "http://fedoraproject.org/static/hotspot.txt"  # la stessa con cui NetworkManager prova la rete
+# Quella con cui Firefox stesso apre le pagine d'accesso. Con fedoraproject.org, da cui NetworkManager prova la rete, i browser passano
+# sempre a https, e la pagina del bar non comparirebbe mai
+PROVA = "http://detectportal.firefox.com/canonical.html"
 SEGNALE = ((75, "excellent"), (50, "good"), (25, "ok"), (0, "weak"))
 # A chi si rivolge NetworkManager quando la password scritta qui non è giusta. Risponde sempre di no, e così il desktop non apre la sua finestra:
 # la si chiede di nuovo in questa pagina

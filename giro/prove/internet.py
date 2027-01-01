@@ -1,6 +1,7 @@
 """La pagina Internet dell'installatore con un Wi-Fi vero, fatto dal kernel: la password sbagliata e quella giusta, una rete aperta da cui non si
-esce, una che non si fa vedere, il Wi-Fi spento, nessuna scheda e poi il cavo che si attacca. Gira nella NeferOS installata perche' e' molto piu'
-svelto della ISO: il desktop, NetworkManager e i permessi sono gli stessi. Tutta l'installazione la prova iso/prova.py."""
+esce e che poi fa entrare da una pagina web, una che non si fa vedere, il Wi-Fi spento, nessuna scheda e poi il cavo che si attacca. Gira nella
+NeferOS installata perche' e' molto piu' svelto della ISO: il desktop, NetworkManager e i permessi sono gli stessi. Tutta l'installazione la prova
+iso/prova.py."""
 import json
 import time
 from pathlib import Path
@@ -21,13 +22,16 @@ modprobe mac80211_hwsim radios=4; sleep 2
 ip netns add router
 for n in 1 2 3; do nmcli dev set wlan$n managed no; iw phy "$(cat /sys/class/net/wlan$n/phy80211/name)" set netns name router; done
 nmcli dev set "$fuori" managed no; ip link set "$fuori" netns router
-# La scheda da cui passa la prova resta accesa, ma NetworkManager non la vede: per lui il cavo non c'e'
-nmcli dev set "$qui" managed no; sleep 1; ip link set "$qui" up; ip addr replace 10.0.2.15/24 dev "$qui"
+# La scheda da cui passa la prova resta accesa, ma NetworkManager non la vede: per lui il cavo non c'e'. Riparte perche' altrimenti si ricorda che
+# da li' si usciva, e direbbe che Internet c'e' anche senza nessuna rete
+mkdir -p /run/NetworkManager/conf.d; printf '[keyfile]\nunmanaged-devices=interface-name:%s\n' "$qui" >/run/NetworkManager/conf.d/90-prova.conf
+sysctl -qw "net.ipv6.conf.$qui.disable_ipv6=1"; systemctl restart NetworkManager; sleep 4
+ip link set "$qui" up; ip addr replace 10.0.2.15/24 dev "$qui"; ip route del default dev "$qui"; ip route
 nsenter --net=/run/netns/router bash -x -c '
     ip link set lo up; ip addr add 10.0.3.15/24 dev '"$fuori"'; ip link set '"$fuori"' up; ip route add default via 10.0.3.2; sysctl -qw net.ipv4.ip_forward=1
     for n in 1 2 3; do ip addr add 192.168.7$n.1/24 dev wlan$n; done
     nft add table ip casa; nft "add chain ip casa dopo { type nat hook postrouting priority 100; }"; nft add rule ip casa dopo oifname '"$fuori"' masquerade
-    nft "add chain ip casa passa { type filter hook forward priority 0; }"; nft add rule ip casa passa iifname wlan2 drop
+    nft add table ip bar; nft "add chain ip bar passa { type filter hook forward priority 0; }"; nft add rule ip bar passa iifname wlan2 drop
     dnsmasq --conf-file=/dev/null --no-resolv --server=10.0.3.3 --bind-dynamic --except-interface=lo --interface=wlan1 --interface=wlan2 --interface=wlan3 \
         --dhcp-range=192.168.71.10,192.168.71.99,1h --dhcp-range=192.168.72.10,192.168.72.99,1h --dhcp-range=192.168.73.10,192.168.73.99,1h \
         --dhcp-leasefile=/run/router.dhcp --pid-file=/run/router.pid
@@ -43,6 +47,27 @@ ACCENDI = ROUTER + "wpa_supplicant -B -i {0} -D nl80211 -c /run/{0}.conf -P /run
 SPEGNI = "kill $(cat /run/{0}.pid); sleep 1"
 # Un router spento resta nell'elenco finche' non si e' cercato qualche volta senza trovarlo
 RICERCA = "; for n in 1 2 3 4; do nmcli dev wifi rescan; sleep 4; done; nmcli -t -f SSID,SECURITY,SIGNAL dev wifi list"
+# Il bar risponde con la sua pagina a chiunque chieda qualcosa, e fa uscire chi la apre e preme Entra
+PORTA = r"""
+cat >/run/bar.py <<'F'
+import http.server, subprocess
+class Bar(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/entra":
+            subprocess.run(["nft", "delete", "table", "ip", "bar"])
+        self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
+        self.wfile.write(b"<h1>Ospiti del bar</h1><a href='http://192.168.72.1:8080/entra'>Entra</a>")
+http.server.ThreadingHTTPServer(("", 8080), Bar).serve_forever()
+F
+systemd-run --quiet --unit=bar-finto nsenter --net=/run/netns/router python3 /run/bar.py
+nsenter --net=/run/netns/router bash -c 'nft "add chain ip bar porta { type nat hook prerouting priority -100; }"; nft add rule ip bar porta iifname wlan2 tcp dport 80 redirect to :8080; nft list table ip bar'
+"""
+# Al posto del browser: qui i Flatpak non ci sono
+BROWSER = r"""
+mkdir -p ~/.local/share/applications
+printf '[Desktop Entry]\nType=Application\nName=Browser finto\nExec=sh -c "echo %%u >/tmp/aperta; curl -sSL -m 9 %%u >>/tmp/aperta"\nMimeType=x-scheme-handler/http;\n' >~/.local/share/applications/finto.desktop
+update-desktop-database ~/.local/share/applications; gio mime x-scheme-handler/http finto.desktop
+"""
 RETI = "nmcli -t -f NAME,TYPE,DEVICE con show; for f in /etc/NetworkManager/system-connections/*; do echo \"$f\"; grep -E '^(ssid|psk|psk-flags|permissions|key-mgmt|hidden)' \"$f\"; done; nmcli networking connectivity check"
 CHIUDI = "pkill -f bin/neferos-portale; pkill -f libexec/neferos-internet; rm -f /tmp/neferos-internet.json /tmp/esito; true"
 
@@ -111,12 +136,29 @@ def prova(pc, a):
     pc.persona(CHIUDI)
     pagina(pc, "bar", aspetta=22)
     pc.clic(960, 518)
-    pc.foto("bar-non-si-esce", 20)
-    a.racconta("al bar", pc.root(RETI))
+    pc.foto("bar-non-si-esce", 40)
+    if not a.racconta("al bar", pc.root(RETI)).endswith("limited"):
+        a.difetti.append("il bar finto fa uscire")
     pc.tasti("ret")
     time.sleep(2)
     if not esito(pc).startswith("0") or '"aggiorna": false' not in esito(pc):
         a.difetti.append(f"dal bar, senza Internet, finisce così: {esito(pc)}")
+
+    a.racconta("il bar fa entrare da una pagina", pc.root(PORTA))
+    a.racconta("il browser", pc.persona(BROWSER))
+    pc.persona(CHIUDI)
+    pagina(pc, "pagina-del-bar", aspetta=25)
+    pc.clic(960, 620)
+    time.sleep(6)
+    aperta = a.racconta("la pagina che si apre", pc.persona("cat /tmp/aperta"))
+    if "Ospiti del bar" not in aperta:
+        a.difetti.append("il pulsante non apre la pagina del bar")
+    a.racconta("entra", pc.persona("curl -sS -m 9 http://192.168.72.1:8080/entra"))
+    pc.foto("entrato", 20)
+    pc.tasti("ret")
+    time.sleep(2)
+    if not esito(pc).startswith("0") or '"aggiorna": true' not in esito(pc):
+        a.difetti.append(f"entrato dalla pagina del bar, finisce così: {esito(pc)}")
 
     a.racconta("una rete che non si fa vedere", pc.root("nmcli con delete 'Ospiti del bar'; " + SPEGNI.format("wlan2") + "; " + ACCENDI.format("wlan3") + RICERCA))
     pc.persona(CHIUDI)
