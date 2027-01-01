@@ -27,7 +27,8 @@ WIFI = NM.SETTING_WIRELESS_SETTING_NAME
 REGOLE, FA = getattr(NM, "80211ApSecurityFlags"), getattr(NM, "80211ApFlags")  # cominciano con una cifra: Python da sé non li trova
 PROVA = "http://fedoraproject.org/static/hotspot.txt"  # la stessa con cui NetworkManager prova la rete
 SEGNALE = ((75, "excellent"), (50, "good"), (25, "ok"), (0, "weak"))
-# Chi chiede la password al posto del desktop, quando quella scritta qui non è giusta. Risponde sempre di no: la si chiede in questa pagina
+# A chi si rivolge NetworkManager quando la password scritta qui non è giusta. Risponde sempre di no, e così il desktop non apre la sua finestra:
+# la si chiede di nuovo in questa pagina
 AGENTE = """<node><interface name="org.freedesktop.NetworkManager.SecretAgent">
   <method name="GetSecrets"><arg type="a{sa{sv}}" direction="in"/><arg type="o" direction="in"/><arg type="s" direction="in"/>
     <arg type="as" direction="in"/><arg type="u" direction="in"/><arg type="a{sa{sv}}" direction="out"/></method>
@@ -64,7 +65,7 @@ def peso(byte):
 class Internet(Adw.Window):
     def __init__(self, fine):
         super().__init__(title="Internet", default_width=720, default_height=620, icon_name="neferos-installa")
-        self.fine, self.esito, self.righe, self.prova, self.contati, self.consumo = fine, 10, {}, None, None, False
+        self.fine, self.esito, self.righe, self.prova, self.contati, self.consumo, self.rifiutata = fine, 10, {}, None, None, False, False
         self.rete = NM.Client.new(None)
         self._agente()
         self._componi()
@@ -151,7 +152,7 @@ class Internet(Adw.Window):
             elif come in (NM.ConnectivityState.NONE, NM.ConnectivityState.LIMITED):
                 self.dice("niente", "offline", dico("Internet non risponde"), f"{con}, {dico('ma da lì non si esce: controlla il router.')}\n{dopo}", senza)
             else:
-                resta = "\n" + dico("Questa rete la ritrovi anche dopo.") if simbolo == "wireless" else ""
+                resta = "\n" + dico("Questa rete la ritrovi anche dopo.") if simbolo == "wireless" and self.resta(attiva) else ""
                 self.dice("collegato", simbolo, con, dico("Mentre si installa, NeferOS scarica anche gli aggiornamenti: al primo avvio il PC è già a posto.") + resta, dico("Continua"))
                 self._conta()
             if come != NM.ConnectivityState.FULL and not self.prova:
@@ -167,6 +168,12 @@ class Internet(Adw.Window):
         else:
             self.dice("reti", "wireless", dico("Vuoi collegarti a Internet?"), perche + "\n" + dico("Scegli la tua rete, o collega il cavo."), senza)
             self.mostra_reti()
+
+    def resta(self, attiva):
+        """Se la rete finisce nel PC installato con la sua password. Una scelta dall'icona del desktop può essere solo di chi l'ha scritta."""
+        salvata = attiva.get_connection()
+        chiave = salvata and salvata.get_setting_wireless_security()
+        return bool(salvata) and not salvata.get_setting_connection().get_num_permissions() and not (chiave and chiave.get_psk_flags())
 
     def _riprova(self):
         if not self.rete.get_primary_connection() or self.rete.get_connectivity() == NM.ConnectivityState.FULL:
@@ -255,6 +262,7 @@ class Internet(Adw.Window):
             # Di una rete che si vede, come si protegge lo sa NetworkManager
             profilo.add_setting(NM.SettingWirelessSecurity(psk=password, **({} if punto else {"key_mgmt": "wpa-psk"})))
         self._attesa(nome, True)
+        self.rifiutata = False
         self.rete.add_and_activate_connection_async(profilo, scheda, punto.get_path() if punto else None, None, self._parte, nome, nascosta)
 
     def _parte(self, rete, esito, nome, nascosta):
@@ -263,9 +271,9 @@ class Internet(Adw.Window):
         except GLib.Error as errore:
             print(f"{nome}: {errore.message}", file=sys.stderr)
             return self._non_va(nome, nascosta, "")
-        salvata, perche = attiva.get_connection(), NM.ActiveConnectionStateReason
+        salvata = attiva.get_connection()
 
-        def cambia(_attiva, adesso, motivo):
+        def cambia(_attiva, adesso, _motivo):
             if adesso == NM.ActiveConnectionState.ACTIVATED:
                 self._attesa(nome, False)
                 # Le prove di prima con lo stesso nome non servono più
@@ -276,7 +284,7 @@ class Internet(Adw.Window):
                 attiva.disconnect(guardia)
                 # Una password sbagliata non deve restare salvata, e finire nel PC installato
                 (salvata or next((c for c in self.rete.get_connections() if c.get_uuid() == attiva.get_uuid()), None)).delete_async(None, None)
-                self._non_va(nome, nascosta, dico("La password non è giusta. Riprova.") if motivo in (perche.NO_SECRETS, perche.LOGIN_FAILED) else "")
+                self._non_va(nome, nascosta, dico("La password non è giusta. Riprova.") if self.rifiutata else "")
 
         guardia = attiva.connect("state-changed", cambia)
         cambia(attiva, attiva.get_state(), attiva.get_state_reason())
@@ -340,6 +348,7 @@ class Internet(Adw.Window):
 
         def risponde(_bus, _chi, _dove, _interfaccia, metodo, _dati, domanda):
             if metodo == "GetSecrets":
+                self.rifiutata = True
                 domanda.return_dbus_error(f"{nm}.SecretAgent.UserCanceled", "")
             else:
                 domanda.return_value(None)

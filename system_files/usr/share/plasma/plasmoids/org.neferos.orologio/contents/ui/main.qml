@@ -60,8 +60,10 @@ PlasmoidItem {
         id: barra
 
         property bool eraAperto: false
-        // In una barra alta, come quella sola in basso, la data sta sotto l'ora. Conta la barra intera: qui dentro arriva gia' senza i suoi margini
-        readonly property bool dueRighe: !root.verticale && Window.height >= Kirigami.Units.gridUnit * 2.2
+        // In una barra alta, come quella sola in basso, la data sta sotto l'ora. Conta la barra intera: l'altezza che arriva qui e' gia'
+        // senza i suoi margini, che sono larghi, e due righe possono entrarci un po'
+        readonly property real barraIntera: Window.height
+        readonly property bool dueRighe: !root.verticale && barraIntera >= Kirigami.Units.gridUnit * 2.2
         // Il margine a destra sta dentro l'orologio: cosi' risponde anche un clic nell'angolo dello schermo
         readonly property int margine: Kirigami.Units.largeSpacing
 
@@ -91,8 +93,8 @@ PlasmoidItem {
             text: root.verticale ? root.testoOra : barra.dueRighe ? root.testoOra + "\n" + root.testoGiorno : root.testoData + " " + root.testoOra
             textFormat: Text.PlainText
             horizontalAlignment: barra.dueRighe ? Text.AlignRight : Text.AlignHCenter
-            // Due righe devono starci: Inter ne prende una ogni 1,21 volte la misura delle lettere, e un punto sono 4/3 di pixel
-            font.pointSize: barra.dueRighe ? Math.min(Kirigami.Theme.defaultFont.pointSize, Math.floor(barra.height / 2.42) * 0.75) : Kirigami.Theme.defaultFont.pointSize
+            // Due righe in tre quarti della barra: Inter ne prende una ogni 1,21 volte la misura delle lettere, e un punto sono 4/3 di pixel
+            font.pointSize: barra.dueRighe ? Math.min(Kirigami.Theme.defaultFont.pointSize, Math.floor(barra.barraIntera * 0.76 / 2.42) * 0.75) : Kirigami.Theme.defaultFont.pointSize
             font.weight: barra.dueRighe ? Font.Normal : Font.Medium
             font.features: ({ "tnum": 1 })
         }

@@ -41,6 +41,8 @@ ip -br addr; nmcli dev; nsenter --net=/run/netns/router curl -sS -m 9 -o /dev/nu
 ROUTER = "nsenter --net=/run/netns/router "
 ACCENDI = ROUTER + "wpa_supplicant -B -i {0} -D nl80211 -c /run/{0}.conf -P /run/{0}.pid -f /run/{0}.txt; sleep 2; " + ROUTER + "iw dev {0} info | grep -E 'ssid|type'; tail -5 /run/{0}.txt"
 SPEGNI = "kill $(cat /run/{0}.pid); sleep 1"
+# Un router spento resta nell'elenco finche' non si e' cercato qualche volta senza trovarlo
+RICERCA = "; for n in 1 2 3 4; do nmcli dev wifi rescan; sleep 4; done; nmcli -t -f SSID,SECURITY,SIGNAL dev wifi list"
 RETI = "nmcli -t -f NAME,TYPE,DEVICE con show; for f in /etc/NetworkManager/system-connections/*; do echo \"$f\"; grep -E '^(ssid|psk|psk-flags|permissions|key-mgmt|hidden)' \"$f\"; done; nmcli networking connectivity check"
 CHIUDI = "pkill -f bin/neferos-portale; pkill -f libexec/neferos-internet; rm -f /tmp/neferos-internet.json /tmp/esito; true"
 
@@ -105,7 +107,7 @@ def prova(pc, a):
     if not esito(pc).startswith("10"):
         a.difetti.append(f"Annulla non annulla: {esito(pc)}")
 
-    a.racconta("via CasaMia, c'è il bar", pc.root("nmcli con delete CasaMia; " + SPEGNI.format("wlan1") + "; " + ACCENDI.format("wlan2")))
+    a.racconta("via CasaMia, c'è il bar", pc.root("nmcli con delete CasaMia; " + SPEGNI.format("wlan1") + "; " + ACCENDI.format("wlan2") + RICERCA))
     pc.persona(CHIUDI)
     pagina(pc, "bar", aspetta=22)
     pc.clic(960, 518)
@@ -116,7 +118,7 @@ def prova(pc, a):
     if not esito(pc).startswith("0") or '"aggiorna": false' not in esito(pc):
         a.difetti.append(f"dal bar, senza Internet, finisce così: {esito(pc)}")
 
-    a.racconta("una rete che non si fa vedere", pc.root("nmcli con delete 'Ospiti del bar'; " + SPEGNI.format("wlan2") + "; " + ACCENDI.format("wlan3")))
+    a.racconta("una rete che non si fa vedere", pc.root("nmcli con delete 'Ospiti del bar'; " + SPEGNI.format("wlan2") + "; " + ACCENDI.format("wlan3") + RICERCA))
     pc.persona(CHIUDI)
     pagina(pc, "nessuna-rete", aspetta=25)
     pc.clic(960, 518)

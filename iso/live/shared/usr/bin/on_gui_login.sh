@@ -95,9 +95,10 @@ case "${immagine}" in
 esac
 serve=$(timeout 15 /usr/libexec/bazzite-detect-nvidia-support-status 2>/dev/null)
 avviso=""
-# Ci pensa neferos-edizione, alla fine dell'installazione
+# Ci pensano neferos-edizione e neferos-aggiorna, alla fine dell'installazione
 comunque="
-$(dico "Puoi anche andare avanti: NeferOS passa all'edizione giusta con il primo aggiornamento." "You can also go on: NeferOS moves to the right edition with its first update.")"
+$(dico "Puoi anche andare avanti: l'edizione giusta arriva mentre si installa, se c'è Internet, o con il primo aggiornamento." \
+    "You can also go on: the right edition arrives while installing, if there is Internet, or with the first update.")"
 case "${serve:-nessuna}:${questa}" in
 supported:supported | legacy:legacy | nessuna:nessuna) ;;
 supported:*) avviso=$(dico "La tua scheda Nvidia vuole la ISO <b>nvidia</b>, quella per GTX 16xx e RTX." \
