@@ -188,10 +188,12 @@ def cartelle():
 
 def indice(tema):
     """aggiunge al tema le nostre cartelle, prima delle altre. Ognuna vale per tutte le misure fino alla sua, senza buchi: il
-    dock puo' chiedere 40 punti, e un disegno del tema che dice di andar bene per tutte le misure vincerebbe sul nostro"""
+    dock puo' chiedere 40 punti, e un disegno del tema che dice di andar bene per tutte le misure vincerebbe sul nostro.
+    Con lo schermo ingrandito KDE guarda prima fra le cartelle @2x, e il tema ha le sue: ci vogliono anche le nostre, che sono le stesse
+    con il doppio dei punti"""
     file = ICONE / tema / "index.theme"
     testo = file.read_text()
-    voci, sezioni = [], []
+    voci, doppie, sezioni = [], [], []
     for gruppo, contesto, minima in (("programmi", "Applications", 1), ("luoghi", "Places", PICCOLE[-1] + 1), ("dispositivi", "Devices", PICCOLE[-1] + 1)):
         for misura in PICCOLE + GRANDI:
             if not (TEMA / "neferos" / gruppo / str(misura)).is_dir():
@@ -199,14 +201,25 @@ def indice(tema):
             nome = f"neferos/{gruppo}/{misura}"
             massima = 1024 if misura == GRANDI[-1] else misura
             voci.append(nome)
-            sezioni.append(f"[{nome}]\nSize={misura}\nMinSize={minima}\nMaxSize={massima}\nContext={contesto}\nType=Scalable\n")
+            quanto = f"Size={misura}\nMinSize={minima}\nMaxSize={massima}\nContext={contesto}\nType=Scalable\n"
+            sezioni.append(f"[{nome}]\n{quanto}")
+            doppie.append(f"neferos@2x/{gruppo}/{misura}")
+            sezioni.append(f"[{doppie[-1]}]\n{quanto}Scale=2\n")
+            if tema == "WhiteSur":
+                collegamento = TEMA / doppie[-1]
+                collegamento.parent.mkdir(parents=True, exist_ok=True)
+                collegamento.symlink_to(f"../../neferos/{gruppo}/{next((m for m in GRANDI if m >= misura * 2), GRANDI[-1])}")
             minima = misura + 1
-    testo = re.sub(r"^Directories=", "Directories=" + ",".join(voci) + ",", testo, count=1, flags=re.M)
+    for chiave, nostre in (("Directories", voci), ("ScaledDirectories", doppie)):
+        testo, trovata = re.subn(rf"^{chiave}=", f"{chiave}={','.join(nostre)},", testo, count=1, flags=re.M)
+        if not trovata:
+            sys.exit(f"{file}: non c'e' piu' {chiave}")
     file.write_text(testo.rstrip("\n") + "\n\n" + "\n".join(sezioni))
     if tema != "WhiteSur":
-        collegamento = ICONE / tema / "neferos"
-        collegamento.unlink(missing_ok=True)
-        collegamento.symlink_to("../WhiteSur/neferos")
+        for nostra in ("neferos", "neferos@2x"):
+            collegamento = ICONE / tema / nostra
+            collegamento.unlink(missing_ok=True)
+            collegamento.symlink_to(f"../WhiteSur/{nostra}")
 
 
 def main(foto_dove):
@@ -219,7 +232,8 @@ def main(foto_dove):
     apparecchi = {foto: [*nomi.split(), *parenti(dispositivi, nomi.split(), bool)] for foto, nomi in DISPOSITIVI.items()}
     print(f"Icone ufficiali: dal tema escono {togli_i_rifatti()} disegni di programmi degli altri")
     cartelle()
-    shutil.rmtree(TEMA / "neferos", ignore_errors=True)
+    for nostra in ("neferos", "neferos@2x"):
+        shutil.rmtree(TEMA / nostra, ignore_errors=True)
     for foto, nomi in tutti.items():
         via(app, nomi)
         dove = lambda m: TEMA / f"neferos/programmi/{m}"  # noqa: E731

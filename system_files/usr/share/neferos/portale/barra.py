@@ -9,6 +9,7 @@ import json
 import re
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 from gi.repository import Gio, GLib
@@ -148,6 +149,7 @@ def metti(nuova):
             ricordo["icone"] = [icona for icona in SUL_DESKTOP if icona not in scrivania.scelte()]
             for icona in ricordo["icone"]:
                 scrivania.metti(icona, True)
+                time.sleep(1.2)  # il desktop le mette in fila come arrivano: se arrivano insieme, a caso
         else:
             _metti_pulsanti(ricordo.pop("pulsanti", dict.fromkeys(PULSANTI)))
             for icona in ricordo.pop("icone", ()):

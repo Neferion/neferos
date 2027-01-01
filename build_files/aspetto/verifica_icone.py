@@ -32,10 +32,10 @@ def leggi(tema):
     return indice
 
 
-def cartelle(tema):
+def cartelle(tema, elenco="Directories"):
     indice = leggi(tema)
     capo = indice["Icon Theme"]
-    for nome in filter(None, capo.get("Directories", "").split(",")):
+    for nome in filter(None, capo.get(elenco, "").split(",")):
         if nome in indice:
             misura = indice[nome].getint("Size")
             scorre = indice[nome].get("Type", "Threshold") == "Scalable"
@@ -51,6 +51,14 @@ def catena(primo):
 
 
 TEMI = {primo: {tema: list(cartelle(tema)) for tema in catena(primo) if (ICONE / tema / "index.theme").exists()} for primo in ("WhiteSur-dark", "NeferOSWhiteSur-dark")}
+
+
+DOPPIE = list(cartelle("WhiteSur-dark", "ScaledDirectories"))
+
+
+def trova_doppia(nome, misura):
+    """quello che sceglie KDE con lo schermo ingrandito: la prima cartella @2x di quella misura che ce l'ha"""
+    return next((file for posto, minima, massima in DOPPIE if minima <= misura <= massima and (file := posto / f"{nome}.svg").exists()), None)
 
 
 def trova(nome, misura=48, primo="WhiteSur-dark"):
@@ -109,6 +117,10 @@ def main():
             for misura in (33, 40, 72, 200):
                 if "/neferos/" not in str(trova(primo, misura)):
                     problemi.append(f"{primo} a {misura} punti: {trova(primo, misura)}")
+            # Con lo schermo ingrandito il tema ha altre cartelle, e anche li' i nostri devono venire prima
+            for misura in (22, 32, 48) if gruppo is programmi.PROGRAMMI else (32, 48):
+                problemi += [f"{nome} a {misura} punti, con lo schermo ingrandito: {trova_doppia(nome, misura)}" for nome in nomi.split()
+                             if programmi.KDE and "/neferos@2x/" not in str(trova_doppia(nome, misura))]
             # Con due disegni della misura giusta KDE prende il nostro, che sta prima. GTK no: del tema non ne deve restare un altro
             problemi += [f"{nome} ha ancora anche il disegno del tema: {altro}" for nome in nomi.split() for altro in ICONE.glob(f"WhiteSur/*/scalable/{nome}.svg")]
     for nome in programmi.NEFEROS.values():
