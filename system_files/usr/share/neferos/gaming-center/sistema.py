@@ -7,6 +7,7 @@ ricevono un Compito, con cui dicono a che punto sono e controllano se la persona
 import base64
 import contextlib
 import fcntl
+import functools
 import gzip
 import hashlib
 import html
@@ -28,6 +29,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from compression import zstd
+from datetime import datetime
 from pathlib import Path
 
 import gi
@@ -51,10 +53,12 @@ PNG = b"\x89PNG"
 PROVE = 4  # quante volte si riprende un'installazione, se qualcun altro le toglie i pezzi
 PEZZO_SPARITO = re.compile(r"(file|content) object|not installed|no such file|opendir", re.I)
 VERSIONE_GE = ".neferos"  # il file, dentro la sua cartella, in cui scriviamo quale versione è
-GE = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest"
+GE = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases?per_page=10"
 # Chi apre i servizi messi nel menu, e dove sono i nostri disegni. Il Portale, che usa questo modulo, ci mette i suoi
 APRE, ICONE = "neferos-gaming-center", [CARTELLA]
-XLM = "https://github.com/Blooym/xlm/releases/latest/download/xlm-x86_64-unknown-linux-gnu"
+# Un programma che parte subito, e che nessuno firma: una versione precisa, con la sua impronta. Quando ne esce una nuova lo dice la costruzione
+XLM = ("https://github.com/Blooym/xlm/releases/download/v0.4.0/xlm-x86_64-unknown-linux-gnu",
+       "b839f633b5ae4cea65346e51a0d89d5c2cf6e93e3fc1f46de75d3e3081628691")
 
 
 class Annullato(Exception):
@@ -411,20 +415,32 @@ def _scarica_file(compito, indirizzo, file, verbo=dico("Scarico"), impronta="sha
     return impronta.hexdigest()
 
 
-def ultimo_ge():
-    """(nome, indirizzo dell'archivio, indirizzo dell'impronta) dell'ultima versione pubblicata."""
-    versione = json.loads(_scarica(GE))
-    file = {f["name"]: f["browser_download_url"] for f in versione["assets"]}
-    # I nomi sono cambiati nel tempo: con o senza "-x86_64". Mai la versione per processori ARM.
-    archivio = next((n for n in file if n.endswith("-x86_64.tar.gz")), None) or next(
-        (n for n in file if n.endswith(".tar.gz") and "aarch64" not in n and "arm64" not in n), None)
-    if not archivio:
-        raise Problema(dico("L'ultima versione di GE-Proton non ha un archivio per questo PC. Riprova domani."))
-    nome = archivio.removesuffix(".tar.gz")
-    impronta = file.get(f"{nome}.sha512sum")
-    if not impronta:
-        raise Problema(dico("All'ultima versione di GE-Proton manca l'impronta per controllarla. Riprova domani."))
-    return nome, file[archivio], impronta
+def scarica_lui(compito, cosa, file, verbo=dico("Scarico")):
+    """cosa è (indirizzo, impronta SHA-256): se arriva qualcos'altro non si usa."""
+    if _scarica_file(compito, cosa[0], file, verbo, "sha256") != cosa[1]:
+        raise Problema(ROVINATO)
+
+
+def _versioni_ge():
+    """Le ultime pubblicate, dalla più nuova: (quando, nome, indirizzo dell'archivio, indirizzo dell'impronta)."""
+    for versione in json.loads(_scarica(GE)):
+        file = {f["name"]: f["browser_download_url"] for f in versione["assets"]}
+        # I nomi sono cambiati nel tempo: con o senza "-x86_64". Mai la versione per processori ARM.
+        archivio = next((n for n in file if n.endswith("-x86_64.tar.gz")), None) or next(
+            (n for n in file if n.endswith(".tar.gz") and "aarch64" not in n and "arm64" not in n), None)
+        nome = archivio and archivio.removesuffix(".tar.gz")
+        if archivio and f"{nome}.sha512sum" in file and not versione["draft"] and not versione["prerelease"]:
+            yield datetime.fromisoformat(versione["published_at"]).timestamp(), nome, file[archivio], file[f"{nome}.sha512sum"]
+
+
+def ultimo_ge(adesso=None):
+    """(nome, indirizzo dell'archivio, indirizzo dell'impronta) di quella da installare: l'ultima uscita da almeno due giorni, perché una con un
+    guaio di solito viene ritirata prima. Ma se ce n'è già una più nuova, adesso, resta lei."""
+    versioni = list(_versioni_ge())
+    if not versioni:
+        raise Problema(dico("Nessuna delle ultime versioni di GE-Proton ha un archivio per questo PC. Riprova domani."))
+    scelta = next((v for v in versioni if time.time() - v[0] >= 2 * 86400), versioni[0])
+    return next((v for v in versioni[:versioni.index(scelta)] if v[1] == adesso), scelta)[1:]
 
 
 def versione_ge():
@@ -463,7 +479,7 @@ def installa_ge(compito):
     """Installa l'ultimo GE-Proton, o mette l'ultimo al posto di quello che c'è. Per Steam ha sempre lo stesso nome: i giochi
     che lo usano passano da soli alla versione nuova."""
     compito.avanti(None, dico("Cerco l'ultima versione"))
-    nome, archivio, impronta = ultimo_ge()
+    nome, archivio, impronta = ultimo_ge(versione_ge())
     if nome == versione_ge():
         return
     PROTON_DI_STEAM.mkdir(parents=True, exist_ok=True)
@@ -535,7 +551,7 @@ def installa_xlcore(compito):
     PROTON_DI_STEAM.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="neferos-xlm-") as prov:
         programma = Path(prov) / "xlm"
-        _scarica_file(compito, XLM, programma)
+        scarica_lui(compito, XLM, programma)
         programma.chmod(0o755)
         compito.avanti(None, dico("Lo aggiungo a Steam"))
         esito = subprocess.run(
@@ -1047,6 +1063,7 @@ def decodifica_video(testo=None):
     return bool(re.search(r"\bVK_KHR_video_decode_h26[45]\b", testo))
 
 
+@functools.cache
 def macchina_virtuale():
     try:
         return subprocess.run(["systemd-detect-virt", "--vm", "--quiet"], timeout=10).returncode == 0
@@ -1063,18 +1080,29 @@ def core_vcache():
     return core, Path("/run/systemd/user/app-steam-.scope.d/50-neferos-vcache.conf").exists()
 
 
+def tetto_shader():
+    """Quanti GB di shader già preparati possono restare sul disco, con la scheda video di questo PC. None: il limite di partenza, che è 1."""
+    with contextlib.suppress(KeyError, ValueError, AttributeError):
+        if Path("/proc/driver/nvidia/version").exists():
+            return int(os.environ["__GL_SHADER_DISK_CACHE_SIZE"]) / 2**30
+        quanto, unita = re.fullmatch(r"(\d+)([KMG]?)", os.environ["MESA_SHADER_CACHE_MAX_SIZE"]).groups()
+        return int(quanto) / {"K": 2**20, "M": 2**10}.get(unita, 1)  # senza unità sono GB
+    return None
+
+
 def gia_attive():
     """[(titolo, spiegazione, c'è davvero)]: si guarda il sistema acceso, non quello che dovrebbe essere."""
     kernel = Path("/proc/sys/kernel/osrelease").read_text().strip()
     pausa = Path("/usr/lib/systemd/system/uupd.service.d/50-neferos.conf").exists()
     ntsync = Path("/dev/ntsync").exists()
     di_bazzite = "ogc" in kernel or "bazzite" in kernel
-    shader = "MESA_SHADER_CACHE_MAX_SIZE" in os.environ
+    shader = tetto_shader()
     tetto = Path("/proc/sys/vm/dirty_bytes").read_text().strip() == "268435456"
     return [
         (dico("Kernel per i giochi"), kernel if di_bazzite else dico("Questo non è quello di Bazzite: {0}", kernel), di_bazzite),
         ("NTSYNC", dico("I giochi per Windows si sincronizzano nel kernel, con meno scatti.") if ntsync else dico("In questo avvio non è attivo."), ntsync),
-        (dico("Gli shader non si rifanno ogni volta"), dico("Quelli già preparati restano sul disco, fino a 10 GB invece di 1.") if shader else dico("Vale dal prossimo accesso."), shader),
+        (dico("Gli shader non si rifanno ogni volta"), dico("Quelli già preparati restano sul disco, fino a {0} GB invece di 1.", decimale(shader, int(shader % 1 > 0))) if shader and shader > 1
+         else dico("Vale dal prossimo accesso.") if shader is None else dico("Una tua impostazione li ferma a {0} GB.", decimale(shader)), bool(shader) and shader > 1),
         (dico("Un download non inceppa il gioco"), dico("Quello che si scarica va sul disco un po' alla volta, e il gioco che carica non resta ad aspettare.") if tetto else dico("In questo avvio non è attivo."), tetto),
         (dico("Aggiornamenti in pausa mentre giochi"), dico("Ripartono da soli quando chiudi il gioco.") if pausa else dico("Manca la regola di NeferOS."), pausa),
     ]
@@ -1088,7 +1116,8 @@ AMBIENTE = {"dlss": ("99-proton-dlss.conf", "PROTON_DLSS_UPGRADE"), "fsr4": ("99
 def ambiente_acceso(cosa):
     nome, variabile = AMBIENTE[cosa]
     file = CONFIG / "environment.d" / nome
-    return file.exists() and re.search(rf"^\s*{variabile}\s*=\s*\"?(?!0)\S", file.read_text(), re.M) is not None
+    valori = re.findall(rf"^\s*{variabile}\s*=(.*)$", file.read_text(), re.M) if file.exists() else []
+    return bool(valori) and valori[-1].strip().strip("\"'") not in ("", "0")  # se è scritta due volte vale l'ultima
 
 
 def accendi_ambiente(cosa, acceso):

@@ -358,7 +358,6 @@
   "ffxiv": {
     "Non trovo Final Fantasy XIV. Installa XIVLauncher, fagli scaricare il gioco e poi riprova.": "I can't find Final Fantasy XIV. Install XIVLauncher, let it download the game, then try again.",
     "Per i filtri servono 2 GB liberi. Libera un po' di spazio e riprova.": "The filters need 2 GB of free space. Make some room and try again.",
-    "Cerco la versione giusta": "Looking for the right version",
     "Scarico ReShade": "Downloading ReShade",
     "Scarico i filtri": "Downloading the filters",
     "Estraggo": "Extracting",
@@ -484,8 +483,7 @@
     "Non riesco a scaricare. Controlla la connessione e riprova.": "I can't download. Check your connection and try again.",
     "Aggiungo il deposito del produttore": "Adding the maker's repository",
     "Per {0} serve un browser come Chrome, e non c'è più. Installa di nuovo {1} da qui.": "{0} needs a browser like Chrome, which is no longer here. Install {1} again from here.",
-    "L'ultima versione di GE-Proton non ha un archivio per questo PC. Riprova domani.": "The latest version of GE-Proton has no archive for this PC. Try again tomorrow.",
-    "All'ultima versione di GE-Proton manca l'impronta per controllarla. Riprova domani.": "The latest version of GE-Proton is missing the checksum to verify it. Try again tomorrow.",
+    "Nessuna delle ultime versioni di GE-Proton ha un archivio per questo PC. Riprova domani.": "None of the latest GE-Proton versions has an archive for this PC. Try again tomorrow.",
     "Per GE-Proton servono 4 GB liberi. Libera un po' di spazio e riprova.": "GE-Proton needs 4 GB of free space. Make some room and try again.",
     "Scarico GE-Proton": "Downloading GE-Proton",
     "Controllo il file": "Checking the file",
@@ -526,7 +524,8 @@
     "Gli shader non si rifanno ogni volta": "Shaders aren't rebuilt every time",
     "Un download non inceppa il gioco": "A download doesn't make the game stutter",
     "Quello che si scarica va sul disco un po' alla volta, e il gioco che carica non resta ad aspettare.": "What you download goes to disk a little at a time, and a game that is loading doesn't have to wait.",
-    "Quelli già preparati restano sul disco, fino a 10 GB invece di 1.": "The ones already built stay on disk, up to 10 GB instead of 1.",
+    "Quelli già preparati restano sul disco, fino a {0} GB invece di 1.": "The ones already built stay on disk, up to {0} GB instead of 1.",
+    "Una tua impostazione li ferma a {0} GB.": "A setting of yours caps them at {0} GB.",
     "Vale dal prossimo accesso.": "It applies from your next login."
   },
   "steam": {

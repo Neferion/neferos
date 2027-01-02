@@ -94,19 +94,27 @@ def _ricette():
     return nomi
 
 
+def _righe(file):
+    """Le voci del Portale di Bazzite. Nessuna se un giorno le scrive in un altro modo."""
+    with contextlib.suppress(OSError, yaml.YAMLError, KeyError, TypeError, AttributeError):
+        return [riga for schermata in yaml.safe_load(file.read_text(encoding="utf-8"))["screens"] for riga in schermata.get("actions", ())]
+    return []
+
+
+def titoli(file=FILE):
+    """{nome: come la chiama Bazzite}."""
+    return {riga.get("id"): riga.get("title") for riga in _righe(file) if isinstance(riga, dict)}
+
+
 def leggi(file=FILE):
     """{nome: Azione} di tutte le voci di Bazzite che su questo PC si possono usare."""
-    try:
-        schermate = yaml.safe_load(file.read_text(encoding="utf-8"))["screens"]
-    except (OSError, yaml.YAMLError, KeyError, TypeError):
-        return {}
     nostre, ricette, azioni = {v.id: v for v in di_bazzite()}, _ricette(), {}
 
     def c_e(comando):
         return all(r in ricette for r in re.findall(r"\bujust ([\w-]+)", comando))
 
-    for schermata in schermate:
-        for riga in schermata.get("actions", ()):
+    for riga in _righe(file):
+        with contextlib.suppress(KeyError, TypeError, AttributeError):  # una scritta in un modo che non conosciamo non toglie le altre
             nome = riga.get("id") or riga["title"]
             if nome in FATTE_DA_NOI:
                 continue

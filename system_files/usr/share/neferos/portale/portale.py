@@ -1045,8 +1045,7 @@ class Portale(gc.Finestra):
 
     def _in_steam(self, voce):
         """La stessa cosa che fa "Get Media Apps" di Bazzite: il servizio diventa una voce di Steam, comoda con il controller."""
-        titoli = {a["id"]: a["title"] for s in bazzite.yaml.safe_load(bazzite.FILE.read_text(encoding="utf-8"))["screens"] for a in s["actions"]}
-        nome = titoli.get(voci.IN_STEAM[voce.id], voce.nome)
+        nome = bazzite.titoli().get(voci.IN_STEAM[voce.id]) or voce.nome
         self.lavora(f"steam-{voce.id}", dico("Metto {0} in Steam", voce.nome), lambda c: bazzite.esegui(c, f'ujust get-media-app "{nome}"'),
                     dico("{0} è in Steam, fra i giochi che non sono di Steam.", voce.nome), dico("{0} non è entrato in Steam", voce.nome))
 

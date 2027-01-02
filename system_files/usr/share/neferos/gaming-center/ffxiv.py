@@ -19,16 +19,18 @@ from pathlib import Path
 
 import guida
 from lingua import dico
-from sistema import CASA, DATI, Problema, _scarica, _scarica_file
+from sistema import CASA, DATI, Problema, scarica_lui
 
 XIVLAUNCHER = CASA / ".xlcore"
 SU_WINDOWS = "FINAL FANTASY XIV - A Realm Reborn"
 
 # GPosingway: filtri e preset scelti per questo gioco, compresi quelli nati per GShade. Vuole una versione precisa di ReShade
-GPOSINGWAY = "https://github.com/gposingway/gposingway/releases/latest/download/gposingway.zip"
-FOGLIO = "https://raw.githubusercontent.com/gposingway/gposingway/main/README.md"
-RESHADE = "https://reshade.me/downloads/ReShade_Setup_{}_Addon.exe"
-PROVATO = "6.5.1"
+# Finiscono dentro il gioco, e nessuno dei due è firmato: una coppia precisa, con le impronte. Quando cambia lo dice la costruzione
+GPOSINGWAY = ("https://github.com/gposingway/gposingway/releases/download/R8.2.1/gposingway.zip",
+              "e03b98d81905168f8bc42f3220cd67d6c37af73157a5569cf17df3b34f844551")
+VERSIONE = "6.5.1"
+RESHADE = (f"https://reshade.me/downloads/ReShade_Setup_{VERSIONE}_Addon.exe",
+           "3be164186103dcf126af3d75d8efdf850c4ed9f88919505c16a52e6d0ef135a7")
 # Il compilatore di Microsoft, preso dove lo prende winetricks. Quello di Wine non sa preparare questi filtri, e il gioco si chiude
 COMPILATORE = ("https://raw.githubusercontent.com/mozilla/fxc2/master/dll/d3dcompiler_47.dll",
                "4432bbd1a390874f3f0a503d45cc48d346abc3a8c0213c289f4b615bf0ee84f3")
@@ -80,14 +82,10 @@ def installa(compito):
         raise Problema(dico("Per i filtri servono 2 GB liberi. Libera un po' di spazio e riprova."))
     with tempfile.TemporaryDirectory(prefix=".neferos-", dir=dove, ignore_cleanup_errors=True) as prov:
         prov = Path(prov)
-        compito.avanti(None, dico("Cerco la versione giusta"))
-        versione = _versione_di_reshade()
-        _scarica_file(compito, RESHADE.format(versione), prov / "reshade.exe", dico("Scarico ReShade"))
+        scarica_lui(compito, RESHADE, prov / "reshade.exe", dico("Scarico ReShade"))
         (prov / "dxgi.dll").write_bytes(_dll_di_reshade(prov / "reshade.exe"))
-        indirizzo, impronta = COMPILATORE
-        if _scarica_file(compito, indirizzo, prov / "d3dcompiler_47.dll", dico("Scarico il compilatore"), "sha256") != impronta:
-            raise Problema(dico("Il file scaricato è rovinato. Riprova."))
-        _scarica_file(compito, GPOSINGWAY, prov / "filtri.zip", dico("Scarico i filtri"))
+        scarica_lui(compito, COMPILATORE, prov / "d3dcompiler_47.dll", dico("Scarico il compilatore"))
+        scarica_lui(compito, GPOSINGWAY, prov / "filtri.zip", dico("Scarico i filtri"))
         compito.avanti(None, dico("Estraggo"))
         dentro = prov / "dentro"
         with zipfile.ZipFile(prov / "filtri.zip") as pacco:
@@ -97,15 +95,7 @@ def installa(compito):
         if not (dentro / "reshade-shaders/Shaders").is_dir() or not (dentro / "ReShade.ini").is_file():
             raise Problema(dico("Il pacchetto dei filtri non è fatto come mi aspettavo. Non ho installato niente."))
         _metti_al_posto(dove, prov, dentro)
-        (dove / SEGNO).write_text(json.dumps({"reshade": versione}))
-
-
-def _versione_di_reshade():
-    """Quella con cui GPosingway è stato provato: la scrive nella sua pagina."""
-    with contextlib.suppress(OSError, ValueError):
-        if trovata := re.search(r"supported ReShade version\W+(\d+\.\d+\.\d+)", _scarica(FOGLIO).decode()):
-            return trovata[1]
-    return PROVATO
+        (dove / SEGNO).write_text(json.dumps({"reshade": VERSIONE}))
 
 
 def _dll_di_reshade(installatore):

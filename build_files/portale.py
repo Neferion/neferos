@@ -65,6 +65,17 @@ def controlla_voci():
     if len(azioni) < 40:
         problemi.append(f"delle voci di Bazzite se ne leggono solo {len(azioni)}: il suo Portale è cambiato")
     problemi += [f"{nome}: Bazzite non ha più la scelta {scelta}, che correggiamo" for nome, scelta in bazzite.CORREZIONI if nome in azioni and scelta not in azioni[nome].opzioni]
+    # Se un giorno Bazzite scrive il suo elenco in un altro modo, quello che non si capisce manca, e il resto funziona
+    with tempfile.TemporaryDirectory() as cartella:
+        file, vero = Path(cartella, "elenco.yaml"), bazzite.yaml.safe_load(bazzite.FILE.read_text(encoding="utf-8"))
+        for diverso in ("", "altro: []", "screens: 3", "screens: [{actions: 3}]", "screens: [[1]]", "a: [", "- 1"):
+            file.write_text(diverso)
+            if bazzite.leggi(file) or bazzite.titoli(file):
+                problemi.append(f"elenco di Bazzite rovinato, «{diverso}»: ne legge qualcosa")
+        vero["screens"][0]["actions"] = [{"titolo": "senza nome"}, 7, {"id": "x", "title": "X", "options": [{"id": "y"}]}, *vero["screens"][0]["actions"]]
+        file.write_text(bazzite.yaml.safe_dump(vero))
+        if bazzite.leggi(file).keys() != azioni.keys():
+            problemi.append(f"tre voci scritte in un altro modo ne tolgono altre: {azioni.keys() ^ bazzite.leggi(file).keys()}")
     # Queste cose si vedono e basta
     manca = {v.id for v in voci.di_bazzite()} - set(azioni)
     if manca:

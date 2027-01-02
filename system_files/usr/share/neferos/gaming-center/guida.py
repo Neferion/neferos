@@ -29,6 +29,9 @@ STEAM = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / 
 MESI = dico("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre").split()
 PROTON = {"valve": dico("il Proton di Valve"), "ge": "GE-Proton", "exp": "Proton Experimental", "dw": "DW-Proton"}
 DOVE = dico("In Steam: tasto destro sul gioco, Proprietà, Compatibilità.")
+# Le opzioni di avvio della guida finiscono in un comando di Steam, e la guida arriva da Internet: passa solo una variabile con un valore
+# semplice, o qualche parola per il gioco. Niente che una shell possa prendere per un altro comando
+SICURA = {"prima": re.compile(r'[A-Za-z_][A-Za-z0-9_]*=(""|[\w.:,+-]*)', re.A), "dopo": re.compile(r"[-/+]?[\w.:=,+/-]+( [\w.:=,+/-]+)*", re.A)}
 META = 50  # le opzioni che usa almeno questa percentuale di chi ci gioca si accendono da sole. Le altre si vedono, spente
 # Quello che Valve ha sistemato, nelle parole con cui se ne accorge chi gioca
 GUASTI = {"avvio": dico("l'avvio, che a volte non riusciva"), "chiusure": dico("delle chiusure improvvise"), "online": dico("l'online"), "video": dico("i filmati"),
@@ -304,13 +307,18 @@ def _nome(voce, quale):
     return f"Proton {voce['pv']}" if quale == "vecchio" else PROTON[quale]
 
 
+def sicura(dove, scritta):
+    return dove in SICURA and SICURA[dove].fullmatch(scritta) is not None
+
+
 def _opzioni(voce, guida, marca):
     elenco = []
     for numero, scritta, percento in voce.get("o", ()):
         dove, per_marca, titolo, testo = guida.dati["opzioni"][numero]
         if per_marca in ("", marca):
             elenco.append((dove, scritta, dico(titolo), dico(testo), percento))
-    return elenco + [(dove, scritta, dico(titolo), dico(testo), 0) for dove, scritta, titolo, testo in voce.get("mie", ())]
+    elenco += [(dove, scritta, dico(titolo), dico(testo), 0) for dove, scritta, titolo, testo in voce.get("mie", ())]
+    return [opzione for opzione in elenco if sicura(*opzione[:2])]
 
 
 def _sapere(voce, guida, marca):

@@ -14,6 +14,7 @@ import concurrent.futures
 import gzip
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -75,10 +76,68 @@ def controlla_catalogo():
             sistema._aggiungi_deposito(impianto, deposito, Path("/etc/flatpak/remotes.d/flathub.flatpakrepo").read_bytes(), sistema.in_silenzio())
         if Path(prov, "repo/config").read_text(encoding="utf-8").split().count("gpg-verify-summary=true") != 1 + len(catalogo.DEPOSITI):
             problemi.append("i depositi dei produttori si aggiungono senza controllare tutte le firme")
+    problemi += controlla_letture()
     for _nome, _titolo, simbolo, _testo, _gruppi in catalogo.SEZIONI:
         if not (CARTELLA / f"icone/{simbolo}.svg").exists():
             problemi.append(f"manca il simbolo {simbolo}")
     print(f"{len(voci)} voci")
+    return problemi
+
+
+def controlla_letture():
+    """Quello che si legge dal PC e da Internet, quando non è come al solito."""
+    import time
+    from datetime import UTC, datetime
+
+    import guida
+    import sistema
+
+    problemi = []
+
+    def aspetto(cosa, trovato, giusto):
+        if trovato != giusto:
+            problemi.append(f"{cosa}: mi aspettavo {giusto}, e trovo {trovato}")
+
+    # Le opzioni di avvio della guida diventano un comando: quelle che non sono semplici si fermano qui
+    buone = [("prima", 'LD_PRELOAD=""'), ("prima", "PROTON_USE_WOW64=1"), ("dopo", "-provider Portal"), ("dopo", "/WineDetectionEnabled:False"), ("dopo", "--launcher-skip")]
+    cattive = [("dopo", "; rm -rf ~"), ("dopo", "-a | sh"), ("dopo", "-a && sh"), ("dopo", "$(sh)"), ("dopo", "`sh`"), ("dopo", "-a\nsh"), ("dopo", '-a "b"'), ("dopo", "-a > b"),
+               ("prima", "A=1 sh"), ("prima", "A=$(sh)"), ("prima", "A=1;sh"), ("prima", "sh"), ("prima", "LD_PRELOAD=/tmp/a.so"), ("altrove", "-a")]
+    finta = type("Guida", (), {"dati": {"opzioni": {str(n): (dove, "", "", "") for n, (dove, _s) in enumerate(buone + cattive)}}})
+    passate = guida._opzioni({"o": [(str(n), scritta, 99) for n, (_d, scritta) in enumerate(buone + cattive)], "mie": [("dopo", "$(sh)", "", "")]}, finta, "")
+    aspetto("opzioni di avvio che passano", [opzione[:2] for opzione in passate], buone)
+
+    # GE-Proton: l'ultimo che è fuori da almeno due giorni, e mai indietro
+    def uscita(nome, giorni, **altro):
+        pezzi = [{"name": f"{nome}{fine}", "browser_download_url": f"https://x/{nome}{fine}"} for fine in altro.pop("pezzi", (".tar.gz", ".sha512sum"))]
+        return {"published_at": datetime.fromtimestamp(time.time() - giorni * 86400, UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "draft": False, "prerelease": False, "assets": pezzi} | altro
+
+    vera, elenco = sistema._scarica, [uscita("GE-9", 0.2), uscita("GE-8", 1.9), uscita("GE-7", 5, prerelease=True), uscita("GE-6", 6, pezzi=(".tar.gz",)), uscita("GE-5", 7), uscita("GE-4", 30)]
+    try:
+        sistema._scarica = lambda _indirizzo: json.dumps(elenco)
+        aspetto("GE-Proton da installare", sistema.ultimo_ge()[0], "GE-5")
+        aspetto("GE-Proton, chi ha quello di oggi", sistema.ultimo_ge("GE-9")[0], "GE-9")
+        aspetto("GE-Proton, chi ne ha uno vecchio", sistema.ultimo_ge("GE-4")[0], "GE-5")
+        elenco[2:] = []
+        aspetto("GE-Proton, se sono tutti nuovi", sistema.ultimo_ge()[0], "GE-9")
+    finally:
+        sistema._scarica = vera
+
+    with tempfile.TemporaryDirectory() as casa:
+        config, sistema.CONFIG = sistema.CONFIG, Path(casa)
+        file = sistema.CONFIG / "environment.d" / sistema.AMBIENTE["dlss"][0]
+        file.parent.mkdir()
+        for riga, acceso in (("=1", True), ('="1"', True), ("=0", False), ('="0"', False), ("='0'", False), ("=", False), ('=""', False), ("=1\nPROTON_DLSS_UPGRADE=0", False), ("=310.2.1", True)):
+            file.write_text(f"PROTON_DLSS_UPGRADE{riga}\n")
+            aspetto(f"DLSS con «{riga}»", sistema.ambiente_acceso("dlss"), acceso)
+        sistema.CONFIG = config
+    prima = dict(os.environ)
+    for valore, giusto in (("10G", 10), ("20", 20), ("512M", 0.5), ("tanta", None), (None, None)):
+        os.environ.pop("MESA_SHADER_CACHE_MAX_SIZE", None)
+        os.environ |= {"MESA_SHADER_CACHE_MAX_SIZE": valore} if valore else {}
+        aspetto(f"shader con {valore}", sistema.tetto_shader(), giusto)
+        print(*sistema.gia_attive()[2][1:])
+    os.environ.clear()
+    os.environ |= prima
     return problemi
 
 
@@ -377,10 +436,12 @@ def controlla_guida():
                     guida.avviso(voce, letta, marca)
         problemi += [f"guida: {voce['t']} consiglia {i}, che non è in catalogo" for dove in ("steam", "altri")
                      for voce in letta.dati[dove].values() for i in voce.get("voci", ()) if i not in catalogo.VOCI]
+        problemi += [f"guida: {voce['t']} ha un'opzione che non passa, {scritta}" for dove in ("steam", "altri") for voce in letta.dati[dove].values()
+                     for posto, scritta in [(letta.dati["opzioni"][o[0]][0], o[1]) for o in voce.get("o", ())] + [m[:2] for m in voce.get("mie", ())] if not guida.sicura(posto, scritta)]
         print(f"guida del {letta.dati['fatta']}: {len(letta.nomi)} giochi")
     else:
         print("guida ai giochi: non scaricata")
-    for indirizzo in (ffxiv.GPOSINGWAY, ffxiv.COMPILATORE[0], ffxiv.RESHADE.format(ffxiv._versione_di_reshade())):
+    for indirizzo, _impronta in (ffxiv.GPOSINGWAY, ffxiv.COMPILATORE, ffxiv.RESHADE):
         try:
             richiesta = urllib.request.Request(indirizzo, method="HEAD", headers={"User-Agent": "NeferOS"})
             urllib.request.urlopen(richiesta, timeout=30).close()
@@ -395,15 +456,23 @@ def controlla_proton():
     """Cerca l'ultimo GE-Proton come fa il programma, senza scaricarlo: i nomi dei file sono già cambiati una volta."""
     import sistema
 
+    import ffxiv
+
     def esiste(indirizzo):
         richiesta = urllib.request.Request(indirizzo, method="HEAD", headers={"User-Agent": "NeferOS"})
-        urllib.request.urlopen(richiesta, timeout=30).close()
+        with urllib.request.urlopen(richiesta, timeout=30) as risposta:
+            return risposta.url
 
     problemi = []
-    for nome in ("GE-Proton", "XLM"):
+    # Questi sono fermi a una versione, con la sua impronta: quando ne esce una nuova si prova, e si aggiorna a mano
+    fermi = {"XLM": sistema.XLM[0], "i filtri di Final Fantasy XIV": ffxiv.GPOSINGWAY[0]}
+    for nome in ("GE-Proton", *fermi):
         try:
-            if nome == "XLM":
-                esiste(sistema.XLM)
+            if nome in fermi:
+                esiste(fermi[nome])
+                progetto, versione = re.fullmatch(r"(.*)/releases/download/([^/]+)/.*", fermi[nome]).groups()
+                if (ultima := esiste(f"{progetto}/releases/latest").rsplit("/", 1)[-1]) != versione:
+                    problemi.append(f"{nome}: è uscita la versione {ultima}, e noi siamo alla {versione}")
                 continue
             versione, archivio, impronta = sistema.ultimo_ge()
             esiste(archivio)

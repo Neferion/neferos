@@ -180,7 +180,8 @@ class Finestra(Adw.ApplicationWindow):
         self.connect("notify::is-active", lambda *_: self.is_active() and self.guarda())
         self.connect("close-request", self._la_chiudono)
         self.guarda()
-        in_disparte(sistema.scheda_video, self._ecco_la_scheda)
+        # La seconda domanda serve solo se non ce n'è una vera, ma la finestra non deve aspettarne la risposta
+        in_disparte(lambda: (sistema.scheda_video(), sistema.macchina_virtuale())[0], self._ecco_la_scheda)
         self.prepara_la_guida()
 
     # --- Struttura ---
