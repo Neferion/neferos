@@ -207,7 +207,7 @@ def con_permesso(compito, *comando):
 
 
 def torna_indietro(compito):
-    compito.avanti(None, dico("Preparo la versione di prima"))
+    compito.avanti(None, dico("Preparo la versione precedente"))
     con_permesso(compito, "rpm-ostree", "rollback")
 
 

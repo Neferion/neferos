@@ -23,17 +23,17 @@ SCRITTE = {
     "tasti": {"it": "Frecce per scegliere, Invio per avviare", "en": "Arrow keys to choose, Enter to start"},
     "neferos": {"it": "NeferOS"},
     "windows": {"it": "Windows"},
-    "altro": {"it": "Versioni di prima e BIOS", "en": "Earlier versions and BIOS"},
+    "altro": {"it": "Versioni precedenti e BIOS", "en": "Earlier versions and BIOS"},
     "nota-neferos": {"it": "Se non scegli, parte NeferOS", "en": "If you don't choose, NeferOS starts"},
     "nota-windows": {"it": "Se non scegli, parte Windows", "en": "If you don't choose, Windows starts"},
     "nota-ultimo": {"it": "Se non scegli, parte l'ultimo che hai usato", "en": "If you don't choose, the last one you used starts"},
-    # La seconda pagina, quella che si apre con «Versioni di prima e BIOS»
-    "titolo_altro": {"it": "Versioni di prima e BIOS", "en": "Earlier versions and BIOS"},
-    "adesso": {"it": "NeferOS di adesso", "en": "Current NeferOS"},
-    "prima": {"it": "NeferOS di prima", "en": "Previous NeferOS"},
-    "ancora": {"it": "NeferOS di prima ancora", "en": "The NeferOS before that"},
+    # La seconda pagina, quella che si apre con «Versioni precedenti e BIOS»
+    "titolo_altro": {"it": "Versioni precedenti e BIOS", "en": "Earlier versions and BIOS"},
+    "adesso": {"it": "NeferOS attuale", "en": "Current NeferOS"},
+    "prima": {"it": "NeferOS precedente", "en": "Previous NeferOS"},
+    "ancora": {"it": "NeferOS più vecchio", "en": "The NeferOS before that"},
     "bios": {"it": "Impostazioni del BIOS", "en": "BIOS settings"},
-    "nota_altro": {"it": "Un aggiornamento dà problemi? Avvia quella di prima", "en": "Trouble after an update? Start the previous one"},
+    "nota_altro": {"it": "Un aggiornamento dà problemi? Avvia la versione precedente", "en": "Trouble after an update? Start the previous one"},
     "tasti_altro": {"it": "Invio per avviare, Esc per tornare indietro", "en": "Enter to start, Esc to go back"},
 }
 PICCOLE = ("altro", "bios")   # le voci che si usano di rado, più in ombra

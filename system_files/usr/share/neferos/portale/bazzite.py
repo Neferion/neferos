@@ -315,7 +315,7 @@ def fai(compito, azione, scelta=""):
         preparata = _pronta() != prima
         if fatto and aspettava and not preparata:
             # Il comando guarda solo la versione accesa, e quella pronta per il riavvio non l'ha toccata
-            raise sistema.Problema(dico("La scelta di prima aspetta ancora il riavvio. Riavvia, e poi la cambi."))
+            raise sistema.Problema(dico("La scelta precedente vale dal prossimo riavvio. Riavvia, poi potrai cambiarla."))
         if fatto or preparata:
             _segna(azione, "" if fatto else scelta)
             return

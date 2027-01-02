@@ -37,7 +37,7 @@ ESP = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
 AVVIO_WINDOWS = "EFI/Microsoft/Boot/bootmgfw.efi"
 # Le voci sono immagini. Queste scritte si vedono solo se la grafica di GRUB non parte
 VOCI = ("neferos", "windows", "altro", "adesso", "prima", "ancora", "bios")
-TESTI = {"it": ("Versioni di prima e BIOS", "NeferOS di adesso", "NeferOS di prima", "NeferOS di prima ancora", "Impostazioni del BIOS"),
+TESTI = {"it": ("Versioni precedenti e BIOS", "NeferOS attuale", "NeferOS precedente", "NeferOS più vecchio", "Impostazioni del BIOS"),
          "en": ("Earlier versions and BIOS", "Current NeferOS", "Previous NeferOS", "The NeferOS before that", "BIOS settings")}
 INIZIO, FINE = "### NeferOS: la scelta all'accensione. Si cambia dal Portale, in Sistema ###", "### fine NeferOS ###"
 

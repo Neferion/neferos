@@ -141,7 +141,7 @@ def in_parole_semplici(errore):
             return dico("Chi fa questo programma ha appena cambiato versione, e su Flathub c'è ancora quella vecchia. Riprova fra qualche giorno."), tecnico
         # Senza rete Flatpak non dice "manca la rete": dice che il programma non esiste
         if errore.matches(Flatpak.Error.quark(), Flatpak.Error.REF_NOT_FOUND) and _flathub_risponde():
-            return dico("Questo programma non si trova più nel suo negozio."), tecnico
+            return dico("Questo programma non è più disponibile nel suo store."), tecnico
     if isinstance(errore, OSError) and getattr(errore, "errno", None) == 28:
         return dico("Lo spazio sul disco non basta. Libera qualche GB e riprova."), tecnico
     if isinstance(errore, (urllib.error.URLError, TimeoutError, ConnectionError)) or re.search(

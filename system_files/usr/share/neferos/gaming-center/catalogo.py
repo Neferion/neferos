@@ -79,7 +79,7 @@ FLATHUB = "https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/"
 
 NEGOZI = (
     Gruppo("Dove hai comprato i giochi", (
-        Voce("steam", "Steam", "Il negozio più grande. I giochi per Windows partono da soli con Proton.",
+        Voce("steam", "Steam", "Lo store più grande. I giochi per Windows partono da soli con Proton.",
              "sistema", "steam", cerca="valve counter strike dota star wars the old republic swtor", sito="https://store.steampowered.com"),
         Voce("heroic", "Heroic", "Epic Games, GOG e Amazon in un programma solo.",
              "flatpak", "com.heroicgameslauncher.hgl", cerca="epic games gog galaxy amazon prime gaming cyberpunk witcher", sito="https://heroicgameslauncher.com"),
@@ -313,7 +313,7 @@ AI = (
 # Nome, titolo, simbolo, riga sotto il titolo, gruppi
 SEZIONI = (
     ("guida", dico("Guida ai giochi"), "gc-guida-symbolic", "", ()),
-    ("negozi", dico("Negozi e launcher"), "gc-negozi-symbolic", dico("Installa quello dove hai i giochi. Poi lo apri da qui o dal menu."), NEGOZI),
+    ("negozi", dico("Store e launcher"), "gc-negozi-symbolic", dico("Installa quello dove hai i giochi. Poi lo apri da qui o dal menu."), NEGOZI),
     ("mod", dico("Mod e addon"), "gc-mod-symbolic", dico("Quello che si aggiunge ai giochi. Se l'account corre un rischio, lo trovi scritto."), MOD),
     ("proton", "Proton", "gc-proton-symbolic", dico("È il pezzo che fa girare i giochi per Windows su Linux."), PROTON),
     ("strumenti", dico("Strumenti"), "gc-strumenti-symbolic", dico("Amici, dirette, prestazioni, rete e periferiche."), STRUMENTI),

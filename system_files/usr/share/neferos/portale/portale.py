@@ -891,9 +891,9 @@ class Portale(gc.Finestra):
 
     def _torna_indietro(self):
         prima = (self.versione or {}).get("prima")
-        self.domanda(dico("Tornare alla versione di prima?"), (dico("È quella del {0}.", prima) + " " if prima else "") + dico("Programmi, giochi e file restano dove sono. Se cambi idea, lo stesso pulsante ti riporta qui."),
-                     dico("Torna indietro"), lambda: self.lavora("indietro", dico("Torno alla versione di prima"), pc.torna_indietro, dico("Pronto. Parte al prossimo riavvio."), dico("La versione non è cambiata"),
-                                                           poi=lambda c: self._finito_di_cambiare(c, dico("È tutto pronto"), dico("La versione di prima parte al prossimo riavvio."))))
+        self.domanda(dico("Tornare alla versione precedente?"), (dico("È quella del {0}.", prima) + " " if prima else "") + dico("Programmi, giochi e file restano dove sono. Se cambi idea, lo stesso pulsante ti riporta qui."),
+                     dico("Torna indietro"), lambda: self.lavora("indietro", dico("Torno alla versione precedente"), pc.torna_indietro, dico("Pronto. Parte al prossimo riavvio."), dico("La versione non è cambiata"),
+                                                           poi=lambda c: self._finito_di_cambiare(c, dico("È tutto pronto"), dico("La versione precedente parte al prossimo riavvio."))))
 
     def _finito_di_cambiare(self, compito, titolo, testo):
         if compito.stato in ("coda", "lavoro"):
@@ -965,7 +965,7 @@ class Portale(gc.Finestra):
             campo = Adw.PasswordEntryRow(title=dico("Password di {0}", GLib.get_user_name()), activates_default=True)
             gruppo = Adw.PreferencesGroup()
             gruppo.add(campo)
-            finestra = Adw.AlertDialog(heading=dico("Serve la tua password"), body=dico("Quella di prima non andava. Riprova.") if sbagliata else dico("È quella con cui accedi: questa modifica riguarda tutto il PC."), extra_child=gruppo)
+            finestra = Adw.AlertDialog(heading=dico("Serve la tua password"), body=dico("Password errata. Riprova.") if sbagliata else dico("È quella con cui accedi: questa modifica riguarda tutto il PC."), extra_child=gruppo)
             finestra.add_response("no", dico("Annulla"))
             finestra.add_response("si", dico("Continua"))
             finestra.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)

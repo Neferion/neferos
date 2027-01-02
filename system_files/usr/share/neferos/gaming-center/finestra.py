@@ -108,7 +108,7 @@ class Scheda(Gtk.Box):
             else:
                 self.barra.set_fraction(compito.frazione)
         elif presente:
-            self.stato.set_label(dico("Già in NeferOS") if self.voce.tipo == "sistema" else dico("Spento") if self.voce.tipo == "ffxiv" and not ffxiv.acceso() else dico("Installato"))
+            self.stato.set_label(dico("Preinstallato") if self.voce.tipo == "sistema" else dico("Spento") if self.voce.tipo == "ffxiv" and not ffxiv.acceso() else dico("Installato"))
             self.azione.set_label(dico("Come si usa") if self.voce.tipo == "ffxiv" else dico("Avvia"))
             self.azione.add_css_class("suggested-action")
         else:
@@ -814,7 +814,7 @@ class Ottimizzazioni(Gtk.ScrolledWindow):
         self.finestra, self.scheda, self.muto = finestra, None, True
         testa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         testa.append(etichetta(dico("Ottimizzazioni"), "titolo-sezione"))
-        testa.append(etichetta(dico("Le più importanti sono già nel sistema. Qui vedi che ci sono davvero e accendi quelle che dipendono da te."), "dim-label"))
+        testa.append(etichetta(dico("Le più importanti sono già attive. Qui le puoi controllare, e attivare quelle facoltative."), "dim-label"))
 
         self.gia = Adw.PreferencesGroup(title=dico("Già attive"))
         self.righe_gia = []

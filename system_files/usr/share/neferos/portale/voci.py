@@ -73,7 +73,7 @@ STATI = {"enable": dico("Acceso"), "disable": dico("Spento"), "disabled": dico("
 
 GIOCHI = (
     Gruppo("Per cominciare", (
-        Nostra("gaming-center", "Gaming Center", "Negozi, Proton, emulatori, cloud gaming, e la guida che dice come gira ogni gioco.", "Apri", "giochi launcher epic battle.net proton"),
+        Nostra("gaming-center", "Gaming Center", "Store, Proton, emulatori, cloud gaming e la guida che dice come gira ogni gioco.", "Apri", "giochi launcher epic battle.net proton"),
         Nostra("da-solo", "Prepara da solo i giochi nuovi", "Quando ne installi uno da Steam, sceglie Proton e le impostazioni al posto tuo.", cerca="automatico proton opzioni di avvio"),
         Nostra("steam-avvio", "Apri Steam quando accendi il PC", "Parte insieme al desktop.", cerca="avvio automatico"),
         Bazzite("check-anticheat", "Controllo anti-cheat", "Guarda se questo PC è pronto per Fortnite e gli altri giochi con Easy Anti-Cheat 2.", "Controlla", cerca="eac fortnite secure boot tpm"),
@@ -223,7 +223,7 @@ AIUTO = (
         Bazzite("restart-pipewire", "Non si sente niente", "Riavvia l'audio. Se stai ascoltando qualcosa, si ferma un attimo.", "Riavvia l'audio", cerca="audio suono volume muto pipewire"),
         Bazzite("fix-proton-hang", "Un gioco non si chiude", "Chiude di colpo tutti i giochi e i programmi per Windows.", "Chiudi tutto", chiedi="Quello che non hai salvato nei giochi aperti si perde.", cerca="bloccato proton wine"),
         Bazzite("fix-reset-steam", "Steam non si apre più", "Riscarica i file di Steam. Giochi e salvataggi restano.", "Ripara", chiedi="Steam si chiude e si riscarica. Giochi, salvataggi, musica e controller restano, ma poi dovrai rientrare con il tuo account.", cerca="errore steam ripara"),
-        Nostra("indietro", "Dopo un aggiornamento va peggio", "Al prossimo riavvio parte la versione di prima. I tuoi file non si toccano.", "Torna indietro", "rollback downgrade"),
+        Nostra("indietro", "Dopo un aggiornamento va peggio", "Al prossimo riavvio parte la versione precedente. I tuoi file non vengono toccati.", "Torna indietro", "rollback downgrade"),
         Nostra("cerca-windows", "Windows non compare all'accensione", "Lo cerca su tutti i dischi, e lo mette nel menu che vedi quando accendi il PC.", "Cerca", "dual boot grub menu di avvio"),
         Bazzite("update-nvidia-runtime", "Un programma non usa la scheda NVIDIA", "Allinea il driver dei programmi a quello del sistema.", "Allinea", cerca="flatpak driver lento"),
     )),
@@ -373,7 +373,7 @@ AGGIORNAMENTI = (
         Nostra("da-soli", "Aggiornamenti automatici", "Una volta al giorno, e mai mentre giochi. Valgono dal riavvio dopo, quando vuoi tu.", cerca="update automatico timer uupd"),
         Nostra("canale", "Canale", "Di prova riceve prima le novità, e ogni tanto qualcosa può non andare.", cerca="stabile testing beta release"),
         Nostra("novita", "Che cosa cambia", "Le novità di ogni versione di NeferOS, sul sito.", "Leggi", "changelog note di versione"),
-        Nostra("prima", "Torna alla versione di prima", "Resta sempre sul disco: se con quella nuova qualcosa va peggio, si torna indietro.", "Torna indietro", "rollback downgrade annulla"),
+        Nostra("prima", "Torna alla versione precedente", "Resta sempre sul disco: se con quella nuova qualcosa va peggio, si torna indietro.", "Torna indietro", "rollback downgrade annulla"),
     )),
 )
 
@@ -402,7 +402,7 @@ SEZIONI = (
     ("aiuto", dico("Aiuto"), "np-aiuto-symbolic", dico("Quando qualcosa non va, o quando arrivi da Windows."), AIUTO),
 )
 
-BAZAAR = Nostra("bazaar", "Bazaar", "Il negozio dei programmi: migliaia, quasi tutti gratis. Lo trovi anche nel dock.", "Apri", "app store negozio installa")
+BAZAAR = Nostra("bazaar", "Bazaar", "Lo store dei programmi: ce ne sono migliaia, quasi tutti gratuiti. È anche nel dock.", "Apri", "app store negozio installa")
 INIZIO_GIOCHI = ("steam", "heroic", "battlenet", "xivlauncher", "geforcenow", "discord")
 INIZIO_PROGRAMMI = ("chrome", "spotify", "whatsapp", "onlyoffice", "vlc", "telegram")
 
