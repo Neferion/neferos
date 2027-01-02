@@ -19,6 +19,7 @@ The second candidate. If you chose the *Testing* channel you already have everyt
 - **This PC.** A page of the Portal with your disks, the space left and your folders.
 - **Updates have their own page in the Portal.** You look for them, download them and apply them from there, with a ring that fills up. When the new version is ready it asks whether to restart, and if you're doing something else in the meantime you get a notification. There are also the channel, automatic updates and the way back to the previous version. See [Updates](README.md#updates).
 - **The right edition for the graphics card.** If you install with the ISO for a different card you're no longer stuck with the wrong drivers: the right one arrives while installing, if there is Internet, or with the first update. If you have already installed, the Portal gets it for you.
+- **Reporting a problem is easier.** From the Portal, under *Help*, you copy the PC report and open the form on GitHub. In the same way you can leave feedback or suggest an idea.
 - **Laptops:** the battery icon also shows the percentage.
 
 ### Faster

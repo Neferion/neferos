@@ -16,7 +16,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 
 - **Sai prima se un gioco parte.** La *Guida ai giochi* ne conosce circa 35.000 e si aggiorna ogni giorno: dice se il gioco gira, con quale Proton, e se il suo anti-cheat blocca Linux. Se da Steam ne scarichi uno che non partirebbe, te lo dice subito.
 - **Le impostazioni le mette un pulsante.** Quando a un gioco serve qualcosa premi *Prepara*, e NeferOS sceglie Proton e opzioni di avvio in Steam al posto tuo.
-- **Negozi e launcher in una finestra sola.** Steam c'è già. Epic, GOG, Battle.net, EA, Ubisoft, mod, emulatori, strumenti e cloud gaming si installano e si avviano dal *Gaming Center*, che per ogni gioco di Steam ti dice anche quante ore ci hai passato e quanto spazio occupa.
+- **Store e launcher in un'unica finestra.** Steam è già installato. Epic, GOG, Battle.net, EA, Ubisoft, mod, emulatori, strumenti e cloud gaming si installano e si avviano dal *Gaming Center*, che per ogni gioco di Steam ti dice anche quante ore ci hai passato e quanto spazio occupa.
 - **Gli aggiornamenti non disturbano.** Partono da soli, e se stai giocando aspettano.
 - **La gestione attività si apre con `Ctrl + Maiusc + Esc`**, come in Windows, anche sopra un gioco a tutto schermo.
 - **Sui Ryzen X3D con due blocchi di core**, i giochi usano da soli quelli con la 3D V-Cache.
@@ -29,7 +29,7 @@ NeferOS è basata su [Bazzite](https://bazzite.gg): kernel, driver e aggiornamen
 
 ## Per tutto il resto
 
-![Il Portale NeferOS alla prima pagina: scelta del tema, negozi di giochi e programmi di tutti i giorni](docs/portale.jpg)
+![Il Portale NeferOS alla prima pagina: scelta del tema, store di giochi e programmi di tutti i giorni](docs/portale.jpg)
 
 - **Un portale per cominciare:** al primo accesso si apre il *Portale NeferOS*. Tema, programmi, film, dispositivi, aggiornamenti e aiuto stanno lì, spiegati con parole semplici. Quello di Bazzite resta nel menu.
 - **Aspetto:** barra in alto con menu globale, dock e finestre senza cornice, su KDE Plasma. Chi arriva da Windows, dalla RC 2, può scegliere una barra sola in basso. Due temi, *Notte* e *Giorno*, che possono alternarsi da soli. Pulsanti delle finestre, sfondi, schermata di avvio, cartelle e icone di sistema sono originali. I programmi degli altri tengono la loro icona ufficiale.

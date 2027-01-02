@@ -75,7 +75,7 @@ It opens by itself the first time you log in, and then it stays in the menu. It 
 | **Devices** | Bluetooth, screen and HDR, lights, mice, controllers, headsets, TV and disks |
 | **System** | Power, battery percentage, sleep, language, virtual machines, and the choice between NeferOS and Windows when you turn on the PC |
 | **Updates** | You look for the new version, download it and apply it from here. There are also the channel and the way back to the previous version |
-| **Help** | There's no sound, a game won't close, things got worse after an update. And the table for people coming from Windows |
+| **Help** | There's no sound, a game won't close, things got worse after an update. There are also the table for people coming from Windows, and the forms to report a problem or leave feedback |
 
 ![The System section of the Portal: next to every item there is the current choice, such as Balanced and The PC stays on](portale-sistema.jpg)
 
@@ -341,4 +341,8 @@ If these bugs bother you, `neferos-nvidia-legacy` has the 580 driver, which also
 
 ### Reporting a problem
 
-If the answer isn't here, [write it on GitHub](https://github.com/Neferion/neferos/issues/new/choose): there's a form with the right questions, also for telling us that everything works on your PC. It asks for the PC report, which you copy from the Portal, under *Help*, or with `ujust neferos-report`. Don't write to Bazzite: they know nothing about what NeferOS adds.
+If the answer isn't here, open the Portal, go to *Help* and press *Report* next to *Report a problem*. The Portal copies the PC report and opens the form on GitHub: paste the report into the last box. You need a GitHub account, which is free, and what you write is public.
+
+In the same place you'll find *Leave feedback*, to tell us how it went on your PC even if everything works, and *Suggest an idea*.
+
+If the Portal doesn't open, the forms are [on GitHub](https://github.com/Neferion/neferos/issues/new/choose) and you get the report with `ujust neferos-report`. Don't write to Bazzite: they know nothing about what NeferOS changes.

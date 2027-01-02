@@ -71,7 +71,7 @@ NeferOS è un'immagine [bootc](https://bootc-dev.github.io/bootc/) costruita sop
 | `.github/ISSUE_TEMPLATE/` | I moduli per chi scrive su GitHub: un problema, una prova su un altro PC, un'idea. In italiano e in inglese |
 | `neferos.env` | Impostazioni del progetto |
 
-I programmi del Gaming Center sono elencati in `catalogo.py`, uno per riga. A ogni build un controllo avvisa se qualcuno è sparito dal suo negozio.
+I programmi del Gaming Center sono elencati in `catalogo.py`, uno per riga. A ogni build un controllo avvisa se qualcuno è sparito dal suo store.
 
 ## Le ISO
 
@@ -79,7 +79,7 @@ Il workflow scarica l'installatore di Bazzite a una versione fissa, `iso/adatta.
 
 Le immagini di NeferOS non vengono toccate: la ISO prende quelle già pubblicate, e il PC installato continua a seguire il canale scelto quando è stata costruita. Se la ISO è di un'altra scheda video, `neferos-edizione` gli fa seguire l'edizione giusta.
 
-Prima dell'installatore c'è la pagina Internet, `neferos-internet`, che parla con NetworkManager. Quando l'installazione è finita, `neferos-aggiorna` mette accanto alla versione della ISO quella di adesso, con lo stesso comando che userebbe l'installatore di Fedora, e poi aggiorna i programmi. Finché quella nuova non c'è tutta, l'altra non si tocca: se la rete cade il PC parte con lei. Con l'opzione *internet* la prova dice di no agli aggiornamenti, li salta, fa sparire la rete a metà o installa con il solo Wi-Fi. Le password sbagliate, le reti nascoste e quelle che fanno entrare da una pagina web le prova `giro/prove/internet.py`. Il router è finto, fatto con le radio che sa simulare il kernel: `giro/rete-finta.sh`.
+Prima dell'installatore c'è la pagina Internet, `neferos-internet`, che parla con NetworkManager. Quando l'installazione è finita, `neferos-aggiorna` mette accanto alla versione della ISO quella più recente, con lo stesso comando che userebbe l'installatore di Fedora, e poi aggiorna i programmi. Finché quella nuova non c'è tutta, l'altra non si tocca: se la rete cade il PC parte con lei. Con l'opzione *internet* la prova dice di no agli aggiornamenti, li salta, fa sparire la rete a metà o installa con il solo Wi-Fi. Le password sbagliate, le reti nascoste e quelle che fanno entrare da una pagina web le prova `giro/prove/internet.py`. Il router è finto, fatto con le radio che sa simulare il kernel: `giro/rete-finta.sh`.
 
 In fondo alla finestra dell'installatore c'è un riquadro nostro, con lo stato e la console. Lo riempie `neferos-installazione`, che legge il diario di sistema e guarda i dati arrivare sul disco: non tocca niente, e se si ferma lui l'installazione va avanti lo stesso. Per vedere se spiega bene un problema, il workflow sa anche provare una ISO già fatta con una chiavetta rovinata, un disco che si rompe o uno troppo piccolo.
 

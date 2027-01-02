@@ -6,7 +6,7 @@ Avvii il PC da una chiavetta, guardi NeferOS senza toccare niente e poi, se vuoi
 
 ![La prima pagina dell'installatore, in blu notte e oro: lingua e tastiera sono già in italiano](installatore.jpg)
 
-> NeferOS è alla 1.0 RC 1, e la RC 2 arriva il 9 gennaio 2027. Questa guida la racconta già: nella ISO di adesso manca solo la pagina Internet, che viene prima dell'installatore. Con tutte e due, prima di installare copia i tuoi dati da un'altra parte. Se vuoi solo guardarla, puoi farlo in una [macchina virtuale](macchina-virtuale.md).
+> La versione attuale è la 1.0 RC 1, e la RC 2 esce il 9 gennaio 2027. Questa guida è già aggiornata alla RC 2: nella ISO attuale manca solo la pagina Internet, che viene prima dell'installatore. In ogni caso, prima di installare fai una copia dei tuoi dati. Se vuoi solo guardarla, puoi farlo in una [macchina virtuale](macchina-virtuale.md).
 
 <!-- se: github -->
 Sul sito questa guida ti segue passo per passo, e mostra solo quello che riguarda il tuo PC: **[neferos.org/guida](https://neferos.org/guida/)**
@@ -148,7 +148,7 @@ Come si mettono sullo stesso PC è nei passi qui sopra: prima si [prepara Window
 
 Quando accendi il PC un menu chiede che cosa avviare: scegli con le frecce e premi Invio. Se per 10 secondi non tocchi niente parte NeferOS.
 
-![Il menu all'accensione: NeferOS, Windows, e la voce per le versioni di prima e il BIOS](accensione.jpg)
+![Il menu all'accensione: NeferOS, Windows, e la voce per le versioni precedenti e il BIOS](accensione.jpg)
 
 Compare da solo se Windows è sul PC e il suo disco non è cifrato con BitLocker. Dal Portale, in *Sistema*, lo accendi e lo spegni, e scegli quanto aspetta e chi parte da solo: NeferOS, Windows o quello dell'ultima volta. Se hai appena collegato un disco con Windows e nel menu non c'è, sempre dal Portale, in *Aiuto*, lo cerchi con un pulsante.
 
@@ -205,10 +205,10 @@ Chi ha già [Bazzite](https://bazzite.gg) con lo stesso desktop può passare a N
 
 I file personali restano dove sono, in tutti i casi.
 
-**Alla versione di prima, se un aggiornamento va storto.** Dopo ogni aggiornamento la versione precedente resta sul disco. Se il PC si accende, apri il Portale, *Aggiornamenti*, e premi *Torna indietro*. Se non si accende più, sta nel menu di avvio.
+**Alla versione precedente, se un aggiornamento va storto.** Resta sul disco dopo ogni aggiornamento. Se il PC si accende, apri il Portale, *Aggiornamenti*, e premi *Torna indietro*. Se non si accende più, sta nel menu di avvio.
 
-1. Riavvia, e scegli quella di prima:
-   - **Se all'accensione compare «Che cosa avvio?»**, scegli *Versioni di prima e BIOS*, poi *NeferOS di prima*.
+1. Riavvia, e scegli quella precedente:
+   - **Se all'accensione compare «Che cosa avvio?»**, scegli *Versioni precedenti e BIOS*, poi *NeferOS precedente*.
    - **Se non compare**, l'elenco dei sistemi resta sullo schermo **un secondo solo**: premi subito la freccia in giù, e si ferma. Scegli la voce che finisce con `(ostree:1)`.
 2. Se è quella buona, rendila la principale, altrimenti al prossimo riavvio torna l'altra:
    ```bash

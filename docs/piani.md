@@ -8,7 +8,7 @@ Che cosa arriva da qui alla 1.0, e subito dopo. Se per fare le cose bene serve p
 
 *Uscita il 30 dicembre 2026*
 
-È la versione di adesso, e si [scarica qui](https://neferos.org/scarica/).
+È la versione attuale, e si [scarica qui](https://neferos.org/scarica/).
 
 ## 1.0 RC 2
 

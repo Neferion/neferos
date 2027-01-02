@@ -2,7 +2,7 @@
 
 **Italiano** · [English](en/gnome.md)
 
-La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni sono separate in tutto: immagini, costruzione, impostazioni e aggiornamenti. In comune hanno i pezzi che non parlano di un desktop: Portale NeferOS, Gaming Center, guida ai giochi, macchine virtuali, icone, sfondi e schermata di avvio. Per quelli vale la [guida generale](README.md). Qui c'è già anche quello che arriva con la RC 2, il 9 gennaio 2027.
+La stessa NeferOS con il desktop GNOME al posto di KDE Plasma. Le due versioni sono separate in tutto: immagini, costruzione, impostazioni e aggiornamenti. In comune hanno i pezzi che non parlano di un desktop: Portale NeferOS, Gaming Center, guida ai giochi, macchine virtuali, icone, sfondi e schermata di avvio. Per quelli vale la [guida generale](README.md). Questa pagina è già aggiornata alla RC 2, in uscita il 9 gennaio 2027.
 
 ![Il desktop di NeferOS GNOME, versione Notte: File, terminale con il logo, barra in alto e dock sullo sfondo Dune](gnome.jpg)
 

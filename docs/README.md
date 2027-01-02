@@ -4,7 +4,7 @@
 
 Come si usa tutti i giorni. Riguarda la versione KDE; quella con GNOME ha [la sua pagina](gnome.md), ma la parte sui giochi è la stessa.
 
-> Qui c'è già anche quello che arriva con la **RC 2**, il 9 gennaio 2027. Se nel tuo NeferOS qualcosa manca ancora, arriva da solo con quella. Chi ha scelto il canale *Di prova* ha già tutto.
+> Questa guida è già aggiornata alla **RC 2**, in uscita il 9 gennaio 2027. Se nel tuo NeferOS manca ancora qualcosa, arriverà con quell'aggiornamento. Chi ha scelto il canale *Di prova* ha già tutto.
 
 <!-- se: github -->
 **Non ce l'hai ancora?** [Installarla](iso.md) · [Guardarla in una macchina virtuale](macchina-virtuale.md)
@@ -61,9 +61,9 @@ Molte scorciatoie sono le stesse.
 
 ## Portale NeferOS
 
-Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra quello che si può fare con questo PC, spiegato con parole semplici. Accanto a ogni scelta vedi quella di adesso. Se non sai dove cercare scrivilo in alto: «cuffie», «office» o «ssh» portano al punto giusto.
+Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra quello che si può fare con questo PC, spiegato con parole semplici. Accanto a ogni voce vedi l'impostazione attuale. Se non sai dove cercare scrivilo in alto: «cuffie», «office» o «ssh» portano al punto giusto.
 
-![Il Portale NeferOS alla prima pagina: scelta del tema, negozi di giochi e programmi di tutti i giorni](portale.jpg)
+![Il Portale NeferOS alla prima pagina: scelta del tema, store di giochi e programmi di tutti i giorni](portale.jpg)
 
 | Sezione | Cosa c'è |
 |---|---|
@@ -74,26 +74,26 @@ Si apre da solo al primo accesso, e poi sta nel menu. Raccoglie in una finestra 
 | **Questo PC** | I dischi, lo spazio che resta e le tue cartelle |
 | **Dispositivi** | Bluetooth, schermo e HDR, luci, mouse, controller, cuffie, TV e dischi |
 | **Sistema** | Energia, percentuale della batteria, riposo, lingua, macchine virtuali, e la scelta fra NeferOS e Windows all'accensione |
-| **Aggiornamenti** | La versione nuova si cerca, si scarica e si applica da qui. Ci sono anche il canale e il ritorno alla versione di prima |
-| **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. E la tabella per chi viene da Windows |
+| **Aggiornamenti** | La versione nuova si cerca, si scarica e si applica da qui. Ci sono anche il canale e il ritorno alla versione precedente |
+| **Aiuto** | Non si sente niente, un gioco non si chiude, dopo un aggiornamento va peggio. Ci sono anche la tabella per chi viene da Windows e i moduli per segnalare un problema o lasciare un feedback |
 
-![La sezione Sistema del Portale: accanto a ogni voce c'è la scelta di adesso, come Bilanciato e Il PC resta acceso](portale-sistema.jpg)
+![La sezione Sistema del Portale: accanto a ogni voce c'è l'impostazione attuale, come Bilanciato e Il PC resta acceso](portale-sistema.jpg)
 
 ### Aggiornamenti
 
 NeferOS cerca una versione nuova una volta al giorno, la scarica mentre usi il PC e la mette da parte. Vale dal riavvio dopo, quando vuoi tu: da sola non riavvia mai.
 
-![La pagina Aggiornamenti del Portale: un anello d'oro, la versione di adesso e il pulsante Cerca adesso](aggiornamenti.jpg)
+![La pagina Aggiornamenti del Portale: un anello d'oro, la versione attuale e il pulsante Cerca adesso](aggiornamenti.jpg)
 
 - **Per farlo subito** premi *Cerca adesso*. L'anello si riempie mentre scarica, e la finestra si può chiudere. Quando la versione nuova è pronta ti chiede se riavviare. Se fai altro, o hai chiuso la finestra, ti arriva una notifica con gli stessi pulsanti: *Riavvia adesso* e *Più tardi*.
-- **Se con la versione nuova qualcosa va peggio**, da qui torni a quella di prima. Resta sempre sul disco.
+- **Se con la versione nuova qualcosa va peggio**, da qui torni a quella precedente, che resta sempre sul disco.
 - **Se la tua scheda video vuole un'altra edizione**, il Portale lo dice e ci passa. Succede installando con la ISO di un'altra scheda, o cambiando scheda.
 - **La finestra di Bazzite** resta nel menu, si chiama *Aggiornamento del sistema* e fa lo stesso lavoro.
 
 <details>
 <summary><b>E il Portale di Bazzite?</b></summary>
 
-Resta nel menu, com'era. Molte voci del nostro usano proprio i suoi comandi, e li leggono dal suo file a ogni apertura: se Bazzite ne cambia uno cambia anche qui, e se ne aggiunge uno compare sotto *Novità di Bazzite*. Mancano apposta quelle che riporterebbero il PC a Bazzite: al loro posto ci sono il canale e la versione di prima di NeferOS.
+Resta nel menu, com'era. Molte voci del nostro usano proprio i suoi comandi, e li leggono dal suo file a ogni apertura: se Bazzite ne cambia uno cambia anche qui, e se ne aggiunge uno compare sotto *Novità di Bazzite*. Mancano apposta quelle che riporterebbero il PC a Bazzite: al loro posto ci sono il canale e la versione precedente di NeferOS.
 
 Quando serve la password la chiede il Portale. Le poche voci che fanno domande in inglese si aprono nel terminale.
 
@@ -103,12 +103,12 @@ Quando serve la password la chiede il Portale. Le poche voci che fanno domande i
 
 È l'icona viola nel dock, accanto a Lutris. Installa quello che serve per giocare e poi lo avvia. Si può cercare anche il nome di un gioco: "wow" porta a Battle.net, "fortnite" a Epic e a GeForce NOW.
 
-![Il Gaming Center alla pagina Negozi e launcher: Steam è pronto da avviare, accanto Heroic, Battle.net, EA e gli altri con il pulsante Installa](gaming-center.jpg)
+![Il Gaming Center alla pagina Store e launcher: Steam è pronto da avviare, accanto Heroic, Battle.net, EA e gli altri con il pulsante Installa](gaming-center.jpg)
 
 | Sezione | Cosa c'è |
 |---|---|
 | **Guida ai giochi** | Cosa serve a ogni gioco per partire, e il pulsante che lo imposta in Steam: vedi [sotto](#guida-ai-giochi) |
-| **Negozi e launcher** | Steam, Heroic (Epic, GOG e Amazon), Battle.net, EA, Ubisoft, Rockstar, Epic, itch, Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
+| **Store e launcher** | Steam, Heroic (Epic, GOG e Amazon), Battle.net, EA, Ubisoft, Rockstar, Epic, itch, Final Fantasy XIV, i launcher di Minecraft, Roblox e RuneScape, più Lutris, Faugus e Bottles |
 | **Mod e addon** | Per [Final Fantasy XIV](#final-fantasy-xiv-con-le-mod), World of Warcraft e AION 2, e Amethyst per le mod dei giochi in solitaria: vedi [sotto](#mod-e-addon) |
 | **Proton** | GE-Proton, che poi si aggiorna da solo, e una riga di opzioni di avvio per Steam già pronta da copiare |
 | **Strumenti** | Discord, registrazione e dirette, gestione attività, contatore degli FPS, scheda video, ventole, DLSS, FSR e XeSS, VPN, controller, mouse, volanti e luci |
@@ -240,7 +240,7 @@ systemctl --user show 'app-steam-app*.scope' -p Id -p EffectiveCPUs
 
 Un gioco che sfrutta molti core può andare peggio: misura con e senza, e se serve usa `ujust neferos-x3d escludi NUMERO`. Il numero è nell'indirizzo della pagina del gioco su Steam.
 
-Per un gioco che non passa da quei negozi, metti `neferos-game` davanti al comando:
+Per un gioco che non passa da quegli store, metti `neferos-game` davanti al comando:
 
 ```bash
 neferos-game comando
@@ -322,7 +322,7 @@ Si scrivono nel terminale, l'icona con `>` nel dock. Nessuno è indispensabile. 
 
 - **Un gioco non parte:** apri la sua scheda nella [guida ai giochi](#guida-ai-giochi). In fondo, *Se non parte* elenca cosa provare, in ordine.
 - **Un programma non si installa, e il Gaming Center dice che chi lo fa ha appena cambiato versione:** riprova fra qualche giorno. Succede con quelli che Flathub può solo scaricare dal sito di chi li fa, come TeamSpeak: finché non si aggiorna, cerca un file che non c'è più.
-- **Qualcosa si è rotto dopo un aggiornamento:** [torna alla versione di prima](iso.md#tornare-indietro). I tuoi file restano dove sono.
+- **Qualcosa si è rotto dopo un aggiornamento:** [torna alla versione precedente](iso.md#tornare-indietro). I tuoi file restano dove sono.
 - **All'accensione resta tutto nero, o il disegno è rovinato:** nell'[elenco dei sistemi](iso.md#tornare-indietro) premi `e`, aggiungi ` plymouth.enable=0` in fondo alla riga che comincia con `linux` e premi `F10`: il PC parte senza disegno. Dal menu «Che cosa avvio?» all'elenco si arriva con `Esc`. Se era quello, lo spegni per sempre con `sudo rpm-ostree kargs --append=plymouth.enable=0`.
 - **La luce fa il giro ma il desktop non arriva:** premi `Esc`. Al posto del disegno compaiono i messaggi del sistema, e l'ultima riga dice che cosa sta aspettando.
 - **Barra, dock o colori sono sbagliati:** `ujust neferos-aspetto` rimette tutto a posto.
@@ -341,4 +341,8 @@ Se questi difetti danno fastidio, `neferos-nvidia-legacy` ha il driver 580, che 
 
 ### Segnalare un problema
 
-Se qui non c'è la risposta, [scrivilo su GitHub](https://github.com/Neferion/neferos/issues/new/choose): c'è un modulo con le domande giuste, anche per raccontare che sul tuo PC va tutto bene. Ti chiede il rapporto del PC, che si copia dal Portale, in *Aiuto*, oppure con `ujust neferos-rapporto`. Non scrivere a Bazzite: di quello che aggiunge NeferOS non sanno niente.
+Se qui non c'è la risposta, apri il Portale, vai in *Aiuto* e premi *Segnala* accanto a *Segnala un problema*. Il Portale copia il rapporto del PC e apre il modulo su GitHub: incolla il rapporto nell'ultima casella. Serve un account GitHub, che è gratuito, e quello che scrivi è pubblico.
+
+Nello stesso punto trovi *Lascia un feedback*, per dirci com'è andata sul tuo PC anche se funziona tutto, e *Proponi un'idea*.
+
+Se il Portale non si apre, i moduli sono [su GitHub](https://github.com/Neferion/neferos/issues/new/choose) e il rapporto si crea con `ujust neferos-rapporto`. Non scrivere a Bazzite: delle modifiche di NeferOS non sanno niente.

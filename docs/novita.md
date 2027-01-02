@@ -17,8 +17,9 @@ La seconda candidata. Chi ha scelto il canale *Di prova* ha già tutto. Dopo vie
 - **Si aggiorna mentre la installi.** Prima dell'installatore c'è la pagina Internet: con il cavo vai avanti, con il Wi-Fi scegli la rete e scrivi la password. Gli aggiornamenti del sistema e dei programmi arrivano alla fine dell'installazione, e al primo avvio il PC è già a posto. Se la rete cade, o se hai fretta e li salti, parte lo stesso. Vedi [Installare su un PC](iso.md#installare-su-un-pc).
 - **Le icone sul desktop, come su Windows.** Questo PC, i tuoi file, le cartelle, il cestino, il Gaming Center: nel Portale, sotto *Aspetto*, scegli quali tenere. Su KDE le sposti dove vuoi. Di partenza il desktop resta vuoto. Vedi [Icone sul desktop](README.md#icone-sul-desktop).
 - **Questo PC.** Una pagina del Portale con i dischi, lo spazio che resta e le cartelle.
-- **Gli aggiornamenti hanno la loro pagina nel Portale.** Si cercano, si scaricano e si applicano da lì, con l'anello che si riempie. Quando la versione nuova è pronta ti chiede se riavviare, e se nel frattempo fai altro ti arriva una notifica. Ci sono anche il canale, gli automatici e il ritorno alla versione di prima. Vedi [Aggiornamenti](README.md#aggiornamenti).
+- **Gli aggiornamenti hanno la loro pagina nel Portale.** Si cercano, si scaricano e si applicano da lì, con l'anello che si riempie. Quando la versione nuova è pronta ti chiede se riavviare, e se nel frattempo fai altro ti arriva una notifica. Ci sono anche il canale, gli automatici e il ritorno alla versione precedente. Vedi [Aggiornamenti](README.md#aggiornamenti).
 - **L'edizione giusta per la scheda video.** Chi installa con la ISO di un'altra scheda non resta più con i driver sbagliati: quella giusta arriva mentre si installa, se c'è Internet, o con il primo aggiornamento. Chi ha già installato la prende dal Portale.
+- **Segnalare un problema è più semplice.** Dal Portale, in *Aiuto*, copi il rapporto del PC e apri il modulo su GitHub. Nello stesso modo puoi lasciare un feedback o proporre un'idea.
 - **Portatili:** l'icona della batteria mostra anche la percentuale.
 
 ### Più veloce
@@ -51,7 +52,7 @@ La prima versione che si scarica dal sito. «RC» vuol dire candidata: è quasi 
 - **Anche in inglese.** Installatore, Portale, Gaming Center, guida ai giochi, avvisi e comandi seguono la lingua del sistema.
 - **Lo stabile si aggiorna da solo** ogni sabato, KDE e GNOME, e solo con una versione che ha superato le prove.
 - **Icone nuove.** Quelle di sistema, le cartelle e il cestino sono modellate in 3D per NeferOS. I programmi degli altri tengono la loro, quella ufficiale.
-- **Nel Portale** accanto a ogni voce si legge la scelta di adesso.
+- **Nel Portale** accanto a ogni voce si legge l'impostazione attuale.
 - **Nel Gaming Center** arrivano le mod, Copilot e altri programmi. La scheda di un gioco di Steam dice anche quante ore ci hai passato e quanto spazio occupa.
 
 ### Corretto
