@@ -234,8 +234,9 @@ jobs:
         with:
           persist-credentials: false
 
+      # Serve anche alla prova con il Wi-Fi: il router finto arriva dallo stesso CD
       - name: Prendi l'installatore di adesso
-        if: ${{ inputs.aggiorna }}
+        if: ${{ inputs.aggiorna || inputs.internet == 'wifi' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ublue-os/bazzite
@@ -274,10 +275,9 @@ jobs:
         env:
           NOME: ${{ matrix.nome }}
           PROPRIETARIO: ${{ github.repository_owner }}
-          AGGIORNA: ${{ inputs.aggiorna }}
           MODO: --lingua ${{ inputs.lingua }} ${{ inputs.aggiorna && '--aggiorna' || '' }} ${{ inputs.accanto != 'no' && format('--accanto {0}', inputs.accanto) || '' }} ${{ inputs.guasto != 'nessuno' && format('--guasto {0}', inputs.guasto) || '' }} --internet ${{ inputs.internet }}
         run: |
-          if [[ "${AGGIORNA}" == true ]]; then mv iso/bazzite/installer iso/installer; python3 iso/adatta.py iso/installer; fi
+          if [[ -d iso/bazzite/installer ]]; then mv iso/bazzite/installer iso/installer; python3 iso/adatta.py iso/installer; fi
           # shellcheck disable=SC2086
           python3 iso/prova.py "$(find /mnt/prova/iso -name '*.iso' | head -1)" /mnt/prova/foto \
             "ghcr.io/${PROPRIETARIO,,}/${NOME}:${CANALE}" ${MODO}
