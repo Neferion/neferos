@@ -29,7 +29,7 @@ case "${1:-}" in
         fi
         # Chi e' in questo gruppo comanda le macchine virtuali senza password, e da li' arriva a tutti i dischi del PC. Per chi non e'
         # amministratore, e si e' fatto scrivere la password da un altro, si accendono e basta: la password la chiedera' il programma
-        if [[ -n "${2:-}" ]] || id -nG "${utente}" | grep -qw wheel; then
+        if [[ -n "${2:-}" || " $(id -nG "${utente}") " == *" wheel "* ]]; then
             usermod -aG libvirt "${utente}"
         fi
         restorecon -R /var/lib/libvirt /var/log/libvirt
