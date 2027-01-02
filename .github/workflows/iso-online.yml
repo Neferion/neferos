@@ -85,6 +85,8 @@ jobs:
     steps:
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Prepara lo spazio
         run: sudo install -d -o "$(id -u)" /mnt/iso && df -h /mnt
@@ -122,6 +124,8 @@ jobs:
     steps:
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Rifai il sito
         if: env.HA_CHIAVI == 'true'

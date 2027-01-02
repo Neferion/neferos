@@ -68,7 +68,7 @@ jobs:
           elif [[ -n "${adesso}" ]] && (($(leggi "@${nuova}" '{{.Created.Unix}}') <= $(leggi "@${adesso}" '{{.Created.Unix}}'))); then
             fare=no; perche="lo stabile ne ha gia' una piu' recente"
           fi
-          { echo "base=${base}"; echo "digest=${nuova}"; echo "fare=${fare}"; } >> "${GITHUB_OUTPUT}"
+          { echo "base=${base}"; echo "digest=${nuova}"; echo "fare=${fare}"; echo "versione=${VERSIONE}"; } >> "${GITHUB_OUTPUT}"
           echo "### ${NOME}" >> "${GITHUB_STEP_SUMMARY}"
           echo "Versione ${VERSIONE}, \`${nuova}\`${perche:+: ${perche}}" | tee -a "${GITHUB_STEP_SUMMARY}"
 
@@ -81,6 +81,22 @@ jobs:
       - name: Scarica il progetto
         if: steps.scelta.outputs.fare == 'si'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Installa cosign
+        if: steps.scelta.outputs.fare == 'si'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+
+      # Nello stabile entra solo quello che e' uscito dalle nostre costruzioni. Le firme cominciano dal 2 gennaio 2027
+      - name: Controlla la firma
+        if: steps.scelta.outputs.fare == 'si'
+        env:
+          VERSIONE: ${{ steps.scelta.outputs.versione }}
+          IMMAGINE: ${{ steps.scelta.outputs.base }}@${{ steps.scelta.outputs.digest }}
+        run: '[[ "${VERSIONE}" =~ ^(2026[0-9]{4}|20270101)$ ]] || cosign verify --key cosign.pub "${IMMAGINE}" > /dev/null'
 
       - name: Fai il giro
         if: steps.scelta.outputs.fare == 'si'

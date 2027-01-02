@@ -42,11 +42,13 @@ jobs:
     steps:
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Costruisci
         run: |
           npm ci --prefix sito --no-audit --no-fund
-          pip install --quiet --break-system-packages pillow markdown-it-py
+          pip install --quiet --break-system-packages --require-hashes -r sito/requisiti.txt
           python3 sito/costruisci.py "${RUNNER_TEMP}/sito" | tee -a "${GITHUB_STEP_SUMMARY}"
 
       - name: Prepara la pubblicazione

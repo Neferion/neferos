@@ -128,6 +128,8 @@ jobs:
 
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       # A un punto fisso: quando Bazzite migliora il suo installatore, si aggiorna questo numero e si riprova
       - name: Scarica l'installatore di Bazzite
@@ -144,6 +146,11 @@ jobs:
           mv iso/bazzite/installer iso/installer
           python3 iso/adatta.py iso/installer
 
+      - name: Installa cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+
       - name: Prepara il sistema della chiavetta
         env:
           NOME: ${{ matrix.nome }}
@@ -155,6 +162,8 @@ jobs:
             neferos-gnome*) dal_vivo=neferos-gnome flatpak=gnome_flatpaks ;;
             *) dal_vivo=neferos flatpak=kde_flatpaks ;;
           esac
+          # Nella chiavetta entrano solo immagini uscite dalle nostre costruzioni
+          cosign verify --key cosign.pub "${registro}/${dal_vivo}:${CANALE}" "${registro}/${NOME}:${CANALE}" > /dev/null
           sudo env TMPDIR=/mnt/podman/tmp podman build --cap-add sys_admin --security-opt label=disable \
             --build-arg DAL_VIVO="${registro}/${dal_vivo}:${CANALE}" \
             --build-arg DA_INSTALLARE="${registro}/${NOME}:${CANALE}" \
@@ -222,6 +231,8 @@ jobs:
     steps:
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Prendi l'installatore di adesso
         if: ${{ inputs.aggiorna }}

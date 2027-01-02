@@ -24,18 +24,24 @@ on:
         description: L'ho avviata e funziona. Per le immagini Nvidia, su un PC con scheda Nvidia
         type: boolean
         required: true
+      indietro:
+        description: So che e' piu' vecchia di quella dello stabile, e voglio riportare indietro tutti i PC
+        type: boolean
+        default: false
 
 jobs:
   promuovi:
     runs-on: ubuntu-26.04
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     permissions:
+      contents: read
       packages: write
 
     env:
       IMMAGINE: ${{ inputs.immagine }}
       DIGEST: ${{ inputs.digest }}
       PROVATA: ${{ inputs.provata }}
+      INDIETRO: ${{ inputs.indietro }}
       PROPRIETARIO: ${{ github.repository_owner }}
 
     steps:
@@ -51,6 +57,16 @@ jobs:
             exit 1
           fi
 
+      - name: Scarica il progetto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Installa cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+
       - name: Accedi al registro di GitHub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -63,6 +79,14 @@ jobs:
           set -euo pipefail
           base="ghcr.io/${PROPRIETARIO,,}/${IMMAGINE}"
           command -v skopeo >/dev/null || { sudo apt-get update && sudo apt-get install -y skopeo; }
+          nata() { skopeo inspect --no-tags --format '{{.Created.Unix}}' "docker://${base}$1"; }
+          # Nello stabile entra solo quello che e' uscito dalle nostre costruzioni. Le firme cominciano dal 2 gennaio 2027
+          questa=$(nata "@${DIGEST}") adesso=$(nata :latest)
+          ((questa < $(date -u -d 2027-01-02 +%s))) || cosign verify --key cosign.pub "${base}@${DIGEST}" > /dev/null
+          if [[ "${INDIETRO}" != true ]] && ((questa < adesso)); then
+            echo "::error::Lo stabile ne ha gia' una piu' recente. Per tornare indietro davvero, spunta la casella."
+            exit 1
+          fi
           skopeo copy --all --preserve-digests "docker://${base}@${DIGEST}" "docker://${base}:latest"
           ora=$(skopeo inspect --format '{{.Digest}}' "docker://${base}:latest")
           if [[ "${ora}" != "${DIGEST}" ]]; then

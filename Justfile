@@ -134,7 +134,8 @@ rechunk $target_image=image_name $tag=default_tag:
 
     set -xeuo pipefail
 
-    # TODO: pin chunkah image to hash once mature enough
+    # L'immagine finale esce da qui dentro, quindi si usa sempre la stessa versione: questa e' la 0.7.1. L'impronta di una nuova la dice
+    # "skopeo inspect docker://quay.io/coreos/chunkah:latest"
     # You may run into space issues on github runners as we are making a
     # complete copy of the image, which likely has no shared layers, unless your
     # base image is also using chunkah
@@ -156,7 +157,7 @@ rechunk $target_image=image_name $tag=default_tag:
       -v "${CHUNKAH_CONFIG_FILE}:/chunkah-config.json:ro,Z" \
       -v "${CHUNKAH_OUTPUT_DIR}:/run/out:Z" \
       --entrypoint /bin/sh \
-      quay.io/coreos/chunkah:latest \
+      quay.io/coreos/chunkah@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523 \
       -c 'touch --date=@0 /chunkah/boot /chunkah/etc /chunkah/run /chunkah/var && exec chunkah "$@"' chunkah \
       build \
       --verbose \
