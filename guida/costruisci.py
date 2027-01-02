@@ -15,6 +15,7 @@ Dei testi, dei nomi e dei PC di chi ha scritto le segnalazioni non resta niente:
 import collections
 import datetime
 import gzip
+import io
 import json
 import math
 import re
@@ -97,17 +98,23 @@ def ultima_esportazione(nomi):
 
 
 def segnalazioni(archivio):
-    """Le segnalazioni, una alla volta: il file intero, aperto, pesa mezzo giga."""
-    with tarfile.open(archivio) as pacco:
-        file = next(m for m in pacco if m.name.endswith(".json"))
-        pezzo = []
-        for riga in pacco.extractfile(file):
-            if riga.startswith(b"  {"):
-                pezzo = [b"{"]
-            elif riga.startswith(b"  }"):
-                yield json.loads(b"".join([*pezzo, b"}"]))
+    """Le segnalazioni, una alla volta: il file intero, aperto, pesa mezzo giga. Certi mesi è scritto andando a capo, altri tutto su una riga."""
+    leggi = json.JSONDecoder().raw_decode
+    with tarfile.open(archivio) as pacco, io.TextIOWrapper(pacco.extractfile(next(m for m in pacco if m.name.endswith(".json"))), "utf-8") as file:
+        testo, qui = file.read(1 << 22), 1  # il primo carattere è la parentesi dell'elenco
+        while True:
+            while testo[qui:qui + 1].isspace() or testo[qui:qui + 1] == ",":
+                qui += 1
+            if testo[qui:qui + 1] == "]":
+                return
+            try:
+                una, qui = leggi(testo, qui)
+            except ValueError:  # l'ultima è a metà: si legge ancora un po'
+                if not (altro := file.read(1 << 22)):
+                    raise
+                testo, qui = testo[qui:] + altro, 0
             else:
-                pezzo.append(riga)
+                yield una
 
 
 def date_delle_correzioni(cartella):
