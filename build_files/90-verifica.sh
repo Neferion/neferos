@@ -82,6 +82,48 @@ allinea() {
     [[ "$(<"${casa}/.config/gtk-4.0/gtk.css")" == "/* mio */" ]]
 }
 controlla "allineamento degli utenti: prova" allinea
+# Quello che una persona si e' scritta da se' resta com'e', anche dove somiglia a una cosa nostra. E se un pezzo non si riesce a scrivere si
+# riprova ai tre accessi dopo, non di piu': rifarlo ogni volta rallenterebbe l'accesso per sempre
+cose_sue() {
+    local casa esito=0 conf bordi ricordo
+    casa=$(mktemp -d)
+    conf=${casa}/.config bordi=${casa}/.local/share/aurorae/themes ricordo=${casa}/.local/state/neferos/impronta
+    accede() { env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME HOME="${casa}" /usr/libexec/neferos-aggiorna-utente "$@"; }
+    mkdir -p "${conf}/gtk-3.0" "${conf}/gtk-4.0" "${casa}/miei" "${bordi}/NeferOS-notte"
+    echo "@import 'personale.css';" >"${conf}/gtk-4.0/gtk.css"
+    echo "@import 'colors.css';" >"${casa}/miei/gtk.css"
+    ln -s "${casa}/miei/gtk.css" "${conf}/gtk-3.0/gtk.css"
+    printf '[org.kde.kdecoration2]\nButtonsOnLeft[$d]\nButtonsOnRight=IA\n' >"${conf}/kwinrc"
+    accede || esito=1
+    [[ "$(<"${conf}/gtk-4.0/gtk.css")" == "@import 'personale.css';" ]] || esito=2
+    [[ -L "${conf}/gtk-3.0/gtk.css" && "$(<"${casa}/miei/gtk.css")" == "@import 'colors.css';" ]] || esito=3
+    grep -qx 'ButtonsOnRight=IA' "${conf}/kwinrc" || esito=4
+    ! grep -q 'ButtonsOnLeft' "${conf}/kwinrc" || esito=5
+    [[ -z "$(ls -A "${bordi}/NeferOS-notte")" && -L "${bordi}/NeferOS-giorno" ]] || esito=6
+    # Quello di KDE invece si aggiorna
+    echo "@import 'colors.css';" >"${conf}/gtk-4.0/gtk.css"
+    accede --forza || esito=7
+    grep -q neferos-colori "${conf}/gtk-4.0/gtk.css" || esito=8
+    # Al posto della cartella c'e' un file: non ci si puo' scrivere niente
+    rm -r "${conf}/gtk-4.0" "${ricordo}"
+    : >"${conf}/gtk-4.0"
+    for _ in 1 2; do accede 2>/dev/null || esito=9; done
+    rm "${conf}/gtk-4.0"
+    accede || esito=10
+    test -s "${conf}/gtk-4.0/gtk.css" || esito=11
+    rm -r "${conf}/gtk-4.0" "${ricordo}"
+    : >"${conf}/gtk-4.0"
+    for _ in 1 2 3; do accede 2>/dev/null || esito=12; done
+    rm "${conf}/gtk-4.0"
+    accede || esito=13
+    [[ ! -e "${conf}/gtk-4.0" ]] || esito=14
+    rm -r "${casa}"
+    ((esito == 0)) || echo "cose sue: punto ${esito}" >&2
+    return "${esito}"
+}
+sue=true
+cose_sue || sue=false
+controlla "allineamento degli utenti: quello che e' di una persona resta com'e'" "${sue}"
 # Il cambio di stile, senza un desktop acceso: da NeferOS a WhiteSur e ritorno la cartella personale deve tornare com'era, e a chi ha
 # un tema o una coppia di un altro non si tocca niente
 cambia_stile() {

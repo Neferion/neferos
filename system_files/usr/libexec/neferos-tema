@@ -31,40 +31,47 @@ tema_di_adesso() { cat "${dal_tema}/package" 2>/dev/null || globale LookAndFeelP
 # Con la barra come su Windows anche i pulsanti delle finestre sono come la'. WhiteSur si tiene i suoi tre cerchi: chi lo sceglie vuole quelli.
 come_su_windows() { [[ "$1" == neferos ]] && grep -qs '"pulsanti"' "${XDG_STATE_HOME:-$HOME/.local/state}/neferos/barra.json"; }
 
-# App GTK. I file vanno copiati e non collegati: le app Flatpak vedono questa cartella, non /usr.
+# Un gtk.css si riscrive solo se dentro ci sono soltanto le righe che ci mettono KDE e NeferOS. Chi se n'e' scritto uno suo, o lo tiene
+# collegato da un'altra cartella, se lo tiene.
+gtk_nostro() {
+    [[ ! -L "$1" ]] && { [[ ! -e "$1" ]] || ! grep -qvE "^(@import '(colors|window_decorations|neferos(-colori|-oro)?)\.css';)*$" "$1"; }
+}
+
+# App GTK. I file vanno copiati e non collegati: le app Flatpak vedono questa cartella, non /usr. Finisce bene solo se li ha scritti tutti.
 app_gtk() {
-    local versione cartella fogli disegno=$1
+    local versione cartella fogli disegno=$1 esito=0
     ! come_su_windows "$1" || disegno=neferos-windows
     for versione in 3.0 4.0; do
         cartella=${config}/gtk-${versione}
         fogli=(colors window_decorations neferos)
-        mkdir -p "${cartella}"
-        install -m 0644 "/usr/share/neferos/gtk/neferos-${versione}.css" "${cartella}/neferos.css"
+        mkdir -p "${cartella}" && install -m 0644 "/usr/share/neferos/gtk/neferos-${versione}.css" "${cartella}/neferos.css" || { esito=1; continue; }
         if [[ "${versione}" == 3.0 && "${disegno}" == *-windows ]]; then
-            cat "/usr/share/neferos/gtk/windows-3.0.css" >>"${cartella}/neferos.css"
+            cat "/usr/share/neferos/gtk/windows-3.0.css" >>"${cartella}/neferos.css" || esito=1
         fi
         # Con un tema che non e' nostro prendono i colori di KDE
         if [[ "${versione}" == 4.0 && "$1" != altro ]]; then
-            install -m 0644 "/usr/share/neferos/gtk/${disegno}-colori.css" "${cartella}/neferos-colori.css"
+            install -m 0644 "/usr/share/neferos/gtk/${disegno}-colori.css" "${cartella}/neferos-colori.css" || esito=1
             fogli+=(neferos-colori)
         fi
-        # Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import". Nello stesso momento lo
-        # riscrive anche KDE, aggiungendo le sue righe a quelle che ci legge: deve trovarlo sempre intero, mai a meta'
-        if [[ ! -e "${cartella}/gtk.css" ]] || ! grep -qvE "^(@import '[a-z_-]+\.css';)*$" "${cartella}/gtk.css"; then
-            printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css.neferos" && mv -f "${cartella}/gtk.css.neferos" "${cartella}/gtk.css"
+        # Nello stesso momento lo riscrive anche KDE, aggiungendo le sue righe a quelle che ci legge: deve trovarlo sempre intero, mai a meta'
+        if gtk_nostro "${cartella}/gtk.css"; then
+            printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css.neferos" && mv -f "${cartella}/gtk.css.neferos" "${cartella}/gtk.css" || esito=1
         fi
         if [[ -z "$(kreadconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name)" ]]; then
             kwriteconfig6 --file "${cartella}/settings.ini" --group Settings --key gtk-theme-name Breeze
         fi
     done
+    return "${esito}"
 }
 
 # Toglie dalle finestre una scelta scritta per la persona, e vale di nuovo il tema. "kwriteconfig6 --delete" nasconderebbe anche quello: resterebbe
-# il valore di KDE, con i pulsanti a destra. Chi e' in ascolto va avvisato a mano, e i nomi vogliono scritti un carattere alla volta.
+# il valore di KDE, con i pulsanti a destra. Con --nascoste si toglie solo quello che ha lasciato quel comando, e una scelta vera resta.
+# Chi e' in ascolto va avvisato a mano, e i nomi vogliono scritti un carattere alla volta.
 torna_al_tema() {
-    local chiave nomi=
+    local chiave nomi= quali='\(\[[^]]*\]\)\?\(=.*\)\?'
+    [[ "$1" != --nascoste ]] || { quali='\[\$d\]'; shift; }
     for chiave in "$@"; do
-        sed -i "/^\[org\.kde\.kdecoration2\]/,/^\[/{/^${chiave}\(\[[^]]*\]\)\?\(=.*\)\?\$/d}" "${config}/kwinrc" 2>/dev/null
+        sed -i "/^\[org\.kde\.kdecoration2\]/,/^\[/{/^${chiave}${quali}\$/d}" "${config}/kwinrc" 2>/dev/null
         nomi+="${nomi:+, }[$(printf %s "${chiave}" | od -An -v -tx1 | tr -d '\n' | sed 's/ \(..\)/, 0x\1/g; s/^, //')]"
     done
     gdbus emit --session --object-path /kwinrc --signal org.kde.kconfig.notify.ConfigChanged "@a{saay} {'org.kde.kdecoration2': [${nomi}]}" >/dev/null 2>&1 || true
@@ -147,10 +154,10 @@ allinea() {
         disegni "${stile}"
         coppia "${stile}"
         # Le prime versioni con la barra come su Windows, tornando indietro, lasciavano nascosto il lato scelto dal tema
-        ! grep -qs '^ButtonsOn[A-Za-z]*\[\$d\]' "${config}/kwinrc" || torna_al_tema ButtonsOnLeft ButtonsOnRight
+        ! grep -qs '^ButtonsOn[A-Za-z]*\[\$d\]' "${config}/kwinrc" || torna_al_tema --nascoste ButtonsOnLeft ButtonsOnRight
         bordo "${tema}"
         app_gtk "${stile}"
-        return 0
+        return
     fi
     tema=$(tema_di_adesso)
     stile=$(stile_di "${tema}")

@@ -84,7 +84,7 @@ controlla "allineamento degli utenti: servizio" systemctl --global is-enabled ne
 # Prova vera su una cartella vuota. Il bus della sessione c'e' ma non risponde, com'e' davvero a quell'ora: chi lo
 # aspetta blocca l'accesso. Poi si sceglie un altro colore in risalto, e si prova con un gtk.css scritto a mano.
 allinea() {
-    local casa esito=0 muto
+    local casa esito=0 muto volte n
     casa=$(mktemp -d)
     python3 -I -c "
 import socket, time
@@ -118,6 +118,30 @@ s = socket.socket(socket.AF_UNIX); s.bind('${casa}/bus'); s.listen(9); time.slee
     echo "/* mio */" >"${casa}/.config/gtk-4.0/gtk.css"
     fai --forza || esito=7
     [[ "$(<"${casa}/.config/gtk-4.0/gtk.css")" == "/* mio */" ]] || esito=8
+    # Lo stesso con un file fatto di soli "@import", e con uno collegato da un'altra cartella. Quello di KDE invece si aggiorna
+    local css=${casa}/.config/gtk-4.0/gtk.css
+    echo "@import 'personale.css';" >"${css}"
+    fai --forza || esito=19
+    [[ "$(<"${css}")" == "@import 'personale.css';" ]] || esito=20
+    echo "@import 'colors.css';" >"${casa}/miei.css"
+    ln -sf "${casa}/miei.css" "${css}"
+    fai --forza || esito=21
+    [[ -L "${css}" && "$(<"${casa}/miei.css")" == "@import 'colors.css';" ]] || esito=22
+    rm "${css}"
+    echo "@import 'colors.css';" >"${css}"
+    fai --forza || esito=23
+    grep -q neferos-colori "${css}" || esito=24
+    # Se un pezzo non si riesce a scrivere si riprova agli accessi dopo, tre volte al massimo
+    for volte in 2 3; do
+        rm -r "${casa}/.config/gtk-4.0" "${casa}/.local/state/neferos/impronta"
+        : >"${casa}/.config/gtk-4.0"
+        for ((n = 0; n < volte; n++)); do fai 2>/dev/null || esito=25; done
+        rm "${casa}/.config/gtk-4.0"
+        fai || esito=26
+        [[ "${volte}" == 3 || -s "${css}" ]] || esito=27
+        [[ "${volte}" == 2 || ! -e "${css}" ]] || esito=28
+        mkdir -p "${casa}/.config/gtk-4.0"
+    done
     # Chi arriva da Bazzite: ha toccato un'estensione e il dock, e ha aperto il terminale. Al secondo accesso, se nel
     # frattempo ha tolto le nostre, si rispetta la sua scelta.
     local vecchie="'hotedge@jonathan.jdoda.ca', 'caffeine@patapon.info'" nostre="'neferos@neferion', 'dash-to-dock@micxgx.gmail.com'"

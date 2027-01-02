@@ -17,9 +17,13 @@ case "${tema:-org.neferos.desktop}" in
     *) di_chi=no ;;
 esac
 segno="$(</usr/share/neferos/impronta) tema=${di_chi}"
-if [[ "${1:-}" != --forza && -f "${ricordo}" && "$(<"${ricordo}")" == "${segno}" ]]; then
+# Se l'ultima volta un pezzo non si e' potuto scrivere, per esempio con il disco pieno, si riprova: ma non piu' di tre volte, o l'accesso
+# resterebbe lento per sempre
+fatto=$(cat "${ricordo}" 2>/dev/null)
+if [[ "${1:-}" != --forza && ("${fatto}" == "${segno}" || "${fatto}" == "${segno} incompleto=3") ]]; then
     exit 0
 fi
+riuscito=true
 
 # KDE tiene da parte l'elenco dei programmi, le icone e i disegni del tema, e li rifa' quando
 # cambia la data dei file. In un sistema bootc la data e' sempre la stessa: senza questa riga
@@ -36,11 +40,12 @@ rm -f "${config}/kdedefaults/package"
 # solo nella cartella personale.
 mkdir -p "${dati}/aurorae/themes"
 for bordo in /usr/share/aurorae/themes/NeferOS-*; do
-    ln -sfn "${bordo}" "${dati}/aurorae/themes/${bordo##*/}"
+    # Chi ne ha uno suo con lo stesso nome se lo tiene
+    [[ -e "${dati}/aurorae/themes/${bordo##*/}" ]] || ln -sfn "${bordo}" "${dati}/aurorae/themes/${bordo##*/}" || riuscito=false
 done
 
 # App GTK, pulsanti e menu, terminale: quello che KDE non cambia insieme al tema
-/usr/libexec/neferos-tema accesso
+/usr/libexec/neferos-tema accesso || riuscito=false
 
 mkdir -p "${ricordo%/*}"
 
@@ -72,4 +77,9 @@ if [[ "${1:-}" != --forza && ! -e "${ricordo%/*}/tasti-ai-giochi" ]]; then
     touch "${ricordo%/*}/tasti-ai-giochi"
 fi
 
+if ! "${riuscito}"; then
+    volte=${fatto#"${segno} incompleto="}
+    [[ "${volte}" == [12] ]] || volte=0
+    segno+=" incompleto=$((volte + 1))"
+fi
 printf '%s\n' "${segno}" >"${ricordo}"

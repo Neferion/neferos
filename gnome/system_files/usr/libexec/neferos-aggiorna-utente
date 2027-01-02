@@ -29,9 +29,13 @@ fi
 risalto=$(legge accent-color)
 segno="$(</usr/share/neferos/impronta) risalto=${risalto}"
 [[ "${stile}" == neferos ]] || segno+=" stile=${stile}"
-if [[ "${1:-}" != --forza && -f "${ricordo}" && "$(<"${ricordo}")" == "${segno}" ]]; then
+# Se l'ultima volta un pezzo non si e' potuto scrivere, per esempio con il disco pieno, si riprova: ma non piu' di tre volte, o l'accesso
+# resterebbe lento per sempre
+fatto=$(cat "${ricordo}" 2>/dev/null)
+if [[ "${1:-}" != --forza && ("${fatto}" == "${segno}" || "${fatto}" == "${segno} incompleto=3") ]]; then
     exit 0
 fi
+riuscito=true
 
 [[ -f "${ricordo}" ]] || timeout 10 /usr/libexec/neferos-arrivo
 
@@ -40,18 +44,24 @@ fi
 cartella="${config}/gtk-4.0"
 fogli=(neferos neferos-colori)
 [[ "${risalto}" != "${oro[${stile}]}" ]] || fogli+=(neferos-oro)
-mkdir -p "${cartella}"
-install -m 0644 /usr/share/neferos/gtk/neferos-4.0.css "${cartella}/neferos.css"
+mkdir -p "${cartella}" && install -m 0644 /usr/share/neferos/gtk/neferos-4.0.css "${cartella}/neferos.css" || riuscito=false
 for foglio in colori oro; do
-    install -m 0644 "/usr/share/neferos/gtk/${stile}-${foglio}.css" "${cartella}/neferos-${foglio}.css"
+    install -m 0644 "/usr/share/neferos/gtk/${stile}-${foglio}.css" "${cartella}/neferos-${foglio}.css" || riuscito=false
 done
-# Chi si e' scritto un gtk.css a mano se lo tiene: si riscrive solo se contiene soltanto "@import"
-if [[ ! -e "${cartella}/gtk.css" ]] || ! grep -qvE "^(@import '[a-z_-]+\.css';)*$" "${cartella}/gtk.css"; then
-    printf "@import '%s.css';\n" "${fogli[@]}" >"${cartella}/gtk.css"
+# Un gtk.css si riscrive solo se dentro ci sono soltanto le righe che ci mettono NeferOS e KDE, per chi arriva da li'. Chi se n'e' scritto uno
+# suo, o lo tiene collegato da un'altra cartella, se lo tiene.
+css=${cartella}/gtk.css
+if [[ ! -L "${css}" ]] && { [[ ! -e "${css}" ]] || ! grep -qvE "^(@import '(colors|window_decorations|neferos(-colori|-oro)?)\.css';)*$" "${css}"; }; then
+    printf "@import '%s.css';\n" "${fogli[@]}" >"${css}.neferos" && mv -f "${css}.neferos" "${css}" || riuscito=false
 fi
 
 # Colori del terminale: Ptyxis li cerca solo nella cartella personale
-install -D -m 0644 -t "${dati}/org.gnome.Ptyxis/palettes" /usr/share/neferos/terminale/*.palette
+install -D -m 0644 -t "${dati}/org.gnome.Ptyxis/palettes" /usr/share/neferos/terminale/*.palette || riuscito=false
 
+if ! "${riuscito}"; then
+    volte=${fatto#"${segno} incompleto="}
+    [[ "${volte}" == [12] ]] || volte=0
+    segno+=" incompleto=$((volte + 1))"
+fi
 mkdir -p "${ricordo%/*}"
 printf '%s\n' "${segno}" >"${ricordo}"
