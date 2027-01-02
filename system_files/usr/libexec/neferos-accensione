@@ -13,6 +13,7 @@ lì si apre il nostro menu. Da quello, con Esc, si torna al suo. Se NeferOS dal 
 
 Com'è adesso sta scritto in /var/lib/neferos/accensione.json: il Portale legge quello, perché i file di avvio li legge solo root.
 """
+import contextlib
 import errno
 import fcntl
 import hashlib
@@ -25,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 GRUB = Path("/boot/grub2")
@@ -180,10 +182,20 @@ def chiedi_a(*comando):
         return ""
 
 
+def e_cifrato(partizioni, scritto):
+    """Se con BitLocker è cifrato proprio Windows. Da quale partizione parte lo dice il file del suo avvio (BCD), che la chiama per numero: un altro
+    disco cifrato non c'entra. Ma se da lì non si capisce, uno cifrato vale come se fosse il suo."""
+    cifrate = [p for p in partizioni if p["fstype"] == "BitLocker"]
+    sue = [p for p in partizioni if len(p["partuuid"] or "") == 36 and uuid.UUID(p["partuuid"]).bytes_le in scritto]
+    # Lì dentro c'è anche la partizione di ripristino, che non è mai cifrata: è di pochi GB
+    in_chiaro = any(p["fstype"] == "ntfs" and int(p["size"]) > 15e9 for p in sue) and not any(p in cifrate for p in sue)
+    return bool(cifrate) and not in_chiaro
+
+
 def cerca_windows(prima=""):
-    """L'UUID della partizione da cui parte Windows, o "". Se ce n'è più d'uno vale quello che la scheda madre prova per primo, come
-    fa «Riavvia in Windows»."""
-    partizioni = json.loads(chiedi_a("lsblk", "--json", "--list", "--output", "PATH,PARTTYPE,PARTUUID,UUID,FSTYPE,MOUNTPOINTS") or '{"blockdevices": []}')["blockdevices"]
+    """(l'UUID della partizione da cui parte Windows, o "", se Windows è cifrato con BitLocker). Se ce n'è più d'uno vale quello che la scheda
+    madre prova per primo, come fa «Riavvia in Windows»."""
+    partizioni = json.loads(chiedi_a("lsblk", "--json", "--list", "--bytes", "--output", "PATH,PARTTYPE,PARTUUID,UUID,FSTYPE,SIZE,MOUNTPOINTS") or '{"blockdevices": []}')["blockdevices"]
     avvio = chiedi_a("efibootmgr").lower()
     ordine = re.search(r"^bootorder: *(\S+)", avvio, re.M)
     voci = dict(re.findall(r"^boot([0-9a-f]{4})(.*)$", avvio, re.M))
@@ -196,17 +208,15 @@ def cerca_windows(prima=""):
             # Con Windows e NeferOS sullo stesso disco la partizione può essere una sola, e allora è già aperta
             dove = next((m for m in p["mountpoints"] if m), None)
             if dove or not subprocess.run(["mount", "-t", "vfat", "-o", "ro", p["path"], punto], capture_output=True).returncode:
-                trovato = Path(dove or punto, AVVIO_WINDOWS).is_file()
+                trovato, scritto = Path(dove or punto, AVVIO_WINDOWS).is_file(), b""
+                with contextlib.suppress(OSError):
+                    scritto = Path(dove or punto, AVVIO_WINDOWS).with_name("BCD").read_bytes()
                 if not dove:
                     subprocess.run(["umount", punto], check=True)
                 if trovato:
-                    return p["uuid"]
+                    return p["uuid"], e_cifrato(partizioni, scritto)
     # Un disco lento può non essere ancora pronto: se la scheda madre Windows ce l'ha, non si toglie dal menu
-    return prima if sue else ""
-
-
-def c_e_bitlocker():
-    return "BitLocker" in chiedi_a("lsblk", "--raw", "--noheadings", "--output", "FSTYPE").split()
+    return prima if sue else "", e_cifrato(partizioni, b"")
 
 
 def schermo():
@@ -255,7 +265,8 @@ def situazione(prima):
     impronta = hashlib.sha256(Path(__file__).read_bytes())
     for file in sorted(DISEGNI.rglob("*.*")):
         impronta.update(file.read_bytes())
-    return {"windows": cerca_windows(prima.get("windows", "")), "bitlocker": c_e_bitlocker(), "schermo": misura(prima), "lingua": lingua(),
+    windows, cifrato = cerca_windows(prima.get("windows", ""))
+    return {"windows": windows, "bitlocker": cifrato, "schermo": misura(prima), "lingua": lingua(),
             "disegni": impronta.hexdigest()[:16]}
 
 

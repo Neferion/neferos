@@ -8,6 +8,7 @@ import json
 import re
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 
 NOSTRO = "/usr/libexec/neferos-accensione"
@@ -25,13 +26,13 @@ acc.GRUB.mkdir()
 for numero in (1, 2):
     (casa / f"loader/entries/ostree-{numero}.conf").touch()
 
-finto = {"lsblk": [], "efibootmgr": "", "bitlocker": False, "schermo": (3840, 2160), "lingua": "it", "collegati": {"3840x2160", "1920x1080"}}
+finto = {"lsblk": [], "efibootmgr": "", "schermo": (3840, 2160), "lingua": "it", "collegati": {"3840x2160", "1920x1080"}}
 
 
 def chiedi_a(comando, *argomenti):
     if comando == "efibootmgr":
         return finto["efibootmgr"]
-    return "BitLocker\n" if "--raw" in argomenti and finto["bitlocker"] else json.dumps({"blockdevices": finto["lsblk"]}) if "--json" in argomenti else "vfat\n"
+    return json.dumps({"blockdevices": finto["lsblk"]}) if "--json" in argomenti else "vfat\n"
 
 
 acc.chiedi_a, acc.schermo, acc.lingua, acc.schermi_collegati = chiedi_a, lambda: finto["schermo"], lambda: finto["lingua"], lambda: finto["collegati"]
@@ -43,7 +44,17 @@ def disco(nome, numero, con_windows):
     if con_windows:
         (dove / acc.AVVIO_WINDOWS).parent.mkdir(parents=True)
         (dove / acc.AVVIO_WINDOWS).touch()
-    return {"path": f"/dev/{nome}", "parttype": acc.ESP, "partuuid": f"{numero}" * 8 + "-0000-0000-0000-000000000000", "uuid": f"AAAA-000{numero}", "fstype": "vfat", "mountpoints": [str(dove)]}
+    return {"path": f"/dev/{nome}", "parttype": acc.ESP, "partuuid": f"{numero}" * 8 + "-0000-0000-0000-000000000000", "uuid": f"AAAA-000{numero}", "fstype": "vfat", "size": 10**8, "mountpoints": [str(dove)]}
+
+
+def partizione(numero, tipo, gb):
+    return {"path": f"/dev/p{numero}", "parttype": "", "partuuid": f"{numero}" * 8 + "-1234-4abc-8def-00000000000a", "uuid": "X", "fstype": tipo, "size": int(gb * 1e9), "mountpoints": [None]}
+
+
+def scrivi_avvio(nome, *parti):
+    """Il file con cui parte Windows: chiama le partizioni con il loro numero, scritto come lo scrive lui."""
+    dentro = b"".join(b"\x06\0\0\0\0\0\0\0\x48" + bytes(7) + uuid.UUID(p["partuuid"]).bytes_le + bytes(8) for p in parti)
+    (casa / nome / acc.AVVIO_WINDOWS).with_name("BCD").write_bytes(b"regf" + bytes(4092) + dentro)
 
 
 def stato():
@@ -117,7 +128,16 @@ acc.main(["ricontrolla"])
 uguale("Windows tolto", (stato()["chiede"], acc.NOSTRO.exists(), acc.AGGANCIO.read_text()), (False, False, "# scritto da una persona\n"))
 
 # Con BitLocker decide la persona, e quello che ha deciso resta
-finto.update(lsblk=dischi, bitlocker=True)
+esp, [c, cifrata, riserva, dati] = dischi[0], [partizione(5, "ntfs", 200), partizione(6, "BitLocker", 200), partizione(7, "ntfs", 1), partizione(8, "BitLocker", 900)]
+for caso, parti, nominate, atteso in (
+        ("il disco dei dati", [c, riserva, dati], [esp, c, riserva], (True, False)), ("nessuno", [c, riserva], [esp, c, riserva], (True, False)),
+        ("Windows e i dati", [cifrata, riserva, dati], [esp, cifrata, riserva], (False, True)), ("due Windows, uno cifrato", [c, cifrata], [esp, c, cifrata], (False, True)),
+        ("dall'avvio non si capisce", [c, riserva, dati], [esp, riserva], (False, True)), ("Windows", [cifrata, riserva], [esp, cifrata, riserva], (False, True))):
+    scrivi_avvio("sda1", *nominate)
+    finto["lsblk"] = [*dischi, *parti]
+    acc.main(["ricontrolla"])
+    uguale(f"BitLocker su: {caso}", (stato()["chiede"], stato()["bitlocker"]), atteso)
+(casa / "sda1" / acc.AVVIO_WINDOWS).with_name("BCD").unlink()
 acc.main(["ricontrolla"])
 uguale("BitLocker", (stato()["chiede"], stato()["windows"], stato()["bitlocker"]), (False, "AAAA-0004", True))
 acc.main(["chiedi", "30", "ultimo"])

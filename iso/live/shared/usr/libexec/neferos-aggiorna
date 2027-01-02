@@ -222,12 +222,19 @@ def sistema(disco):
         raise Basta("guasto")
     # La versione nuova prende gli argomenti del kernel di quella di prima, e ci aggiunge in fondo i suoi, anche se ci sono già. Quelli che
     # un'edizione vuole e l'altra no li toglie bootc quando si aggiorna un sistema acceso: qui si fa lo stesso conto
-    suoi, nuovi = argomenti(vecchia), argomenti(nuova)
-    giusti = [uno for uno in prima if uno not in suoi or uno in nuovi]
-    giusti += [uno for uno in nuovi if uno not in giusti]
-    if avvio(disco) != giusti:
-        racconta(f"argomenti del kernel: {' '.join(giusti)}")
-        esegui("ostree", "admin", f"--sysroot={disco}", "instutil", "set-kargs", *giusti)
+    try:
+        suoi, nuovi = argomenti(vecchia), argomenti(nuova)
+        giusti = [uno for uno in prima if uno not in suoi or uno in nuovi]
+        giusti += [uno for uno in nuovi if uno not in giusti]
+        if avvio(disco) != giusti:
+            racconta(f"argomenti del kernel: {' '.join(giusti)}")
+            esegui("ostree", "admin", f"--sysroot={disco}", "instutil", "set-kargs", *giusti)
+    except Exception:
+        # Con gli argomenti dell'altra edizione la versione nuova potrebbe non accendersi, e quella che si avvia sarebbe lei: si toglie, e il
+        # PC parte con quella della chiavetta
+        racconta("gli argomenti del kernel non si scrivono: tolgo la versione nuova")
+        esegui("ostree", "admin", f"--sysroot={disco}", "undeploy", "0")
+        raise
     print(esegui("ostree", "admin", f"--sysroot={disco}", "status"), flush=True)
 
 
