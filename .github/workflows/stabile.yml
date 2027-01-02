@@ -1,6 +1,6 @@
 ---
 name: Aggiorna lo stabile
-run-name: Aggiorna lo stabile${{ inputs.versione && format(' con {0}', inputs.versione) || '' }}
+run-name: ${{ inputs.prova && 'Prova per lo stabile' || 'Aggiorna lo stabile' }}${{ inputs.versione && format(' con {0}', inputs.versione) || '' }}
 
 # Ogni sabato prende la versione piu' recente che sta in "testing" da almeno due giorni, la accende in un PC virtuale e ci fa il giro.
 # Solo se non trova difetti la copia in "latest", senza ricostruirla: ai PC arriva esattamente quella provata.
@@ -11,9 +11,13 @@ on:
   workflow_dispatch:
     inputs:
       versione:
-        description: Etichetta da provare e portare nello stabile, per esempio testing. Vuoto per l'ultima con almeno due giorni
+        description: Etichetta da provare e portare nello stabile, per esempio 20270107. Vuoto per l'ultima con almeno due giorni
         type: string
         default: ''
+      prova:
+        description: Solo le prove. Anche se va tutto bene, lo stabile resta com'e'
+        type: boolean
+        default: false
 
 concurrency:
   group: stabile
@@ -68,7 +72,10 @@ jobs:
           elif [[ -n "${adesso}" ]] && (($(leggi "@${nuova}" '{{.Created.Unix}}') <= $(leggi "@${adesso}" '{{.Created.Unix}}'))); then
             fare=no; perche="lo stabile ne ha gia' una piu' recente"
           fi
-          { echo "base=${base}"; echo "digest=${nuova}"; echo "fare=${fare}"; echo "versione=${VERSIONE}"; } >> "${GITHUB_OUTPUT}"
+          # testing.20270107-abc1234: in fondo c'e' il punto del progetto da cui e' nata
+          nata=$(leggi "@${nuova}" '{{index .Labels "org.opencontainers.image.version"}}')
+          [[ "${nata}" =~ -([0-9a-f]{7,40})$ ]]
+          { echo "base=${base}"; echo "digest=${nuova}"; echo "fare=${fare}"; echo "versione=${VERSIONE}"; echo "commit=${BASH_REMATCH[1]}"; } >> "${GITHUB_OUTPUT}"
           echo "### ${NOME}" >> "${GITHUB_STEP_SUMMARY}"
           echo "Versione ${VERSIONE}, \`${nuova}\`${perche:+: ${perche}}" | tee -a "${GITHUB_STEP_SUMMARY}"
 
@@ -83,6 +90,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Installa cosign
         if: steps.scelta.outputs.fare == 'si'
@@ -97,6 +105,13 @@ jobs:
           VERSIONE: ${{ steps.scelta.outputs.versione }}
           IMMAGINE: ${{ steps.scelta.outputs.base }}@${{ steps.scelta.outputs.digest }}
         run: '[[ "${VERSIONE}" =~ ^(2026[0-9]{4}|20270101)$ ]] || cosign verify --key cosign.pub "${IMMAGINE}" > /dev/null'
+
+      # Le prove sono quelle di quando e' nata: quelle aggiunte dopo cercano cose che li' non ci sono ancora
+      - name: Torna al progetto di allora
+        if: steps.scelta.outputs.fare == 'si'
+        env:
+          COMMIT: ${{ steps.scelta.outputs.commit }}
+        run: git checkout -q "${COMMIT}"
 
       - name: Fai il giro
         if: steps.scelta.outputs.fare == 'si'
@@ -115,7 +130,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Copia nello stabile
-        if: steps.scelta.outputs.fare == 'si'
+        if: steps.scelta.outputs.fare == 'si' && !inputs.prova
         env:
           BASE: ${{ steps.scelta.outputs.base }}
           DIGEST: ${{ steps.scelta.outputs.digest }}
