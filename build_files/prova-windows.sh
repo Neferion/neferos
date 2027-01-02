@@ -19,7 +19,10 @@ Boot000A* Avvio	VenHw(99e275e7-75a0-4b37-a2e6-c5385e6c00cb)/\EFI\MICROSOFT\BOOT\
 FINE
 cat >"${prova}/efibootmgr" <<'FINE'
 #!/usr/bin/bash
-if (($# > 0)); then echo "$*" >>"${PROVA}/detto"; else cat "${PROVA}/scheda"; fi
+(($# > 0)) || { cat "${PROVA}/scheda"; exit; }
+echo "$*" >>"${PROVA}/detto"
+sed -i '/^BootNext:/d' "${PROVA}/scheda"
+[[ "$2" != --bootnext ]] || sed -i "1i BootNext: $3" "${PROVA}/scheda"
 FINE
 chmod +x "${prova}/efibootmgr"
 
@@ -28,6 +31,12 @@ chmod +x "${prova}/efibootmgr"
 "${nostro}" prossimo
 "${nostro}" prossimo no
 [[ "$(<"${prova}/detto")" == $'--quiet --bootnext 000A\n--quiet --delete-bootnext' ]]
+# Un aggiornamento del firmware prenota il prossimo avvio allo stesso modo: il suo non si tocca
+sed -i '1i BootNext: 0005' "${prova}/scheda"
+esito=0
+"${nostro}" prossimo || esito=$?
+"${nostro}" prossimo no
+((esito == 3)) && grep -qx 'BootNext: 0005' "${prova}/scheda" && [[ "$(wc -l <"${prova}/detto")" == 2 ]]
 
 "${nostro}" menu
 desktop-file-validate "${voce}"

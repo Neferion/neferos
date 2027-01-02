@@ -3,7 +3,8 @@
 # Windows la prossima volta, e solo quella. Dal menu, con BitLocker acceso, Windows chiederebbe ogni volta la chiave di
 # ripristino: https://bugzilla.redhat.com/show_bug.cgi?id=2049849
 #   c-e       scrive il numero della voce di Windows nella scheda madre. Se non c'e', non riesce
-#   prossimo  il prossimo avvio e' quello di Windows. Lo lancia il Portale, con pkexec. "prossimo no" torna com'era
+#   prossimo  il prossimo avvio e' quello di Windows. Lo lancia il Portale, con pkexec. "prossimo no" torna com'era.
+#             Se e' gia' prenotato per qualcos'altro, come un aggiornamento del firmware, non lo tocca ed esce con 3
 #   menu      mette "Riavvia in Windows" nel menu dei programmi, o lo toglie se Windows non c'e' piu'
 set -euo pipefail
 
@@ -27,10 +28,12 @@ voce() {
 case "${1:-}" in
     c-e) voce ;;
     prossimo)
+        numero=$(voce) prenotato=$(efibootmgr | sed -n 's/^BootNext: *//p')
         if [[ "${2:-}" == no ]]; then
-            efibootmgr --quiet --delete-bootnext
+            [[ "${prenotato}" != "${numero}" ]] || efibootmgr --quiet --delete-bootnext
+        elif [[ -n "${prenotato}" && "${prenotato}" != "${numero}" ]]; then
+            exit 3
         else
-            numero=$(voce)
             efibootmgr --quiet --bootnext "${numero}"
         fi
         ;;

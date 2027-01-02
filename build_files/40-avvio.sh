@@ -11,9 +11,20 @@ impostazioni=/usr/share/plymouth/plymouthd.defaults
 # versione, se no Plymouth si chiude e all'avvio non si vede niente: se quella versione non si trova, tutto resta com'e'.
 versione=$(rpm -q --qf '%{VERSION}-%{RELEASE}' plymouth)
 pacchetto="plymouth-plugin-script-${versione}"
-# Quando Fedora ne pubblica una piu' nuova toglie questa dagli elenchi, ma dal suo archivio non sparisce
-archivio="https://kojipkgs.fedoraproject.org/packages/plymouth/${versione/-//}/x86_64/${pacchetto}.x86_64.rpm"
-if ! dnf5 install -y --setopt=install_weak_deps=False "${pacchetto}" && ! dnf5 install -y --setopt=install_weak_deps=False "${archivio}"; then
+# Quando Fedora ne pubblica una piu' nuova toglie questa dagli elenchi, ma dal suo archivio non sparisce. Un file preso a mano dnf non lo
+# controlla: si prende la copia firmata, e si guarda la firma con la chiave di Fedora che c'e' gia' nell'immagine
+dall_archivio() {
+    local chiave firma prov
+    prov=$(mktemp -d)
+    chiave=$(ls /{usr/share,etc}/pki/rpm-gpg/RPM-GPG-KEY-fedora-"$(rpm -E %fedora)"-x86_64 2>/dev/null | head -n 1)
+    firma=$(gpg --show-keys --with-colons "${chiave:?}" 2>/dev/null | awk -F: '$1 == "fpr" {print tolower(substr($10, 33)); exit}')
+    curl -fsSL --retry 3 -o "${prov}/${pacchetto}.rpm" \
+        "https://kojipkgs.fedoraproject.org/packages/plymouth/${versione/-//}/data/signed/${firma:?}/x86_64/${pacchetto}.x86_64.rpm" &&
+        rpmkeys --dbpath "${prov}/chiavi" --import "${chiave}" &&
+        [[ "$(LC_ALL=C rpmkeys --dbpath "${prov}/chiavi" --checksig "${prov}/${pacchetto}.rpm")" == *': digests signatures OK' ]] &&
+        dnf5 install -y --setopt=install_weak_deps=False "${prov}/${pacchetto}.rpm"
+}
+if ! dnf5 install -y --setopt=install_weak_deps=False "${pacchetto}" && ! (dall_archivio); then
     echo "::warning::schermata di avvio: non trovo ${pacchetto}, resta quella di Bazzite"
     exit 0
 fi

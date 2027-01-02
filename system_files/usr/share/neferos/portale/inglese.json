@@ -492,6 +492,7 @@
     "NeferOS {0} con GNOME": "NeferOS {0} with GNOME",
     "NeferOS {0} con KDE": "NeferOS {0} with KDE",
     "Preparo la versione precedente": "Preparing the previous version",
+    "Il prossimo avvio è già prenotato, di solito per un aggiornamento del firmware. Riavvia il PC normalmente, lascialo finire, poi riprova.": "The next start is already booked, usually for a firmware update. Restart the PC normally, let it finish, then try again.",
     "La scheda madre non ha accettato il cambio, e il PC non si è riavviato. Puoi scegliere Windows dal suo menu: accendi il PC e premi subito il tasto giusto, di solito F8, F11 o F12.": "The motherboard didn't accept the change, and the PC didn't restart. You can choose Windows from its own menu: turn on the PC and press the right key straight away, usually F8, F11 or F12."
   },
   "voci, parole da cercare": {

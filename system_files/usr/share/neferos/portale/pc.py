@@ -241,6 +241,8 @@ def c_e_windows():
 
 def riavvia_in_windows():
     detto = subprocess.run(["pkexec", WINDOWS, "prossimo"], capture_output=True, text=True, timeout=300)
+    if detto.returncode == 3:
+        raise sistema.Problema(dico("Il prossimo avvio è già prenotato, di solito per un aggiornamento del firmware. Riavvia il PC normalmente, lascialo finire, poi riprova."))
     if detto.returncode:
         raise sistema.Problema(dico("La scheda madre non ha accettato il cambio, e il PC non si è riavviato. Puoi scegliere Windows dal suo menu: accendi il PC e premi subito il tasto giusto, di solito F8, F11 o F12."))
     if not riavvia():

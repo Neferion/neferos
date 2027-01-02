@@ -139,5 +139,6 @@ for schermo in ((0, 0), (1280, 800), (1366, 768), (1920, 1080), (1920, 1200), (2
 acc.AGGANCIO.unlink()
 acc.main(["ricontrolla"])
 uguale("aggancio rimesso", acc.INIZIO in acc.AGGANCIO.read_text(), True)
+uguale("il blocco lo apre solo root", oct(acc.FILA.stat().st_mode)[-3:], "600")
 print("menu di accensione: tutto a posto")
 sys.exit(0)

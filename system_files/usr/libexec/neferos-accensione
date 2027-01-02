@@ -410,7 +410,9 @@ def main(argomenti):
     if not UEFI.exists():
         esci("questo PC non parte in modalità UEFI")
     # Il Portale e il controllo all'accensione non ci lavorano insieme
-    uno_alla_volta = open(FILA, "w")
+    # Il blocco lo può aprire solo root: chi lo apre anche solo per leggere può tenerlo, e qui si aspetterebbe per sempre
+    uno_alla_volta = os.fdopen(os.open(FILA, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w")
+    os.fchmod(uno_alla_volta.fileno(), 0o600)
     fcntl.flock(uno_alla_volta, fcntl.LOCK_EX)
     try:
         prima = json.loads(STATO.read_text())
