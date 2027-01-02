@@ -227,10 +227,13 @@ def _account():
             campi = {v.nome.lower(): v.valore for v in utente.voci}
             if _opzioni_di(account).exists():
                 trovati.append((campi.get("mostrecent") == "1", int(campi.get("timestamp") or 0), account))
-    if trovati:
-        return max(trovati)[2]
-    da_soli = list(STEAM.glob("userdata/[1-9]*/config/localconfig.vdf"))
-    return da_soli[0].parent.parent.name if len(da_soli) == 1 else ""
+    return max(trovati)[2] if trovati else solo_account()
+
+
+def solo_account():
+    """Il suo numero, se su questo PC in Steam è entrata una persona sola."""
+    tutti = list(STEAM.glob("userdata/[1-9]*/config/localconfig.vdf"))
+    return tutti[0].parent.parent.name if len(tutti) == 1 else ""
 
 
 def _campo(voci, nome):
@@ -286,11 +289,18 @@ def scrivi(proton, opzioni):
                 di_proton |= {(*PROTON, numero, "config"): "", (*PROTON, numero, "priority"): "250"}
     di_avvio = {(*GIOCHI, numero, "LaunchOptions"): riga for numero, riga in opzioni.items()}
     # Prima si preparano tutti e due i testi: se uno non va, non cambia nemmeno l'altro
-    pronti = [(file, *_prepara(file, cambi)) for file, cambi in ((CONFIG, di_proton), (_opzioni_di(adesso.account), di_avvio)) if cambi]
-    if aperto():
-        raise Problema(dico("Steam si è riaperto proprio adesso. Riprova."))
-    for file, prima, dopo in pronti:
-        _sostituisci(file, prima, dopo)
+    pronti = [(file.resolve(), *_prepara(file, cambi)) for file, cambi in ((CONFIG, di_proton), (_opzioni_di(adesso.account), di_avvio)) if cambi]
+    try:
+        # Poi si scrivono tutti e due accanto a quelli veri, e solo alla fine ne prendono il posto: se manca lo spazio, non cambia niente
+        for file, prima, dopo in pronti:
+            _scrivi_accanto(file, prima, dopo)
+        if aperto():
+            raise Problema(dico("Steam si è riaperto proprio adesso. Riprova."))
+        for file, _prima, _dopo in pronti:
+            _accanto(file).replace(file)
+    finally:
+        for file, _prima, _dopo in pronti:
+            _accanto(file).unlink(missing_ok=True)
 
 
 def _prepara(file, cambi):
@@ -303,20 +313,18 @@ def _prepara(file, cambi):
         raise Problema(STRANO) from errore
 
 
-def _sostituisci(file, prima, dopo):
-    """In un colpo solo: anche se va via la corrente, o c'è il file di prima o c'è quello nuovo."""
-    file = file.resolve()
+def _accanto(file):
+    return file.with_name(f".{file.name}.neferos")
+
+
+def _scrivi_accanto(file, prima, dopo):
+    """La copia di com'era e il file nuovo, che prenderà il posto di quello vero in un colpo solo: se va via la corrente, o c'è il vecchio o c'è il nuovo."""
     copia = COPIE / ("config.vdf" if file.name == "config.vdf" else f"localconfig-{file.parent.parent.name}.vdf")
-    provvisorio = file.with_name(f".{file.name}.neferos")
-    try:
-        for arrivo, testo, permessi in ((copia, prima, 0o600), (provvisorio, dopo, stat.S_IMODE(file.stat().st_mode))):
-            with open(os.open(arrivo, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as uscita:
-                uscita.write(testo.encode("utf-8", "surrogateescape"))
-                os.fchmod(uscita.fileno(), permessi)
-                os.fsync(uscita.fileno())
-        provvisorio.replace(file)
-    finally:
-        provvisorio.unlink(missing_ok=True)
+    for arrivo, testo, permessi in ((copia, prima, 0o600), (_accanto(file), dopo, stat.S_IMODE(file.stat().st_mode))):
+        with open(os.open(arrivo, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as uscita:
+            uscita.write(testo.encode("utf-8", "surrogateescape"))
+            os.fchmod(uscita.fileno(), permessi)
+            os.fsync(uscita.fileno())
 
 
 # --- Steam aperto o chiuso ---------------------------------------------------------------------

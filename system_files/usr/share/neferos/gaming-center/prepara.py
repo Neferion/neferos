@@ -131,11 +131,27 @@ def marca():
 
 
 def fatti():
-    """{numero: {"proton": [com'era, cosa abbiamo messo], "opzioni": lo stesso}}. Con "no" se poi la persona è tornata indietro."""
+    """{numero: {"proton": [com'era, cosa abbiamo messo], "opzioni": {account di Steam: lo stesso}}}. Con "no" se poi la persona è tornata indietro.
+
+    Il Proton di un gioco è uno per tutto il PC, le opzioni di avvio invece sono di ciascun account."""
     try:
-        return json.loads(FATTI.read_text())
+        gia = json.loads(FATTI.read_text())
     except (OSError, ValueError):
         return {}
+    for voce in gia.values():
+        if isinstance(voce.get("opzioni"), list):  # le prime versioni non scrivevano di chi erano: si sa solo se l'account è uno
+            voce["opzioni"] = {solo: voce["opzioni"]} if (solo := steam.solo_account()) else {}
+    return gia
+
+
+def nostre(voce, account):
+    """Le opzioni messe da noi per quell'account: [com'erano, cosa abbiamo messo], o None."""
+    return voce.get("opzioni", {}).get(account)
+
+
+def si_torna_indietro(voce, account):
+    """Se c'è qualcosa da rimettere com'era."""
+    return "proton" in voce or nostre(voce, account) is not None
 
 
 def da_preparare(installati, letta, marca, adesso, gia, solo_nuovi=False):
@@ -155,7 +171,7 @@ def da_preparare(installati, letta, marca, adesso, gia, solo_nuovi=False):
             proton = None
         if proton and c.forza and not gioco.arriva:
             proton = None  # c'è già la versione per Linux e andrebbe scaricata quella per Windows: si propone solo nella sua scheda
-        ha_le_sue = numero in adesso.opzioni or "opzioni" in nostro or not adesso.account
+        ha_le_sue = numero in adesso.opzioni or nostre(nostro, adesso.account) or not adesso.account
         metti = () if ha_le_sue else tuple(opzioni)
         if proton is not None or metti:
             lavori[numero] = Lavoro(gioco.nome, proton, metti)
@@ -165,8 +181,7 @@ def da_preparare(installati, letta, marca, adesso, gia, solo_nuovi=False):
 # --- Farlo -------------------------------------------------------------------------------------
 
 
-def _ricorda(gia, numero, cosa, era, messo):
-    voce = gia.setdefault(numero, {})
+def _ricorda(voce, cosa, era, messo):
     # Se è la seconda volta di fila, per tornare indietro conta com'era prima della prima
     partenza = voce[cosa][0] if cosa in voce and voce[cosa][1] == era else era
     voce.pop(cosa, None)
@@ -177,8 +192,21 @@ def _ricorda(gia, numero, cosa, era, messo):
 def _salva(gia):
     FATTI.parent.mkdir(parents=True, exist_ok=True)
     nuovo = FATTI.with_suffix(".nuovo")
-    nuovo.write_text(json.dumps({numero: voce for numero, voce in gia.items() if voce}, indent=1))
+    pieni = {numero: {cosa: valore for cosa, valore in voce.items() if valore} for numero, voce in gia.items()}
+    nuovo.write_text(json.dumps({numero: voce for numero, voce in pieni.items() if voce}, indent=1))
     nuovo.replace(FATTI)
+
+
+def _scrivi(proton, opzioni, gia):
+    """In Steam e in FATTI. Prima si ricorda e poi si cambia: se va via la corrente di mezzo, in Steam c'è ancora quello che c'era, e una cosa
+    ricordata che non torna con quella vera non conta. Al contrario, quello messo da noi sembrerebbe una scelta della persona."""
+    prima = fatti()
+    _salva(gia)
+    try:
+        steam.scrivi(proton, opzioni)
+    except BaseException:
+        _salva(prima)
+        raise
 
 
 def scrivi(lavori):
@@ -191,16 +219,17 @@ def scrivi(lavori):
                 proton[numero] = lavoro.proton or None
             if (nuova := unisci(riga, lavoro.metti, lavoro.togli)) != riga:
                 opzioni[numero] = nuova or None
-        steam.scrivi(proton, opzioni)
         for numero, lavoro in lavori.items():
-            gia.setdefault(numero, {}).pop("no", None)
-            for cosa, cambiati, prima in (("proton", proton, adesso.proton), ("opzioni", opzioni, adesso.opzioni)):
-                if numero in cambiati:
-                    _ricorda(gia, numero, cosa, prima.get(numero, ""), cambiati[numero] or "")
-            gia[numero].pop("prova", None)
-            if lavoro.prova and "proton" in gia[numero]:
-                gia[numero]["prova"] = True
-        _salva(gia)
+            voce = gia.setdefault(numero, {})
+            voce.pop("no", None)
+            voce.pop("prova", None)
+            if numero in proton:
+                _ricorda(voce, "proton", adesso.proton.get(numero, ""), proton[numero] or "")
+            if numero in opzioni:
+                _ricorda(voce.setdefault("opzioni", {}), adesso.account, adesso.opzioni.get(numero, ""), opzioni[numero] or "")
+            if lavoro.prova and "proton" in voce:
+                voce["prova"] = True
+        _scrivi(proton, opzioni, gia)
 
 
 def rimetti(numero):
@@ -208,11 +237,11 @@ def rimetti(numero):
     with steam.da_solo():
         adesso, gia = steam.scelte(), fatti()
         voce = gia.get(numero, {})
-        proton, opzioni = ({numero: voce[cosa][0] or None} if cosa in voce and ora.get(numero, "") == voce[cosa][1] else {}
-                           for cosa, ora in (("proton", adesso.proton), ("opzioni", adesso.opzioni)))
-        steam.scrivi(proton, opzioni)
-        gia[numero] = {"no": True}
-        _salva(gia)
+        proton, opzioni = ({numero: nostro[0] or None} if nostro and ora.get(numero, "") == nostro[1] else {}
+                           for nostro, ora in ((voce.get("proton"), adesso.proton), (nostre(voce, adesso.account), adesso.opzioni)))
+        # Le opzioni degli altri account restano, e anche il modo di toglierle
+        gia[numero] = {"no": True, "opzioni": {di_chi: cosa for di_chi, cosa in voce.get("opzioni", {}).items() if di_chi != adesso.account}}
+        _scrivi(proton, opzioni, gia)
 
 
 def a_steam_chiuso(compito, lavoro, riapri):

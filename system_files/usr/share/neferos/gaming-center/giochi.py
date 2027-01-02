@@ -371,7 +371,7 @@ class SchedaGioco(Adw.Dialog):
         elif f.scelte.proton.get(self.chiave) != altro:
             apribile.add_row(riga(dico("Prova {0}", nome), dico("Lo imposto io in Steam. Se va peggio si torna indietro."),
                                   coda=pulsante(dico("Prova"), lambda: f.prepara({self.chiave: prepara.Lavoro(self.nome, altro, prova=True)}))))
-        if {"proton", "opzioni"} & f.gia.get(self.chiave, {}).keys():
+        if prepara.si_torna_indietro(f.gia.get(self.chiave, {}), f.scelte.account):
             apribile.add_row(riga(dico("Rimetti com'era"), dico("Tolgo da Steam quello che ho impostato io per questo gioco."),
                                   coda=pulsante(dico("Rimetti"), lambda: f.rimetti(self.chiave, self.nome))))
         apribile.add_row(riga(dico("Controlla i file del gioco"), dico("In Steam: Proprietà, File installati, Verifica integrità."),

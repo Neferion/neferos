@@ -12,6 +12,7 @@
 
 import concurrent.futures
 import gzip
+import json
 import os
 import shutil
 import subprocess
@@ -166,6 +167,64 @@ def controlla_steam():
         # Resta solo la casella vuota di The Witcher 3, che prima non c'era
         vuota = "\t\t\t\t\t" + '"292030"\n' + "\t\t\t\t\t{\n\t\t\t\t\t}\n"
         aspetto("i file sono tornati com'erano", [f.read_text().replace(vuota, "") for f in file], prima)
+
+        # In famiglia: due account di Steam sullo stesso PC. Il Proton è uno per tutti, le opzioni di avvio sono di ciascuno
+        def entra(account):
+            steam.UTENTI.write_text(steam.come_steam({"users": {str(76561197960265728 + int(a)): {"MostRecent": str(int(a == account))} for a in ("5", "22202")}}))
+            aspetto("chi usa Steam", steam.scelte().account, account)
+
+        dx11 = prepara.Lavoro("Cyberpunk 2077", None, (("dopo", "-dx11"),))
+        prepara.FATTI.unlink()
+        prepara.scrivi({"1091500": dx11, "292030": lavori["292030"]})
+        mia = scelte()[1]["1091500"]
+        entra("5")
+        sua = file[2].read_text()
+        aspetto("l'altro account è ancora da preparare", "292030" in prepara.da_preparare(guida.di_steam(), letta, "nvidia", steam.scelte(), prepara.fatti())[0], True)
+        # Ha scelto da sé la stessa riga che al primo abbiamo scritto noi
+        file[2].write_text(sua.replace(steam._fra_virgolette('mangohud "a b" %command%'), steam._fra_virgolette(mia)))
+        aspetto("la stessa riga", scelte()[1]["1091500"], mia)
+        prepara.rimetti("1091500")
+        aspetto("quello che ha scelto un altro account resta", scelte()[1]["1091500"], mia)
+        prepara.scrivi({"1091500": prepara.Lavoro("Cyberpunk 2077", None, (("prima", "PROTON_LOG=1"),))})
+        entra("22202")
+        prepara.rimetti("1091500")
+        aspetto("al primo account torna la sua riga", scelte()[1]["1091500"], 'mangohud "a b" %command%')
+        entra("5")
+        aspetto("e all'altro resta quello che abbiamo messo", scelte()[1]["1091500"], f"PROTON_LOG=1 {mia}")
+        prepara.rimetti("1091500")
+        aspetto("finché non torna indietro anche lui", scelte()[1]["1091500"], mia)
+
+        # Le prime versioni non scrivevano di chi erano le opzioni: si sa solo se su questo PC c'è un account solo
+        vecchi = json.dumps({"292030": {"opzioni": ["", "%command% --launcher-skip"]}})
+        prepara.FATTI.write_text(vecchi)
+        aspetto("vecchio formato, due account", prepara.nostre(prepara.fatti()["292030"], "22202"), None)
+        file[2].unlink()
+        entra("22202")
+        aspetto("vecchio formato, un account", prepara.nostre(prepara.fatti()["292030"], "22202"), ["", "%command% --launcher-skip"])
+        prepara.rimetti("292030")
+        aspetto("vecchio formato, si torna indietro", scelte()[1].get("292030"), None)
+
+        # Il disco si riempie mentre scrive: o cambia tutto, o niente, anche quello che ci ricordiamo noi
+        fotografia = [f.read_text() for f in (file[0], file[1], prepara.FATTI)]
+        insieme = {"244210": prepara.Lavoro("Assetto Corsa", prepara.GE, (("dopo", "-dx11"),))}
+        vero, quante = os.fsync, []
+        for guasto in range(1, 5):
+            def pieno(numero):
+                quante.append(numero)
+                if len(quante) == guasto:
+                    raise OSError(28, "No space left on device")
+                vero(numero)
+            quante.clear()
+            os.fsync = pieno
+            try:
+                prepara.scrivi(insieme)
+                problemi.append(f"disco pieno alla scrittura {guasto}: non se n'è accorto")
+            except OSError:
+                pass
+            finally:
+                os.fsync = vero
+            aspetto(f"disco pieno alla scrittura {guasto}", [f.read_text() for f in (file[0], file[1], prepara.FATTI)], fotografia)
+            aspetto("niente file lasciati a metà", [str(f) for f in steam.STEAM.rglob(".*.neferos")], [])
         for rovinato in (prima[0][:-9], prima[0].replace('"name"', '"name', 1), prima[0].replace("}", "", 1)):
             file[0].write_text(rovinato)
             try:
