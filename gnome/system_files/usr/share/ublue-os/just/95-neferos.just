@@ -80,7 +80,7 @@ neferos-rapporto:
         echo "$chiave: $(gsettings get org.gnome.desktop.interface "$chiave")"
     done
     # Risoluzione, scala, HDR e frequenza di ogni schermo
-    gdctl show 2>/dev/null
+    gdctl show 2>/dev/null | grep -v 'Serial:'  # il rapporto finisce su GitHub: il numero di serie dello schermo non serve a nessuno
     dico Estensioni: Extensions:
     for nome in $(gnome-extensions list --enabled 2>/dev/null); do
         echo "  $nome: $(gnome-extensions info "$nome" 2>/dev/null | sed -n 's/^ *\(State\|Stato\): *//p')"

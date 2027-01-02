@@ -52,7 +52,7 @@ def prova(pc, a):
             pc.tasti("ret")
             pc.foto(f"segnala-{modulo}-copiato", 4)
         a.racconta(f"{nome}: il modulo che si apre", pc.persona(f"cat /tmp/aperto.txt; test \"$(cat /tmp/aperto.txt)\" = 'https://github.com/Neferion/neferos/issues/new?template={modulo}.yml'"))
-        copiato = a.racconta(f"{nome}: che cosa c'è negli appunti", pc.persona("timeout 10 wl-paste -n | head -60"))
+        copiato = a.racconta(f"{nome}: che cosa c'è negli appunti", pc.persona("timeout 10 wl-paste -n"))
         if rapporto != ("Secure Boot" in copiato and "NeferOS" in copiato):
             a.difetti.append(f"«{nome}»: negli appunti {'non ' if rapporto else ''}c'è il rapporto")
         print(pc.persona("grep -iE 'error|traceback|critical' -A6 /tmp/segnala.txt | head -20")[1], flush=True)
