@@ -28,7 +28,12 @@ env:
 jobs:
   quali:
     name: Quali ISO
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Chi ci fa partire si riconosce dal nome, e lo stesso nome puo' averlo il flusso di una copia del progetto: valgono solo le ISO fatte qui
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'workflow_dispatch' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -46,6 +51,10 @@ jobs:
           for esecuzione in ${ESECUZIONI}; do
             [[ "${esecuzione}" =~ ^[0-9]+$ ]]
             questa="repos/${GITHUB_REPOSITORY}/actions/runs/${esecuzione}"
+            # Lo stesso controllo anche per i numeri scritti a mano
+            [[ "$(gh api "${questa}" -q '[.event, .head_repository.full_name, .head_branch, .path] | join(" ")')" \
+                == "workflow_dispatch ${GITHUB_REPOSITORY} main .github/workflows/iso.yml" ]] ||
+                { echo "::error::L'esecuzione ${esecuzione} non e' una delle nostre ISO."; exit 1; }
             provate="$(gh api "${questa}/jobs?per_page=100" -q '.jobs[] | select(.conclusion == "success" and (.name | startswith("Prova "))) | .name[6:]')"
             file="$(gh api "${questa}/artifacts?per_page=100" -q '.artifacts[] | select((.expired | not) and (.name | test("^neferos[a-z-]*-latest-[0-9]{8}[.]iso$"))) | .name')"
             for iso in ${file}; do
@@ -108,15 +117,14 @@ jobs:
       contents: read
       actions: write
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      HA_CHIAVI: ${{ secrets.R2_ACCESS_KEY_ID != '' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Scarica il progetto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Rifai il sito
-        if: env.AWS_ACCESS_KEY_ID != ''
+        if: env.HA_CHIAVI == 'true'
         run: |
           adesso="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           gh workflow run sito.yml --ref main
@@ -128,5 +136,8 @@ jobs:
           done
 
       - name: Togli quelle che il sito non indica piu'
-        if: env.AWS_ACCESS_KEY_ID != ''
+        if: env.HA_CHIAVI == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: iso/online.sh pulisci
