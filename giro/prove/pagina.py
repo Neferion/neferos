@@ -8,7 +8,25 @@ from pathlib import Path
 
 ATTIVA = "gdbus call --session --dest org.neferos.Portale --object-path /org/neferos/Portale/window/1 --method org.gtk.Actions.Activate cerca-aggiornamenti '[]' '{}'"
 IN_CORSO = "case $(systemctl show -P ActiveState uupd-manual.service) in inactive|failed) exit 1 ;; esac"
-CHIUDI = "pkill -f bin/neferos-portale; true"
+CHIUDI = "pkill -f bin/neferos-portale; pkill -f /tmp/titoli.py; true"
+# Il Portale vero, che scrive in un file ogni titolo che compare nella pagina: cosi' si controlla anche quello che c'e' scritto
+TITOLI = """
+import sys
+sys.path[:0] = ["/usr/share/neferos/portale", "/usr/share/neferos/gaming-center"]
+@GNOME@
+import portale
+from gi.repository import GLib
+app, visti = portale.App(), []
+def guarda():
+    pagina = app.finestra and app.finestra.aggiornamenti
+    if pagina and (titolo := pagina.titolo.get_label()) not in visti[-1:]:
+        visti.append(titolo)
+        print(titolo, flush=True)
+    return True
+GLib.timeout_add(200, guarda)
+app.run(["neferos-portale", "--sezione", "aggiornamenti"])
+"""
+SEGNO = "stat -c %Y /var/lib/neferos/controllato 2>/dev/null"
 
 
 def batteria(pc, a):
@@ -77,7 +95,39 @@ def aggiorna(pc, a):
         a.difetti.append("la pagina ha finito, ma non c'è nessuna versione pronta")
 
 
+def con_i_titoli(pc, a):
+    pc.persona(CHIUDI)
+    pc.apri(f"cat >/tmp/titoli.py <<'FINE'\n{TITOLI.replace('@GNOME@', 'import gnome' if a.GNOME else '')}\nFINE\npython3 /tmp/titoli.py >/tmp/titoli.txt 2>/tmp/titoli-errori.txt")
+    time.sleep(12)
+
+
+def deve_dire(pc, a, quando, atteso):
+    visti = a.racconta(f"{quando}: che cosa c'e' scritto", pc.persona("cat /tmp/titoli.txt"))
+    if visti.splitlines()[-1:] != [atteso]:
+        a.difetti.append(f"{quando} la pagina dice «{visti.splitlines()[-1:]}» invece di «{atteso}»")
+
+
+def interrotta(pc, a):
+    """uupd muore a meta', senza salutare: la pagina non deve dire che e' andata bene."""
+    con_i_titoli(pc, a)
+    prima = pc.root(SEGNO)[1]
+    pc.persona(ATTIVA)
+    for _ in range(40):
+        time.sleep(1)
+        if pc.root("journalctl -b -u uupd-manual.service -o cat --no-pager | grep -c Downloading")[1] not in ("0", ""):
+            break
+    a.racconta("uupd muore", pc.root("systemctl kill -s KILL uupd-manual.service; sleep 4; systemctl show -p ActiveState,Result,ExecMainCode,ExecMainStatus uupd-manual.service"))
+    pc.foto("pagina-interrotta", 3)
+    deve_dire(pc, a, "interrotto", "L'aggiornamento si è interrotto")
+    if pc.root(SEGNO)[1] != prima:
+        a.difetti.append("un aggiornamento interrotto passa per un controllo riuscito")
+    pc.root("systemctl reset-failed uupd-manual.service")
+    pc.persona(CHIUDI)
+
+
 def senza_rete(pc, a):
+    con_i_titoli(pc, a)
+    prima = pc.root(SEGNO)[1]
     pc.root("echo '127.0.0.1 ghcr.io' >>/etc/hosts")
     pc.persona(ATTIVA)
     for _ in range(60):
@@ -86,6 +136,10 @@ def senza_rete(pc, a):
             break
     pc.foto("pagina-senza-rete", 5)
     pc.root("sed -i '/127.0.0.1 ghcr.io/d' /etc/hosts")
+    a.racconta("come finisce uupd senza rete", pc.root("systemctl show -p ActiveState,Result,ExecMainCode,ExecMainStatus uupd-manual.service"))
+    deve_dire(pc, a, "senza rete", "L'aggiornamento non è finito")
+    if pc.root(SEGNO)[1] != prima:
+        a.difetti.append("un aggiornamento senza rete passa per un controllo riuscito")
 
 
 def con_la_password(pc, a, titolo, codice, controllo, tempo=1500):
@@ -173,7 +227,9 @@ def prova(pc, a):
         con_la_password(pc, a, "l'altra edizione", "aggiorna.passa_a(compito, 'ghcr.io/neferion/neferos" + ("-gnome" if a.GNOME else "") + ":testing')", "bootc status | head -20 | grep -A3 -i staged")
         return
     batteria(pc, a)
+    interrotta(pc, a)
     aggiorna(pc, a)
+    a.racconta("resta scritto quando", pc.root(f"test $(($(date +%s) - $({SEGNO}))) -lt 900 && {SEGNO.replace('%Y', '%y')}"))
     con_la_password(pc, a, "automatici spenti", "aggiorna.metti_da_soli(compito, False); assert not aggiorna.da_soli()", "test \"$(systemctl is-enabled uupd.timer)\" = disabled", 60)
     con_la_password(pc, a, "automatici accesi", "aggiorna.metti_da_soli(compito, True); assert aggiorna.da_soli()", "test \"$(systemctl is-enabled uupd.timer)\" = enabled", 60)
     pc.root("systemctl stop uupd.timer")
