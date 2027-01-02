@@ -231,6 +231,21 @@ def sistema(disco):
     print(esegui("ostree", "admin", f"--sysroot={disco}", "status"), flush=True)
 
 
+def con_i_dati(disco):
+    """Le cartelle che cambiano, /var, il disco le mostra solo dentro la versione che ha messo l'installatore."""
+    return next(versione for versione in versioni(disco) if (versione / "var/lib/flatpak/repo").exists())
+
+
+def segna_il_controllo(disco):
+    """La versione installata è l'ultima: al primo accesso il Portale lo può dire senza cercarla di nuovo."""
+    with contextlib.suppress(OSError, StopIteration):
+        radice = con_i_dati(disco)
+        nostra = radice / "var/lib/neferos"
+        nostra.mkdir(mode=0o755, exist_ok=True)
+        (nostra / "controllato").touch()
+        subprocess.run(["chroot", radice, "setfiles", "/etc/selinux/targeted/contexts/files/file_contexts", "/var/lib/neferos"], check=False)
+
+
 # --- I programmi ---
 
 
@@ -238,8 +253,7 @@ def programmi(disco):
     """Le app e quello che serve loro, come farebbe "flatpak update". Gira da solo: quando finisce non tiene più aperto niente sul disco, e se
     si rompe la versione nuova del sistema resta."""
     from gi.repository import Gio
-    # Le cartelle che cambiano, /var, il disco le mostra solo dentro la versione che ha messo l'installatore
-    radice = next(versione for versione in versioni(disco) if (versione / "var/lib/flatpak/repo").exists())
+    radice = con_i_dati(disco)
     dove = radice / "var/lib/flatpak"
     lavoro = lavoro_sui_programmi(flatpak().Installation.new_for_path(Gio.File.new_for_path(str(dove)), False, None))
     if lavoro.is_empty():
@@ -344,6 +358,7 @@ def tutto(disco):
         segna(fase="cerca")
         with aperto(disco):
             sistema(disco)
+            segna_il_controllo(disco)
             andata = subprocess.run([sys.executable, "-I", __file__, "--programmi", disco], check=False).returncode
         esito = {0: "fatto", SALTATI: "salta"}.get(andata, "rete")
     except Basta as motivo:

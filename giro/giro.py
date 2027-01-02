@@ -260,9 +260,10 @@ for secondi in (1800, 0):
         f"tr '\\0' '\\n' </proc/$(pgrep -u {UTENTE} -x 'plasmashell|gnome-shell' | head -1)/environ | grep SHADER | tee /dev/stderr | grep -qx MESA_SHADER_CACHE_MAX_SIZE=10G"))
     # Il profilo Prestazioni di Bazzite rimetterebbe il suo valore: ci deve essere il nostro, prima, durante e dopo
     racconta("chi scrive tanto non ferma chi legge, con ogni profilo di energia", pc.root(
-        "esito=0; for p in balanced performance power-saver balanced; do powerprofilesctl set $p; sleep 4; "
+        "esito=0; for p in balanced performance power-saver balanced; do busctl set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s $p || esito=1; sleep 4; "
         "echo \"$p: $(tuned-adm active | sed 's/.*: //'), $(sysctl -n vm.dirty_bytes vm.dirty_background_bytes | paste -sd' ')\"; "
-        "[ \"$(sysctl -n vm.dirty_bytes)\" = 268435456 ] || esito=1; done; exit $esito"))
+        "[ \"$(sysctl -n vm.dirty_bytes)\" = 268435456 ] || esito=1; attivi=\"${attivi:-} $(tuned-adm active | sed 's/.*: //')\"; done; "
+        "[ \"$(echo $attivi | tr ' ' '\\n' | sort -u | wc -l)\" = 3 ] || { echo 'i profili non sono cambiati'; esito=1; }; exit $esito"))
     pc.apri("dolphin" if not GNOME else "nautilus")
     for stile, tema in (("whitesur", "giorno"), ("whitesur", "notte"), ("neferos", "giorno"), ("neferos", "notte")):
         racconta(f"tema {stile} {tema}", pc.python(f"import pc\npc.metti_tema({stile!r}, {tema!r})\nprint(pc.tema()); assert pc.tema() == ({stile!r}, {tema!r})"))

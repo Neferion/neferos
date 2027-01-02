@@ -76,5 +76,5 @@ install -D -m 0644 /dev/stdin "${sistema}/etc/systemd/system/uupd.service.d/zz-g
 install -D -m 0644 /dev/stdin "${sistema}/etc/environment.d/90-giro.conf" <<<"SHELL_DEBUG=backtrace-segfaults"
 # Qui SELinux non c'è: le etichette si scrivono a mano, come fa l'installatore. Su /usr/share intera, perché la schermata di accesso di GNOME
 # non può leggere un file senza la sua, e resta nera
-chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var /usr/share /usr/libexec /usr/bin /usr/lib/systemd
+chroot "${sistema}" setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc /var /usr/share /usr/libexec /usr/bin /usr/lib/systemd /usr/lib/sysctl.d /usr/lib/tuned /usr/lib/environment.d
 sync

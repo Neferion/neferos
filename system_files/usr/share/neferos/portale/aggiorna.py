@@ -8,6 +8,7 @@ import re
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 from gi.repository import Adw, Gio, GLib, Graphene, Gsk, Gtk
 
@@ -31,6 +32,11 @@ SEMPRE = ("system", "flatpak")
 # Quando il deposito delle immagini sbaglia una risposta, un momento dopo quella giusta arriva
 INCIAMPO = re.compile(r"blob unknown|manifest unknown|unexpected (EOF|end of file)|connection reset|50[0234] |bad gateway|too many requests|toomanyrequests", re.I)
 RIPROVE, PAUSA = 2, 20
+# Lo tocca systemd quando un giro di uupd arriva in fondo senza errori, e l'installatore quando ha messo l'ultima versione. Lo può leggere
+# chiunque, mentre il registro lo legge solo chi amministra il PC
+CONTROLLATO = Path("/var/lib/neferos/controllato")
+# Dopo quanti secondi non si può più dire che NeferOS è aggiornato
+FRESCO = 2 * 24 * 3600
 
 
 class Racconto:
@@ -40,7 +46,7 @@ class Racconto:
         self.pezzo, self.fase = "", ""  # che cosa sta facendo, e a che punto: cerca, scarica, prepara
         self.fatti, self.guasti = set(), {}
         self.arrivati, self.tutti = 0, 0  # i byte della versione nuova
-        self.finito = None
+        self.finito = None  # vero se è andata bene, falso se no
 
     def leggi(self, testo):
         """Vero se la riga ha cambiato qualcosa."""
@@ -95,11 +101,15 @@ class Ascolto:
         self.cambia, self.finito, self.racconto, self.in_corso, self.andato = cambia, finito, Racconto(), "", None
         self.a_mano = False  # se quello in corso, o l'ultimo, l'ha chiesto la persona
         self.stati, self.riprove, self.attesa, self.voluto = {}, 0, 0, False
-        self.registro = None
-        self.rete = None
-        in_disparte(self._collega, self._collegato)
+        self.rete, self.chiama = None, False
+        self._chiama_systemd()
 
     # --- systemd: quando comincia e quando finisce ---
+
+    def _chiama_systemd(self):
+        if not self.chiama:
+            self.chiama = True
+            in_disparte(self._collega, self._collegato)
 
     def _collega(self):
         """Fuori dal filo della finestra: su un PC lento systemd può tardare a rispondere."""
@@ -114,15 +124,21 @@ class Ascolto:
         return {nome: rete.call_sync(SYSTEMD, posto, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (UNITA, nome)), None, Gio.DBusCallFlags.NONE, 10000).unpack()[0]
                 for nome in ("ActiveState", "InvocationID")}
 
-    def _collegato(self, esito, _errore):
+    def _collegato(self, esito, errore):
+        self.chiama = False
         if not esito:
-            self.cambia()  # senza systemd non si aggiorna niente: la finestra resta com'è
+            # Senza systemd non si aggiorna niente. Se la persona l'aveva chiesto deve saperlo, altrimenti la finestra resta com'è
+            if self.voluto:
+                self._non_parte(errore[1] or errore[0])
+            self.cambia()
             return
         self.rete, posti, self.stati = esito
         for unita, posto in posti.items():
             self.rete.signal_subscribe(SYSTEMD, "org.freedesktop.DBus.Properties", "PropertiesChanged", posto, UNITA, Gio.DBusSignalFlags.NONE,
                                        lambda _r, _c, _p, _i, _s, dati, u=unita: self._cambiata(u, dati.unpack()[1]))
         self._guarda()
+        if self.voluto and not self.in_corso:
+            self._parti()  # il pulsante è arrivato prima di systemd
 
     def _cambiata(self, unita, nuove):
         self.stati[unita].update({n: v for n, v in nuove.items() if n in ("ActiveState", "InvocationID")})
@@ -141,7 +157,7 @@ class Ascolto:
 
     def _segui(self, giro):
         """Le righe di questo giro, dalla prima. Se la persona non può leggere il registro non ne arriva nessuna, e si vede solo che è in corso."""
-        numero, racconto = "".join(f"{b:02x}" for b in giro), self.racconto
+        numero, racconto, prima = "".join(f"{b:02x}" for b in giro), self.racconto, controllato()
 
         def leggi():
             try:
@@ -153,6 +169,11 @@ class Ascolto:
                 if racconto.leggi(testo):
                     GLib.idle_add(lambda: self.racconto is racconto and self.cambia() and False)
             registro.wait()
+            while self.racconto is racconto and self.in_corso:  # chi non può leggere il registro arriva qui subito
+                time.sleep(0.5)
+            if racconto.finito is None:
+                # Manca l'ultima riga: o non si poteva leggere, o il giro si è interrotto. Se è arrivato in fondo, systemd ha toccato il file
+                racconto.finito = not racconto.guasti and controllato() != prima
             GLib.idle_add(lambda: self._finito(racconto) and False)
 
         def aspetta_la_fine(registro):
@@ -190,23 +211,38 @@ class Ascolto:
             try:
                 rete.call_finish(risposta)
             except GLib.Error as errore:
-                self.andato, self.voluto = False, False
-                self.racconto = Racconto()
-                self.racconto.guasti["system"] = errore.message
-                self.finito()
+                self._non_parte(errore.message)
                 self.cambia()
 
         if self.rete:
             self.rete.call(SYSTEMD, GESTORE, f"{SYSTEMD}.Manager", "StartUnit", GLib.Variant("(ss)", (A_MANO, "replace")), None, Gio.DBusCallFlags.NONE, 30000, None, partito)
+        else:
+            self._chiama_systemd()
         self.cambia()
+
+    def _non_parte(self, perche):
+        self.andato, self.voluto = False, False
+        self.racconto = Racconto()
+        self.racconto.guasti["system"] = perche
+        self.finito()
 
     @property
     def occupato(self):
         return bool(self.in_corso or self.attesa or self.voluto)
 
 
+def controllato():
+    try:
+        return CONTROLLATO.stat().st_mtime
+    except OSError:
+        return None
+
+
 def ultimo_controllo():
-    """Quando è andato bene l'ultimo, fatto a mano o da solo. None se il registro non lo ricorda, o non lo dice a questa persona."""
+    """Quando è andato bene l'ultimo, fatto a mano o da solo. Il file c'è dalla RC 2: prima lo sa solo il registro, se lo ricorda e se questa
+    persona lo può leggere. None se non si sa."""
+    if segnato := controllato():
+        return segnato
     comando = ["journalctl", "-q", "-n", "1", "-r", "-o", "json", "--output-fields=__REALTIME_TIMESTAMP", "-u", A_MANO, "-u", DA_SOLO, "-g", "Updates Completed Successfully"]
     try:
         return int(json.loads(subprocess.run(comando, capture_output=True, text=True, timeout=20).stdout)["__REALTIME_TIMESTAMP"]) / 1e6
@@ -379,7 +415,7 @@ class Aggiornamenti(Gtk.Box):
         """Se c'è da riavviare lo si chiede, a chi ha voluto l'aggiornamento o lo sta guardando: quello che parte da solo non disturba nessuno. Se è
         andato male qui c'è scritto perché, e uupd manda già una notifica sua."""
         ascolto, guasti = self.ascolto, self.ascolto.racconto.guasti
-        male = ascolto.andato is False and ("system" in guasti or not guasti)
+        male = ascolto.andato is False and "system" in guasti
         if not male and (ascolto.a_mano or self.finestra.is_active() and self.get_mapped()) and (self.finestra.versione or {}).get("pronta"):
             self.finestra.chiedi_riavvio(dico("Aggiornamento di NeferOS completato"), dico("Per finire serve un riavvio. Vuoi riavviare adesso? Prima salva quello che hai aperto."))
         self.finestra.chiudi_se_nascosta()
@@ -420,14 +456,16 @@ class Aggiornamenti(Gtk.Box):
             self._in_corso(racconto)
         elif self.rilegge:
             self._scrivi(None, dico("Guardo la versione"), "")
-        elif ascolto.andato is False:
+        elif ascolto.andato is False and (racconto.guasti or not versione["pronta"]):
             self._andata_male(racconto)
         elif versione["pronta"]:
             self._scrivi(1, dico("La versione nuova è pronta"), dico("È quella del {0}. Parte quando riavvii: programmi, giochi e file restano dove sono.", versione["pronta"]),
                          "gc-novita-symbolic", dico("Riavvia adesso"), self.finestra.riavvia_e_aggiorna, cerca=True)
         else:
-            controllo = dico("Ultimo controllo: {0}.", quando(self.controllo)) if self.controllo else dico("Si aggiorna da solo una volta al giorno.")
-            self._scrivi(1, dico("NeferOS è aggiornato"), f"{dico('Versione del {0}.', versione['data'])} {controllo}", "gc-fatto-symbolic", dico("Cerca adesso"), self.comincia)
+            controllo = dico("Ultimo controllo: {0}.", quando(self.controllo)) if self.controllo else dico("Non risulta ancora nessun controllo.")
+            fresco = ascolto.andato or self.controllo and abs(time.time() - self.controllo) < FRESCO
+            self._scrivi(1, dico("NeferOS è aggiornato") if fresco else dico("Controlla se ci sono aggiornamenti"), f"{dico('Versione del {0}.', versione['data'])} {controllo}",
+                         "gc-fatto-symbolic" if fresco else "np-aggiorna-symbolic", dico("Cerca adesso"), self.comincia)
         self._i_pezzi(racconto)
 
     def _in_corso(self, racconto):
@@ -443,7 +481,11 @@ class Aggiornamenti(Gtk.Box):
 
     def _andata_male(self, racconto):
         tecnico = "\n".join(racconto.guasti.values())
-        if "system" not in racconto.guasti and racconto.guasti:
+        if not racconto.guasti:
+            titolo = dico("L'aggiornamento si è interrotto")
+            testo = (dico("Non è arrivato alla fine. Il PC continua a funzionare come prima.") if self.ascolto.a_mano else
+                     dico("Non è arrivato alla fine. Il PC continua a funzionare come prima, e l'aggiornamento riparte da solo quando non stai giocando."))
+        elif "system" not in racconto.guasti:
             titolo, testo = dico("NeferOS è a posto, i programmi no"), dico("Qualcuno non si è aggiornato, e continua a funzionare com'era. Riprovo da solo domani.")
         else:
             titolo, testo = dico("L'aggiornamento non è finito"), f"{sistema.in_parole_semplici(OSError(tecnico))[0]} {dico('Il PC continua a funzionare come prima.')}"

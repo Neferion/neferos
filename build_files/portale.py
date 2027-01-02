@@ -169,11 +169,70 @@ def controlla_aggiornamenti():
     deve("riconoscere l'edizione accesa", all(pc.edizione_accesa(nome) == driver for nome, driver in nomi.items()))
     con_i_driver = {"-nvidia", "-nvidia-legacy"} if Path("/usr/bin/nvidia-smi").exists() else {""}
     deve("sapere quali driver ci sono qui dentro", pc.edizione_accesa() in con_i_driver)
+    problemi += giri_a_meta(aggiorna, scarica, riga)
     # Se un giorno uupd cambia parole la pagina funziona lo stesso, ma non sa più dire a che punto è
     uupd = Path("/usr/bin/uupd").read_bytes()
     for parola in ("Command output", "module_fail", "Updates Completed Successfully", "Updates finished with errors!", "Downloading", "Importing", "Deploying"):
         if parola.encode() not in uupd:
             print(f"::warning::Portale: uupd non dice più «{parola}», la pagina Aggiornamenti va rivista")
+    return problemi
+
+
+def giri_a_meta(aggiorna, scarica, riga):
+    """Un giro di uupd che finisce senza dire com'è andato, e uno che non può nemmeno cominciare. Registro e systemd qui sono finti."""
+    import os
+    import time
+
+    from gi.repository import GLib
+
+    problemi, cartella, percorso = [], Path(tempfile.mkdtemp()), os.environ["PATH"]
+    segno, aggiorna.CONTROLLATO = aggiorna.CONTROLLATO, cartella / "controllato"
+
+    def ascolto():
+        nuovo = object.__new__(aggiorna.Ascolto)
+        vars(nuovo).update(racconto=aggiorna.Racconto(), in_corso="", andato=None, a_mano=True, stati={}, riprove=aggiorna.RIPROVE, attesa=0, voluto=True, rete=None, chiama=False, finiti=[], cambia=lambda: None)
+        nuovo.finito = lambda: nuovo.finiti.append(nuovo.andato)
+        return nuovo
+
+    def aspetta(uno):
+        fine = time.monotonic() + 15
+        while not uno.finiti and time.monotonic() < fine:
+            GLib.MainContext.default().iteration(False)
+            time.sleep(0.02)
+
+    def giro(che_cosa, atteso, righe, in_fondo=False):
+        (cartella / "journalctl").write_text("#!/bin/sh\ncat <<'FINE'\n" + "\n".join(righe) + "\nFINE\nexec sleep 30\n")
+        (cartella / "journalctl").chmod(0o755)
+        aggiorna.CONTROLLATO.touch()
+        os.utime(aggiorna.CONTROLLATO, (1000, 1000))
+        uno = ascolto()
+        uno.in_corso = aggiorna.A_MANO
+        uno._segui([0] * 16)
+        time.sleep(0.5)
+        if in_fondo:
+            aggiorna.CONTROLLATO.touch()
+        uno.in_corso = ""
+        aspetta(uno)
+        if uno.finiti != [atteso] or uno.occupato:
+            problemi.append(f"un giro {che_cosa}: com'è andato {uno.finiti} invece di {atteso}, ancora occupato {uno.occupato}")
+
+    os.environ["PATH"] = f"{cartella}:{percorso}"
+    giro("interrotto mentre scarica", False, scarica)
+    giro("interrotto dopo un guasto", False, (*scarica, riga("module_fail", module="system", status="failed", exit_code=1, output="connection reset")))
+    giro("che la persona non può leggere, arrivato in fondo", True, (), in_fondo=True)
+    giro("che la persona non può leggere, interrotto", False, ())
+    giro("andato bene", True, (*scarica, riga("Updates Completed Successfully")), in_fondo=True)
+    os.environ["PATH"] = percorso
+
+    senza = ascolto()
+    senza.voluto = False
+    senza._collega = lambda: (_ for _ in ()).throw(OSError("systemd non risponde"))
+    senza.comincia()
+    aspetta(senza)
+    if senza.finiti != [False] or senza.occupato or "systemd non risponde" not in senza.racconto.guasti.get("system", ""):
+        problemi.append(f"senza systemd «Cerca adesso» non lo dice: {senza.finiti}, ancora occupato {senza.occupato}")
+    aggiorna.CONTROLLATO = segno
+    shutil.rmtree(cartella)
     return problemi
 
 
@@ -254,9 +313,12 @@ def controlla_finestra():
 def controlla_riavvio():
     """Alla fine di un aggiornamento: la domanda se la finestra è davanti, una notifica se la persona è altrove o ha chiuso, niente se non serve
     riavviare. Aggiornamento, notifiche e riavvio sono finti: quelli veri li prova giro/prove/pagina.py."""
+    import time
+
     import aggiorna
     import portale
     from gi.repository import GLib
+    from lingua import dico
 
     problemi, riavvii, com_e = [], [], {"davanti": True, "pronta": "4 gennaio 2027"}
 
@@ -291,6 +353,21 @@ def controlla_riavvio():
         pagina.ascolto.racconto.guasti = guasti or {}
         pagina._finito()
 
+    def dice(andato, controllo, frase, pronta=""):
+        """Che cosa c'è scritto in grande, secondo com'è andato l'ultimo giro e quando è stato l'ultimo controllo riuscito."""
+        def metti():
+            com_e["pronta"] = pronta
+            app.finestra.versione = pc.versione()
+            pagina = app.finestra.aggiornamenti
+            pagina.ascolto.voluto, pagina.ascolto.andato, pagina.ascolto.racconto.guasti, pagina.controllo = False, andato, {}, controllo and time.time() - controllo
+            pagina.mostra()
+
+        def guarda():
+            if (ora := app.finestra.aggiornamenti.titolo.get_label()) != dico(frase):
+                problemi.append(f"ultimo giro {andato}, ultimo controllo {controllo} secondi fa: c'è scritto «{ora}» invece di «{dico(frase)}»")
+
+        return metti, guarda
+
     def chiusa_a_meta():
         app.finestra.aggiornamenti.ascolto.a_mano = app.finestra.aggiornamenti.ascolto.voluto = True
         app.finestra.close()
@@ -312,6 +389,12 @@ def controlla_riavvio():
         (lambda: app.finestra.vai("aggiornamenti"), lambda: deve("appena aperta")),
         (finisce, lambda: deve("finestra davanti", domanda=True)),
         (lambda: finisce(pronta=""), lambda: deve("niente di nuovo")),
+        dice(True, None, "NeferOS è aggiornato"),
+        dice(None, 3600, "NeferOS è aggiornato"),
+        dice(None, 10 * 24 * 3600, "Controlla se ci sono aggiornamenti"),
+        dice(None, None, "Controlla se ci sono aggiornamenti"),
+        dice(False, 3600, "L'aggiornamento si è interrotto"),
+        dice(False, 3600, "La versione nuova è pronta", pronta="4 gennaio 2027"),
         (lambda: finisce(a_mano=False), lambda: deve("automatico, ma lo sta guardando", domanda=True)),
         (lambda: finisce(davanti=False, a_mano=False), lambda: deve("automatico, e la persona è altrove")),
         (lambda: finisce(guasti={"system": "rete"}), lambda: deve("andata male, e lo vede")),

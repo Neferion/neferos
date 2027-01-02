@@ -668,6 +668,7 @@ da_rimettere() { restorecon -iRnv /boot /etc /var 2>/dev/null | grep '^Would rel
     pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"
     echo "SELinux: $(getenforce)"; echo "Nome: $(hostname)"; localectl status
     echo "Accensione: $(cat /var/lib/neferos/accensione.json 2>/dev/null)"
+    echo "Ultimo controllo: $(stat -c '%a %U %C' /var/lib/neferos/controllato 2>/dev/null)"
     echo "Servizi nostri spenti: $(systemctl list-unit-files 'neferos*.service' --state=disabled --no-legend --plain | tr -s ' ' | cut -d' ' -f1 | tr '\n' ' ')"
     echo Servizi fermi:; systemctl --failed --no-legend --plain
     runuser -u prova -- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user --failed --no-legend --plain
@@ -815,6 +816,8 @@ def primo_avvio(pc):
             dice("Mentre si installava è uscita una versione più nuova: quella del PC era l'ultima quando l'ha cercata")
         else:
             pc.difetti.append("al primo avvio il sistema non è l'ultimo")
+    if aggiornata and not re.search(r"^Ultimo controllo: 644 root \S+:var_lib_t:\S+$", prima, re.M):
+        pc.difetti.append("il sistema installato non sa di essere stato controllato: il Portale al primo accesso non può dire che è aggiornato")
     # Al primo avvio Bazzite prepara il PC e si fa un'altra copia della versione che gira: quella di prima non c'è più
     due = aggiornata and "è già l'ultima" not in prima
     if pc.versioni != 1 + due:
