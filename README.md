@@ -57,7 +57,7 @@ Il desktop è KDE Plasma. C'è anche una versione con **GNOME**, separata e più
 ## Cosa manca
 
 - La prova su altri PC veri: con una scheda AMD, e con il desktop GNOME
-- La firma delle immagini
+- Il controllo della firma degli aggiornamenti, sul PC
 - Le lingue oltre a italiano e inglese
 - La configurazione per dare una GPU intera a una macchina virtuale
 

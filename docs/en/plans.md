@@ -42,7 +42,7 @@ The first complete version. It comes out when all the tests have passed.
 
 Besides the fixes, two things are missing:
 
-- **Signed images:** with those, the PC only accepts updates made by us.
+- **Checking the signature on the PC:** the images are already signed, and with that the PC only accepts updates made by us.
 - **Testing on other real PCs**, starting with the ones that have an AMD graphics card. If you have one, [tell us how it went](https://github.com/Neferion/neferos/issues/new/choose).
 
 ## NeferOS with XFCE

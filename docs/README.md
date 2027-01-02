@@ -129,7 +129,7 @@ Quando serve la password la chiede il Portale. Le poche voci che fanno domande i
 - **Claude e ChatGPT dal deposito di chi li fa**: sono i client ufficiali per Linux, ancora in prova. Anthropic pubblica un `.deb` per Ubuntu e Debian, OpenAI un `.rpm` per Fedora 43 e 44, quindi NeferOS non è fra i sistemi che supportano. Il Gaming Center controlla la firma, li apre in `~/.local/share/neferos/programmi` senza toccare il sistema e cerca versioni nuove una volta al giorno, mai mentre giochi. ChatGPT scarica 600 MB e occupa circa 3 GB dopo il primo avvio.
 - **Gemini e Copilot** si aprono nel browser: Google e Microsoft non fanno un client per Linux.
 - **Sunshine e CoolerControl** li installa il Portale con i comandi di Bazzite, perché hanno bisogno di permessi di sistema. Il Gaming Center porta lì, e poi li avvia.
-- **GE-Proton** dalla sua pagina ufficiale su GitHub, controllato con l'impronta SHA-512 prima di essere installato. In Steam si chiama *GE-Proton (sempre l'ultimo)*: una volta al giorno cerca una versione nuova, circa 600 MB, mai mentre giochi, e i giochi che lo usano ci passano da soli.
+- **GE-Proton** dalla sua pagina ufficiale su GitHub, controllato con l'impronta SHA-512 prima di essere installato. In Steam si chiama *GE-Proton (sempre l'ultimo)*: una volta al giorno cerca una versione nuova, uscita da almeno due giorni, circa 600 MB, mai mentre giochi, e i giochi che lo usano ci passano da soli.
 
 I loghi di Claude, ChatGPT, Gemini e Copilot sono marchi di Anthropic, OpenAI, Google e Microsoft. Il progetto non ne contiene copie: li scarica il Gaming Center dai loro siti, quando apri la sezione. Lo stesso fa il Portale con Netflix, YouTube e gli altri servizi di *Film e musica*. NeferOS non è legato a nessuna di queste aziende.
 

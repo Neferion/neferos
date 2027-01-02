@@ -42,7 +42,7 @@ La prima versione completa. Esce quando tutte le prove sono passate.
 
 Oltre alle correzioni mancano due cose:
 
-- **La firma delle immagini:** con quella il PC accetta solo aggiornamenti fatti da noi.
+- **Il controllo della firma sul PC:** le immagini sono già firmate, e con quello il PC accetta solo aggiornamenti fatti da noi.
 - **La prova su altri PC veri**, a cominciare da quelli con una scheda video AMD. Se ne hai uno, [raccontaci com'è andata](https://github.com/Neferion/neferos/issues/new/choose).
 
 ## NeferOS con XFCE

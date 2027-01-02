@@ -28,8 +28,18 @@ La seconda candidata. Chi ha scelto il canale *Di prova* ha già tutto. Dopo vie
 - **Un download non inceppa più il gioco.** Mentre qualcosa scrive tanto sul disco, un gioco che carica aspetta meno: le attese che si notano sono quasi la metà.
 - **Steam trova subito i giochi sugli altri dischi.** Su KDE i dischi arrivavano 5 secondi dopo la schermata di accesso, e adesso sono pronti prima.
 
+### Più sicuro
+
+- **Le immagini di NeferOS sono firmate.** Chiunque può controllare che un aggiornamento venga davvero da noi: [ecco come](progetto.md#firma). Più avanti lo farà il PC da solo.
+- **La password del Wi-Fi resta solo dove serve.** Se sceglievi la rete durante l'installazione, l'installatore la scriveva anche nei suoi file di log, che può leggere solo un amministratore. Adesso non succede più, e dai PC già installati sparisce da sola.
+- **Controlli più severi su quello che si scarica.** XLM, ReShade e i filtri di Final Fantasy XIV sono versioni precise, verificate prima di usarle. GE-Proton arriva due giorni dopo l'uscita: se una versione ha un guaio, di solito la ritirano prima.
+
 ### Corretto
 
+- **«NeferOS è aggiornato» adesso è vero.** Il Portale lo diceva anche senza rete, o dopo un aggiornamento interrotto a metà. E a volte *Cerca adesso* continuava a cercare all'infinito.
+- **Due account di Steam sullo stesso PC:** *Rimetti com'era* poteva dare a uno le opzioni di avvio dell'altro.
+- **Menu all'accensione:** bastava un disco dei dati protetto con BitLocker, e Windows non compariva più da solo nel menu. Adesso conta soltanto il disco di Windows.
+- Se hai modificato a mano l'aspetto delle app GTK o i pulsanti delle finestre, un aggiornamento non te li cambia più.
 - **GNOME:** cambiare tema dal Portale poteva bloccare la scrivania.
 - *Desktop pulito*, che toglie le icone messe da Steam, in italiano non trovava la cartella.
 - Se mentre installavi un programma partiva l'aggiornamento automatico, al programma potevano mancare i pezzi per vedere i video. Adesso il Gaming Center se ne accorge e li rimette.

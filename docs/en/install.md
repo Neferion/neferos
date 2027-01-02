@@ -107,7 +107,7 @@ You need at least 64 GB, and many more for playing. If there isn't enough space 
 1. Start the PC from the USB drive. The key for choosing where to start from depends on the motherboard: usually it's F8, F11 or F12.
 2. Choose **Avvia NeferOS / Start NeferOS**. If the screen stays black, try again with **Avvia con la grafica di base / Start with basic graphics**.
 3. In the welcome window press **English**: the desktop restarts in a few seconds, and the keyboard changes too. Then press **Install NeferOS**.
-4. **Internet**, from RC 2 on: with the cable plugged in, press *Continue*. Without a cable, choose your Wi-Fi network and type the password: it will still be there afterwards. That way the updates arrive while it installs, and the PC is ready from its very first start. You can also go on without Internet. If the laptop is running on battery it tells you here: plug in the charger.
+4. **Internet**, from RC 2 on: with the cable plugged in, press *Continue*. Without a cable, choose your Wi-Fi network and type the password: it stays saved on the PC, for every user. That way the updates arrive while it installs, and the PC is ready from its very first start. You can also go on without Internet. If the laptop is running on battery it tells you here: plug in the charger.
 5. **Welcome:** choose the language and the keyboard.
 6. **Date and time:** with the network connected the right time zone is found automatically. If not, you choose it from the list.
 7. **Installation method:** if the PC has more than one disk, the installer doesn't choose any. Press *Change destination* and tick **only** the one for NeferOS: you'll recognize it by its name, its size and the system already installed on it, which is written next to it. Then:

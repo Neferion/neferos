@@ -28,8 +28,18 @@ The second candidate. If you chose the *Testing* channel you already have everyt
 - **A download no longer makes the game stutter.** While something writes a lot to the disk, a game that is loading waits less: the waits you would notice are almost halved.
 - **Steam finds the games on your other disks right away.** On KDE the disks arrived 5 seconds after the login screen, and now they are ready before it.
 
+### Safer
+
+- **NeferOS images are signed.** Anyone can check that an update really comes from us: [here's how](project.md#signing). Later on the PC will do it by itself.
+- **The Wi-Fi password stays only where it's needed.** If you chose the network while installing, the installer also wrote it in its log files, which only an administrator can read. That no longer happens, and it disappears by itself from PCs that are already installed.
+- **Stricter checks on what gets downloaded.** XLM, ReShade and the Final Fantasy XIV filters are exact versions, verified before they're used. GE-Proton arrives two days after its release: if a version has a problem, it's usually withdrawn before that.
+
 ### Fixed
 
+- **"NeferOS is up to date" is now true.** The Portal said it even without a network, or after an update that stopped halfway. And sometimes *Check now* kept looking forever.
+- **Two Steam accounts on the same PC:** *Put it back as it was* could give one account the other one's launch options.
+- **Menu when you turn on the PC:** a data disk protected with BitLocker was enough to keep Windows from showing up in the menu by itself. Now only the Windows disk counts.
+- If you changed the look of GTK apps or the window buttons by hand, an update no longer changes them.
 - **GNOME:** changing theme from the Portal could freeze the desktop.
 - *Clean desktop*, which removes the icons added by Steam, couldn't find the folder on systems that aren't in English.
 - If the automatic update started while you were installing a program, the program could end up without the parts it needs to play videos. The Gaming Center now notices and puts them back.

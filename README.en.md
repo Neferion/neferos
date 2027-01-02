@@ -57,7 +57,7 @@ The desktop is KDE Plasma. There is also a version with **GNOME**, separate and 
 ## What's missing
 
 - Testing on other real PCs: with an AMD graphics card, and with the GNOME desktop
-- Signed images
+- Checking the signature of updates, on the PC
 - Languages other than Italian and English
 - The setup for giving a whole GPU to a virtual machine
 

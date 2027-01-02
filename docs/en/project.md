@@ -97,11 +97,19 @@ Copy the repository, write your GitHub user name in lowercase in `neferos.env` a
 
 ## Signing
 
-It lets people who install the image verify where it comes from. NeferOS images aren't signed yet.
+NeferOS images have been signed since January 2, 2027, and the public key is [cosign.pub](../../cosign.pub). To check one, from the project folder:
 
-1. Install [cosign](https://github.com/sigstore/cosign), which NeferOS already includes, and run `COSIGN_PASSWORD="" cosign generate-key-pair` in the project folder.
+```bash
+cosign verify --new-bundle-format=false --key cosign.pub ghcr.io/neferion/neferos:testing
+```
+
+The build stops if the Bazzite base doesn't carry Universal Blue's signature, and only images with ours get into the stable channel and the ISOs. For now PCs don't require it: they'll start when the stable channel has only signed images too.
+
+To make your own version you need a key of your own:
+
+1. Install [cosign](https://github.com/sigstore/cosign), which NeferOS already includes, and run `COSIGN_PASSWORD="" cosign generate-key-pair` in a folder outside the project.
 2. Copy the content of `cosign.key` into *Settings → Secrets and variables → Actions*, with the name `SIGNING_SECRET`.
-3. Upload `cosign.pub` to the repository. `cosign.key` must **never** be uploaded.
+3. Put your `cosign.pub` in the repository, in place of ours. `cosign.key` must **never** be uploaded: keep a copy somewhere safe.
 
 ## Source code
 
