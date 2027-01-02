@@ -82,7 +82,7 @@ jobs:
           nata() { skopeo inspect --no-tags --format '{{.Created.Unix}}' "docker://${base}$1"; }
           # Nello stabile entra solo quello che e' uscito dalle nostre costruzioni. Le firme cominciano dal 2 gennaio 2027
           questa=$(nata "@${DIGEST}") adesso=$(nata :latest)
-          ((questa < $(date -u -d 2027-01-02 +%s))) || cosign verify --key cosign.pub "${base}@${DIGEST}" > /dev/null
+          ((questa < $(date -u -d 2027-01-02 +%s))) || cosign verify --new-bundle-format=false --key cosign.pub "${base}@${DIGEST}" > /dev/null
           if [[ "${INDIETRO}" != true ]] && ((questa < adesso)); then
             echo "::error::Lo stabile ne ha gia' una piu' recente. Per tornare indietro davvero, spunta la casella."
             exit 1

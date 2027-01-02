@@ -92,12 +92,13 @@ jobs:
           cosign-release: 'v3.1.5'
 
       # La base si sceglie per etichetta, e cambia da sola: si costruisce solo su una firmata da Universal Blue, e proprio su quella controllata
+      # "false": la firma che guardano i PC e' quella di sempre. Le immagini di Bazzite portano anche altre attestazioni, fatte senza questa chiave
       - name: Controlla la firma di Bazzite
         id: base
         run: |
           command -v skopeo >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq skopeo; }
           base="${BASE_IMAGE%:*}@$(skopeo inspect --no-tags --format '{{.Digest}}' "docker://${BASE_IMAGE}")"
-          cosign verify --key firme/universal-blue.pub "${base}" > /dev/null
+          cosign verify --new-bundle-format=false --key firme/universal-blue.pub "${base}" > /dev/null
           echo "base=${base}" >> "${GITHUB_OUTPUT}"
 
       - name: Costruisci l'immagine
@@ -157,7 +158,7 @@ jobs:
         if: env.PUBBLICA == 'true' && env.HA_CHIAVE == 'true'
         env:
           RIFERIMENTO: ${{ steps.pubblica.outputs.riferimento }}
-        run: cosign verify --key cosign.pub "${RIFERIMENTO}" > /dev/null
+        run: cosign verify --new-bundle-format=false --key cosign.pub "${RIFERIMENTO}" > /dev/null
 
       - name: Avviso se manca la firma
         if: env.PUBBLICA == 'true' && env.HA_CHIAVE != 'true'

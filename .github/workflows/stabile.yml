@@ -104,7 +104,7 @@ jobs:
         env:
           VERSIONE: ${{ steps.scelta.outputs.versione }}
           IMMAGINE: ${{ steps.scelta.outputs.base }}@${{ steps.scelta.outputs.digest }}
-        run: '[[ "${VERSIONE}" =~ ^(2026[0-9]{4}|20270101)$ ]] || cosign verify --key cosign.pub "${IMMAGINE}" > /dev/null'
+        run: '[[ "${VERSIONE}" =~ ^(2026[0-9]{4}|20270101)$ ]] || cosign verify --new-bundle-format=false --key cosign.pub "${IMMAGINE}" > /dev/null'
 
       # Le prove sono quelle di quando e' nata: quelle aggiunte dopo cercano cose che li' non ci sono ancora
       - name: Torna al progetto di allora

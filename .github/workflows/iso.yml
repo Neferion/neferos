@@ -163,7 +163,7 @@ jobs:
             *) dal_vivo=neferos flatpak=kde_flatpaks ;;
           esac
           # Nella chiavetta entrano solo immagini uscite dalle nostre costruzioni
-          cosign verify --key cosign.pub "${registro}/${dal_vivo}:${CANALE}" "${registro}/${NOME}:${CANALE}" > /dev/null
+          cosign verify --new-bundle-format=false --key cosign.pub "${registro}/${dal_vivo}:${CANALE}" "${registro}/${NOME}:${CANALE}" > /dev/null
           sudo env TMPDIR=/mnt/podman/tmp podman build --cap-add sys_admin --security-opt label=disable \
             --build-arg DAL_VIVO="${registro}/${dal_vivo}:${CANALE}" \
             --build-arg DA_INSTALLARE="${registro}/${NOME}:${CANALE}" \
