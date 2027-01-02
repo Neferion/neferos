@@ -57,8 +57,11 @@ cambia(
         """echo "NeferOS release $VERSION_ID" >/etc/system-release
 sed -i -E 's/^(NAME|PRETTY_NAME)=.*/\\1="NeferOS"/' /usr/lib/os-release
 grep -q '^NAME="NeferOS"$' /usr/lib/os-release
+/usr/libexec/neferos-riserbo
 """,
     ),
+    # La chiave che il PC dovrà accettare per Secure Boot è quella con cui è firmato il kernel dell'immagine: si prende da lì, non da Internet
+    ('curl -Lo /usr/share/ublue-os/sb_pubkey.der "$sbkey"\n', "cp /etc/pki/akmods/certs/akmods-ublue.der /usr/share/ublue-os/sb_pubkey.der\n"),
     ("run0 --user=liveuser yad \\\n    --timeout=0 \\\n    --text-info", FINESTRA.replace("$", "\\$") + " \\\n    --timeout=0 \\\n    --text-info"),
     (
         '--text="An error occurred during installation. Please report this issue to the developers."',

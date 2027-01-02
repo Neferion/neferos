@@ -148,6 +148,7 @@ grep -q neferos-edizione /usr/share/anaconda/interactive-defaults.ks ||
 grep -q neferos-aggiorna /usr/share/anaconda/interactive-defaults.ks ||
     sed -i 's|^%include .*/set-vconsole-keymap.ks$|&\n%include /usr/share/anaconda/post-scripts/neferos-aggiorna.ks|' /usr/share/anaconda/interactive-defaults.ks
 grep -n post-scripts /usr/share/anaconda/interactive-defaults.ks
+/usr/libexec/neferos-riserbo; restorecon -v /usr/lib*/python3*/site-packages/pyanaconda/modules/network/network.py
 sed -i 's|^Exec=liveinst$|Exec=/usr/libexec/neferos-installa|' /usr/share/applications/liveinst.desktop
 time /usr/libexec/neferos-installazione --prepara "$(podman images --format '{{ index .Names 0 }}' 'neferos*' | head -1)"
 (while sleep 5; do for p in $(pgrep -f "bootc.*to-filesystem|rsync.*flatpak|restorecon"); do
@@ -665,6 +666,8 @@ da_rimettere() { restorecon -iRnv /boot /etc /var 2>/dev/null | grep '^Would rel
     echo "Programmi da aggiornare: $(flatpak remote-ls --system --updates --columns=ref 2>/dev/null | wc -l)"; cat /proc/cmdline
     echo Aggiornamenti:; cat /var/log/anaconda/ks-script-neferos-aggiorna.log
     echo "Reti: $(nmcli -t -f NAME,TYPE con show | tr '\n' ' ')"; stat -c '%a %U %C %n' /etc/NetworkManager/system-connections/*
+    echo "Password del Wi-Fi in: $(grep -rlsF "psk=$(sed -n 's/^psk=//p' /etc/NetworkManager/system-connections/CasaMia* 2>/dev/null | head -1)" /etc /root /boot /var/log /var/lib/neferos /var/lib/NetworkManager | tr '\n' ' ')"
+    echo "Nei diari al suo posto: $(grep -rhoE 'psk=.{0,5}' /var/log/anaconda | sort | uniq -c | tr -s ' \n' ' ')"
     pgrep -u prova -l -x "gnome-shell|plasmashell|kwin_wayland"
     echo "SELinux: $(getenforce)"; echo "Nome: $(hostname)"; localectl status
     echo "Accensione: $(cat /var/lib/neferos/accensione.json 2>/dev/null)"
@@ -826,6 +829,8 @@ def primo_avvio(pc):
         pc.difetti.append(f"al primo avvio le versioni non sono quelle giuste: {versioni and versioni[0]}")
     if scelte.internet == "wifi" and not (re.search("^Reti: .*CasaMia:802-11-wireless", prima, re.M) and re.search(r"^600 root \S+:NetworkManager_etc_rw_t:\S+ .*CasaMia", prima, re.M)):
         pc.difetti.append("il Wi-Fi scelto nell'installatore non c'è nel sistema installato")
+    if scelte.internet == "wifi" and not re.search(r"^Password del Wi-Fi in: /etc/NetworkManager/system-connections/CasaMia[^ /]*\.nmconnection *$", prima, re.M):
+        pc.difetti.append("la password del Wi-Fi è finita anche dove non deve")
     for serve in ("^SELinux: Enforcing$", "^Nome: neferos$", rf"^ *X11 Layout: {LINGUE[scelte.lingua][1]}$", "^Servizi nostri spenti: *$"):
         if not re.search(serve, prima, re.M):
             pc.difetti.append(f"nel sistema appena installato non trovo «{serve}»")

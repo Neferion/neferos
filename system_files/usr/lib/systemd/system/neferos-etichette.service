@@ -1,5 +1,5 @@
 [Unit]
-Description=Ripara le etichette di SELinux lasciate sbagliate dalle prime ISO
+Description=Sistema quello che l'installazione ha lasciato fuori posto
 Documentation=https://github.com/Neferion/neferos/blob/main/docs/iso.md
 ConditionSecurity=selinux
 ConditionPathExists=/run/ostree-booted

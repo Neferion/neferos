@@ -1,0 +1,30 @@
+#!/usr/bin/python3 -I
+"""Anaconda scrive nel diario i profili di rete interi, password del Wi-Fi compresa, e alla fine copia quel diario nel PC installato.
+
+Qui impara a non scriverla. Lo lancia chi costruisce la chiavetta, una volta sola: vedi iso/adatta.py. Nella riga dopo, dove elenca le reti di
+NetworkManager, i segreti li toglie già da sé: qui se n'è dimenticata.
+"""
+
+import sys
+from pathlib import Path
+
+VECCHIO = """\
+        for line in get_config_files_content(root_path=root_path).splitlines():
+            log.debug(line)
+"""
+NUOVO = """\
+        for line in get_config_files_content(root_path=root_path).splitlines():
+            key, equals, _secret = line.partition("=")
+            private = equals and any(word in key for word in ("psk", "password", "wep-key", "private-key", "preshared-key"))
+            log.debug(f"{key}=[...]" if private else line)
+"""
+
+file = next(f for lib in ("lib64", "lib") for f in Path("/usr", lib).glob("python3*/site-packages/pyanaconda/modules/network/network.py"))
+testo = file.read_text()
+if NUOVO not in testo:
+    if testo.count(VECCHIO) != 1:
+        sys.exit(f"{file}: Anaconda è cambiata, controlla se scrive ancora la password del Wi-Fi nel diario")
+    testo = testo.replace(VECCHIO, NUOVO)
+    compile(testo, file, "exec")
+    file.write_text(testo)
+print("Anaconda non scrive più le password del Wi-Fi nel diario")

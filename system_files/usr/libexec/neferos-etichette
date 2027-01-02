@@ -1,11 +1,21 @@
 #!/usr/bin/bash
-# Le ISO di NeferOS fino al 29 dicembre 2026 lasciavano sbagliate molte etichette di SELinux in /etc e in /var: per esempio la
-# tastiera non si poteva cambiare. Chi ha installato con quelle non deve fare niente: a un avvio si guarda qualche file, e se non
-# sono a posto si rimettono tutte. Dopo, questo programma finisce in un attimo. Lo lancia neferos-etichette.service
+# Sistema quello che l'installazione ha lasciato fuori posto, senza che la persona debba fare niente. Lo lancia neferos-etichette.service
+#
+# 1. Le password del Wi-Fi nei diari. Chi ha scelto la rete mentre installava ce l'ha scritta in chiaro in /var/log/anaconda: l'installatore
+#    copia nel diario i profili di rete interi. La legge solo root, ma un diario si allega a una segnalazione. Basta una volta.
+# 2. Le etichette di SELinux. Le ISO di NeferOS fino al 29 dicembre 2026 ne lasciavano sbagliate molte in /etc e in /var: per esempio la
+#    tastiera non si poteva cambiare. A ogni avvio si guarda qualche file, e se non sono a posto si rimettono tutte. Se no, e' un attimo.
 set -euo pipefail
 source /usr/share/neferos/lingua.sh
-guarda=(/etc/passwd /etc/shadow /etc/X11/xorg.conf.d/00-keyboard.conf /var/lib /var/log /var/lib/flatpak)
 
+diari=/var/log/anaconda puliti=/var/lib/neferos/diari-puliti
+if [[ -d "${diari}" && ! -e "${puliti}" ]]; then
+    segreti='(psk|wep-key[0-3]|preshared-key|private-key|([a-z0-9-]+-)?password(-raw)?)'
+    find "${diari}" -type f -exec sed -i -E "s/(^|[^a-zA-Z0-9-])${segreti}=[^[:space:]].*/\\1\\2=[...]/" {} +
+    install -D -m 0644 /dev/null "${puliti}"
+fi
+
+guarda=(/etc/passwd /etc/shadow /etc/X11/xorg.conf.d/00-keyboard.conf /var/lib /var/log /var/lib/flatpak)
 [[ -n "$(restorecon -inv "${guarda[@]}")" ]] || exit 0
 dico "Rimetto a posto le etichette di SELinux" "Putting the SELinux labels right"
 # Senza uscire da questi dischi: le cartelle personali e i dischi dei giochi non c'entrano

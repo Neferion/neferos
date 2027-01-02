@@ -272,6 +272,10 @@ for secondi in (1800, 0):
     racconta("etichette di SELinux: si rovinano e tornano", pc.root(
         "getenforce; chcon -t tmp_t /etc/passwd /var/lib/flatpak; systemctl start neferos-etichette.service; "
         "journalctl -b -u neferos-etichette -o cat --no-pager | tail -5; n=$(restorecon -iRnv /etc /var 2>/dev/null | grep -c 'Would relabel'); echo \"ancora sbagliate: $n\"; [ \"$n\" = 0 ]", tempo=300))
+    racconta("password del Wi-Fi nei diari dell'installazione", pc.root(
+        "rm -f /var/lib/neferos/diari-puliti; mkdir -p /var/log/anaconda; d=/var/log/anaconda/prova-diario.log; "
+        "printf '%s\\n' 'Jan 02 01:00:00 pc x[1]: DEBUG:network:psk=segreta=1 2' 'key-mgmt=wpa-psk' 'psk-flags=0' '  802-1x.password=segreta' 'resta=questa' >$d; "
+        "systemctl start neferos-etichette.service; cat $d; ls -Z $d; ! grep -q segreta $d && [ $(grep -cE 'key-mgmt=wpa-psk|psk-flags=0|resta=questa' $d) = 3 ] && test -e /var/lib/neferos/diari-puliti; e=$?; rm -f $d; exit $e"))
     racconta("menu di accensione: si accende e si spegne", pc.root(
         "set -e; neferos=/usr/libexec/neferos-accensione; cat /var/lib/neferos/accensione.json; $neferos chiedi 10 neferos; cat /var/lib/neferos/accensione.json; "
         "ls -la /boot/grub2/neferos /boot/grub2/neferos/versioni; grub2-script-check /boot/grub2/custom.cfg; $neferos ricontrolla; $neferos diretto; test ! -e /boot/grub2/neferos; $neferos chiedi 10 neferos"))

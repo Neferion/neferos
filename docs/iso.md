@@ -107,7 +107,7 @@ Servono almeno 64 GB, e per giocare molti di più. Se lo spazio non basta l'inst
 1. Accendi il PC dalla chiavetta. Il tasto per scegliere da dove partire cambia con la scheda madre: di solito è F8, F11 o F12.
 2. Scegli **Avvia NeferOS**. Se lo schermo resta nero, riprova con **Avvia con la grafica di base**.
 3. Nella finestra di benvenuto premi **Installa NeferOS**. Per avere tutto in inglese premi prima **English**: la scrivania riparte in pochi secondi, e cambia anche la tastiera.
-4. **Internet**, dalla RC 2: con il cavo collegato premi *Continua*. Senza cavo scegli la tua rete Wi-Fi e scrivi la password: la ritrovi anche dopo. Così gli aggiornamenti arrivano mentre si installa, e al primo avvio il PC è già a posto. Puoi anche andare avanti senza Internet. Se il portatile va a batteria te lo dice qui: collega il caricatore.
+4. **Internet**, dalla RC 2: con il cavo collegato premi *Continua*. Senza cavo scegli la tua rete Wi-Fi e scrivi la password: resta salvata nel PC, per tutti gli utenti. Così gli aggiornamenti arrivano mentre si installa, e al primo avvio il PC è già a posto. Puoi anche andare avanti senza Internet. Se il portatile va a batteria te lo dice qui: collega il caricatore.
 5. **Benvenuto:** lingua e tastiera sono già in italiano.
 6. **Data e ora:** con la rete collegata il fuso orario giusto si trova da solo. Se no, si sceglie *Europe* e *Rome*.
 7. **Metodo di installazione:** se il PC ha più dischi, l'installatore non ne sceglie nessuno. Premi *Cambia destinazione* e spunta **solo** quello per NeferOS: lo riconosci da nome, dimensione e sistema già installato, che è scritto accanto. Poi:
