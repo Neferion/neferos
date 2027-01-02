@@ -34,6 +34,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -55,6 +56,18 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/sito
+
+      # GitHub a volte ci mette qualche secondo ad accorgersi del pacchetto appena caricato, e la pubblicazione si fermava perche' non lo trovava
+      - name: Aspetta che il pacchetto si veda
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOVE: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages
+        run: |
+          for _ in {1..36}; do
+            [[ "$(gh api "${DOVE}" -q .total_count)" == 1 ]] && break
+            sleep 5
+          done
+          sleep 5
 
       - name: Pubblica
         id: pubblica
