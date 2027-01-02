@@ -37,12 +37,9 @@ python3 -I /ctx/native.py dopo
 # Avanzi di dnf: servono solo durante la build.
 rm -rf /run/dnf /run/selinux-policy /var/lib/dnf/repos /var/lib/rpm-state
 
-# Quando l'immagine viene divisa in blocchi contano anche le date. Installare un
-# pacchetto cambia la data di cartelle che ne contengono decine di altri, e chi aggiorna
-# riscarica gigabyte di file identici. Le date toccate dalla build tornano a zero, come
-# quasi tutte le altre. Sul PC non cambia niente: li' ostree le azzera comunque.
-find /usr /etc /var /opt -xdev \( -newermt "@${inizio}" -o -type d -newermt @0 \) \
-    -exec touch --no-dereference --date=@0 {} +
+# Le date toccate dalla build tornano a zero, quelle dei file e quelle delle cartelle: installare un pacchetto cambia la
+# data di cartelle che ne contengono decine di altri. Il perche' sta in date.py
+find /usr /etc /var /opt -xdev \( -newermt "@${inizio}" -o -type d -newermt @0 \) -print0 | python3 -I /ctx/date.py
 # L'indice dei font contiene quelle date: si rifa' adesso che sono a zero.
 fc-cache --system-only --force
 find /usr/lib/fontconfig -newermt @0 -exec touch --no-dereference --date=@0 {} +

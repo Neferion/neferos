@@ -25,9 +25,13 @@ FROM ${BASE_IMAGE}
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=bind,from=avvio,source=/tema,target=/tema-avvio \
+    --mount=type=bind,from=avvio,source=/,target=/base \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     bash /ctx/build.sh 10-virtualizzazione gnome/20-aspetto 30-sistema 40-avvio gnome/90-verifica
 
-RUN bootc container lint
+# Una modifica si puo' perdere mentre podman mette via l'immagine: vedi date.py. Qui si guarda quella gia' messa via
+RUN grep -qx 'performance=throughput-performance-neferos' /etc/tuned/ppd.conf && \
+    grep -q 'set-hostname neferos$' /usr/libexec/bazzite-hardware-setup && \
+    bootc container lint
