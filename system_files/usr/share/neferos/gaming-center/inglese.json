@@ -510,7 +510,7 @@
     "Questo non è quello di Bazzite: {0}": "This isn't Bazzite's: {0}",
     "I giochi per Windows si sincronizzano nel kernel, con meno scatti.": "Windows games synchronize in the kernel, with less stutter.",
     "In questo avvio non è attivo.": "It isn't active in this session.",
-    "Ripartono da soli quando chiudi il gioco.": "They resume on their own when you close the game.",
+    "Con i giochi di Steam e con quelli per Windows. Ripartono quando chiudi il gioco.": "With Steam games and with Windows games. They resume when you close the game.",
     "Manca la regola di NeferOS.": "The NeferOS rule is missing.",
     "Il controllo chiede la password di un amministratore, e non è arrivata.": "The check needs an administrator's password, and it didn't come.",
     "nessuna risposta": "no response",

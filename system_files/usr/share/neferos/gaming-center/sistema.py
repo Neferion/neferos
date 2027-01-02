@@ -1104,7 +1104,7 @@ def gia_attive():
         (dico("Gli shader non si rifanno ogni volta"), dico("Quelli già preparati restano sul disco, fino a {0} GB invece di 1.", decimale(shader, int(shader % 1 > 0))) if shader and shader > 1
          else dico("Vale dal prossimo accesso.") if shader is None else dico("Una tua impostazione li ferma a {0} GB.", decimale(shader)), bool(shader) and shader > 1),
         (dico("Un download non inceppa il gioco"), dico("Quello che si scarica va sul disco un po' alla volta, e il gioco che carica non resta ad aspettare.") if tetto else dico("In questo avvio non è attivo."), tetto),
-        (dico("Aggiornamenti in pausa mentre giochi"), dico("Ripartono da soli quando chiudi il gioco.") if pausa else dico("Manca la regola di NeferOS."), pausa),
+        (dico("Aggiornamenti in pausa mentre giochi"), dico("Con i giochi di Steam e con quelli per Windows. Ripartono quando chiudi il gioco.") if pausa else dico("Manca la regola di NeferOS."), pausa),
     ]
 
 

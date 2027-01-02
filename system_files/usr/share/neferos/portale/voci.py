@@ -370,7 +370,7 @@ FATTE_DA_NOI = {
 
 AGGIORNAMENTI = (
     Gruppo("Come si aggiorna", (
-        Nostra("da-soli", "Aggiornamenti automatici", "Una volta al giorno, e mai mentre giochi. Valgono dal riavvio dopo, quando vuoi tu.", cerca="update automatico timer uupd"),
+        Nostra("da-soli", "Aggiornamenti automatici", "Una volta al giorno, non mentre giochi. Valgono dal riavvio dopo, quando vuoi tu.", cerca="update automatico timer uupd"),
         Nostra("canale", "Canale", "Di prova riceve prima le novità, e ogni tanto qualcosa può non andare.", cerca="stabile testing beta release"),
         Nostra("novita", "Che cosa cambia", "Le novità di ogni versione di NeferOS, sul sito.", "Leggi", "changelog note di versione"),
         Nostra("prima", "Torna alla versione precedente", "Resta sempre sul disco: se con quella nuova qualcosa va peggio, si torna indietro.", "Torna indietro", "rollback downgrade annulla"),
