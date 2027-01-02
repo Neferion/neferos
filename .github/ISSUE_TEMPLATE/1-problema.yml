@@ -1,22 +1,22 @@
-name: Qualcosa non va
-description: Racconta che cosa succede. Basta poco, il resto lo dice il rapporto del PC.
+name: Segnala un problema
+description: Qualcosa non funziona, o non funziona come dovrebbe.
 labels: ["bug"]
 body:
   - type: textarea
-    id: cosa
+    id: problema
     attributes:
-      label: Che cosa succede?
-      description: Che cosa stavi facendo, e che cosa è successo. Una foto dello schermo aiuta, anche fatta con il telefono. Trascinala qui dentro.
+      label: Descrivi il problema
+      description: Cosa stavi facendo e cosa è successo. Se puoi, allega una foto dello schermo, anche fatta con il telefono. Basta trascinarla in questa casella.
     validations:
       required: true
   - type: dropdown
     id: quando
     attributes:
-      label: Quando?
+      label: Quando succede?
       options:
-        - Dalla chiavetta, mentre la provo o la installo
-        - All'accensione
-        - Mentre uso il PC
+        - Dalla chiavetta o durante l'installazione
+        - All'accensione del PC
+        - Durante l'uso normale
         - In un gioco
         - Dopo un aggiornamento
     validations:
@@ -24,15 +24,15 @@ body:
   - type: dropdown
     id: sempre
     attributes:
-      label: Succede sempre?
+      label: Ogni quanto succede?
       options:
-        - Ogni volta
+        - Sempre
         - Ogni tanto
         - È successo una volta sola
   - type: dropdown
     id: desktop
     attributes:
-      label: Che desktop hai?
+      label: Quale versione usi?
       options:
         - KDE
         - GNOME
@@ -42,7 +42,7 @@ body:
   - type: dropdown
     id: scheda
     attributes:
-      label: Che scheda video hai?
+      label: Quale scheda video hai?
       multiple: true
       options:
         - Nvidia
@@ -55,6 +55,6 @@ body:
   - type: textarea
     id: rapporto
     attributes:
-      label: Il rapporto del PC
-      description: "Apri il Portale, poi *Aiuto*. Accanto a *Rapporto sul PC* premi *Crea*, poi *Copia*, e incollalo qui. Se il Portale non si apre, scrivi `ujust neferos-rapporto` nel terminale. Dentro non ci sono password né nomi di file."
+      label: Rapporto del PC
+      description: "Se arrivi dal Portale è già copiato: incollalo qui con Ctrl + V. Altrimenti apri il Portale, vai in *Aiuto* e accanto a *Rapporto sul PC* premi *Crea*, poi *Copia*. Se il Portale non si apre, usa `ujust neferos-rapporto` nel terminale. Il rapporto non contiene password né nomi di file."
       render: text

@@ -1,0 +1,46 @@
+name: Lascia un feedback
+description: Com'è andata sul tuo PC, anche se funziona tutto. Ci aiuta a sapere su quali PC va bene.
+body:
+  - type: input
+    id: pc
+    attributes:
+      label: Che PC hai?
+      placeholder: "Esempio: HP Pavilion 15, oppure Ryzen 7 7800X3D con Radeon RX 7800 XT"
+    validations:
+      required: true
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Quale versione hai installato?
+      options:
+        - KDE
+        - GNOME
+        - Nessuna, l'ho provata dalla chiavetta
+    validations:
+      required: true
+  - type: checkboxes
+    id: funziona
+    attributes:
+      label: Cosa funziona?
+      description: Seleziona solo quello che hai provato.
+      options:
+        - label: Avvio dalla chiavetta
+        - label: Installazione
+        - label: Wi-Fi
+        - label: Bluetooth
+        - label: Audio
+        - label: Sospensione e ripresa
+        - label: Luminosità e batteria, sui portatili
+        - label: HDR
+        - label: Giochi
+  - type: textarea
+    id: resto
+    attributes:
+      label: Cosa non funziona, o si può migliorare?
+      description: Se hai provato dei giochi, scrivi quali.
+  - type: textarea
+    id: rapporto
+    attributes:
+      label: Rapporto del PC
+      description: "Se arrivi dal Portale è già copiato: incollalo qui con Ctrl + V. Altrimenti apri il Portale, vai in *Aiuto* e accanto a *Rapporto sul PC* premi *Crea*, poi *Copia*. Il rapporto non contiene password né nomi di file."
+      render: text

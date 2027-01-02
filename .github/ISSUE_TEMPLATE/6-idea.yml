@@ -1,11 +1,11 @@
-name: I have an idea
-description: Something that's missing, or that could be better.
+name: Suggest an idea
+description: A missing feature, or something that could be better.
 labels: ["enhancement"]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like?
-      description: Tell us what you'd use it for, too. If you've already seen it somewhere else, say where.
+      label: Describe your idea
+      description: Tell us what you'd use it for, too. If you've already seen it in another system, tell us which one.
     validations:
       required: true

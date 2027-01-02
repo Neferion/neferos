@@ -1,38 +1,38 @@
-name: Something's wrong
-description: Tell us what happens. A few words are enough, the PC report says the rest.
+name: Report a problem
+description: Something doesn't work, or doesn't work the way it should.
 labels: ["bug"]
 body:
   - type: textarea
-    id: what
+    id: problem
     attributes:
-      label: What happens?
-      description: What you were doing, and what happened. A picture of the screen helps, even one taken with your phone. Drag it in here.
+      label: Describe the problem
+      description: What you were doing and what happened. If you can, attach a picture of the screen, even one taken with your phone. Just drag it into this box.
     validations:
       required: true
   - type: dropdown
     id: when
     attributes:
-      label: When?
+      label: When does it happen?
       options:
-        - From the USB drive, while I try it or install it
-        - When I turn on the PC
-        - While I use the PC
+        - From the USB drive or during installation
+        - When the PC starts
+        - During normal use
         - In a game
         - After an update
     validations:
       required: true
   - type: dropdown
-    id: always
+    id: often
     attributes:
-      label: Does it always happen?
+      label: How often does it happen?
       options:
-        - Every time
-        - Now and then
+        - Always
+        - Sometimes
         - It happened only once
   - type: dropdown
     id: desktop
     attributes:
-      label: Which desktop do you have?
+      label: Which version do you use?
       options:
         - KDE
         - GNOME
@@ -55,6 +55,6 @@ body:
   - type: textarea
     id: report
     attributes:
-      label: The PC report
-      description: "Open the Portal, then *Help*. Next to *PC report* press *Create*, then *Copy*, and paste it here. If the Portal doesn't open, type `ujust neferos-report` in the terminal. There are no passwords or file names in it."
+      label: PC report
+      description: "If you come from the Portal it's already copied: paste it here with Ctrl + V. Otherwise open the Portal, go to *Help* and next to *PC report* press *Create*, then *Copy*. If the Portal doesn't open, use `ujust neferos-report` in the terminal. The report has no passwords or file names in it."
       render: text

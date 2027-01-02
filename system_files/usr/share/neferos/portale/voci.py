@@ -227,13 +227,16 @@ AIUTO = (
         Nostra("cerca-windows", "Windows non compare all'accensione", "Lo cerca su tutti i dischi, e lo mette nel menu che vedi quando accendi il PC.", "Cerca", "dual boot grub menu di avvio"),
         Bazzite("update-nvidia-runtime", "Un programma non usa la scheda NVIDIA", "Allinea il driver dei programmi a quello del sistema.", "Allinea", cerca="flatpak driver lento"),
     )),
-    Gruppo("Per chiedere aiuto", (
+    Gruppo("Assistenza e segnalazioni", (
+        Nostra("segnala", "Segnala un problema", "Copia il rapporto del PC e apre il modulo su GitHub.", "Segnala", "bug errore non funziona github"),
+        Nostra("feedback", "Lascia un feedback", "Com'è andata sul tuo PC, anche se funziona tutto.", "Scrivi", "recensione opinione github"),
+        Nostra("idea", "Proponi un'idea", "Una funzione che manca, o qualcosa da migliorare.", "Scrivi", "suggerimento richiesta github"),
         Nostra("rapporto", "Rapporto sul PC", "Un riassunto di hardware e sistema, da copiare e incollare. Senza password né nomi di file.", "Crea", "log diagnostica"),
         Bazzite("get-logs", "Registri completi", "Li raccoglie in una pagina web. Chi ha l'indirizzo li può leggere.", "Raccogli", terminale=True, cerca="log journal"),
         Bazzite("bazzite-discord", "Discord di Bazzite", "Si parla in inglese, e rispondono in fretta. NeferOS è fatto su Bazzite: dillo.", "Apri", cerca="chat comunità"),
         Bazzite("bazzite-discourse", "Annunci di Bazzite", "Il forum con le novità, in inglese.", "Apri", cerca="forum notizie"),
         Bazzite("reddit", "Bazzite su Reddit", "Domande e idee di chi lo usa, in inglese.", "Apri", cerca="comunità"),
-    )),
+    ), "Le segnalazioni si scrivono su GitHub: serve un account gratuito, e tutti possono leggerle."),
     Gruppo("Da leggere", (
         Nostra("guida", "Guida di NeferOS", "Primi passi, giochi, schermi 4K e HDR, cosa fare se qualcosa non va.", "Apri", "manuale istruzioni documentazione"),
         Bazzite("bazzite-documentation", "Guida di Bazzite", "In inglese. Quasi tutto vale anche qui.", "Apri", cerca="manuale istruzioni documentazione"),

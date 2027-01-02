@@ -5,6 +5,7 @@ devono avere le stesse sezioni, tabelle, elenchi, comandi e indirizzi di quelle 
     python3 strumenti/documenti.py            tutto quello che si può vedere da qui
     python3 strumenti/documenti.py --rete     prova anche ad aprire i siti citati
 """
+import json
 import re
 import subprocess
 import sys
@@ -90,6 +91,18 @@ for nome, piani, prefissi in (("README.md", "docs/piani.md", r"(?:Beta il |Beta 
     nel_readme = [giorno.lower() for giorno in re.findall(r"^\| \*\*([^*]*\d{4})\*\*", pagine[nome], re.M)]
     if [giorno.lower() for giorno in date] != nel_readme:
         problemi.append(f"{nome}: le date dei piani sono {nel_readme}, in {piani} sono {date}")
+
+# I moduli di GitHub che apre il Portale: devono esserci, e chiamarsi come la riga del Portale che li apre
+PORTALE = Path("system_files/usr/share/neferos/portale")
+righe = dict(re.findall(r'Nostra\("(\w+)", "([^"]+)"', (PORTALE / "voci.py").read_text()))
+inglese = {italiano: inglese for gruppo in json.loads((PORTALE / "inglese.json").read_text()).values() for italiano, inglese in gruppo.items()}
+moduli = re.findall(r'\("(\w+)", "(\d-\w+)"\)', (PORTALE / "portale.py").read_text())
+for posto, (voce, modulo) in enumerate(moduli):
+    file, nome = Path(f".github/ISSUE_TEMPLATE/{modulo}.yml"), righe[voce] if posto < len(moduli) / 2 else inglese[righe[voce]]
+    if not file.exists() or f"name: {nome}\n" not in file.read_text():
+        problemi.append(f"{file}: manca, o non si chiama «{nome}» come nel Portale")
+if len(moduli) != 6:
+    problemi.append(f"il Portale apre {len(moduli)} moduli di GitHub invece di 6")
 
 if "--rete" in sys.argv:
     for sito in sorted(siti):

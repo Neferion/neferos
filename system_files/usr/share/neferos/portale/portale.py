@@ -33,6 +33,9 @@ ID = "org.neferos.Portale"
 CARTELLA = Path(__file__).resolve().parent
 GUIDA = f"https://neferos.org/{'guida/ogni-giorno/' if ITALIANO else 'en/guide/every-day/'}"
 NOVITA = f"https://neferos.org/{'scarica/#novita' if ITALIANO else 'en/download/#whats-new'}"
+# I moduli per scrivere a chi fa NeferOS, nella lingua di chi scrive: sono i file di .github/ISSUE_TEMPLATE
+MODULI = {voce: f"https://github.com/Neferion/neferos/issues/new?template={modulo}.yml" for voce, modulo in
+          ((("segnala", "1-problema"), ("feedback", "2-feedback"), ("idea", "3-idea")) if ITALIANO else (("segnala", "4-problem"), ("feedback", "5-feedback"), ("idea", "6-idea")))}
 SEGNO = sistema.CONFIG / "neferos/portale-visto"
 
 VOCI.update({v.id: v for v in voci.programmi()})
@@ -688,19 +691,42 @@ class Portale(gc.Finestra):
             poi=lambda c: c.stato not in ("coda", "lavoro") and r.rileggi())) if pc.c_e_windows() else None
 
     def _riga_rapporto(self, voce):
-        return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: (self.avvisa(dico("Guardo il PC")), in_disparte(pc.rapporto, self._ecco_il_rapporto))))
+        """Il rapporto da copiare. Per una segnalazione si apre anche il suo modulo, dove incollarlo."""
+        return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: (self.avvisa(dico("Guardo il PC")), in_disparte(pc.rapporto, lambda testo, _e: self._ecco_il_rapporto(voce, testo)))))
 
-    def _ecco_il_rapporto(self, testo, _errore):
+    _riga_segnala = _riga_feedback = _riga_rapporto
+
+    def _riga_idea(self, voce):
+        return riga(voce.nome, voce.testo, coda=pulsante(voce.pulsante, lambda: self.apri_sito(MODULI[voce.id])))
+
+    def _ecco_il_rapporto(self, voce, testo):
+        modulo = MODULI.get(voce.id)
+        if not testo and modulo:
+            self.apri_sito(modulo)  # chi ha un problema lo deve poter scrivere anche senza rapporto
+            return
         if not testo:
             self.dimmi_errore(dico("Il rapporto non è riuscito"), dico("Riprova fra qualche secondo."))
             return
-        copia = Gtk.Button(label=dico("Copia"), css_classes=["suggested-action"])
-        copia.connect("clicked", lambda _b: (self.get_clipboard().set(testo), finestra.close(), self.avvisa(dico("Copiato. Ora incollalo dove ti serve."))))
+
+        def copiato(_bottone):
+            self.get_clipboard().set(testo)
+            finestra.close()
+            self.avvisa(dico("Rapporto copiato. Incollalo nell'ultima casella del modulo.") if modulo else dico("Copiato. Ora incollalo dove ti serve."))
+            if modulo:
+                self.apri_sito(modulo)
+
+        copia = Gtk.Button(label=dico("Copia e apri GitHub") if modulo else dico("Copia"), css_classes=["suggested-action"])
+        copia.connect("clicked", copiato)
         testa = Adw.HeaderBar()
         testa.pack_end(copia)
-        vista = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=Gtk.Label(label=testo, xalign=0, yalign=0, selectable=True, css_classes=["rapporto"])))
+        dentro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        if modulo:
+            dentro.append(etichetta(dico("Il rapporto qui sotto descrive il PC, senza password né nomi di file. Copialo con il pulsante in alto, poi incollalo nell'ultima casella del modulo."),
+                                    "dim-label", margin_start=22, margin_end=22, margin_top=4, margin_bottom=14))
+        dentro.append(Gtk.ScrolledWindow(child=Gtk.Label(label=testo, xalign=0, yalign=0, selectable=True, css_classes=["rapporto"]), vexpand=True))
+        vista = Adw.ToolbarView(content=dentro)
         vista.add_top_bar(testa)
-        finestra = Adw.Dialog(title=dico("Com'è messo questo PC"), child=vista, content_width=760, content_height=600, focus_widget=copia)
+        finestra = Adw.Dialog(title=voce.nome if modulo else dico("Com'è messo questo PC"), child=vista, content_width=760, content_height=600, focus_widget=copia)
         finestra.present(self)
 
     def _da_windows(self):

@@ -1,11 +1,11 @@
-name: Ho un'idea
-description: Qualcosa che manca, o che si può fare meglio.
+name: Proponi un'idea
+description: Una funzione che manca, o qualcosa da migliorare.
 labels: ["enhancement"]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: Che cosa ti piacerebbe?
-      description: Scrivi anche a che cosa ti servirebbe. Se l'hai già vista da un'altra parte, di' dove.
+      label: Descrivi la tua idea
+      description: Spiega anche a cosa ti servirebbe. Se l'hai già vista in un altro sistema, scrivi quale.
     validations:
       required: true
