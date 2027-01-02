@@ -140,6 +140,13 @@ jobs:
           RIFERIMENTO: ${{ steps.pubblica.outputs.riferimento }}
         run: cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY "${RIFERIMENTO}"
 
+      # Si rilegge con la chiave pubblica che c'e' nel progetto, come fara' chi la controlla: se non torna, meglio saperlo subito
+      - name: Controlla la firma
+        if: env.PUBBLICA == 'true' && env.HA_CHIAVE == 'true'
+        env:
+          RIFERIMENTO: ${{ steps.pubblica.outputs.riferimento }}
+        run: cosign verify --key cosign.pub "${RIFERIMENTO}" > /dev/null
+
       - name: Avviso se manca la firma
         if: env.PUBBLICA == 'true' && env.HA_CHIAVE != 'true'
         run: echo "::warning::Immagine non firmata. Va bene per le prove, non per distribuirla ad altri (README, sezione Firma)."

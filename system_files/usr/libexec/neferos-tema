@@ -68,7 +68,7 @@ app_gtk() {
 # il valore di KDE, con i pulsanti a destra. Con --nascoste si toglie solo quello che ha lasciato quel comando, e una scelta vera resta.
 # Chi e' in ascolto va avvisato a mano, e i nomi vogliono scritti un carattere alla volta.
 torna_al_tema() {
-    local chiave nomi= quali='\(\[[^]]*\]\)\?\(=.*\)\?'
+    local chiave nomi='' quali='\(\[[^]]*\]\)\?\(=.*\)\?'
     [[ "$1" != --nascoste ]] || { quali='\[\$d\]'; shift; }
     for chiave in "$@"; do
         sed -i "/^\[org\.kde\.kdecoration2\]/,/^\[/{/^${chiave}${quali}\$/d}" "${config}/kwinrc" 2>/dev/null
